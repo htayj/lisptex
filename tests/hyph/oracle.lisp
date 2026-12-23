@@ -89,7 +89,8 @@
              (write-string lua-source out))
            (multiple-value-bind (stdout stderr code)
                (uiop:run-program
-                (list luatex-bin
+                (list "bash" "-c" "ulimit -v 4000000; exec timeout 60 \"$@\"" "oracle"
+                      luatex-bin
                       "--ini"
                       "--interaction=batchmode"
                       "\\catcode123=1 \\catcode125=2 \\directlua{tex.enableprimitives('', tex.extraprimitives()); dofile('oracle.lua'); os.exit(0)}")
@@ -386,3 +387,75 @@
                     (push (list :id id :word w-cps :lisptex expected :luatex actual)
                           mismatches)))))
             (p:is equal '() (nreverse mismatches)))))))
+
+(defparameter *exception-characters* "abcdéx{}-=[]2")
+
+(defun exception-agreement (luatex-bin parts)
+  (let* ((exception (format nil "a~{~a~}b" parts))
+         (table (make-language-table))
+         (lang (lang-new nil table))
+         (script (make-string-output-stream)))
+    (loop for ch across *exception-characters*
+          do (lang-set-hjcode lang (char-code ch) (char-code ch)))
+    (write-lua-oracle-header script)
+    (format script "local l = lang.new()~%local lid = lang.id(l)~%")
+    (loop for ch across *exception-characters*
+          do (format script "lang.sethjcode(l, ~d, ~d)~%" (char-code ch) (char-code ch)))
+    (format script "local exc = ustr({~{~d~^,~}})~%" (coerce (string-to-codepoints exception) 'list))
+    (format script "lang.hyphenation(l, exc)~%")
+    (format script "local clean = lang.clean(l, exc)~%")
+    (format script "io.stdout:write('RES 1 ', tostring(clean), '\\n')~%")
+    (format script "io.stdout:write('RES 2 ', tostring(lang.hyphenation(l)), '\\n')~%")
+    (format script "if clean then local w = {} for _, c in utf8.codes(clean) do w[#w+1] = c end run_word(3, lid, w, 1, 1, 1, 50, 7) end~%")
+    (let ((reference (extract-oracle-lines
+                      (run-luatex-oracle-script luatex-bin (get-output-stream-string script))))
+          (subject (make-hash-table)))
+      (handler-bind ((hyph-error (lambda (condition)
+                                   (declare (ignore condition))
+                                   (invoke-restart 'skip-exception))))
+        (lang-hyphenation lang exception))
+      (let ((clean (handler-case (lang-clean lang exception)
+                     (hyph-error () nil))))
+        (setf (gethash 1 subject) (or clean "nil")
+              (gethash 2 subject) (or (lang-hyphenation lang) "nil"))
+        (when clean
+          (let ((word (coerce (string-to-codepoints clean) 'list)))
+            (setf (gethash 3 subject)
+                  (serialize-expected-node-stream
+                   word
+                   (handler-case
+                       (hyphenate-word-discretionaries
+                        lang word :left-hyphen-min 1 :right-hyphen-min 1
+                                  :hyphen-penalty 50 :exception-penalty 7)
+                     (hyph-error () :signalled)))))))
+      (loop for key from 1 to 3
+            unless (equal (gethash key reference) (gethash key subject))
+              collect (list exception key :lisptex (gethash key subject) :luatex (gethash key reference))))))
+
+(p:define-test exceptions-parse-and-apply-like-luatex
+  :parent hyph-oracle
+  (let ((luatex-bin (find-luatex-program)))
+    (if (not luatex-bin)
+        (p:skip "luatex not available" (p:true t))
+        (let ((c:*num-trials* 150))
+          (p:is equal '()
+                (loop for exception in '("x{a}{b}c}é" "x{a}x}c}é" "é{a}{b}é{a}{b}é" "x{a{}{b}cd}é"
+                                         "x{a}{b}c}{d}{}c}é" "x{a}{b}c")
+                      append (exception-agreement luatex-bin (list exception))))
+          (p:true
+           (c:check-it
+            (c:generator
+             (list (or "a" "b" "é" "-" "=" "{" "}" "[2]"
+                       (map (lambda (pre post open replace penalty)
+                              (format nil "{~{~a~}}~{~a~}}~a~{~a~}}~a" pre post open replace penalty))
+                            (list (or "a" "b" "{" "-") :max-length 2)
+                            (list (or "c" "d" "{" "=") :max-length 2)
+                            (or "{" "")
+                            (list (or "a" "c" "{" "-") :max-length 2)
+                            (or "" "[2]" "[x]")))
+                   :max-length 6))
+            (lambda (parts)
+              (let ((differences (exception-agreement luatex-bin parts)))
+                (when differences
+                  (format t "~&~s~%" differences))
+                (not differences)))))))))
