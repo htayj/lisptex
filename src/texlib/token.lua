@@ -13,19 +13,39 @@ for _, name in ipairs {
   "scan_int", "scan_dimen", "scan_glue", "scan_toks", "scan_string", "scan_argument",
   "scan_word", "scan_code", "scan_list", "get_command", "get_index", "get_mode",
   "get_cmdname", "get_csname", "get_id", "get_tok", "get_active", "get_expandable",
-  "get_protected", "get_meaning", "get_macro", "set_lua", "set_macro", "set_char",
+  "get_protected", "get_meaning", "get_macro", "set_lua", "set_char",
 } do
   token[name] = prim[name]
 end
 
+function token.set_macro(...)
+  local a = table.pack(...)
+  local i = type(a[1]) == "number" and 3 or 2
+  if type(a[i]) == "number" then
+    a[i] = tostring(a[i])
+  end
+  prim.set_macro(table.unpack(a, 1, a.n))
+end
+
+-- luaL_checkstring(L, -1): with no argument the stack top is the function itself
 function token.scan_keyword(...)
   local n = select("#", ...)
-  return prim.scan_keyword(C.string(1, -1, (select(n > 0 and n or 1, ...)), n > 0), false)
+  local last = token.scan_keyword
+  if n > 0 then
+    last = select(n, ...)
+  end
+  local found = prim.scan_keyword(C.string(1, -1, last, true), false)
+  return found
 end
 
 function token.scan_keyword_cs(...)
   local n = select("#", ...)
-  return prim.scan_keyword(C.string(1, -1, (select(n > 0 and n or 1, ...)), n > 0), true)
+  local last = token.scan_keyword_cs
+  if n > 0 then
+    last = select(n, ...)
+  end
+  local found = prim.scan_keyword(C.string(1, -1, last, true), true)
+  return found
 end
 
 local function float(exponent, ...)

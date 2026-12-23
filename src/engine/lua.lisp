@@ -219,8 +219,11 @@ control at once and belongs to the chunk that called tex.runtoks.")
 
 ;;; The text a token list has for Lua.
 
-(defun tokenlist-to-cstring (tokens inhibit-par)
-  "tokenlist_to_cstring: the octets of TOKENS, without any \\par tokens when INHIBIT-PAR."
+(defvar *in-lua-escape* nil)
+
+(defun tokenlist-to-cstring (tokens inhibit-par &key quiet)
+  "tokenlist_to_cstring: the octets of TOKENS, without any \\par tokens when INHIBIT-PAR.
+QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
   (let ((out (make-array 64 :element-type 'octet :adjustable t :fill-pointer 0))
         (escape (int-par +escape-char-code+))
         (match-chr 35)
@@ -241,12 +244,14 @@ control at once and belongs to the chunk that called tex.runtoks.")
                   (unless (and inhibit-par (= token par-token))
                     (let ((cs (- token +cs-token-flag+)))
                       (cond ((= cs +null-cs+)
-                             (out-esc "csname")
-                             (out-esc "endcsname"))
+                             (unless quiet
+                               (out-esc "csname")
+                               (out-esc "endcsname")))
                             (t
                              (let ((name (cs-name-string cs)))
-                               (cond ((= cs +undefined-control-sequence+) (out-esc "IMPOSSIBLE."))
-                                     ((null name) (out-esc "NONEXISTENT."))
+                               (cond ((= cs +undefined-control-sequence+)
+                                      (unless quiet (out-esc "IMPOSSIBLE.")))
+                                     ((null name) (unless quiet (out-esc "NONEXISTENT.")))
                                      ((tb:active-name-p name)
                                       (out-string (subseq name 1)))
                                      (t
@@ -267,7 +272,8 @@ control at once and belongs to the chunk that called tex.runtoks.")
                                (= cmd +other-char-cmd+))
                            (out-code chr))
                           ((= cmd +mac-param-cmd+)
-                           (when (zerop is-in-csname) (out-code chr))
+                           (when (and (zerop is-in-csname) (not *in-lua-escape*))
+                             (out-code chr))
                            (out-code chr))
                           ((= cmd tk:+out-param-cmd+)
                            (out-code match-chr)
@@ -281,6 +287,7 @@ control at once and belongs to the chunk that called tex.runtoks.")
                            (when (> n 57) (return)))
                           ((= cmd tk:+end-match-cmd+)
                            (when (zerop chr) (out-byte 45) (out-byte 62)))
+                          (quiet)
                           (t (out-esc "BAD"))))))))
     (coerce out 'octets)))
 
@@ -753,7 +760,15 @@ wants; SPEC has a letter for each result, as in lcallbacklib.c."
 (defstruct (lua-reader (:constructor make-lua-reader (reference)))
   reference)
 
+(defun hide-unread-line ()
+  "While the first line of a file level is being fetched LuaTeX has no limit for it yet; an
+error context then shows nothing after the line number."
+  (let ((level (tk:current-level in)))
+    (when (and (level-file-p level) (<= (tk:level-line level) 1))
+      (setf (tk:level-limit level) (1- (tk:level-start level))))))
+
 (defmethod tk:source-read-line ((source lua-reader))
+  (hide-unread-line)
   (multiple-value-bind (ok results) (run-saved-callback (lua-reader-reference source) "reader" "l")
     (and ok
          (let ((line (first results)))
@@ -784,6 +799,7 @@ has the limit of its previous line, so an error context printed now shows the mi
   "The process_input_buffer callback on a line read from a file. Returns the line and its length."
   (if (callback-function-p "process_input_buffer")
       (let ((end length))
+        (hide-unread-line)
         (lay-line-in-buffer octets length)
         (loop while (and (> end 0) (= (aref octets (1- end)) 32)) do (decf end))
         (multiple-value-bind (ok results)

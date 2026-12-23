@@ -29,10 +29,10 @@
     (harness:engine-not-found () nil)))
 
 (defun typeset-p (run)
-  "True if the reference left the macro processor: it built a page or entered a paragraph."
-  (let ((terminal (harness:run-terminal run)))
-    (or (not (search "No pages of output." terminal))
-        (search "horizontal mode" terminal))))
+  "True if the reference left the macro processor: it shipped a page or entered a paragraph.
+The missing `No pages of output.' is no sign of that here, since a stop_run callback replaces it."
+  (or (assoc "main.dvi" (harness:run-files run) :test #'string=)
+      (search "horizontal mode" (harness:run-terminal run))))
 
 (defstruct tally
   (programs 0 :type fixnum)

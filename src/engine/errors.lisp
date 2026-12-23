@@ -66,6 +66,8 @@
 (defmethod pr:job-date ((host environment)) (values year month day minutes))
 
 (defmethod pr:context-levels ((host environment))
+  "The input levels, innermost first. Once the final cleanup has closed them all, what is left
+is the first line of the terminal, which LuaTeX still has as its current input."
   (let ((levels '()))
     (tk:map-input-levels
      (lambda (level)
@@ -87,7 +89,13 @@
                                           :end (tk:level-tend level))))
              levels))
      in)
-    (nreverse levels)))
+    (or (nreverse levels)
+        (let* ((line (string-octets terminal-line))
+               (count (length line)))
+          (list (pr:make-line-context
+                 :name 0 :file-name nil :line 0
+                 :buffer (concatenate 'octets line #(13))
+                 :start 0 :loc (1+ count) :limit count))))))
 
 (defmethod pr:open-output ((host environment) name stream-number)
   (declare (ignore stream-number))

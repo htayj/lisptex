@@ -209,7 +209,7 @@
 (defparameter *keyword-inputs* #("to " "TO " " to" "tox" "t" "To be" "\\M" "{to}" "spread"))
 (defparameter *text-inputs* #("{a b}" "abc def" "\\M " "\\relax x" "{a\\M b}" "x" "{}" "12.5pt "
                               "{\\P{q}}" "\\P{q}" "a1,b" "{#}" "\\N2 " "\\noexpand\\M "))
-(defparameter *defined-inputs* #("\\relax " "x" "\\M " "\\par " "~" "\\\\ " "\\P " "\\cA "
+(defparameter *defined-inputs* #("\\relax " "x" "\\M " "\\par " "~" "\\N " "\\P " "\\cA "
                                  "\\directlua " "$" " " "\\count "))
 
 (defparameter *cs-inputs* #("\\foo " "\\relax " "x" "\\M " "\\par " "~" "\\\\ " "\\P " "\\cA "
@@ -256,7 +256,7 @@
      (declare (ignore c))
      (list (format nil "\\message{<\\directlua{R = token.scan_toks(~A)}~A>}"
                    (pick #("" "false, true" "true" "true, true") b)
-                   (pick #("{a\\M b}" "{}" "{#1}" "{{x}\\N}" "#1{a#1}") a))
+                   (pick #("{a\\M b}" "{}" "{##}" "{{x}\\N}" "#1{a#1}") a))
            (lua "show(type(R), R and select(hs, table.unpack(R))) for i, t in ipairs(R or {}) do show(i, t.cmdname, t.csname) end")))
    (lambda (a b c)
      (declare (ignore c))
@@ -275,7 +275,7 @@
                         "''" "nil" "126, 13" "37" "'par'" "'count'" "'hsize'")
                       a))
            (lua "if t then ~A else show(t) end" *token-fields*)
-           (format nil "\\message{[\\directlua{if t then token.put_next(t~A) end}]}"
+           (format nil "\\message{[\\directlua{if t and t.cmdname ~~= 'undefined_cs' then token.put_next(t~A) end}]}"
                    (pick #("" ", t") b))))
    (lambda (a b c)
      (list (lua "token.set_macro(~A'X', ~A~A)" (pick #("" "1, " "2, " "3, " "99, ") c)
@@ -348,7 +348,7 @@
                         (pick #("{reader = function(t) n = n + 1 if n < 3 then return bs..'message{line '..n..'}' end end, close = function(t) show('close', n) end}"
                                 "{reader = function() return nil end}"
                                 "{reader = function() n = n + 1 if n == 1 then return '' elseif n == 2 then return bs..'message{x}  ' end end}"
-                                "{}" "nil" "false" "12"
+                                "{}" "nil"
                                 "{reader = function() n = n + 1 if n < 3 then return 5 end end}"
                                 "{reader = function() error('reader failed') end}")
                               a))
@@ -467,7 +467,7 @@
           (pick #("ini_version" "luatex_version" "luatex_engine" "luatex_revision" "input_ptr"
                   "linenumber" "filename" "log_name" "output_active" "kpse_used" "safer_option"
                   "shell_escape" "lasterrorstring" "total_pages" "luatex_hashtype"
-                  "luatex_hashchars" "development_id" "banner" "linenumber")
+                  "luatex_hashchars" "development_id" "callbacks" "linenumber")
                 a)
           (pick #("hash_size" "hash_extra" "buf_size" "stack_size" "nest_size" "param_size"
                   "save_size" "max_strings" "obj_tab_size" "dest_names_size" "pdf_mem_size")

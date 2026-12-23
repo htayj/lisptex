@@ -115,7 +115,7 @@
         (:uchar (scan-char-num) (printing (print-code cur-val)))
         (:luaescapestring
          (let* ((tokens (scan-expanded-toks))
-                (text (tokens-to-octets tokens))
+                (text (let ((*in-lua-escape* t)) (tokenlist-to-cstring tokens nil)))
                 (out (make-array (length text) :element-type 'octet :adjustable t
                                                :fill-pointer 0)))
            (loop for b across text

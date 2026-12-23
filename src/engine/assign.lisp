@@ -213,6 +213,7 @@
     (if (= q +register-cmd+)
         (scan-optional-equals)
         (scan-keyword "by"))
+    (setf stuck-arith-error nil)
     (let ((ar:*arith-error* nil))
       (cond
         ((< q +multiply-cmd+)

@@ -248,7 +248,7 @@ and the name is read again as characters."
                             cmd))
                    (setf cmd 12))
                   ((= cmd 13)
-                   (setf cs (tb:lookup-active eqtb chr t)
+                   (setf cs (tb:lookup-active eqtb chr nil)
                          cmd (eq-type cs)
                          chr (equiv cs))))
             (new-token cmd chr cs)))
@@ -380,7 +380,8 @@ and the name is read again as characters."
        (let* ((cs (string-lookup name))
               (value (equiv cs)))
          (if (and (>= (eq-type cs) +call-cmd+) (macro-p value))
-             (tokenlist-to-cstring (subseq (macro-tokens value) (macro-body-start value)) t)
+             (tokenlist-to-cstring (subseq (macro-tokens value) (macro-body-start value)) t
+                                   :quiet t)
              (values)))
        (values)))
   ("set_lua" (name function &rest options)

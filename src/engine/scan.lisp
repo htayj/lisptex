@@ -526,7 +526,8 @@
         (num 0)
         (denom 0)
         (arith-error nil))
-    (setf cur-order 0)
+    (setf cur-order 0
+          stuck-arith-error nil)
     (macrolet ((xn-over-d (x n d)
                  `(let ((ar:*arith-error* nil))
                     (multiple-value-prog1 (ar:xn-over-d ,x ,n ,d)

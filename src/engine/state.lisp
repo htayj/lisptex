@@ -135,6 +135,7 @@
   (banner "")
   (prev-depth -65536000)
   (space-factor 1000)
+  (stuck-arith-error nil)
   (prev-graf 0)
   (last-cs-tested 0 :type fixnum)
   (in-open-names '())

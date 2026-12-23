@@ -56,9 +56,11 @@ glue_spec node, or NIL.")
                always (= (aref text i) (char-code char))))))
 
 (defun scan-dimen-part (text)
-  "Returns the dimension TEXT starts with and the position after it."
+  "Returns the dimension TEXT starts with and the position after it. LuaTeX raises its error
+before it puts arith_error back, so after one dimension too large every later one fails too,
+until TeX scans a dimension or runs a register command."
   (let ((negative nil) (f 0) (value 0) (radix 0) (c 0) (s 0)
-        (ar:*arith-error* nil))
+        (ar:*arith-error* stuck-arith-error))
     (labels ((at (i) (if (< -1 i (length text)) (aref text i) 0))
              (next () (prog1 (at s) (incf s)))
              (skip-blanks ()
@@ -71,6 +73,7 @@ glue_spec node, or NIL.")
                  t))
              (finish (value)
                (when (or ar:*arith-error* (>= (abs value) #o10000000000))
+                 (setf stuck-arith-error ar:*arith-error*)
                  (dimen-fail "Dimension too large"))
                (values (if negative (- value) value) s))
              (convert (num denom)
@@ -148,6 +151,18 @@ glue_spec node, or NIL.")
             ((unit-p "nd") (convert 685 642) (attach-fraction))
             ((unit-p "nc") (convert 1370 107) (attach-fraction))
             (t (dimen-fail "Illegal unit of measure (pt inserted)"))))))
+
+(defun c-badness (total sum)
+  "badness as the C function computes it for arguments TeX never gives it."
+  (flet ((quotient (a b) (i32 (truncate a b))))
+    (cond ((zerop total) 0)
+          ((<= sum 0) 10000)
+          (t (let ((r (cond ((<= total 7230584) (quotient (i32 (* total 297)) sum))
+                            ((>= sum 1663497) (quotient total (truncate sum 297)))
+                            (t total))))
+               (if (> r 1290)
+                   10000
+                   (quotient (i32 (+ (i32 (* (i32 (* r r)) r)) #o400000)) #o1000000)))))))
 
 (defun dimen-to-number (octets)
   "dimen_to_number: the value, or NIL and the message of the Lua error."
@@ -507,7 +522,8 @@ keeps what Lua gives it when the group ends."
   ("error" (message &rest help)
    (setf deletions-allowed nil)
    (apply #'pr:tex-error printer (c-string-octets message)
-          (mapcar (lambda (line) (octets-string (c-string-octets line))) help))
+          (mapcar (lambda (line) (octets-string (c-string-octets line)))
+                  (subseq help 0 (min 6 (length help)))))
    (setf deletions-allowed t)
    (values))
   ("set_register" (kind what where global &rest values)
@@ -606,7 +622,7 @@ keeps what Lua gives it when the group ends."
                "I can only go up to 2147483647='17777777777=\"7FFFFFFF,"
                "so I'm using that number instead of yours.")
    (if (truth positive) 2147483647 -2147483647))
-  ("badness" (total sum) (ar:badness total sum))
+  ("badness" (total sum) (c-badness total sum))
   ("init_rand" (seed) (ar:initialize-randoms rng seed) (values))
   ("uniform_rand" (limit) (ar:uniform-deviate rng limit))
   ("normal_rand" () (ar:normal-deviate rng))

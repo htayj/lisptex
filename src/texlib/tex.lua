@@ -4,7 +4,8 @@ local support, prim, C = ...
 
 local type, select, tostring, tonumber, rawget, rawset, next, error, setmetatable =
   type, select, tostring, tonumber, rawget, rawset, next, error, setmetatable
-local pack, unpack, floor, abs = table.pack, table.unpack, math.floor, math.abs
+local pack, unpack, floor = table.pack, table.unpack, math.floor
+local tointeger, mininteger = math.tointeger, math.mininteger
 local int, round, cstring = C.int, C.round, C.cstring
 local integer, checkstring, checknumber = C.integer, C.string, C.number
 
@@ -719,13 +720,10 @@ tex.uniformdeviate = converter("uniformdeviate")
 tex.number = converter("number")
 tex.romannumeral = converter("romannumeral")
 
-local INFINITY = 2147483647
-
+-- LuaTeX tests abs() of the number as a C int, which never exceeds infinity, so the result is
+-- always the floor as a Lua integer, and what the processor gives when it does not fit.
 local function rounded(m)
-  if abs(m) > INFINITY then
-    return prim.integer_error(m > 0)
-  end
-  return floor(m)
+  return tointeger(floor(m)) or mininteger
 end
 
 function tex.round(...)
