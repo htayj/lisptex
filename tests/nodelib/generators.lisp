@@ -31,11 +31,12 @@ the step runs, so all of them are valid and can shrink on their own."
                                        (handler-bind ((error (lambda (condition)
                                                                (setf failure condition))))
                                          (transcripts-agree-p (case-source steps)))
-                                     (unless same (setf last (list reference subject)))
+                                     (unless same (setf last (list reference subject (case-source steps))))
                                      same))))))
       (when failure (format t "~&~a~%" failure))
       (when (and (not passed) last) (apply #'report-divergence last))
       (format t "~&~d cases, ~d lines of transcript, ~d starts of luatex, ~d hangs~%"
               (bench-cases *bench*) (bench-lines *bench*) (bench-starts *bench*)
               (bench-hangs *bench*))
+      (maphash (lambda (line count) (format t "~d times ~a~%" count line)) (bench-fatal *bench*))
       (and passed (null last) (null failure)))))

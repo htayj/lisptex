@@ -164,7 +164,7 @@ nodes of the list from HEAD on."
   (let ((new (direct-node library state 3))
         (head (direct-node library state 1))
         (current (direct-node library state 2)))
-    (cond ((null new) (lua:lua-pop state 1) 2)
+    (cond ((null new) (lua:lua-set-top state 2) 2)
           ((null head) (insert-alone library state new :direct))
           (t (results
                (push-direct library state (insert-node-before library head current new :direct))
@@ -188,7 +188,7 @@ nodes of the list from HEAD on."
   (let ((new (direct-node library state 3))
         (head (direct-node library state 1))
         (current (direct-node library state 2)))
-    (cond ((null new) 2)
+    (cond ((null new) (lua:lua-set-top state (max 2 (top state))) 2)
           ((null head) (insert-alone library state new :direct))
           (t (insert-node-after library head current new)
              (lua:lua-pop state 2)

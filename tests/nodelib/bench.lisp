@@ -8,7 +8,8 @@
 
 (defstruct bench
   "A luatex process and a Lua state with the node library, both running case.lua."
-  process directory state library start (cases 0) (lines 0) (starts 0) (hangs 0))
+  process directory state library start (cases 0) (lines 0) (starts 0) (hangs 0)
+  (fatal (make-hash-table :test 'equal)))
 
 (defvar *bench*)
 
@@ -92,6 +93,7 @@
                (return))
               ((fatal-line line)
                (push (fatal-line line) lines)
+               (incf (gethash (hide-numbers (fatal-line line)) (bench-fatal *bench*) 0))
                (stop-reference *bench*)
                (return))
               ((eql 0 (search "done " line))
@@ -177,12 +179,13 @@
 
 (defmacro with-bench (&body body) `(call-with-bench (lambda () ,@body)))
 
-(defun report-divergence (reference subject)
+(defun report-divergence (reference subject source)
   "Show the first line that differs and what led there."
   (let* ((position (or (mismatch reference subject :test #'string=) 0))
          (start (max 0 (- position 12))))
-    (format t "~&diverges:~%~{    ~a~%~}  luatex:  ~a~%  lisptex: ~a~%"
-            (subseq reference start position) (nth position reference) (nth position subject))
+    (format t "~&diverges:~%~{    ~a~%~}  luatex:  ~a~%  lisptex: ~a~%~a~%"
+            (subseq reference start position) (nth position reference) (nth position subject)
+            source)
     (finish-output)))
 
 (defun transcripts-agree-p (source)
@@ -197,5 +200,5 @@
 
 (defun agrees (source)
   (multiple-value-bind (same reference subject) (transcripts-agree-p source)
-    (unless same (report-divergence reference subject))
+    (unless same (report-divergence reference subject source))
     same))

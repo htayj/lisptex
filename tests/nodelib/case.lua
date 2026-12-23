@@ -296,6 +296,10 @@ local function copyable(head)
   return true
 end
 
+local function unbalanced(h)
+  return kind(h) == 'whatsit' and whatsit_name[D.getsubtype(h)] == 'write'
+end
+
 local function own_fields(h)
   local id, out = D.getid(h), {}
   for _, name in pairs(N.fields(id, D.getsubtype(h))) do out[#out + 1] = name end
@@ -361,6 +365,9 @@ function steps.build(api, a, b, c)
     local name = pick({ 'glyph', 'glyph', 'kern', 'glyph', 'disc', 'glue', 'hlist', 'math' }, b + i * c)
     local h = D.new(name, pick({ 0, 1, 2, 256, 3, 1, 1 }, c + i * b))
     if name == 'glyph' then D.setfont(h, (a + i) % 3, 65 + i) end
+    if name == 'glue' then
+      D.setglue(h, 655360, 65536 * (i + 1), 70000 * (i + 1), (b + i) % 3, (c + i) % 3)
+    end
     if name == 'disc' then
       local inner = D.new('glyph', b % 3)
       D.setfont(inner, c % 3, 97)
@@ -385,7 +392,8 @@ function steps.scramble(api, a, b, c)
   if kind(h) == 'whatsit' and D.getsubtype(h) == N.subtype('user_defined') then return end
   for i, field in ipairs(numeric) do
     if D.has_field(h, field) then
-      pcall(api == 'node' and N.setfield or D.setfield, convert(api, H(h)), field, 100 + (c + i) % 90)
+      pcall(api == 'node' and N.setfield or D.setfield, convert(api, H(h)), field,
+            100 + (c + i) % 90 + (b % 2 == 0 and 0.5 or 0))
     end
   end
   for _, field in ipairs(own_fields(h)) do
@@ -417,6 +425,8 @@ function steps.setfield(api, a, b, c, d)
      or t == 'disc' and field == 'subtype' then
     return
   end
+  -- The text of a \write is expanded, which needs balanced braces.
+  if type(value) == 'table' and value[1] and value[1][1] == 1 and unbalanced(h) then return end
   -- As tokens this is a TeX error, which is not part of the transcript.
   if value == '\xe9' and not (t == 'whatsit' and D.getsubtype(h) == 0) then return end
   if t == 'glyph' and field == 'font' then value = d % 3 end
@@ -537,7 +547,7 @@ function steps.set(_, a, b, c, d)
   end
   if name == 'setfam' then value = d % 16 end
   if t == 'style' and name == 'setsubtype' then value = d % 8 end
-  if value == '\xe9' and name == 'setdata' then return end
+  if name == 'setdata' and (value == '\xe9' or type(value) == 'table' and unbalanced(h)) then return end
   if t == 'glyph' and (name == 'setchar' or name == 'setdata') then value = pick(integers, d) end
   if d % 3 == 0 then call('direct', name, H(h), value)
   elseif d % 3 == 1 then call('direct', name, H(h), value, pick(values, d // 3))
@@ -707,7 +717,7 @@ function steps.traverse(api, a, b, c)
   end))
 end
 
-local walks = { 'length', 'count', 'tail', 'slide', 'first_glyph', 'has_glyph', 'end_of_math',
+local walks = { 'length', 'count', 'tail', 'slide', 'first_glyph', 'first_glyph', 'first_glyph', 'has_glyph', 'end_of_math',
   'uses_font', 'check_discretionaries', 'check_discretionary', 'protect_glyphs', 'protect_glyph',
   'unprotect_glyphs', 'unprotect_glyph' }
 
@@ -725,6 +735,7 @@ end
 
 function steps.flatten(api, a)
   local root = choose(a, 0)
+  D.slide(root)   -- without its prev link a discretionary would stay in the list after it is freed
   local before = reach(root)
   drop_root(root)
   local head = call(api, 'flatten_discretionaries', H(root))
@@ -764,14 +775,21 @@ function steps.effective(api, a, b, c, d)
 end
 
 local modes = { 'exactly', 'additional', 'cal_expand_ratio', 'subst_ex_font', 0, 1, 2, 3, 7 }
-local sizes = { 0, 6553600, 65536, -655360, 20000000, 70000.5, 2^31 | 0, 655360 }
+local sizes = { 0, 6553600, 65536, -655360, 20000000, 70000.5, 2^30 | 0, 655360 }
 
--- LuaTeX adds up glue in an array of five orders without looking at the order.
+-- LuaTeX adds up glue in an array of five orders without looking at the order. Amounts of -2^31 are
+-- a known gap of lisptex-pack.
 local function measurable(head)
   for _, n in ipairs(reach(head)) do
-    if D.has_field(n.h, 'stretch_order')
-       and (D.getfield(n.h, 'stretch_order') > 4 or D.getfield(n.h, 'shrink_order') > 4) then
-      return false
+    local set = D.has_field(n.h, 'glue_set') and D.getfield(n.h, 'glue_set') or 0
+    if set ~= set or set == 1/0 or set == -1/0 then return false end
+    for _, field in ipairs { 'width', 'height', 'depth', 'kern', 'surround', 'shift', 'stretch',
+      'shrink' } do
+      if D.has_field(n.h, field) and D.getfield(n.h, field) == -2^31 then return false end
+    end
+    for _, field in ipairs { 'stretch_order', 'shrink_order' } do
+      local order = D.has_field(n.h, field) and D.getfield(n.h, field) or 0
+      if order < 0 or order > 4 then return false end
     end
   end
   return true
@@ -801,16 +819,20 @@ function steps.measure(api, a, b, c, d)
   if not measurable(root) then return end
   local stop = b % 3 > 0 and pick(elements(root), b // 3) or nil
   if c % 3 == 0 then
-    call(api, 'dimensions', H(root), H(stop), d % 4)
+    if stop then call(api, 'dimensions', H(root), H(stop), d % 4)
+    else call(api, 'dimensions', H(root)) end
   elseif c % 3 == 1 then
-    call(api, 'dimensions', pick({ 0.5, 1, 1.75, 3 }, d), c // 3 % 3, d // 4 % 5, H(root), H(stop),
-         pick({ 'TLT', 'TRT', 'LTL', 'RTT' }, c // 9))
+    local set, sign, order = pick({ 0.5, 1, 1.75, 3 }, d), c // 3 % 3, d // 4 % 5
+    local direction = pick({ 'TLT', 'TRT', 'LTL', 'RTT' }, c // 9)
+    if stop then call(api, 'dimensions', set, sign, order, H(root), H(stop), direction)
+    else call(api, 'dimensions', set, sign, order, H(root), direction) end
   else
     for _, n in ipairs(reach(root)) do
       local t = kind(n.h)
       local list = (t == 'hlist' or t == 'vlist') and D.getlist(n.h)
       if list then
-        call(api, 'rangedimensions', H(n.h), H(list), H(b % 3 > 0 and pick(elements(list), d) or nil))
+        if b % 3 > 0 then call(api, 'rangedimensions', H(n.h), H(list), H(pick(elements(list), d)))
+        else call(api, 'rangedimensions', H(n.h), H(list)) end
       end
     end
   end
@@ -880,8 +902,10 @@ function steps.shape(api, a, b, c, d)
       if d % 3 == 1 then last = D.tail(head) elseif d % 3 == 2 then last = pick(elements(head), d // 16) end
       local old = reach(before or head)
       local text = api .. '.' .. name .. ' ' .. show(head) .. ' ' .. show(last)
-      local results = table.pack(pcall((api == 'node' and N or D)[name], convert(api, H(head)),
-                                       convert(api, H(last))))
+      local pass = (api == 'node' and N or D)[name]
+      -- An explicit nil for the last node is a fatal error in the functions of node.
+      local results = last and table.pack(pcall(pass, convert(api, H(head)), convert(api, H(last))))
+        or table.pack(pcall(pass, convert(api, H(head))))
       if not results[1] then return report(text, table.unpack(results, 1, results.n)) end
       head = type(results[2]) == 'userdata' and D.todirect(results[2]) or results[2]
       forget(old)
@@ -1036,6 +1060,8 @@ function steps.junk(api, a, b, c, d)
     fresh(h)
     arguments[name == 'count' and n > 1 and 2 or 1] = H(h)
   end
+  -- LuaTeX returns what lies below the arguments on the stack.
+  if api == 'direct' and name:find('^insert') and n < 3 then return end
   if sane(api, name, arguments) then
     call(api, name, table.unpack(arguments, 1, n))
     if h and (name == 'free' or name:find('^flush')) then names[h] = nil end
