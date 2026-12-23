@@ -1,7 +1,9 @@
 (defpackage #:lisptex.engine
   (:use #:cl #:lisptex.eqtb)
   (:local-nicknames (#:tk #:lisptex.tokens) (#:ar #:lisptex.arith) (#:tb #:lisptex.eqtb)
-                    (#:cm #:lisptex.commands) (#:pr #:lisptex.print))
+                    (#:cm #:lisptex.commands) (#:pr #:lisptex.print)
+                    (#:lua #:lisptex.lua) (#:ll #:lisptex.lualibs) (#:lk #:lisptex.luakpse)
+                    (#:kp #:lisptex.kpse))
   (:import-from #:lisptex.print
                 #:+no-print+ #:+term-only+ #:+log-only+ #:+term-and-log+ #:+pseudo+ #:+new-string+
                 #:+batch-mode+ #:+nonstop-mode+ #:+scroll-mode+ #:+error-stop-mode+
@@ -13,4 +15,8 @@
   (:export #:job #:make-job #:run-job #:run-string
            #:job-first-line #:job-ini #:job-interaction #:job-jobname
            #:job-output-directory #:job-halt-on-error #:job-terminal #:job-banner
-           #:job-stdin #:job-directory))
+           #:job-stdin #:job-directory
+           #:job-shell-escape #:job-safer #:job-lua-init #:job-arguments #:job-script-index
+           #:job-progname #:job-lua-only
+           #:*lua-library-installers* #:register-lua-library #:lua-primitive
+           #:run-lua-library-chunk #:run-lua-script))

@@ -1,0 +1,807 @@
+(in-package #:lisptex.engine)
+
+(defvar *lua-library-installers* '()
+  "Functions of a Lua state and its lualibs LIBRARIES object. START-LUA calls them, oldest first,
+between opening LuaTeX's general libraries and applying luatex-core.lua. This is how the tex,
+token, callback, status, texio and node libraries reach the engine's state.")
+
+(defun register-lua-library (name installer)
+  "Add INSTALLER under NAME, replacing an earlier installer of that name."
+  (let ((entry (assoc name *lua-library-installers* :test #'string=)))
+    (if entry
+        (setf (cdr entry) installer)
+        (setf *lua-library-installers*
+              (append *lua-library-installers* (list (cons name installer))))))
+  name)
+
+(defparameter *traceback-source*
+  (uiop:read-file-string
+   (asdf:system-relative-pathname "lisptex-engine" "src/engine/traceback.lua")))
+
+(defstruct (lua-token (:constructor make-lua-token (tok &optional origin)))
+  "A token userdata: one token and where it came from."
+  (tok 0 :type fixnum)
+  (origin nil))
+
+;;; Leaving the run from inside Lua. A Lisp exit may not cross Lua's C frames, so the exit is kept
+;;; in PENDING-EXIT, Lua unwinds with an error of its own, and the Lisp caller signals it again.
+
+(defparameter *exit-marker* "lisptex: the run is ending")
+
+(defun call-guarded (function arguments)
+  (when pending-exit (lua:lua-raise *exit-marker*))
+  (handler-case
+      (handler-bind ((tb:capacity-exceeded
+                       (lambda (condition)
+                         (overflow (tb:capacity-exceeded-name condition)
+                                   (tb:capacity-exceeded-size condition))))
+                     (tb:confusion
+                       (lambda (condition)
+                         (confusion (tb:confusion-place condition)))))
+        (apply function arguments))
+    (pr:engine-exit (condition)
+      (setf pending-exit condition)
+      (lua:lua-raise *exit-marker*))))
+
+(defun resume-pending-exit ()
+  (when pending-exit
+    (let ((condition pending-exit))
+      (setf pending-exit nil)
+      (error condition))))
+
+(defgeneric lua-userdata-name (value)
+  (:documentation "The metatable name of the userdata VALUE becomes in Lua, or NIL.")
+  (:method (value) (declare (ignore value)) nil)
+  (:method ((value lua-token)) "luatex.token"))
+
+(defun push-lua-value (state value)
+  (let ((name (and (typep value 'structure-object) (lua-userdata-name value))))
+    (cond (name (lua:lua-push-userdata state value name))
+          ((simple-vector-p value)
+           (lua:lua-create-table state (length value) 0)
+           (loop for element across value
+                 for i from 1
+                 do (push-lua-value state element)
+                    (lua:lua-raw-set-i state -2 i)))
+          (t (lua:lua-push-lisp state value)))))
+
+(defun lua-primitive (function)
+  "FUNCTION as a Lua C function: arguments arrive as Lisp values, strings as octets."
+  (lambda (state)
+    (let* ((count (lua:lua-get-top state))
+           (arguments (loop for i from 1 to count collect (lua:lua-to-lisp state i)))
+           (results (multiple-value-list (call-guarded function arguments))))
+      (lua:lua-check-stack state (+ 4 (length results)))
+      (dolist (result results)
+        (push-lua-value state result))
+      (length results))))
+
+(defun push-primitive-table (state primitives)
+  "A table of PRIMITIVES, an alist of names and Lisp functions."
+  (lua:lua-new-table state)
+  (loop for (name . function) in primitives
+        do (lua:lua-push-function state (lua-primitive function))
+           (lua:lua-set-field state -2 name)))
+
+(defun run-lua-library-chunk (state source chunk-name libraries primitives)
+  "Call the chunk SOURCE with lualibs' argument checkers and a table of PRIMITIVES."
+  (lua:with-lua-stack-guard (state 0)
+    (lua:lua-load-string state source :chunk-name chunk-name)
+    (lua:lua-push-ref state (ll::libraries-support libraries))
+    (push-primitive-table state primitives)
+    (lua:lua-pcall state 2 0)))
+
+;;; Protected calls and LuaTeX's report of what went wrong in them.
+
+(defun c-string-octets (octets)
+  (let ((end (position 0 octets)))
+    (if end (subseq octets 0 end) octets)))
+
+(defun luatex-error (fatal)
+  "luatex_error: report the error value on top of the Lua stack."
+  (let ((message (and (eq (lua:lua-type lua-state -1) :string)
+                      (c-string-octets (lua:lua-to-bytes lua-state -1)))))
+    (when message (setf last-lua-error message))
+    (if fatal
+        (normal-error "lua" message)
+        (normal-warning "lua" message))))
+
+(defun lua-traced-pcall (argument-count)
+  "lua_pcall of the function below its ARGUMENT-COUNT arguments, under lua_traceback. Returns the
+status; a failed call leaves its error value on the stack."
+  (let* ((state lua-state)
+         (base (- (lua:lua-get-top state) argument-count)))
+    (lua:lua-push-ref state lua-traceback)
+    (lua:lua-insert state base)
+    (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) argument-count 0 base)))
+      (lua:lua-remove state base)
+      (resume-pending-exit)
+      status)))
+
+(defun lua-run-pushed (argument-count)
+  "Call the function and arguments on the Lua stack as LuaTeX calls a chunk for TeX."
+  (let ((status (lua-traced-pcall argument-count)))
+    (unless (= status lua:+lua-ok+)
+      (lua:lua-collect-garbage lua-state)
+      (luatex-error (/= status lua:+lua-errrun+)))))
+
+(defmacro with-lua-call (() &body body)
+  "BODY as one entry into Lua from TeX: lua_active, and the stack as it was."
+  (let ((top (gensym "TOP")))
+    `(let ((,top (lua:lua-get-top lua-state)))
+       (incf lua-active)
+       (setf (ll:libraries-call-level lua-libraries) lua-active)
+       (unwind-protect (progn ,@body)
+         (decf lua-active)
+         (setf (ll:libraries-call-level lua-libraries) lua-active)
+         (when (lua:lua-state-open-p lua-state)
+           (lua:lua-set-top lua-state ,top))))))
+
+(defun lua-load-chunk (octets chunk-name)
+  "luaL_loadbuffer. True when the chunk is on the stack; otherwise the error has been reported."
+  (handler-case (progn (lua:lua-load-bytes lua-state octets :chunk-name chunk-name) t)
+    (lua:lua-condition (condition)
+      (lua:lua-push-bytes lua-state (lua:lua-condition-error-object condition))
+      (luatex-error (not (typep condition 'lua:lua-syntax-error)))
+      nil)))
+
+(defun lua-chunk-name (name default)
+  "NAME is a token list, a \\luaname register number minus 65536, or 0."
+  (cond ((not (integerp name)) (tokenlist-to-cstring name t))
+        ((minusp name)
+         (or (gethash (+ name 65536) (ll:libraries-names lua-libraries)) default))
+        (t default)))
+
+(defun lua-token-call (tokens name)
+  "luatokencall: run the text of TOKENS as a Lua chunk."
+  (with-lua-call ()
+    (let ((octets (tokenlist-to-cstring tokens t)))
+      (when (and (plusp (length octets))
+                 (lua-load-chunk octets (lua-chunk-name name "=[\\directlua]")))
+        (lua-run-pushed 0)))))
+
+(defun lua-function-call (slot)
+  "luafunctioncall: call entry SLOT of the functions table with SLOT."
+  (with-lua-call ()
+    (let ((state lua-state))
+      (lua:lua-push-ref state (ll:libraries-functions lua-libraries))
+      (lua:lua-raw-get-i state -1 slot)
+      (when (eq (lua:lua-type state -1) :function)
+        (lua:lua-push-integer state slot)
+        (lua-run-pushed 1)))))
+
+(defun lua-bytecode-call (slot)
+  (with-lua-call ()
+    (let* ((bytecodes (ll:libraries-bytecodes lua-libraries))
+           (code (gethash slot bytecodes)))
+      (cond ((> slot (loop for index being the hash-keys of bytecodes
+                           maximize index into largest
+                           finally (return (or largest -1))))
+             (lua-panic "bytecode register out of range"))
+            ((or (null code) (zerop (length code)))
+             (lua-panic "undefined bytecode register"))
+            ((handler-case (progn (lua:lua-load-bytes lua-state code :chunk-name "bytecode") t)
+               (lua:lua-condition () nil))
+             (lua:lua-push-integer lua-state slot)
+             (lua-run-pushed 1))
+            (t (lua-panic "bytecode register doesn't load well"))))))
+
+(defun lua-local-call (index)
+  "The function tex.runtoks left at INDEX of the local functions table."
+  (with-lua-call ()
+    (lua:lua-push-ref lua-state lua-local-functions)
+    (lua:lua-raw-get-i lua-state -1 index)
+    (when (eq (lua:lua-type lua-state -1) :function)
+      (lua-run-pushed 0))))
+
+(defun lua-panic (message)
+  "An error raised outside any protected call ends LuaTeX at once."
+  (update-terminal)
+  (let ((error-output (sb-sys:make-fd-stream 2 :output t :buffering :none)))
+    (format error-output "PANIC: unprotected error in call to Lua API (~A)~%" message))
+  (error 'pr:engine-exit :code 134))
+
+(defun lua-call-after (thunk)
+  "The common frame of every TeX command that runs Lua: forget earlier prints, run, read new ones."
+  (setf luacstrings 0)
+  (funcall thunk)
+  (when (plusp luacstrings)
+    (lua-string-start)))
+
+;;; The text a token list has for Lua.
+
+(defun tokenlist-to-cstring (tokens inhibit-par)
+  "tokenlist_to_cstring: the octets of TOKENS, without any \\par tokens when INHIBIT-PAR."
+  (let ((out (make-array 64 :element-type 'octet :adjustable t :fill-pointer 0))
+        (escape (int-par +escape-char-code+))
+        (match-chr 35)
+        (n 48))
+    (labels ((out-byte (b) (vector-push-extend (logand b 255) out))
+             (out-code (code)
+               (cond ((< code #x110000)
+                      (loop for b across (tk:codes-to-octets (list code)) do (out-byte b)))
+                     (t (out-byte (- code #x11000)))))
+             (out-string (string)
+               (loop for b across (string-octets string) do (out-byte b)))
+             (out-esc (string)
+               (when (and (> escape 0) (< escape #x110000)) (out-code escape))
+               (out-string string)))
+      (loop for token across tokens
+            do (cond
+                 ((>= token +cs-token-flag+)
+                  (unless (and inhibit-par (= token par-token))
+                    (let ((cs (- token +cs-token-flag+)))
+                      (cond ((= cs +null-cs+)
+                             (out-esc "csname")
+                             (out-esc "endcsname"))
+                            (t
+                             (let ((name (cs-name-string cs)))
+                               (cond ((null name) (out-esc "NONEXISTENT."))
+                                     ((tb:active-name-p name)
+                                      (out-string (subseq name 1)))
+                                     (t
+                                      (when (and (>= escape 0) (< escape #x110000))
+                                        (out-code escape))
+                                      (out-string name)
+                                      (when (or (/= (length name) 1)
+                                                (= (cat-code-of (char-code (char name 0)))
+                                                   +letter-cmd+))
+                                        (out-byte 32))))))))))
+                 (t
+                  (let ((cmd (ash token -21))
+                        (chr (logand token #x1FFFFF)))
+                    (cond ((or (= cmd +left-brace-cmd+) (= cmd +right-brace-cmd+)
+                               (= cmd +math-shift-cmd+) (= cmd +tab-mark-cmd+)
+                               (= cmd +sup-mark-cmd+) (= cmd +sub-mark-cmd+)
+                               (= cmd +spacer-cmd+) (= cmd +letter-cmd+)
+                               (= cmd +other-char-cmd+))
+                           (out-code chr))
+                          ((= cmd +mac-param-cmd+)
+                           (when (zerop is-in-csname) (out-code chr))
+                           (out-code chr))
+                          ((= cmd tk:+out-param-cmd+)
+                           (out-code match-chr)
+                           (cond ((<= chr 9) (out-byte (+ chr 48)))
+                                 (t (out-byte 33) (return))))
+                          ((= cmd tk:+match-cmd+)
+                           (setf match-chr chr)
+                           (out-code chr)
+                           (incf n)
+                           (out-byte n)
+                           (when (> n 57) (return)))
+                          ((= cmd tk:+end-match-cmd+)
+                           (when (zerop chr) (out-byte 45) (out-byte 62)))
+                          (t (out-esc "BAD"))))))))
+    (coerce out 'octets)))
+
+;;; What Lua prints for TeX to read (the spindles of ltexlib.c).
+
+(defconstant +default-cat-table+ -1)
+(defconstant +no-cat-table+ -2)
+
+(defstruct (rope (:constructor make-rope (text token partial cattable)))
+  (text nil :type (or null octets))
+  (token nil)
+  (partial nil)
+  (cattable +default-cat-table+ :type fixnum))
+
+(defstruct (lua-source (:constructor make-lua-source (ropes)))
+  (ropes '() :type list)
+  (cattable +default-cat-table+ :type fixnum))
+
+(defmethod tk:source-close ((source lua-source))
+  (setf (lua-source-ropes source) '()))
+
+(defmethod tk:source-read-line ((source lua-source))
+  nil)
+
+(defmethod tk:source-last-line-p ((source lua-source))
+  t)
+
+(defun lua-store (text token partial cattable)
+  "luac_store: queue a line, a piece of one, or a token for TeX to read after this Lua call."
+  (incf luacstrings)
+  (push (make-rope text token partial cattable) write-spindle)
+  (values))
+
+(defun lua-string-start ()
+  "lua_string_start: a new input level that reads what Lua has printed so far."
+  (let* ((source (make-lua-source (nreverse write-spindle)))
+         (level (tk:push-file in source :kind :lua :name 21 :eager nil)))
+    (setf write-spindle '()
+          (tk:level-state level) tk:+state-mid-line+
+          (tk:level-line level) 0)
+    (note-file-level)
+    level))
+
+(defvar *constant-catcode-tables* (make-array 16 :initial-element nil))
+
+(defun constant-catcode-table (catcode)
+  "A catcode table in which every character has CATCODE."
+  (or (svref *constant-catcode-tables* catcode)
+      (setf (svref *constant-catcode-tables* catcode)
+            (let ((page (make-array 256 :element-type '(unsigned-byte 4)
+                                        :initial-element catcode)))
+              (tk::%make-catcode-table
+               :valid t
+               :pages (make-array tk::+catcode-pages+ :initial-element page))))))
+
+(defun lua-line-table (source)
+  "The catcodes of the current line of SOURCE: a table, or NIL for a detokenized line."
+  (let ((cattable (lua-source-cattable source)))
+    (cond ((= cattable +default-cat-table+)
+           (tk::find-catcode-table catcodes (int-par +cat-code-table-code+)))
+          ((= cattable +no-cat-table+) nil)
+          ((> cattable -255) (tk::find-catcode-table catcodes cattable))
+          (t (constant-catcode-table (logand (- (- cattable) 255) 15))))))
+
+(defun lua-next-line (input level source)
+  "next_line for Lua input. True when LEVEL has a new line; NIL when the input stack changed."
+  (incf (tk:level-line level))
+  (let ((rope (and (not (tk::input-force-eof input)) (pop (lua-source-ropes source)))))
+    (cond
+      ((null rope)
+       (setf (tk::input-force-eof input) nil)
+       (tk:end-file-reading input)
+       nil)
+      ((rope-text rope)
+       (let* ((text (rope-text rope))
+              (start (tk:level-start level))
+              (last (+ start (length text)))
+              (buffer (tk:input-buffer input))
+              (partial (rope-partial rope))
+              (end-line-char (int-par +end-line-char-code+)))
+         (declare (type fixnum start last))
+         (when (< (length buffer) (+ last 32))
+           (setf buffer (replace (make-array (* 2 (+ last 32)) :element-type 'octet
+                                                               :initial-element 0)
+                                 buffer)
+                 (tk:input-buffer input) buffer))
+         (replace buffer text :start1 start)
+         (unless partial
+           (loop while (and (> (1- last) start) (= 32 (aref buffer (1- last))))
+                 do (decf last)))
+         (setf (lua-source-cattable source) (rope-cattable rope))
+         (unless partial
+           (setf (tk:level-state level) tk:+state-new-line+))
+         (cond ((or (null (lua-source-ropes source)) partial
+                    (= (rope-cattable rope) +no-cat-table+)
+                    (< end-line-char 0) (> end-line-char 127))
+                (setf (tk:level-limit level) (1- last)))
+               (t (setf (aref buffer last) end-line-char
+                        (tk:level-limit level) last)))
+         (setf (tk::input-first input) (1+ (tk:level-limit level))
+               (tk:level-loc level) start)
+         t))
+      ((rope-token rope)
+       (tk:back-input input (rope-token rope))
+       nil)
+      (t (setf (tk::input-force-eof input) nil)
+         (tk:end-file-reading input)
+         nil))))
+
+(defun lua-get-next-file (input level)
+  "get_next_file for a level of Lua input: lines may be partial and carry their own catcodes."
+  (declare (type tk::input input) (type tk:level level))
+  (let* ((source (tk:level-source level))
+         (table (lua-line-table source))
+         (chr 0)
+         (cat 0))
+    (declare (type fixnum chr cat))
+    (macrolet ((deliver (cmd-form chr-form)
+                 `(progn (setf (tk:input-cur-cmd input) ,cmd-form
+                               (tk:input-cur-chr input) ,chr-form)
+                         (return-from lua-get-next-file t))))
+      (tagbody
+       switch
+         (when (> (tk:level-loc level) (tk:level-limit level))
+           (unless (lua-next-line input level source)
+             (return-from lua-get-next-file nil))
+           (setf table (lua-line-table source))
+           (go switch))
+         (let ((buf (tk:input-buffer input))
+               (loc (tk:level-loc level)))
+           (declare (type fixnum loc))
+           (setf chr (tk::decode-at input buf loc)
+                 (tk:level-loc level) loc))
+       reswitch
+         (setf cat (tk::level-cat table chr))
+         (let ((state (tk:level-state level)))
+           (case cat
+             (#.tk:+cat-ignore+ (go switch))
+             (#.tk:+cat-escape+
+              (setf (tk:level-state level) (tk::scan-control-sequence input level table))
+              (return-from lua-get-next-file t))
+             (#.tk:+cat-active+
+              (tk::set-cs-meaning input (tk:active-cs (tk::input-env input) chr
+                                                      (not (tk:input-no-new-cs input))))
+              (setf (tk:level-state level) tk:+state-mid-line+)
+              (return-from lua-get-next-file t))
+             (#.tk:+cat-sup-mark+
+              (let ((replacement (tk::process-sup-mark input level chr)))
+                (when replacement
+                  (setf chr replacement)
+                  (go reswitch)))
+              (setf (tk:level-state level) tk:+state-mid-line+)
+              (deliver cat chr))
+             (#.tk:+cat-invalid+
+              (tk:tokenizer-error (tk::input-env input) :invalid-character chr)
+              (return-from lua-get-next-file nil))
+             (#.tk:+cat-spacer+
+              (unless (= state tk:+state-mid-line+) (go switch))
+              (setf (tk:level-state level) tk:+state-skip-blanks+)
+              (deliver cat 32))
+             (#.tk:+cat-car-ret+
+              (setf (tk:level-loc level) (1+ (tk:level-limit level)))
+              (cond ((= state tk:+state-mid-line+) (deliver tk:+cat-spacer+ 32))
+                    ((= state tk:+state-skip-blanks+) (go switch))
+                    (t (tk::set-cs-meaning input (tk:par-cs (tk::input-env input)))
+                       (return-from lua-get-next-file t))))
+             (#.tk:+cat-comment+
+              (setf (tk:level-loc level) (1+ (tk:level-limit level)))
+              (go switch))
+             (#.tk:+cat-left-brace+
+              (setf (tk:level-state level) tk:+state-mid-line+)
+              (incf (tk:input-align-state input))
+              (deliver cat chr))
+             (#.tk:+cat-right-brace+
+              (setf (tk:level-state level) tk:+state-mid-line+)
+              (decf (tk:input-align-state input))
+              (deliver cat chr))
+             (t
+              (setf (tk:level-state level) tk:+state-mid-line+)
+              (deliver cat chr))))))))
+
+;;; Starting the interpreter (luainterpreter of luastuff.c, lua_initialize of luainit.c).
+
+(defun shell-escape-setting ()
+  (if (job-lua-only job)
+      :unrestricted
+      (or (job-shell-escape job) :restricted)))
+
+(defun safer-setting ()
+  (and (job-safer job) (not (job-lua-only job))))
+
+(defun make-kpse-instance ()
+  (kp:make-kpse "luatex" (or (job-progname job) "luatex")))
+
+(defun kpse-instance ()
+  (or kpse (setf kpse (make-kpse-instance))))
+
+(defun quit-startup (control &rest arguments)
+  "What luainit.c prints on the terminal before it gives up."
+  (let ((out (or (job-terminal job) *standard-output*))
+        (text (apply #'format nil control arguments)))
+    (if (subtypep (stream-element-type out) 'integer)
+        (write-sequence (string-octets text) out)
+        (write-string text out))
+    (finish-output out))
+  (error 'pr:engine-exit :code 1))
+
+(defun startup-file-path (given)
+  "find_filename: GIVEN where it is, or under $LUATEXDIR."
+  (flet ((file (name)
+           (let ((path (native-path name)))
+             (and (probe-file path)
+                  (not (uiop:directory-pathname-p (probe-file path)))
+                  path))))
+    (or (file given)
+        (let ((directory (uiop:getenvp "LUATEXDIR")))
+          (and directory
+               (file (concatenate 'string (string-right-trim "/" directory) "/" given)))))))
+
+(defun texconfig-value (state name)
+  "The field NAME of the global texconfig: the Lisp value and whether it was there."
+  (lua:with-lua-stack-guard (state 0)
+    (lua:lua-get-global state "texconfig")
+    (multiple-value-prog1
+        (if (eq (lua:lua-type state -1) :table)
+            (progn
+              (lua:lua-get-field state -1 name)
+              (multiple-value-prog1
+                  (values (lua:lua-to-lisp state -1) (not (eq (lua:lua-type state -1) :nil)))
+                (lua:lua-pop state 1)))
+            (values nil nil))
+      (lua:lua-pop state 1))))
+
+(defun texconfig-boolean (state name default)
+  (multiple-value-bind (value present) (texconfig-value state name)
+    (cond ((not present) default)
+          ((eq value t) t)
+          ((eq value :false) nil)
+          ((numberp value) (/= value 0))
+          (t default))))
+
+(defun apply-texconfig (state)
+  (unless (texconfig-boolean state "kpse_init" t)
+    (setf kpse nil))
+  (setf (pr:printer-trace-file-names printer)
+        (texconfig-boolean state "trace_file_names" (pr:printer-trace-file-names printer))
+        (pr:printer-file-line-error printer)
+        (texconfig-boolean state "file_line_error" (pr:printer-file-line-error printer))
+        (pr:printer-halt-on-error printer)
+        (texconfig-boolean state "halt_on_error" (pr:printer-halt-on-error printer))))
+
+(defun run-startup-file (state libraries)
+  "The --lua script, or with --luaonly the script that is the whole run."
+  (let* ((given (job-lua-init job))
+         (lua-only (job-lua-only job))
+         (path (and given (startup-file-path given))))
+    (cond
+      ((null path)
+       (if given
+           (quit-startup "~:[Configuration~;Script~] file ~A not found~%" lua-only given)
+           (quit-startup "No ~:[configuration~;script~] file given~%" lua-only)))
+      (t
+       (when lua-only
+         (ll:finish-libraries state libraries)
+         (lua:lua-push-nil state)
+         (lua:lua-set-global state "tex")
+         (lua:lua-push-nil state)
+         (lua:lua-set-global state "token"))
+       (flet ((failure-text ()
+                (if (eq (lua:lua-type state -1) :string)
+                    (octets-string (lua:lua-to-bytes state -1))
+                    "(null)")))
+         (handler-case (lua:lua-load-file state path)
+           (lua:lua-condition (condition)
+             (quit-startup "~A~%" (lua:lua-condition-message condition))))
+         (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) 0 0 0)))
+           (resume-pending-exit)
+           (unless (= status lua:+lua-ok+)
+             (quit-startup "~A~%" (failure-text)))))
+       (when lua-only
+         (error 'pr:engine-exit :code 0))
+       (apply-texconfig state)))))
+
+(defun start-lua ()
+  "Create the Lua state of this run with every library the loaded systems provide."
+  (let ((state (lua:make-lua-state))
+        (ready nil))
+    (unwind-protect
+         (let ((libraries (ll:open-libraries
+                           state
+                           :shell-escape (shell-escape-setting)
+                           :safer (safer-setting)
+                           :debug-library (not (safer-setting))
+                           :kpse-used t
+                           :startup-file (job-lua-init job)
+                           :arguments (job-arguments job)
+                           :script-index (job-script-index job))))
+           (setf lua-state state
+                 lua-libraries libraries
+                 lua-kpse (lk:install-kpse-library state libraries :instance (kpse-instance)))
+           (lua:with-lua-stack-guard (state 0)
+             (lua:lua-load-string state *traceback-source* :chunk-name "=[texlib traceback]")
+             (lua:lua-pcall state 0 1)
+             (setf lua-traceback (lua:lua-ref state))
+             (lua:lua-new-table state)
+             (setf lua-local-functions (lua:lua-ref state))
+             (lua:lua-new-table state)
+             (setf lua-callbacks (lua:lua-ref state)
+                   callbacks (make-hash-table :test #'equal)))
+           (loop for (nil . installer) in *lua-library-installers*
+                 do (funcall installer state libraries))
+           (setf ready t)
+           (cond ((or (job-lua-init job) (job-lua-only job))
+                  (run-startup-file state libraries)
+                  (ll:finish-libraries state libraries))
+                 (t (ll:finish-libraries state libraries))))
+      (unless ready
+        (lua:close-lua-state state)
+        (setf lua-state nil)))))
+
+(defun stop-lua ()
+  (when (and lua-state (lua:lua-state-open-p lua-state))
+    (lua:close-lua-state lua-state))
+  (setf lua-state nil))
+
+;;; Callbacks (lcallbacklib.c). The functions live in a Lua table keyed by name; CALLBACKS
+;;; remembers which names hold a function and which were switched off with a boolean.
+
+(defun callback-defined (name)
+  "callback_defined: :FUNCTION, :DISABLED or NIL."
+  (and callbacks (values (gethash name callbacks))))
+
+(defun callback-function-p (name)
+  (eq (callback-defined name) :function))
+
+(defun callback-complaint (expected state index)
+  (format *error-output* "callback should return ~A, not: ~A~%" expected
+          (string-downcase (symbol-name (lua:lua-type state index)))))
+
+(defun callback-line (octets)
+  "A line a callback returned: trailing spaces go, the first character stays."
+  (let ((end (length octets)))
+    (loop while (and (> end 1) (= (aref octets (1- end)) 32)) do (decf end))
+    (subseq octets 0 end)))
+
+(defun callback-results (spec)
+  "The values a callback left on the stack, as the result letters of SPEC ask for them.
+Returns T and the list, or NIL."
+  (let ((state lua-state)
+        (results '()))
+    (loop for letter across spec
+          for index from (- (length spec))
+          do (let ((type (lua:lua-type state index)))
+               (flet ((fail (expected)
+                        (when expected (callback-complaint expected state index))
+                        (return-from callback-results nil)))
+                 (ecase letter
+                   (#\b (push (cond ((eq type :nil) nil)
+                                    ((eq type :boolean) (lua:lua-to-boolean state index))
+                                    (t (fail "a boolean")))
+                              results))
+                   (#\d (push (if (eq type :number)
+                                  (or (lua:lua-to-integer state index) 0)
+                                  (fail "a number"))
+                              results))
+                   ((#\S #\L) (push (if (eq type :string)
+                                        (lua:lua-to-bytes state index)
+                                        (fail "a string"))
+                                    results))
+                   (#\R (push (cond ((eq type :nil) nil)
+                                    ((and (eq type :boolean)
+                                          (not (lua:lua-to-boolean state index)))
+                                     nil)
+                                    ((eq type :string) (lua:lua-to-bytes state index))
+                                    (t (fail "a string, false or nil")))
+                              results))
+                   (#\l (push (cond ((eq type :nil) (fail nil))
+                                    ((eq type :string)
+                                     (callback-line (lua:lua-to-bytes state index)))
+                                    (t (fail "a string")))
+                              results))
+                   (#\* (lua:lua-push-value state index)
+                    (push (lua:lua-ref state) results))))))
+    (values t (nreverse results))))
+
+(defun call-pushed-callback (argument-count arguments spec)
+  "do_run_callback: the function and ARGUMENT-COUNT values are on the stack; ARGUMENTS follow."
+  (let ((state lua-state))
+    (dolist (argument arguments)
+      (push-lua-value state argument))
+    (incf lua-active)
+    (let ((status (lua::%lua-pcall (lua:lua-state-ptr state)
+                                   (+ argument-count (length arguments)) (length spec) 0)))
+      (decf lua-active)
+      (resume-pending-exit)
+      (cond ((/= status lua:+lua-ok+)
+             (cond ((not (pr:printer-log-open-p printer))
+                    (format *error-output* "error in callback: ~A~%"
+                            (if (eq (lua:lua-type state -1) :string)
+                                (octets-string (lua:lua-to-bytes state -1))
+                                "(null)"))
+                    (tex-error))
+                   (t (lua:lua-collect-garbage state)
+                      (luatex-error (/= status lua:+lua-errrun+))))
+             nil)
+            (t (callback-results spec))))))
+
+(defun run-callback (name arguments &optional (spec ""))
+  "run_callback. Returns true and the list of results when the callback ran and answered as SPEC
+wants; SPEC has a letter for each result, as in lcallbacklib.c."
+  (when (callback-function-p name)
+    (let* ((state lua-state)
+           (top (lua:lua-get-top state)))
+      (unwind-protect
+           (progn
+             (lua:lua-push-ref state lua-callbacks)
+             (lua:lua-get-field state -1 name)
+             (when (eq (lua:lua-type state -1) :function)
+               (incf callback-count)
+               (call-pushed-callback 0 arguments spec)))
+        (when (lua:lua-state-open-p state)
+          (lua:lua-set-top state top))))))
+
+(defun run-saved-callback (reference name &optional (spec ""))
+  "run_saved_callback: the function NAME of the table kept under REFERENCE, called with the table."
+  (let* ((state lua-state)
+         (top (lua:lua-get-top state)))
+    (unwind-protect
+         (progn
+           (lua:lua-push-ref state reference)
+           (when (eq (lua:lua-type state -1) :table)
+             (lua:lua-get-field state -1 name)
+             (when (eq (lua:lua-type state -1) :function)
+               (incf saved-callback-count)
+               (lua:lua-push-value state -2)
+               (call-pushed-callback 1 '() spec))))
+      (when (lua:lua-state-open-p state)
+        (lua:lua-set-top state top)))))
+
+(defun callback-key-name (keyword)
+  (substitute #\_ #\- (string-downcase (symbol-name keyword))))
+
+(defmethod pr:callback-defined-p ((host environment) name)
+  (let ((state (callback-defined (callback-key-name name))))
+    (or (eq state :function)
+        (and state (member name '(:start-run :stop-run)) t))))
+
+(defmethod pr:run-callback ((host environment) name &rest arguments)
+  (let ((lua-name (callback-key-name name)))
+    (case name
+      (:process-output-buffer
+       (multiple-value-bind (ok results)
+           (run-callback lua-name
+                         (list (let ((text (first arguments)))
+                                 (if (stringp text) (string-octets text) text)))
+                         "L")
+         (and ok (first results))))
+      ((:start-file :stop-file)
+       (run-callback lua-name
+                     (cons (1+ (position (first arguments) '(:tex :map :image :subset :font)))
+                           (and (rest arguments)
+                                (list (string-octets (second arguments))))))
+       nil)
+      (t (run-callback lua-name '()) nil))))
+
+;;; Files read through the open_read_file callback.
+
+(defstruct (lua-reader (:constructor make-lua-reader (reference)))
+  reference)
+
+(defmethod tk:source-read-line ((source lua-reader))
+  (multiple-value-bind (ok results) (run-saved-callback (lua-reader-reference source) "reader" "l")
+    (and ok
+         (let ((line (first results)))
+           (values line (length line))))))
+
+(defmethod tk:source-close ((source lua-reader))
+  (let ((reference (lua-reader-reference source)))
+    (when reference
+      (setf (lua-reader-reference source) nil)
+      (run-saved-callback reference "close")
+      (lua:lua-unref lua-state reference))))
+
+(defun process-input-line (octets length)
+  "The process_input_buffer callback on a line read from a file. Returns the line and its length."
+  (if (callback-function-p "process_input_buffer")
+      (let ((end length))
+        (loop while (and (> end 0) (= (aref octets (1- end)) 32)) do (decf end))
+        (multiple-value-bind (ok results)
+            (run-callback "process_input_buffer" (list (subseq octets 0 end)) "l")
+          (if ok
+              (values (first results) (length (first results)))
+              (values octets end))))
+      (values octets length)))
+
+(defun kpse-find (name format must-exist)
+  (and kpse
+       (let ((found (kp:kpse-find-file kpse name format must-exist)))
+         (and found (plusp (length found)) found))))
+
+(defun standard-read-file (name)
+  "What kpathsea answers for the TeX input NAME: the current directory first, then the tree."
+  (or (find-input-file name)
+      (kpse-find name :tex t)))
+
+(defun find-read-file (name n)
+  "luatex_find_read_file: the path of the file NAME for \\input (N = 0) or \\openin stream N."
+  (cond ((callback-function-p "find_read_file")
+         (multiple-value-bind (ok results)
+             (run-callback "find_read_file" (list n (string-octets name)) "R")
+           (and ok (first results) (octets-string (c-string-octets (first results))))))
+        (t (standard-read-file name))))
+
+(defun open-read-source (name n)
+  "lua_a_open_in: a line source for the file NAME and the name it was found under, or NIL."
+  (let ((found (find-read-file name n)))
+    (cond ((null found) nil)
+          ((callback-function-p "open_read_file")
+           (multiple-value-bind (ok results)
+               (run-callback "open_read_file" (list (string-octets found)) "*")
+             (let ((reference (and ok (first results))))
+               (cond ((null reference) nil)
+                     ((progn (lua:lua-push-ref lua-state reference)
+                             (prog1 (eq (lua:lua-type lua-state -1) :nil)
+                               (lua:lua-pop lua-state 1)))
+                      (lua:lua-unref lua-state reference)
+                      nil)
+                     (t (values (make-lua-reader reference) found))))))
+          (t (let* ((path (standard-read-file found))
+                    (stream (and path
+                                 (open (native-path path) :element-type 'octet
+                                                          :if-does-not-exist nil))))
+               (and stream
+                    (values (tk:make-stream-source stream :close t) path)))))))

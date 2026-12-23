@@ -101,8 +101,11 @@
 (defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
   (when fatal-p
     (print-err " ==> Fatal error occurred, bad output DVI file produced!"))
-  (tprint-nl "No pages of output.")
-  (print-ln))
+  (let ((stop-run (callback-defined "stop_run")))
+    (cond ((null stop-run)
+           (tprint-nl "No pages of output.")
+           (print-ln))
+          ((eq stop-run :function) (run-callback "stop_run" '())))))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
   (when (plusp (int-par +tracing-stats-code+))

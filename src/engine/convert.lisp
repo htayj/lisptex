@@ -17,50 +17,24 @@
             warning-index save-warning
             def-ref save-def-ref))))
 
-(defun split-quoted (text)
-  "The single- or double-quoted strings in TEXT, in order."
-  (let ((result '()) (i 0) (n (length text)))
-    (loop while (< i n)
-          do (let ((c (char text i)))
-               (cond ((or (char= c #\') (char= c #\"))
-                      (let ((end (position c text :start (1+ i))))
-                        (cond (end (push (subseq text (1+ i) end) result)
-                                   (setf i (1+ end)))
-                              (t (setf i n)))))
-                     (t (incf i)))))
-    (nreverse result)))
-
-(defun run-lua-stub (text)
-  "Until the Lua bridge exists, \\directlua understands tex.enableprimitives only."
-  (let ((call (search "tex.enableprimitives(" text)))
-    (cond
-      (call
-       (let* ((arguments (subseq text (+ call (length "tex.enableprimitives("))))
-              (extra (search "tex.extraprimitives(" arguments))
-              (strings (split-quoted arguments))
-              (prefix (if (and strings
-                               (or (null extra)
-                                   (< (position-if (lambda (c) (find c "'\"")) arguments) extra)))
-                          (first strings)
-                          "")))
-         (cond (extra
-                (let* ((inner (subseq arguments (+ extra (length "tex.extraprimitives("))))
-                       (close (position #\) inner))
-                       (sets (mapcar (lambda (name) (intern (string-upcase name) :keyword))
-                                     (split-quoted (subseq inner 0 close)))))
-                  (cm:enable-primitives eqtb
-                                        (if sets
-                                            (apply #'cm:extra-primitives sets)
-                                            (cm:extra-primitives :tex :core :etex :luatex))
-                                        prefix)))
-               (t (cm:enable-primitives eqtb (rest strings) prefix)))))
-      (t
-       (print-err "lisptex: \\directlua is not implemented yet")
-       (help "Only tex.enableprimitives is understood until the Lua bridge exists.")
-       (tex-error)))))
+(defun scan-lua-state ()
+  "The chunk name of \\directlua and \\latelua: a token list, a register number minus 65536, or 0."
+  (loop do (get-x-token)
+        while (or (= cur-cmd +spacer-cmd+) (= cur-cmd +relax-cmd+)))
+  (back-input)
+  (cond ((= cur-cmd +left-brace-cmd+) 0)
+        ((scan-keyword "name") (scan-toks nil t))
+        (t (scan-register-num)
+           (if (gethash cur-val (ll:libraries-names lua-libraries))
+               (- cur-val 65536)
+               0))))
 
 (defun print-job-name ()
-  (print-file-name job-name))
+  (multiple-value-bind (ok results)
+      (run-callback "process_jobname" (list (string-octets job-name)) "S")
+    (if (and ok (first results))
+        (tprint (c-string-octets (first results)))
+        (print-file-name job-name))))
 
 (defun conv-toks ()
   (let* ((c cur-chr)
@@ -70,13 +44,30 @@
                  `(setf octets (with-new-string () ,@body))))
       (case key
         (:number (scan-int) (printing (print-int cur-val)))
-        ((:luafunction :luabytecode)
+        (:luafunction
          (scan-int)
-         (normal-error "luafunction" "invalid number")
+         (if (<= cur-val 0)
+             (normal-error "luafunction" "invalid number")
+             (let ((slot cur-val))
+               (lua-call-after (lambda () (lua-function-call slot)))))
+         (return-from conv-toks))
+        (:luabytecode
+         (scan-int)
+         (if (or (< cur-val 0) (> cur-val 65535))
+             (normal-error "luabytecode" "invalid number")
+             (let ((slot cur-val))
+               (lua-call-after (lambda () (lua-bytecode-call slot)))))
          (return-from conv-toks))
         (:directlua
-         (let ((tokens (scan-expanded-toks)))
-           (run-lua-stub (octets-string (tokens-to-octets tokens))))
+         (let* ((save-status scanner-status)
+                (save-warning warning-index)
+                (save-def-ref def-ref)
+                (name (scan-lua-state))
+                (tokens (scan-toks nil t)))
+           (setf warning-index save-warning
+                 def-ref save-def-ref
+                 scanner-status save-status)
+           (lua-call-after (lambda () (lua-token-call tokens name))))
          (return-from conv-toks))
         (:expanded
          (ins-list (scan-expanded-toks))
