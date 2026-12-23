@@ -63,9 +63,18 @@
                     (sb-ext:process-exit-code process))
             transcript)))))
 
+(defun restore-environment (environment)
+  "kpathsea and os.setenv write the process environment, which reference runs inherit."
+  (flet ((name (entry) (subseq entry 0 (position #\= entry))))
+    (dolist (entry (sb-ext:posix-environ))
+      (sb-posix:unsetenv (name entry)))
+    (dolist (entry environment)
+      (sb-posix:setenv (name entry) (subseq entry (1+ (position #\= entry))) 1))))
+
 (defun subject-transcript (engine source)
   "Run SOURCE in a fresh lisptex state set up as ENGINE would be."
-  (let ((home (sb-posix:getcwd)))
+  (let ((home (sb-posix:getcwd))
+        (environment (sb-ext:posix-environ)))
     (sb-posix:chdir *directory*)
     (unwind-protect
          (multiple-value-bind (state libraries)
@@ -80,6 +89,7 @@
                          (lua-call-ref state runner (lua-octets source :encoding :latin-1)
                                        *directory*))))
              (close-lua-state state)))
+      (restore-environment environment)
       (sb-posix:chdir home))))
 
 (defun open-state (engine)

@@ -157,6 +157,16 @@
         (if value (string value) :unset))
   value)
 
+(defun kpse-xputenv (kpse name value)
+  "kpathsea's putenv: every instance shares the process environment."
+  (declare (type kpse-instance kpse)
+           (type string name value))
+  (if (or (%kpse-isolated-env-p kpse)
+          (nth-value 1 (gethash name (%kpse-env kpse))))
+      (kpse-putenv kpse name value)
+      (sb-posix:setenv name value 1))
+  value)
+
 (defun kpse-apply-cnf-line (kpse line)
   (declare (type kpse-instance kpse)
            (type string line))
@@ -172,6 +182,7 @@
             unless (or (= idx #.(format-info-index (find-format-info :cnf)))
                        (= idx #.(format-info-index (find-format-info :ls-r))))
               do (setf (format-state-initialized-p fstate) nil
+                       (format-state-typed-p fstate) nil
                        (format-state-path fstate) nil
                        (format-state-cnf-path fstate) nil))
       t)))

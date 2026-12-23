@@ -285,9 +285,8 @@
       (write-string (render-cnf-assign s) out))))
 
 (defun call-with-temp-dir (fn)
-  (let* ((base (or (uiop:getenv "TMPDIR") "/tmp"))
-         (template (format nil "~A/lisptex-kpse-XXXXXX"
-                           (string-right-trim "/" base)))
+  (let* ((template (format nil "~Alisptex-kpse-XXXXXX"
+                           (namestring (uiop:temporary-directory))))
          (dir (sb-posix:mkdtemp template)))
     (unwind-protect
          (funcall fn dir)

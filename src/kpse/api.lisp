@@ -44,13 +44,6 @@
                            :path-env path-env
                            :texlive-root tl-root
                            :cwd cwd)
-      (dolist (pair `(("SELFAUTOLOC" . ,selfloc)
-                      ("SELFAUTODIR" . ,selfdir)
-                      ("SELFAUTOPARENT" . ,selfparent)
-                      ("SELFAUTOGRANDPARENT" . ,selfgrand)
-                      ("progname" . ,effective-prog)))
-        (unless (nth-value 1 (gethash (car pair) env-table))
-          (setf (gethash (car pair) env-table) (cdr pair))))
       (when (and (not isolated-env-p)
                  wrapper-cnf
                  (not (nth-value 1 (gethash "TEXMFCNF" env-table)))
@@ -85,7 +78,15 @@
                                                 "TEXMF_OUTPUT_DIRECTORY")))
                     :record-input record-input
                     :record-output record-output))
-             (dbg (kpse-getenv-nonempty inst "KPATHSEA_DEBUG")))
+             (dbg nil))
+        (loop for (name value) in `(("SELFAUTOLOC" ,selfloc)
+                                    ("SELFAUTODIR" ,selfdir)
+                                    ("SELFAUTOPARENT" ,selfparent)
+                                    ("SELFAUTOGRANDPARENT" ,selfgrand)
+                                    ("progname" ,effective-prog))
+              unless (nth-value 1 (gethash name env-table))
+                do (kpse-xputenv inst name value))
+        (setf dbg (kpse-getenv-nonempty inst "KPATHSEA_DEBUG"))
         (when dbg
           (let ((parsed (ignore-errors (parse-integer dbg :junk-allowed t))))
             (when parsed
@@ -117,7 +118,7 @@
            (type string progname))
   (unless (string= (%kpse-program-name kpse) progname)
     (setf (%kpse-program-name kpse) progname)
-    (kpse-putenv kpse "progname" progname)
+    (kpse-xputenv kpse "progname" progname)
     (loop for fstate across (%kpse-format-states kpse)
           for idx fixnum from 0
           for fid = (format-info-id (aref +formats+ idx))
@@ -175,23 +176,17 @@
                 (format-state-program-enabled-p st) t))))
     (when font-var
       (dolist (fid '(:pk :gf :bitmap-font :tfm))
-        (let ((st (aref states (format-info-index (find-format-info fid)))))
-          (setf (format-state-override-path st) font-var
-                (format-state-initialized-p st) nil
-                (format-state-path st) nil))))
+        (setf (format-state-override-path
+               (aref states (format-info-index (find-format-info fid))))
+              font-var)))
     (when header-var
-      (let ((st (aref states (format-info-index (find-format-info :ps-header)))))
-        (setf (format-state-override-path st) header-var
-              (format-state-initialized-p st) nil
-              (format-state-path st) nil)))
+      (setf (format-state-override-path
+             (aref states (format-info-index (find-format-info :ps-header))))
+            header-var))
     (setf (%kpse-fallback-resolutions kpse) (parse-fallback-resolutions kpse size-var)
           (%kpse-fallback-font kpse) fallback)
-    (kpse-putenv kpse "MAKETEX_BASE_DPI" (prin1-to-string dpi))
-    (kpse-putenv kpse "MAKETEX_MODE" (if (and mode (plusp (length mode))) mode "/"))
-    (dolist (fid '(:pk :gf))
-      (let ((st (aref states (format-info-index (find-format-info fid)))))
-        (setf (format-state-initialized-p st) nil
-              (format-state-path st) nil))))
+    (kpse-xputenv kpse "MAKETEX_BASE_DPI" (prin1-to-string dpi))
+    (kpse-xputenv kpse "MAKETEX_MODE" (if (and mode (plusp (length mode))) mode "/")))
   (values))
 
 (defun init-prog (prefix dpi mode &optional fallback (kpse (require-default-kpse)))
@@ -302,9 +297,7 @@
                            (if h (list h) nil)))))
                (let* ((finfo (if format
                                  (resolve-format format :allow-extensions-p t)
-                                 (or (guess-format-from-filename
-                                      filename :prefer-other-over-fmt-p t)
-                                     (find-format-info :tex))))
+                                 (find-format kpse filename)))
                       (fid (format-info-id finfo)))
                  (if (member fid '(:pk :gf :bitmap-font) :test #'eq)
                      (let* ((base (remove-suffix filename))
@@ -353,8 +346,13 @@
   (kpse-var-brace-value kpse var))
 
 (defun kpse-show-path (kpse &optional (ftype "tex"))
+  "NIL after a change of program name, until a search rebuilds the path."
   (declare (type kpse-instance kpse))
-  (init-format kpse (resolve-format ftype :allow-extensions-p t)))
+  (let* ((finfo (resolve-format ftype :allow-extensions-p t))
+         (state (aref (%kpse-format-states kpse) (format-info-index finfo))))
+    (if (format-state-typed-p state)
+        (format-state-path state)
+        (init-format kpse finfo))))
 
 (defun show-path (&optional (ftype "tex") (kpse (require-default-kpse)))
   (kpse-show-path kpse ftype))

@@ -36,7 +36,8 @@
   (override-path nil :type (or null string))
   (program nil :type (or null string))
   (program-enabled-p nil :type boolean)
-  (program-enable-level 0 :type fixnum))
+  (program-enable-level 0 :type fixnum)
+  (typed-p nil :type boolean))
 
 (defstruct (dir-node (:copier nil))
   (dir "" :type string)
@@ -58,6 +59,7 @@
   (cnf-hash nil :type (or null hash-table))
   (doing-cnf-init-p nil :type boolean)
   (followup-search-p nil :type boolean)
+  (log-opened-p nil :type boolean)
   (db nil :type (or null hash-table))
   (alias-db nil :type (or null hash-table))
   (db-dir-list nil :type list)

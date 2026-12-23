@@ -26,7 +26,7 @@
 
 (defun gen-exception ()
   (joined (pick "a" "b" "c" "d" "é" "α" "A" "-" "=" "a" "b" "{a}{b}{c}" "{-}{}{}" "{}{}{ab}[2]"
-                "{f}{}{f}[x]" "'")
+                "{f}{}{f}[x]" "'" "{a}{b}c}" "{a}x}c}" "{a}{b}c" "{" "}")
           :max 7))
 
 (defun gen-text (generator)
@@ -41,7 +41,7 @@
 (defun gen-lang-step ()
   (one-of
    (formatted "~A:patterns(~A)" (gen-language) (gen-text (gen-pattern)))
-   (formatted "sorted(~A:patterns())" (gen-language))
+   (formatted "~A:patterns()" (gen-language))
    (formatted "~A:patterns(~A)" (gen-language) (pick "''" "nil" "1" "{}" "'a1b\\0c2d'"))
    (formatted "~A:clear_patterns()" (gen-language))
    (formatted "~A:hyphenation(~A)" (gen-language) (gen-text (gen-exception)))
@@ -97,6 +97,16 @@ end")
                                "(keys(debug.getmetatable(lang.new())):gsub('__gc:function ', ''))"
                                "package.loaded.lang == lang")
                          :setup *key-listing*)))
+      (multiple-value-bind (same reference subject) (agree :luatex source)
+        (declare (ignore same))
+        (is string= reference subject)))))
+
+(define-test lang-over-long-exception
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (let ((source (steps (list "a:hyphenation(string.rep('a', 65537) .. 'x-y z-w')"
+                               "sorted(a:hyphenation())")
+                         :setup *lang-setup*)))
       (multiple-value-bind (same reference subject) (agree :luatex source)
         (declare (ignore same))
         (is string= reference subject)))))

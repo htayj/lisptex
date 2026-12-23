@@ -58,4 +58,8 @@
    #:hyphen-break-penalty
    #:hyphenate-word
    #:hyphenate-word-discretionaries
-   #:apply-hyphenation-breaks))
+   #:apply-hyphenation-breaks
+   #:hnj-match-levels
+   #:sequence-to-codepoint-vector
+   #:tex-language-patterns
+   #:tex-language-exceptions))

@@ -190,6 +190,8 @@ shell_escape_commands = kpsewhich,bibtex,
                         :record-output (lambda (f) (push f out-rec)))
       (is equal "/tree/alpha" (show-path "tex"))
       (set-program-name "luatex" "beta")
+      (false (show-path "tex"))
+      (find-file "nonexistent.tex")
       (is equal "/tree/beta" (show-path "tex"))
       (record-input-file "a.tex")
       (record-output-file "a.pdf")
