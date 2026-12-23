@@ -32,6 +32,7 @@
 
 (define-lua-library mock-tex-lib
     (:name "mocktex"
+     :strings :utf-8
      :global t
      :package-loaded t)
   (:metatable mock-node-mt)
@@ -156,8 +157,11 @@
       (lua-push-bytes state raw)
       (is = 6 (lua-raw-len state -1))
       (is equalp raw (lua-to-bytes state -1))
-      ;; lua-to-lisp falls back cleanly to byte vector for non-UTF-8 bytes.
+      ;; Text is only produced on request, and never by guessing.
       (is equalp raw (lua-to-lisp state -1))
+      (fail (lua-to-string state -1) lua-argument-error)
+      (fail (lua-to-lisp state -1 :strings :utf-8) lua-argument-error)
+      (is string= (map 'string #'code-char raw) (lua-to-lisp state -1 :strings :latin-1))
       (lua-pop state 1))))
 
 (define-test test-eval-errors-and-tracebacks
@@ -165,7 +169,7 @@
   (with-lua-state (state)
     ;; Multiple return values including embedded nil and false.
     (multiple-value-bind (a b c d)
-        (lua-eval state "return 1, nil, false, 'ok'")
+        (lua-eval state "return 1, nil, false, 'ok'" :strings :utf-8)
       (is = 1 a)
       (is eq nil b)
       (is eq :false c)
@@ -226,7 +230,7 @@
     (let ((*dynamic-canary* :outer))
       (catch 'escape-across-c
         (multiple-value-bind (ok err)
-            (lua-eval state "return pcall(evil_throw)")
+            (lua-eval state "return pcall(evil_throw)" :strings :utf-8)
           (is eq :false ok)
           (true (search "Non-local Lisp exit" err))))
       (is eq :outer *dynamic-canary*))
@@ -257,9 +261,9 @@
       (lua-set-global state "n2")
       (lua-push-userdata state n1-dup 'mock-node-mt)
       (lua-set-global state "n1dup")
-      (is string= "glyph" (lua-eval state "return n1:kind()"))
+      (is string= "glyph" (lua-eval state "return n1:kind()" :strings :utf-8))
       (is = 100 (lua-eval state "return n1:width()"))
-      (is string= "node<GLYPH:1>" (lua-eval state "return tostring(n1)"))
+      (is string= "node<GLYPH:1>" (lua-eval state "return tostring(n1)" :strings :utf-8))
       (is = 150 (lua-eval state "return n1 + n2"))
       (is = 100 (lua-eval state "return #n1"))
       (is eq t (lua-eval state "return n1 == n1dup"))
@@ -289,7 +293,7 @@
     ;; Global table and require('mocktex') return the same table.
     (is eq t (lua-eval state "return mocktex == require('mocktex')"))
     (is = 115 (lua-eval state "return mocktex.version"))
-    (is string= "lisptex" (lua-eval state "return mocktex.engine"))
+    (is string= "lisptex" (lua-eval state "return mocktex.engine" :strings :utf-8))
     (is = 655360 (lua-eval state "return mocktex.sp(10)"))
     (is = 17 (lua-eval state "return mocktex.add(8, 9)"))
     (is = 15 (lua-eval state "return mocktex.sum_all(1, 2, 3, 4, 5)"))
@@ -368,7 +372,7 @@
       (write-string "local a, b = ...; return a + b, 'from-file'" s)
       (finish-output s)
       (multiple-value-bind (sum tag)
-          (lua-do-file state path :args '(19 23))
+          (lua-do-file state path :args '(19 23) :strings :utf-8)
         (is = 42 sum)
         (is string= "from-file" tag)))))
 

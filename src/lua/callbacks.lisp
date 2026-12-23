@@ -71,9 +71,12 @@
             (lua-condition (c)
               (let ((state (%resolve-lua-state l)))
                 (if state
-                    (%push-callback-error state
-                                          (lua-condition-message c)
-                                          (lua-condition-message c))
+                    (let ((object (lua-condition-error-object c)))
+                      (%push-callback-error state
+                                            (if (%octet-vector-p object)
+                                                object
+                                                (lua-condition-message c))
+                                            (lua-condition-message c)))
                     (progn
                       (%lua-checkstack l 2)
                       (%lua-pushboolean l 0)
@@ -113,7 +116,7 @@
 
 (defun lua-register-function (state name fn)
   (declare (type lua-state state)
-           (type string name)
+           (type lua-string-designator name)
            (type function fn))
   (lua-push-function state fn)
   (lua-set-global state name)

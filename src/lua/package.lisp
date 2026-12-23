@@ -161,6 +161,14 @@
    #:lua-push-lisp
    #:lua-to-lisp
 
+   ;; Octet strings
+   #:octets
+   #:lua-string-designator
+   #:lua-octets
+   #:lua-text
+   #:lua-key-equal
+   #:make-lua-table
+
    ;; Callbacks / Lisp functions in Lua
    #:lua-push-function
    #:lua-push-lisp-function
@@ -182,6 +190,7 @@
    #:lua-load-bytes
    #:lua-load-file
    #:lua-pcall
+   #:lua-call
    #:lua-eval
    #:lua-do-string
    #:lua-do-file

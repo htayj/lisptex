@@ -191,9 +191,9 @@
   (l lua-state-ptr) (nargs :int) (nresults :int) (errfunc :int)
   (ctx lua-kcontext) (k :pointer))
 (cffi:defcfun ("luaL_loadbufferx" %lual-loadbufferx) :int
-  (l lua-state-ptr) (buff :pointer) (sz lua-size-t) (name :string) (mode :pointer))
+  (l lua-state-ptr) (buff :pointer) (sz lua-size-t) (name :pointer) (mode :pointer))
 (cffi:defcfun ("luaL_loadfilex" %lual-loadfilex) :int
-  (l lua-state-ptr) (filename :string) (mode :pointer))
+  (l lua-state-ptr) (filename :pointer) (mode :pointer))
 
 ;; Auxiliary library: registry refs, metatables, tracebacks
 (cffi:defcfun ("luaL_ref" %lual-ref) :int (l lua-state-ptr) (tbl :int))
