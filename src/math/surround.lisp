@@ -22,15 +22,30 @@
         (5 (setf (math-surround node) 0))))
     node))
 
+(defun direction-node (state subtype)
+  (let ((node (new-node +dir+ subtype)))
+    (setf (dir-direction node) (math-state-direction state))
+    node))
+
 (defun inline-math (state mlist &key penalties)
-  "The horizontal list of an inline formula: the converted MLIST between two math nodes."
-  (let ((before (surround-node state 0))
-        (list (run-mlist-to-hlist state mlist +text-style+ penalties))
-        (after (surround-node state 1)))
-    (cond (list
-           (couple-nodes before list)
-           (couple-nodes (list-tail list) after))
-          (t (couple-nodes before after)))
+  "The horizontal list of an inline formula: the converted MLIST between two math nodes. As in
+TeX the text direction is the math direction while the formula is converted, and a formula that
+runs against the text around it is put between direction nodes."
+  (let* ((packer (math-state-packer state))
+         (outer (pack:packer-text-direction packer))
+         (reversed (/= outer (math-state-direction state)))
+         (before (surround-node state 0))
+         (tail before))
+    (flet ((add (node)
+             (when node
+               (couple-nodes tail node)
+               (setf tail (list-tail node)))))
+      (when reversed (add (direction-node state 0)))
+      (setf (pack:packer-text-direction packer) (math-state-direction state))
+      (add (unwind-protect (run-mlist-to-hlist state mlist +text-style+ penalties)
+             (setf (pack:packer-text-direction packer) outer)))
+      (when reversed (add (direction-node state 1)))
+      (add (surround-node state 1)))
     before))
 
 (defun flattened-kernel-p (state mlist)

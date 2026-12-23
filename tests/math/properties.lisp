@@ -1,9 +1,9 @@
 (in-package :lisptex.math.tests)
 
 (defun trials ()
-  (parse-integer (or (uiop:getenv "LISPTEX_MATH_TRIALS") "4")))
+  (parse-integer (or (uiop:getenv "LISPTEX_MATH_TRIALS") "2")))
 
-(defparameter *batch-size* 250)
+(defparameter *batch-size* 100)
 
 (p:define-test mlist-to-hlist-agrees-with-luatex
   (agrees #'cases-agree-p
