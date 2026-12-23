@@ -19,9 +19,9 @@ HEAD and TAIL to run instead, or :DISABLED."
     (tail-of-list head)))
 
 (defun kern-after-head (shaper head tail)
-  (let ((nest (new-node +nested-list+ 1))
-        (rest (shiftf (node-next tail) nil)))
-    (with-shaper (shaper)
+  (with-shaper (shaper)
+    (let ((nest (new-node +nested-list+ 1))
+          (rest (shiftf (vlink tail) nil)))
       (couple nest (node-next head))
       (setf (nesting-tail nest) tail)
       (kern-nesting shaper nest nil nil)

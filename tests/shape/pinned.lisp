@@ -164,6 +164,12 @@
   (p:is string= "a~vc" (shaped "avc" :kerning t))
   (p:is string= "a{-||~}vc" (shaped "a{-||}vc" :kerning t)))
 
+;; TAIL can be NIL, which LuaTeX reads as the node at address 0.
+(p:define-test the-kern-pass-runs-without-a-tail
+  (let ((head (headed (characters "avc"))))
+    (p:is eq nil (new-ligkern (pinned-shaper) head nil :ligaturing :disabled))
+    (p:is string= "a~vc" (nodes-text (node-next head)))))
+
 (defun fresh-random-list ()
   (link-items (cons (new-node +temp+)
                     (mapcar #'build-item (random-items (1+ (length *real-fonts*)))))))
