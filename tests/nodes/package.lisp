@@ -48,6 +48,18 @@ those are simplified with the candidates SIMPLIFY proposes for one case."))
         (c:*check-it-output* *error-output*))
     (c:check-it generator property)))
 
+(defvar *difference* nil "The last pair of reports that differed.")
+
+(defmacro agrees (property generator &key (trials 1))
+  "Test that PROPERTY holds, reporting the difference it stored for the smallest failure."
+  `(let ((*difference* nil))
+     (let ((holds (holds-p ,generator ,property :trials ,trials)))
+       (p:is equal nil *difference*)
+       (p:true holds "the property failed or signaled an error, see the output above"))))
+
+(defun trials ()
+  (parse-integer (or (uiop:getenv "LISPTEX_NODES_TRIALS") "8")))
+
 (defun simpler-integers (n)
   (remove-duplicates (remove n (list 0 (signum n) (truncate n 2) (- n (signum n))))))
 

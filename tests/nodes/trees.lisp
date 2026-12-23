@@ -5,13 +5,15 @@
 
 (defparameter *horizontal*
   '("glyph" "glyph" "glyph" "glue" "glue" "kern" "penalty" "hlist" "vlist" "rule" "disc" "math"
-    "whatsit" "ins" "mark" "adjust" "boundary" "dir" "local_par" "margin_kern" "unset"))
+    "whatsit" "ins" "mark" "adjust" "boundary" "dir" "local_par" "margin_kern" "unset"
+    "noad" "noad" "radical" "fraction" "accent" "fence" "style" "choice"
+    "math_char" "delim" "temp" "span" "passive" "page_insert")
+  "Everything a list can hold, noads included: before mlist_to_hlist they share lists with glue.")
 (defparameter *noads*
   '("noad" "noad" "radical" "fraction" "accent" "fence" "style" "choice" "glue" "penalty"))
 (defparameter *kernels* '("math_char" "math_char" "sub_box" "sub_mlist" "math_text_char"))
 (defparameter *whatsits*
   '(0 1 2 3 4 7 8 9 16 17 19 20 21 22 24 25 26 27 28 29 30 31 32 33 15))
-(defparameter *odd-nodes* '("math_char" "delim" "temp" "span" "passive" "page_insert"))
 
 (defun random-dimension ()
   (case (random 6)
@@ -49,7 +51,7 @@
 
 (defun random-list (types depth length)
   (when (plusp depth)
-    (let ((trees (loop repeat (random (1+ length))
+    (let ((trees (loop repeat (if (and (> length 1) (chance 0.1)) 9 (random (1+ length)))
                        collect (random-tree (nth (random (length types)) types) (1- depth)))))
       (and trees (cons :list trees)))))
 
@@ -71,8 +73,9 @@
     (:bit (random 2))
     (:language (between -1 16383))
     (:word (random 65536))
-    (:fam (pick (random 16) (random 16) (random 256)))
-    (:delimiter-char (pick 0 (random 256) (random 65536) (random #x10ffff)))
+    (:fam (pick (random 16) (random 16) 15 16 (random 256) -1))
+    (:delimiter-char (pick 0 (random 256) (random 256) 255 256 65535 65536
+                             (random #x10ffff)))
     (:options (logior (random 64) (if (chance 0.7) 8 0)))
     (:stream (between -2 19))
     (:horizontal (random-list *horizontal* depth 4))
@@ -326,10 +329,19 @@
              (lua-value value stream))
     (write-string ")" stream)))
 
+;;; LuaTeX's display of a delimiter reads the three words after its node, so the builder puts a
+;;; zero glue node there.
+
 (defparameter *lua-builders* "
+function guarded_delimiter(subtype)
+  local address = node.direct.todirect
+  while true do
+    local delimiter, guard = node.new('delim', subtype), node.new('glue')
+    if address(guard) == address(delimiter) + 4 then return delimiter end
+  end
+end
 function N(kind, subtype, ...)
-  local n = node.new(kind, subtype)
-  if kind == 'delim' then node.new('glue') end
+  local n = kind == 'delim' and guarded_delimiter(subtype) or node.new(kind, subtype)
   local arguments = { ... }
   for i = 1, select('#', ...), 2 do n[arguments[i]] = arguments[i + 1] end
   return n

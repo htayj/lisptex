@@ -74,8 +74,6 @@ end
               "chunks" (format nil "~{~a~%~}" (mapcar #'shown-chunk cases)))))
     (displays-in-log log (length cases))))
 
-(defvar *difference* nil "The last pair of displays that differed.")
-
 (defun displays-agree-p (cases)
   (loop for theirs in (luatex-displays cases)
         for shown in cases
@@ -88,14 +86,12 @@ end
                           nil))))
 
 (defun check-displays (make &key (size 250) (trials 1))
-  (let ((*difference* nil))
-    (holds-p (make-instance 'batch-generator :make make :simplify #'simpler-shown :size size)
-             #'displays-agree-p :trials trials)
-    (p:is equal nil *difference*)))
+  (agrees #'displays-agree-p
+          (make-instance 'batch-generator :make make :simplify #'simpler-shown :size size)
+          :trials trials))
 
 (p:define-test showbox-agrees-with-luatex
-  (check-displays #'random-shown
-                  :trials (parse-integer (or (uiop:getenv "LISPTEX_NODES_TRIALS") "8"))))
+  (check-displays #'random-shown :trials (trials)))
 
 (defun flat-case (trees)
   (make-shown :tree `("hlist" 0 ("direction" . 0) ("head" . (:list ,@trees)))
@@ -106,6 +102,16 @@ end
   (loop for (a b) on (mapcar (lambda (s) (uiop:split-string s :separator '(#\Newline)))
                              (list text other))
         when b return (loop for x in a for y in b unless (equal x y) return (list x y))))
+
+(defun trees-of (types)
+  (lambda ()
+    (flat-case (loop repeat 8 collect (random-tree (nth (random (length types)) types) 4)))))
+
+(p:define-test whatsits-agree-with-luatex
+  (check-displays (trees-of '("whatsit")) :trials 2))
+
+(p:define-test math-lists-agree-with-luatex
+  (check-displays (trees-of *noads*) :size 150 :trials 2))
 
 (defun subtype-sweep (type subtypes)
   (flat-case (loop for subtype in subtypes

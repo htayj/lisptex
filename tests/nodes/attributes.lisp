@@ -229,12 +229,10 @@ out:close()
                nil))))
 
 (p:define-test attributes-copies-and-flushes-agree-with-luatex
-  (let ((*difference* nil))
-    (holds-p (make-instance 'batch-generator :make #'random-program :simplify #'simpler-programs
-                                             :size 60)
-             #'attribute-histories-agree-p
-             :trials (parse-integer (or (uiop:getenv "LISPTEX_NODES_TRIALS") "8")))
-    (p:is equal nil *difference*)))
+  (agrees #'attribute-histories-agree-p
+          (make-instance 'batch-generator :make #'random-program :simplify #'simpler-programs
+                                          :size 60)
+          :trials (trials)))
 
 ;;; Copying and flushing whole trees
 
@@ -316,11 +314,7 @@ out:close()
                  :size size))
 
 (p:define-test copying-and-flushing-trees-leaves-the-same-nodes-as-luatex
-  (let ((*difference* nil))
-    (holds-p (flushable-trees 250)
-             #'tree-usage-agrees-p
-             :trials (parse-integer (or (uiop:getenv "LISPTEX_NODES_TRIALS") "8")))
-    (p:is equal nil *difference*)))
+  (agrees #'tree-usage-agrees-p (flushable-trees 250) :trials (trials)))
 
 (defun copy-displays-alike-p (trees)
   (let* ((*attribute-source* nil)
