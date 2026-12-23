@@ -2,6 +2,10 @@
 
 (define-test pdfimage-suite)
 
+(defun scratch-path (control &rest arguments)
+  "The name, formatted from CONTROL, of a file in the directory TMPDIR names."
+  (format nil "~A~?" (uiop:native-namestring (uiop:temporary-directory)) control arguments))
+
 (defun write-octets-to-file (path octets)
   (with-open-file (out path :direction :output
                             :element-type '(unsigned-byte 8)
@@ -10,9 +14,9 @@
   path)
 
 (defun run-qpdf-check (pdf-octets)
-  (let* ((tmp (format nil "/tmp/lisptex-pdfimage-qpdf-~D-~D.pdf"
-                      (get-universal-time)
-                      (random 1000000000))))
+  (let* ((tmp (scratch-path "lisptex-pdfimage-qpdf-~D-~D.pdf"
+                            (get-universal-time)
+                            (random 1000000000))))
     (unwind-protect
          (progn
            (write-octets-to-file tmp pdf-octets)
@@ -94,7 +98,7 @@
                                                  (attr nil)
                                                  (extra-tex ""))
   (let* ((seed (random 1000000000))
-         (dir (format nil "/tmp/lisptex-img-oracle-~D" seed))
+         (dir (scratch-path "lisptex-img-oracle-~D" seed))
          (tex-path (format nil "~A/main.tex" dir))
          (lua-path (format nil "~A/scan.lua" dir))
          (pdf-path (format nil "~A/main.pdf" dir))
@@ -313,7 +317,7 @@
       (generator (png-spec-gen))
       (lambda (spec)
         (let* ((png-bytes (serialize-png-spec spec))
-               (tmp (format nil "/tmp/lisptex-png-prop-~D.png" (random 1000000000))))
+               (tmp (scratch-path "lisptex-png-prop-~D.png" (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp png-bytes)
@@ -400,7 +404,7 @@
       (destructuring-bind (&key name spec (hicolor 0) (apply-gamma 0) (minor 7) (direct nil) (tolerance 0) (attr nil))
           c
         (let* ((png-bytes (serialize-png-spec spec))
-               (tmp (format nil "/tmp/lisptex-png-oracle-~A-~D.png" name (random 1000000000))))
+               (tmp (scratch-path "lisptex-png-oracle-~A-~D.png" name (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp png-bytes)
@@ -443,7 +447,7 @@
       (generator (jpeg-spec-gen))
       (lambda (spec)
         (let* ((jpg-bytes (serialize-jpeg-spec spec))
-               (tmp (format nil "/tmp/lisptex-jpg-prop-~D.jpg" (random 1000000000))))
+               (tmp (scratch-path "lisptex-jpg-prop-~D.jpg" (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jpg-bytes)
@@ -496,7 +500,7 @@
     (dolist (c cases)
       (destructuring-bind (&key name spec) c
         (let* ((jpg-bytes (serialize-jpeg-spec spec))
-               (tmp (format nil "/tmp/lisptex-jpg-oracle-~A-~D.jpg" name (random 1000000000))))
+               (tmp (scratch-path "lisptex-jpg-oracle-~A-~D.jpg" name (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jpg-bytes)
@@ -522,9 +526,9 @@
   (let* ((prog-bytes (serialize-jpeg-spec (list :sof-marker #xC2 :width 16 :height 16 :components 3)))
          (lossless-bytes (serialize-jpeg-spec (list :sof-marker #xC3 :width 16 :height 16 :components 3)))
          (asym-bytes (serialize-jpeg-spec (list :sof-marker #xC0 :width 100 :height 50 :components 3 :jfif '(1 0 300))))
-         (p1 (format nil "/tmp/lisptex-jpg-prog-~D.jpg" (random 1000000000)))
-         (p2 (format nil "/tmp/lisptex-jpg-lossless-~D.jpg" (random 1000000000)))
-         (p3 (format nil "/tmp/lisptex-jpg-asym-~D.jpg" (random 1000000000))))
+         (p1 (scratch-path "lisptex-jpg-prog-~D.jpg" (random 1000000000)))
+         (p2 (scratch-path "lisptex-jpg-lossless-~D.jpg" (random 1000000000)))
+         (p3 (scratch-path "lisptex-jpg-asym-~D.jpg" (random 1000000000))))
     (unwind-protect
          (progn
            (write-octets-to-file p1 prog-bytes)
@@ -582,7 +586,7 @@
       (generator (jp2-spec-gen))
       (lambda (spec)
         (let* ((jp2-bytes (serialize-jp2-spec spec))
-               (tmp (format nil "/tmp/lisptex-jp2-prop-~D.jp2" (random 1000000000))))
+               (tmp (scratch-path "lisptex-jp2-prop-~D.jp2" (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jp2-bytes)
@@ -607,7 +611,7 @@
                      :resc '(2835 1 2835 1 0 0)
                      :resd '(11811 1 5906 1 0 0)))
          (jp2-bytes (serialize-jp2-spec spec))
-         (tmp (format nil "/tmp/lisptex-jp2-oracle-~D.jp2" (random 1000000000))))
+         (tmp (scratch-path "lisptex-jp2-oracle-~D.jp2" (random 1000000000))))
     (unwind-protect
          (progn
            (write-octets-to-file tmp jp2-bytes)
@@ -635,7 +639,7 @@
       (generator (jbig2-spec-gen))
       (lambda (spec)
         (let* ((jb2-bytes (serialize-jbig2-spec spec))
-               (tmp (format nil "/tmp/lisptex-jb2-prop-~D.jb2" (random 1000000000)))
+               (tmp (scratch-path "lisptex-jb2-prop-~D.jb2" (random 1000000000)))
                (pages (getf spec :pages)))
           (unwind-protect
                (progn
@@ -688,7 +692,7 @@
                        :chained-globals nil
                        :pages '((32 24 2835 2835 nil) (48 16 11811 5906 nil))))
            (jb2-bytes (serialize-jbig2-spec spec))
-           (tmp (format nil "/tmp/lisptex-jb2-oracle-~A-~D.jb2" seq (random 1000000000))))
+           (tmp (scratch-path "lisptex-jb2-oracle-~A-~D.jb2" seq (random 1000000000))))
       (unwind-protect
            (progn
              (write-octets-to-file tmp jb2-bytes)
@@ -739,7 +743,7 @@
                                             :array-contents t
                                             :group nil))))
          (src-bytes (build-source-pdf-from-spec src-spec))
-         (tmp (format nil "/tmp/lisptex-epdf-src-~D.pdf" (random 1000000000))))
+         (tmp (scratch-path "lisptex-epdf-src-~D.pdf" (random 1000000000))))
     (unwind-protect
          (progn
            (write-octets-to-file tmp src-bytes)
