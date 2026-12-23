@@ -47,7 +47,7 @@ A callback is NIL (none), a function of head and tail, or `:disabled` (registere
 
 ## Known gaps
 
-- Results that depend on LuaTeX's allocator are not reproduced: lists that still contain a node the pass has freed (after Lua cleared a prev link), and language data read from a penalty or discretionary. The tests detect the former, skip and count them.
+- Results that depend on LuaTeX's allocator are not reproduced: lists that still contain a node the pass has freed (after Lua cleared a prev link), and language data read from a node too short to have it (penalty, boundary, adjust, whatsit) or from a discretionary. The tests skip and count the former, and the generators avoid the latter.
 - `apply-exception` on broken exceptions (`broken pattern n`) is not compared with LuaTeX.
 - Callbacks are only tested against our own passes. The paths through `\hbox` and `\par` wait for the engine.
 - Glyph expansion and SyncTeX fields are not touched. Fonts made in Lua are not tested.
@@ -61,22 +61,22 @@ A callback is NIL (none), a function of head and tail, or `:disabled` (registere
 - Fonts: cmr10, cmti10, cmtt10, ecrm1000, ecti1000, cmr10 at 11pt without hyphenation, and six generated fonts per batch with dense programs, all useful ligature operators and both boundaries.
 - One generator mixes everything; the other concentrates on words, exceptions, explicit hyphens and language switches.
 - Many cases share one LuaTeX process, so what stays at address 0 is compared too.
-- Pinned small lists, and the engine entry points against the single passes.
+- Pinned small lists, directed cases for formulas and for breaks after the last letter of a word, and the engine entry points against the single passes.
 
 Default run:
 
 ```
-8 of 8000 cases had no defined result
+13 of 8000 cases had no defined result
 0 of 8000 cases had no defined result
-Passed:   117
+Passed:   119
 Failed:     0
 Skipped:    0
-PASS      lisptex-shape              18s
+PASS      lisptex-shape              15s
 ```
 
-During development more than 130,000 further cases were compared; the last 20,000, on the final code, showed no difference.
+During development more than 130,000 further cases were compared, on earlier versions of the code.
 
-@@MUTANTS@@
+22 bugs were planted one at a time; the tests found 21. The first version of the tests needed up to 17,000 cases for some of them and missed two (nested formulas, characters styled by a rule), which led to the second generator and two directed tests. Not all were run again on the final tests. The survivor drops the test of `\firstvalidlanguage` at the end of a word. As far as we can tell it only matters if a compound word changes to a language below that limit and that language has an exception ending in a hyphen.
 
 ## Environment
 
