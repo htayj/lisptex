@@ -1,0 +1,13 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \tenrm \parindent=15pt \tolerance=1000 \baselineskip=12pt \hsize=60pt
+\setbox1\hbox{Some words to break into lines of text\vadjust{\kern1pt} and a few more words}
+\directlua{local b = tex.box[1] local h = node.copy_list(b.head) local lp = node.new('local_par') lp.next = h h.prev = lp local t = node.tail(h) local p = node.new('penalty') p.penalty = 10000 t.next = p p.prev = t local g = node.new('glue', 15) g.stretch = 65536 g.stretch_order = 2 p.next = g g.prev = p
+local l, i = tex.linebreak(lp, {hsize = 80*65536, tolerance = 10000, widowpenalty = {5, 6}, clubpenalty = 77, tracingparagraphs = 1, parshape = {{0, 3000000}, {100000, 4000000}}}) texio.write_nl(i.demerits..' '..i.looseness..' '..i.prevdepth..' '..i.prevgraf) tex.box[2] = node.vpack(l)}
+\showbox2
+\directlua{local b = tex.box[1] local h = node.copy_list(b.head) local lp = node.new('local_par') lp.next = h h.prev = lp local t = node.tail(h) local p = node.new('penalty') p.penalty = 10000 t.next = p p.prev = t local g = node.new('glue', 15) g.stretch = 65536 g.stretch_order = 2 p.next = g g.prev = p
+local l, i = tex.linebreak(lp) texio.write_nl(i.demerits..' '..i.looseness..' '..i.prevdepth..' '..i.prevgraf) tex.box[2] = node.vpack(l)}
+\showbox2
+\directlua{tex.linebreak(5)}
+\end

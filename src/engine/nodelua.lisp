@@ -310,6 +310,10 @@ the new \\prevdepth or NIL."
                  cur-tail previous)
            tail))))
 
+(defun guarded-function (function)
+  "A raw Lua function that lets the end of the run pass through Lua."
+  (lambda (state) (call-guarded function (list state))))
+
 (defun lua-hyphenate (state)
   (let* ((head (or (stack-node state 1)
                    (normal-error "node lib"
@@ -322,6 +326,144 @@ the new \\prevdepth or NIL."
     (push-node-value state tail)
     (lua:lua-push-boolean state t)
     3))
+
+(defun lua-number-list (state index)
+  "The values of the table at INDEX in the order lua_next gives them; NIL for what is no number."
+  (let ((values '()))
+    (lua:lua-push-nil state)
+    (loop while (lua:lua-next state index)
+          do (push (and (eq (lua:lua-type state -1) :number) (lua:lua-to-integer state -1)) values)
+             (lua:lua-pop state 1))
+    (nreverse values)))
+
+(defun lua-par-shape (state index)
+  (let ((pairs '()))
+    (lua:lua-push-nil state)
+    (loop while (lua:lua-next state index)
+          do (let ((indent 0) (width 0))
+               (when (lua:lua-table-p state -1)
+                 (lua:lua-raw-get-i state -1 1)
+                 (when (eq (lua:lua-type state -1) :number)
+                   (setf indent (floor (+ (lua:lua-to-number state -1) 1/2))))
+                 (lua:lua-pop state 1)
+                 (lua:lua-raw-get-i state -1 2)
+                 (when (eq (lua:lua-type state -1) :number)
+                   (setf width (floor (+ (lua:lua-to-number state -1) 1/2))))
+                 (lua:lua-pop state 1))
+               (push (cons indent width) pairs))
+             (lua:lua-pop state 1))
+    (and pairs (coerce (nreverse pairs) 'vector))))
+
+(defun lua-linebreak (state)
+  "tex.linebreak (tex_run_linebreak of ltexlib.c)"
+  (let* ((head (or (stack-node state 1)
+                   (normal-error "node lib"
+                                 (format nil "lua <node> expected, not an object with type ~A"
+                                         (string-downcase (symbol-name (lua:lua-type state 1)))))))
+         (second (nd:node-next head))
+         (direction (if (and second (= (nd:node-id second) nd:+local-par+))
+                        (nd:local-par-direction second)
+                        0))
+         (final-par-glue (nd:tail-of-list head)))
+    (push-nest)
+    (unless (and (= (lua:lua-get-top state) 2) (lua:lua-table-p state 2))
+      (lua:lua-new-table state))
+    (let* ((table (lua:lua-get-top state))
+           (par (line-break-parameters nil direction)))
+      (macrolet ((with-field ((name) &body body)
+                   `(progn (lua:lua-get-field state table ,name)
+                           (prog1 (progn ,@body) (lua:lua-pop state 1))))
+                 (integers (&rest pairs)
+                   `(progn ,@(loop for (name accessor) on pairs by #'cddr
+                                   collect `(with-field (,name)
+                                              (when (eq (lua:lua-type state -1) :number)
+                                                (setf (,accessor par)
+                                                      (lua:lua-to-integer state -1)))))))
+                 (dimensions (&rest pairs)
+                   `(progn ,@(loop for (name accessor) on pairs by #'cddr
+                                   collect `(with-field (,name)
+                                              (when (eq (lua:lua-type state -1) :number)
+                                                (setf (,accessor par)
+                                                      (floor (+ (lua:lua-to-number state -1)
+                                                                1/2))))))))
+                 (penalties (name accessor list-accessor)
+                   `(with-field (,name)
+                      (case (lua:lua-type state -1)
+                        (:number (setf (,accessor par) (lua:lua-to-integer state -1)
+                                       (,list-accessor par) nil))
+                        (:table (setf (,accessor par) 0
+                                      (,list-accessor par)
+                                      (let ((values (lua-number-list state (lua:lua-get-top state))))
+                                        (and values
+                                             (map 'vector (lambda (v) (or v 0)) values))))))))
+                 (glue (name accessor)
+                   `(with-field (,name)
+                      (unless (eq (lua:lua-type state -1) :nil)
+                        (setf (,accessor par)
+                              (or (stack-node state -1)
+                                  (normal-error
+                                   "node lib"
+                                   (format nil "lua <node> expected, not an object with type ~A"
+                                           (string-downcase
+                                            (symbol-name (lua:lua-type state -1)))))))))))
+        (with-field ("pardir")
+          (when (eq (lua:lua-type state -1) :string)
+            (setf (lb:parameters-pardir par)
+                  (or (position (octets-string (lua:lua-to-bytes state -1)) *direction-names*
+                                :test #'string=)
+                      0))))
+        (with-field ("parshape")
+          (when (lua:lua-table-p state -1)
+            (setf (lb:parameters-par-shape par) (lua-par-shape state (lua:lua-get-top state)))))
+        (integers "pretolerance" lb:parameters-pretolerance
+                  "tracingparagraphs" lb:parameters-tracing-paragraphs
+                  "tolerance" lb:parameters-tolerance
+                  "looseness" lb:parameters-looseness
+                  "adjustspacing" lb:parameters-adjust-spacing
+                  "adjdemerits" lb:parameters-adj-demerits
+                  "protrudechars" lb:parameters-protrude-chars
+                  "linepenalty" lb:parameters-line-penalty
+                  "lastlinefit" lb:parameters-last-line-fit
+                  "doublehyphendemerits" lb:parameters-double-hyphen-demerits
+                  "finalhyphendemerits" lb:parameters-final-hyphen-demerits
+                  "hangafter" lb:parameters-hang-after
+                  "brokenpenalty" lb:parameters-broken-penalty)
+        (with-field ("interlinepenalty")
+          (case (lua:lua-type state -1)
+            (:number (setf (lb:parameters-inter-line-penalty par) (lua:lua-to-integer state -1)))
+            (:table (setf (lb:parameters-inter-line-penalty par) 0))))
+        (penalties "clubpenalty" lb:parameters-club-penalty lb:parameters-club-penalties)
+        (penalties "widowpenalty" lb:parameters-widow-penalty lb:parameters-widow-penalties)
+        (dimensions "emergencystretch" lb:parameters-emergency-stretch
+                    "hangindent" lb:parameters-hang-indent
+                    "hsize" lb:parameters-hsize)
+        (glue "leftskip" lb:parameters-left-skip)
+        (glue "rightskip" lb:parameters-right-skip))
+      (setf (nd:node-prev head) nil)
+      (current-packer)
+      (let ((result (with-linebreak-errors
+                      (lb:line-break head par (make-instance 'nest-builder)
+                                     :final-par-glue final-par-glue))))
+        (setf prev-graf (lb:result-prev-graf result))
+        (push-node-value state (nd:node-next cur-head))
+        (lua:lua-new-table state)
+        (loop for (name value) in (list (list "demerits" (lb:result-demerits result))
+                                        (list "looseness" (lb:result-looseness result))
+                                        (list "prevdepth" prev-depth)
+                                        (list "prevgraf" prev-graf))
+              do (lua:lua-push-integer state value)
+                 (lua:lua-set-field state -2 name))
+        (pop-nest)
+        2))))
+
+(defun install-linebreak-function (state)
+  "Give the tex library its linebreak function once both libraries are there."
+  (when node-library
+    (lua:lua-get-global state "tex")
+    (when (lua:lua-table-p state -1)
+      (lua:lua-push-function state (guarded-function #'lua-linebreak))
+      (lua:lua-set-field state -2 "linebreak"))
+    (lua:lua-pop state 1)))
 
 (defun install-node-library (state libraries)
   (declare (ignore libraries))
@@ -344,7 +486,7 @@ the new \\prevdepth or NIL."
             (setf cur-tail (nd:tail-of-list node)))
           (nl:library-hook library :pop-tail) #'pop-tail-node
           (nl:library-hook library :fatal-error)
-          (lambda (tag message) (normal-error tag message))
+          (lambda (tag message) (call-guarded #'normal-error (list tag message)))
           (nl:library-hook library :warning)
           (lambda (tag message) (normal-warning tag message)))
     (setf lang-binding
@@ -354,9 +496,10 @@ the new \\prevdepth or NIL."
            :current-language (lambda () (language-object (int-par +language-code+)))
            :saving-hyph-codes (lambda () (plusp (int-par +saving-hyph-codes-code+)))))
     (lua:lua-get-global state "lang")
-    (lua:lua-push-function state #'lua-hyphenate)
+    (lua:lua-push-function state (guarded-function #'lua-hyphenate))
     (lua:lua-set-field state -2 "hyphenate")
     (lua:lua-pop state 1)
+    (install-linebreak-function state)
     library))
 
 (register-lua-library "node" 'install-node-library)

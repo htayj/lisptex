@@ -711,4 +711,5 @@ keeps what Lua gives it when the group ends."
    state "luatex.nest"
    :metamethods (list (cons "__index" (lua-primitive #'nest-field))
                       (cons "__newindex" (lua-primitive #'set-nest-field))))
-  (run-library state libraries "tex" (tex-primitives)))
+  (prog1 (run-library state libraries "tex" (tex-primitives))
+    (install-linebreak-function state)))
