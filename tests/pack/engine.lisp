@@ -40,14 +40,16 @@
     (flet ((appears (text)
              (p:is eql t (and (search text log) t) "~a~%is not in~%~a" text log)))
       (appears (reported #'hpack
-                         `(("local_par" 0) ,(rule-tree :width (* 60 pt)) ("penalty" 2 ("penalty" . 10000))
-                           ,(glue-tree 15 0) ,(glue-tree 9 0))
+                         `(("local_par" 0) ,(rule-tree :width (* 60 pt))
+                           ("penalty" 2 ("penalty" . 10000)) ,(glue-tree 15 0) ,(glue-tree 9 0))
                          (* 50 pt) :begin-line 4 :line 6))
       (appears (reported #'hpack
-                         `(,(glue-tree 12 0) ("unset" 0 ("width" . ,(* 20 pt))) ,(glue-tree 12 0))
+                         `(,(glue-tree 12 0) ("unset" 0 ("width" . ,(* 20 pt)))
+                           ,(glue-tree 12 0))
                          (* 10 pt) :begin-line -7 :line 8))
       (appears (reported #'vpack
-                         `(,(glue-tree 12 0) ("unset" 0 ("width" . 0) ("height" . ,(* 20 pt))) ,(glue-tree 12 0))
+                         `(,(glue-tree 12 0) ("unset" 0 ("width" . 0) ("height" . ,(* 20 pt)))
+                           ,(glue-tree 12 0))
                          (* 10 pt) :begin-line -9 :line 10))
       (appears (reported #'hpack (list (rule-tree :width (* 5 pt))) pt :output-active t))
       (appears (reported #'vpack (list (rule-tree :height (* 5 pt) :depth 0)) pt :output-active t)))))

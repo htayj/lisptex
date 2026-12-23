@@ -51,3 +51,15 @@
         (cases-agree-p
          (list (list :operation :hpack :mode :exactly :size (- arith:+max-dimen+)
                      :list '(("rule" 0) ("glue" 0 ("width" . -1073741823)) ("rule" 0)))))))
+
+(p:define-test badness-limits-agree-with-luatex
+  (p:is eql t
+        (cases-agree-p
+         (loop for operation in '(:hpack :vpack)
+               append (loop for excess in '(-1003 -1001 -1000 -999 -997 997 999 1000 1001 1003)
+                            append (loop for limit in '(98 99 100 101)
+                                         collect (list :operation operation :size excess
+                                                       :hbadness limit :vbadness limit
+                                                       :hfuzz 1 :vfuzz 1
+                                                       :list '(("glue" 0 ("stretch" . 1000)
+                                                                ("shrink" . 1000))))))))))

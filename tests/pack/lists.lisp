@@ -38,7 +38,9 @@
   '("glyph" "glyph" "glyph" "glyph" "glyph" "glue" "glue" "glue" "glue" "space" "leaders" "kern"
     "font_kern" "font_kern" "hlist" "vlist" "rule" "disc" "math" "math" "dir" "penalty" "ins"
     "mark" "adjust" "adjust" "margin_kern" "unset" "boundary"))
-(defparameter *text* '("glyph" "glyph" "glyph" "font_kern" "font_kern" "space" "margin_kern" "disc"))
+(defparameter *text*
+  '("glyph" "glyph" "glyph" "glyph" "glyph" "glyph" "font_kern" "font_kern" "font_kern" "space"
+    "margin_kern" "disc" "dir"))
 (defparameter *replacement* '("glyph" "glyph" "font_kern" "kern" "glue" "rule" "hlist" "disc"))
 (defparameter *vertical*
   '("hlist" "hlist" "vlist" "rule" "glue" "glue" "glue" "leaders" "kern" "penalty" "mark" "ins"
