@@ -247,6 +247,9 @@ the new \\prevdepth or NIL."
           (hook "hpack_filter" (lambda () (pack-filter-hook "hpack_filter" (format nil "hpack filter~%") nil)))
           (pk:packer-vpack-filter p)
           (hook "vpack_filter" (lambda () (pack-filter-hook "vpack_filter" "vpack filter" t)))
+          (pk:packer-pre-output-filter p)
+          (hook "pre_output_filter"
+                (lambda () (pack-filter-hook "pre_output_filter" "vpack filter" t)))
           (pk:packer-hpack-quality p)
           (hook "hpack_quality" (lambda () (quality-hook "hpack_quality" 1)))
           (pk:packer-vpack-quality p)

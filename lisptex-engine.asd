@@ -40,7 +40,8 @@
                (:file "unit")
                (:file "pinned")
                (:file "parity")
-               (:file "builder"))
+               (:file "builder")
+               (:file "pages"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

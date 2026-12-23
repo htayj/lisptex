@@ -1,0 +1,101 @@
+(in-package :lisptex.engine.tests)
+
+;;; The M4 families make pages on the main vertical list and ship them, so the transcript shows
+;;; the page builder's decisions and the DVI file its result. A program is a list of atoms as in
+;;; the M3 families, with fragments from page-fragments.txt.
+
+(defparameter *reserve-node-memory*
+  '("\\directlua{local kept = {}"
+    " for _, kind in ipairs{'hlist', 'rule', 'ins', 'mark', 'glue', 'kern', 'penalty',"
+    " 'glue_spec', 'temp', 'page_insert'} do"
+    " for i = 1, 2000 do kept[rawlen(kept) + 1] = node.new(kind) end end"
+    " for _, n in ipairs(kept) do node.free(n) end}")
+  "luatex --ini starts with little node memory and moves it when it grows; fire_up then loses the
+rest of a split insertion (docs/reports/x-pagehang.md). Free nodes of every size prevent that.")
+
+(defparameter *page-setup*
+  '("\\showboxdepth=100 \\showboxbreadth=100 \\tracingonline=1 "
+    "\\font\\tenrm=cmr10 \\font\\sevenrm=cmr7 \\font\\tenit=cmti10 \\tenrm"
+    "\\baselineskip=12pt \\hsize=200pt \\parindent=15pt \\tolerance=10000 "
+    "\\vsize=100pt \\maxdepth=2pt \\topskip=10pt \\maxdeadcycles=4 "
+    "\\count100=1000 \\dimen100=40pt \\skip100=6pt plus 2pt \\count101=500 \\dimen101=30pt "
+    "\\def\\line#1{\\hbox to\\hsize{#1\\hfil}}"
+    "\\def\\break{\\penalty-10000 }\\def\\nobreak{\\penalty10000 }"
+    "\\def\\vfil{\\vskip 0pt plus 1fil }\\def\\vfill{\\vskip 0pt plus 1fill }"
+    "\\def\\vss{\\vskip 0pt plus 1fil minus 1fil }"
+    "\\setbox1\\hbox{b\\kern3pt x}\\setbox2\\vbox{\\line{u}\\kern4pt\\line{v}\\penalty50\\line{w}}"
+    "\\directlua{local t = lua.get_functions_table()"
+    " for i = 0, 4 do t[i] = function() texio.write_nl('lf'..i..' '..tex.count[0]) end end}"))
+
+(defparameter *page-report*
+  '("\\message{[\\the\\pagetotal,\\the\\pagegoal,\\the\\deadcycles,\\the\\outputpenalty]}"
+    "\\showlists"))
+
+(defun page-program (params output body &key tracing)
+  (program (append *reserve-node-memory* *page-setup*
+                   (and tracing '("\\tracingpages=1 \\tracingoutput=1 "))
+                   params (list output) body *page-report*)))
+
+(defun split-atoms (atoms)
+  "The atoms that choose parameters and those that make the body."
+  (let ((n (max 1 (floor (length atoms) 3))))
+    (values (subseq atoms 0 (min n (1- (length atoms)))) (subseq atoms (min n (1- (length atoms)))))))
+
+(defun output-routine (atom &optional (often 2))
+  "An \\output for one program in OFTEN, none otherwise."
+  (if (zerop (mod (second atom) often))
+      (fragment "output-routines" atom 2)
+      ""))
+
+(defun mixed-items (sections atoms)
+  (loop for atom in atoms
+        for section = (pick sections (third atom))
+        collect (fragment section atom)))
+
+(defun render-page-breaking (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (fragments "page-params" params) (output-routine (first atoms) 3)
+                  (fragments "page-items" body)
+                  :tracing (evenp (first (first atoms))))))
+
+(defun render-insertions (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (fragments "page-params" params) (output-routine (first atoms) 2)
+                  (mixed-items #("insert-items" "page-items" "insert-items") body)
+                  :tracing (evenp (first (first atoms))))))
+
+(defun render-marks (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (fragments "page-params" params) (output-routine (first atoms) 2)
+                  (mixed-items #("mark-items" "page-items" "mark-items") body)
+                  :tracing (evenp (first (first atoms))))))
+
+(defun render-output-routines (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (fragments "page-params" params) (output-routine (first atoms) 1)
+                  (mixed-items #("page-items" "insert-items" "mark-items" "page-items") body)
+                  :tracing (evenp (first (first atoms))))))
+
+(defun render-whatsits (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (fragments "page-params" params) (output-routine (first atoms) 3)
+                  (mixed-items #("whatsit-items" "page-items" "whatsit-items") body)
+                  :tracing (evenp (first (first atoms))))))
+
+(defun render-page-tracing (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (fragments "page-params" params) (output-routine (first atoms) 2)
+                  (mixed-items #("page-items" "insert-items" "mark-items" "whatsit-items"
+                                 "page-lua" "page-items")
+                               body)
+                  :tracing t)))
+
+(def-generator page-atoms ()
+  (generator (list (builder-atom) :min-length 2 :max-length 14)))
+
+(define-family-test page-breaking (generator (page-atoms)) #'render-page-breaking)
+(define-family-test insertions (generator (page-atoms)) #'render-insertions)
+(define-family-test marks (generator (page-atoms)) #'render-marks)
+(define-family-test output-routines (generator (page-atoms)) #'render-output-routines)
+(define-family-test whatsits (generator (page-atoms)) #'render-whatsits)
+(define-family-test page-tracing (generator (page-atoms)) #'render-page-tracing)
