@@ -1,0 +1,82 @@
+(in-package :lisptex.shipout)
+
+(defclass backend ()
+  ()
+  (:documentation "The output functions of one output mode. The traversal calls them with the
+SHIPPER, whose position is where the thing goes, in upright page coordinates."))
+
+(defgeneric open-document (backend shipper)
+  (:documentation "Called once, before WRITE-HEADER, at the first page."))
+
+(defgeneric write-header (backend shipper))
+
+(defgeneric reference-point (backend shipper)
+  (:documentation "The position of the DVI origin on the page whose size SHIPPER holds."))
+
+(defgeneric begin-page (backend shipper box))
+(defgeneric end-page (backend shipper))
+
+(defgeneric push-list (backend shipper box h v)
+  (:documentation "Entering BOX, whose origin is at the position; (H, V) is where its list
+starts relative to the box, as needed for running links and threads. The value is given to
+POP-LIST."))
+
+(defgeneric pop-list (backend shipper box saved))
+
+(defgeneric place-glyph (backend shipper font char expansion)
+  (:documentation "EXPANSION is in thousandths."))
+
+(defgeneric place-rule (backend shipper rule width height)
+  (:documentation "The position is the bottom left corner, WIDTH and HEIGHT are positive and
+upright. RULE is NIL for the rule of a virtual character."))
+
+(defgeneric place-special (backend shipper node))
+
+(defgeneric place-whatsit (backend shipper node box h v)
+  (:documentation "A whatsit of the back end (subtypes above 15) in the list of BOX, at (H, V)
+relative to its origin.")
+  (:method (backend shipper node box h v)
+    (declare (ignore backend shipper node box h v))
+    nil))
+
+(defgeneric place-packet-command (backend shipper command)
+  (:documentation "A virtual font command other than the placing and moving ones, such as
+(:SPECIAL octets).")
+  (:method (backend shipper command) (declare (ignore backend shipper command)) nil))
+
+(defgeneric finish-document (backend shipper fatal)
+  (:documentation "Finish and write the file, and say so. FATAL is true after a fatal error."))
+
+(defstruct (place (:constructor make-place (&optional (h 0) (v 0) (direction 0))))
+  "A position on the page, with the direction of the list being output there."
+  (h 0 :type halfword)
+  (v 0 :type halfword)
+  (direction 0 :type halfword))
+
+(defstruct (shipper (:constructor make-shipper (host)))
+  "The output state of a run."
+  (host nil)
+  (backend nil :type (or null backend))
+  (output-mode nil :type (member nil :dvi :pdf))
+  (header-written nil :type boolean)
+  (output-name "" :type string)
+  (total-pages 0 :type halfword)
+  (max-h 0 :type halfword)
+  (max-v 0 :type halfword)
+  (true-inch +one-inch+ :type halfword)
+  (shipping nil :type (member nil :page :form))
+  (doing-leaders nil :type boolean)
+  (depth -1 :type halfword)
+  (page-width 0 :type halfword)
+  (page-height 0 :type halfword)
+  (place (make-place) :type place)
+  (last-h 0 :type halfword)
+  (last-v 0 :type halfword)
+  (origin-h 0 :type halfword)
+  (origin-v 0 :type halfword)
+  (packet-level 0 :type halfword)
+  (packet-recursion 0 :type halfword))
+
+(defun shipper-h (shipper) (place-h (shipper-place shipper)))
+(defun shipper-v (shipper) (place-v (shipper-place shipper)))
+(defun shipper-direction (shipper) (place-direction (shipper-place shipper)))
