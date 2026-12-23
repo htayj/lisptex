@@ -1,0 +1,23 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\^=7
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\def\t#1{\message{#1}}
+\t{\number\catcodetable} \initcatcodetable 5 \savecatcodetable 6 \catcodetable 5 \t{\number\catcodetable}\catcodetable 6
+{\catcodetable 5 \catcode`\Z=13 }\t{\the\catcode`\Z} \catcodetable 99 \savecatcodetable 6
+\interactionmode=1 \t{\the\interactionmode} \scrollmode \t{\the\interactionmode} \nonstopmode
+\t{\the\deadcycles,\the\insertpenalties,\the\prevgraf,\the\pagegoal,\the\pagetotal} \prevgraf=3 \deadcycles=2 \t{\the\prevgraf\the\deadcycles}\prevgraf=-1
+\parshape=2 1pt 2pt 3pt 4pt \t{\the\parshape,\the\parshapeindent1,\the\parshapelength2,\the\parshapedimen3} \interlinepenalties=3 1 2 3 \t{\the\interlinepenalties0,\the\interlinepenalties2}
+\Umathcode`a="1 "2 "41 \t{\the\Umathcode`a} \Umathchardef\um="2 "3 "1234 \show\um \t{\the\um}
+\uniformdeviate 0 \setrandomseed 42 \t{\the\randomseed}
+\fontdimen1\nullfont=1pt \t{\fontname\nullfont,\the\fontdimen1\nullfont,\the\hyphenchar\nullfont,\the\skewchar\nullfont}
+\t{\string\nullfont\the\font} \show\nullfont \textfont0=\nullfont \t{\the\textfont0}
+\mag=2000 \dimen0=1truept \t{\the\dimen0}
+\everyjob{x}\t{\the\everyjob}
+\endlinechar=-1 \t{a
+b}\endlinechar=13
+\t{\the\year-\the\month-\the\day-\the\time}
+\expandafter\t\expandafter{\romannumeral`a}
+\special{abc} \mark{x} \penalty5 \kern1pt \vskip 1pt plus 1fil \t{ok}
+\def\rec{\rec\rec}
+\def\loop#1{\ifnum#1>0 \expandafter\loop\expandafter{\the\numexpr#1-1\expandafter}\fi}\loop{3000}\t{looped}
+\def\deep#1{\ifnum#1>0 \deep{\numexpr#1-1\relax}\fi}\deep{300}\t{deep}
+\end

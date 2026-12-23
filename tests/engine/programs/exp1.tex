@@ -1,0 +1,32 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\^=7
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\def\t#1{\message{#1}}
+\def\a{A}\def\b{\a}\def\c{\b}
+\expandafter\def\expandafter\d\expandafter{\c}\show\d
+\expandafter\expandafter\expandafter\def\expandafter\expandafter\expandafter\e\expandafter\expandafter\expandafter{\c}\show\e
+\edef\f{\noexpand\a\a\string\a\csname a\endcsname}\show\f
+\t{\csname a\endcsname\expandafter\string\csname foo bar\endcsname}
+\expandafter\show\csname newcs\endcsname
+\t{\string\a\string a\string~\string\ \string\\}
+\t{\number 12 \number-0017 \romannumeral 1994 \romannumeral 0 \romannumeral -5 \romannumeral 4999}
+\uppercase{\t{abc\a xyz}} \lowercase{\t{ABC\a XYZ}}
+\uppercase\expandafter{\a b}\t{.}
+\t{\detokenize{a\b #{c} \d}|\unexpanded{\a\b}|\expanded{\a\noexpand\a}}
+\edef\g{\unexpanded{\a#}\the\toks0 \detokenize{#}}\show\g
+\toks0={\a\b}\edef\h{\the\toks0 \a}\show\h
+\protected\def\p{P}\edef\i{\p\a}\show\i \t{\p}
+\t{\jobname|\csstring\a|\csstring a|\luatexversion|\luatexrevision|\eTeXversion\eTeXrevision}
+\t{\meaning\t|\meaning\count|\meaning\ifnum|\meaning\fi|\meaning\p|\meaning^|\meaning{|\meaning }
+\let\la=\a \let\lb\relax \let\lc=a \let\ld= b\futurelet\le\relax\a \show\la\show\lb\show\lc\show\ld\show\le
+\def\x{\futurelet\nx\y}\def\y{\show\nx}\x{ \x a\x\relax
+\scantokens{\t{scanned \a}}
+\edef\j{\scantokens{\a}}
+\t{\Uchar65 \Uchar"3B1 \string\Uchar}
+\t{\ifx\a\undefined u\else d\fi\lastnamedcs}
+\ifcsname a\endcsname \t{\expandafter\string\lastnamedcs}\fi
+\begincsname a\endcsname \begincsname undefinedcs\endcsname \t{\ifdefined\undefinedcs d\else u\fi}
+\csname\relax\endcsname
+\expandafter\noexpand\a \t{\noexpand\a}
+\letcharcode`~=\a \catcode`~=13 \t{~} \def~{tilde}\t{~\string~} \show~
+\t{\the\inputlineno,\the\lastpenalty,\the\lastkern,\the\lastskip,\the\badness,\the\currentgrouplevel,\the\currentgrouptype,\the\currentiflevel,\the\currentiftype,\the\currentifbranch}
+\end

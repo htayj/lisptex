@@ -1,0 +1,20 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\^=7
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\def\t#1{\message{#1}}
+\count1=1 {\count1=2 \t{\the\count1}{\global\count1=3 \t{\the\count1}}\t{\the\count1}}\t{\the\count1}
+\begingroup\def\a{in}\t{\a}\endgroup \t{\ifdefined\a d\else u\fi}
+{\aftergroup\t\aftergroup{\aftergroup x\aftergroup}}
+\afterassignment\t \count1=5 {y}
+\def\b{\afterassignment\c\count2=}\def\c{\t{\the\count2}}\b 77
+{\catcode`\!=13 \gdef!{bang}\t{!\the\catcode`\!}}\t{\the\catcode`\!}
+{\catcode`\!=13 \global\catcode`\!=12 {\catcode`\!=11 }\t{\the\catcode`\!}}\t{\the\catcode`\!}
+\globaldefs=1 {\count3=9 \def\g{G}}\t{\the\count3\g}\globaldefs=-1 {\global\count3=10 }\t{\the\count3}\globaldefs=0
+{\begingroup \showgroups \t{\the\currentgrouplevel:\the\currentgrouptype}\endgroup}
+\tracingrestores=1 \tracingassigns=1 \tracinggroups=1 \tracingonline=1
+{\count1=7 \def\a{x}\def\a{x}\let\q\relax \global\count4=1 \dimen1=1pt \skip1=1pt \toks1={a} \catcode`\a=11 \lccode`a=`b }
+\tracingrestores=0 \tracingassigns=0 \tracinggroups=0
+\endgroup }
+\begingroup }
+{ \endgroup
+{{\begingroup
+\end
