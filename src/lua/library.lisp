@@ -102,20 +102,21 @@
       :metatables metatables
       :table (build-table-spec name functions constants metamethods subtables)))))
 
-(defun %compile-lib-fn-clause (kind rest)
+(defun %compile-lib-fn-clause (kind rest strings)
   (ecase kind
     ((:function :metamethod)
      (destructuring-bind (lua-key &rest body) rest
        (if (%fn-ref-form-p body)
-           `(cons ,lua-key (lua-wrap-lisp-function ,(first body)))
+           `(cons ,lua-key (lua-wrap-lisp-function ,(first body) :strings ,strings))
            (destructuring-bind (lambda-list &body fn-body) body
              `(cons ,lua-key
-                    (lua-wrap-lisp-function (lambda ,lambda-list ,@fn-body)))))))
+                    (lua-wrap-lisp-function (lambda ,lambda-list ,@fn-body)
+                                            :strings ,strings))))))
     ((:state-function :state-metamethod)
      (destructuring-bind (lua-key lambda-list &body fn-body) rest
        `(cons ,lua-key
               (lua-wrap-lisp-function (lambda ,lambda-list ,@fn-body)
-                                      :pass-state t))))
+                                      :pass-state t :strings ,strings))))
     ((:raw-function :raw-metamethod)
      (destructuring-bind (lua-key &rest body) rest
        (if (%fn-ref-form-p body)
@@ -123,7 +124,7 @@
            (destructuring-bind (lambda-list &body fn-body) body
              `(cons ,lua-key (lambda ,lambda-list ,@fn-body))))))))
 
-(defun %compile-table-clauses (table-name clauses)
+(defun %compile-table-clauses (table-name clauses strings)
   (let ((fn-forms nil)
         (const-forms nil)
         (mm-forms nil)
@@ -131,9 +132,9 @@
     (dolist (clause clauses)
       (ecase (first clause)
         ((:function :state-function :raw-function)
-         (push (%compile-lib-fn-clause (first clause) (rest clause)) fn-forms))
+         (push (%compile-lib-fn-clause (first clause) (rest clause) strings) fn-forms))
         ((:metamethod :state-metamethod :raw-metamethod)
-         (push (%compile-lib-fn-clause (first clause) (rest clause)) mm-forms))
+         (push (%compile-lib-fn-clause (first clause) (rest clause) strings) mm-forms))
         (:constant
          (destructuring-bind (lua-key value-form) (rest clause)
            (push `(cons ,lua-key (lambda (state)
@@ -142,7 +143,7 @@
                  const-forms)))
         (:subtable
          (destructuring-bind (sub-name &rest sub-clauses) (rest clause)
-           (push (%compile-table-clauses sub-name sub-clauses) sub-forms)))))
+           (push (%compile-table-clauses sub-name sub-clauses strings) sub-forms)))))
     `(%make-table-spec
       :name ,table-name
       :functions (list ,@(nreverse fn-forms))
@@ -154,6 +155,7 @@
   (let ((lib-name (getf options :name (string-downcase (symbol-name name))))
         (global-p (getf options :global t))
         (package-loaded-p (getf options :package-loaded t))
+        (strings (getf options :strings :octets))
         (metatables nil)
         (table-clauses nil))
     (dolist (clause clauses)
@@ -169,7 +171,7 @@
                     :global-p ,(not (null global-p))
                     :package-loaded-p ,(not (null package-loaded-p))
                     :metatables (list ,@metatables)
-                    :table ,(%compile-table-clauses lib-name table-clauses))))
+                    :table ,(%compile-table-clauses lib-name table-clauses strings))))
          (setf (gethash ',name *defined-libraries*) spec
                (gethash ,lib-name *defined-libraries*) spec)
          ',name))))

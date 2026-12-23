@@ -191,9 +191,9 @@
   (l lua-state-ptr) (nargs :int) (nresults :int) (errfunc :int)
   (ctx lua-kcontext) (k :pointer))
 (cffi:defcfun ("luaL_loadbufferx" %lual-loadbufferx) :int
-  (l lua-state-ptr) (buff :pointer) (sz lua-size-t) (name :string) (mode :pointer))
+  (l lua-state-ptr) (buff :pointer) (sz lua-size-t) (name :pointer) (mode :pointer))
 (cffi:defcfun ("luaL_loadfilex" %lual-loadfilex) :int
-  (l lua-state-ptr) (filename :string) (mode :pointer))
+  (l lua-state-ptr) (filename :pointer) (mode :pointer))
 
 ;; Auxiliary library: registry refs, metatables, tracebacks
 (cffi:defcfun ("luaL_ref" %lual-ref) :int (l lua-state-ptr) (tbl :int))
@@ -207,6 +207,20 @@
 (cffi:defcfun ("luaL_getsubtable" %lual-getsubtable) :int
   (l lua-state-ptr) (idx :int) (fname :string))
 
+;; SBCL traps float exceptions that C code, and so Lua arithmetic such as 1/0, expects to be masked.
+(defmacro %with-lua-float-modes (&body body)
+  `(sb-int:with-float-traps-masked (:overflow :invalid :divide-by-zero :inexact)
+     ,@body))
+
+(defparameter *lisp-float-modes* (dpb 0 sb-vm:float-sticky-bits (sb-vm:floating-point-modes)))
+
+(defmacro %with-lisp-float-modes (&body body)
+  (let ((saved (gensym "SAVED")))
+    `(let ((,saved (sb-vm:floating-point-modes)))
+       (setf (sb-vm:floating-point-modes) *lisp-float-modes*)
+       (unwind-protect (progn ,@body)
+         (setf (sb-vm:floating-point-modes) ,saved)))))
+
 (declaim (inline %lua-pop %lua-pcall))
 (defun %lua-pop (l n)
   (declare (type fixnum n))
@@ -214,4 +228,5 @@
 
 (defun %lua-pcall (l nargs nresults errfunc)
   (declare (type fixnum nargs nresults errfunc))
-  (%lua-pcallk l nargs nresults errfunc 0 (cffi:null-pointer)))
+  (%with-lua-float-modes
+    (%lua-pcallk l nargs nresults errfunc 0 (cffi:null-pointer))))

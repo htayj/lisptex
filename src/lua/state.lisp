@@ -187,8 +187,7 @@
 (cffi:defcallback %lua-panic-handler :int ((l lua-state-ptr))
   (ignore-errors
     (let ((msg (if (= (%lua-type l -1) +lua-tstring+)
-                   (cffi:foreign-string-to-lisp (%lua-tolstring l -1 (cffi:null-pointer))
-                                                :encoding :utf-8)
+                   (%report-text (%read-lua-bytes-raw l -1))
                    "(non-string panic object)")))
       (format *error-output* "~&lisptex.lua PANIC (unprotected Lua error): ~A~%" msg)
       (finish-output *error-output*)))
@@ -250,13 +249,12 @@
 
 (defun %load-internal-chunk (l source name)
   (declare (type string source name))
-  (let ((octets (sb-ext:string-to-octets source :external-format :utf-8)))
+  (let ((octets (lua-octets source)))
     (cffi:with-pointer-to-vector-data (ptr octets)
-      (let ((status (%lual-loadbufferx l ptr (length octets) name (cffi:null-pointer))))
+      (let ((status (%with-c-string (chunk name)
+                      (%lual-loadbufferx l ptr (length octets) chunk (cffi:null-pointer)))))
         (unless (= status +lua-ok+)
-          (let ((err (cffi:foreign-string-to-lisp
-                      (%lua-tolstring l -1 (cffi:null-pointer))
-                      :encoding :utf-8)))
+          (let ((err (%report-text (%read-lua-bytes-raw l -1))))
             (%lua-pop l 1)
             (error "Internal Lua helper compilation failed (~A): ~A" name err)))))))
 
@@ -348,9 +346,7 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
     (%lua-pushcclosure l (cffi:callback %lua-traceback-cb) 0)
     (let ((status (%lua-pcall l 2 9 0)))
       (unless (= status +lua-ok+)
-        (let ((err (cffi:foreign-string-to-lisp
-                    (%lua-tolstring l -1 (cffi:null-pointer))
-                    :encoding :utf-8)))
+        (let ((err (%report-text (%read-lua-bytes-raw l -1))))
           (%lua-pop l 1)
           (error "Failed to initialize internal Lua helpers: ~A" err))))
     ;; Pop in reverse order into registry refs.
@@ -397,7 +393,7 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
       (let ((main-ptr (state-core-main-ptr core)))
         (unwind-protect
             ;; Call lua_close while state is still registered so __gc callbacks resolve cleanly.
-            (%lua-close main-ptr)
+            (%with-lua-float-modes (%lua-close main-ptr))
           (setf (state-core-open-p core) nil)
           (%unregister-state main-ptr)
           (%handle-table-clear (state-core-handles core))
@@ -424,9 +420,7 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
          (let ((status (%lua-pcall l 2 1 0)))
            (unless (= status +lua-ok+)
              (let ((msg (if (= (%lua-type l -1) +lua-tstring+)
-                            (cffi:foreign-string-to-lisp
-                             (%lua-tolstring l -1 (cffi:null-pointer))
-                             :encoding :utf-8)
+                            (%report-text (%read-lua-bytes-raw l -1))
                             "Error during Lua GC")))
                (%lua-pop l 1)
                (error 'lua-gc-error :state state :status status :message msg)))
