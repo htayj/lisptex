@@ -96,7 +96,7 @@
 (defun close-read-file (n)
   (let ((file (aref read-file n)))
     (when file
-      (close (cdr file))
+      (tk:source-close file)
       (setf (aref read-file n) nil))))
 
 (defun open-or-close-in ()
@@ -109,14 +109,26 @@
     (when (/= c 0)
       (scan-optional-equals)
       (scan-file-name-any)
-      (let ((stream (open-input-stream (pack-file-name))))
-        (when stream
-          (setf (aref read-file n) (cons (tk:make-stream-source stream) stream)
+      (let ((source (open-read-source (pack-file-name) (1+ n))))
+        (when source
+          (setf (aref read-file n) source
                 (aref read-open n) :just-open))))))
 
+(defun read-source-line (m)
+  (multiple-value-bind (octets length) (tk:source-read-line (aref read-file m))
+    (if octets (process-input-line octets length) (values nil 0))))
+
 (defun read-file-line (m)
-  "The next line of \\read stream M as fresh octets with trailing spaces removed, or NIL."
-  (multiple-value-bind (octets length) (tk:source-read-line (car (aref read-file m)))
+  "The next line of \\read stream M as fresh octets with trailing spaces removed, or NIL.
+While Lua may run, the stream is an input level with nothing on its line, as in read_toks."
+  (multiple-value-bind (octets length)
+      (cond ((or (lua-reader-p (aref read-file m)) (callback-function-p "process_input_buffer"))
+             (let ((level (tk:push-file in (tk:make-pseudo-file nil) :kind :read :name (1+ m)
+                                                                     :eager nil)))
+               (setf (tk:level-limit level) (1- (tk:level-start level)))
+               (multiple-value-prog1 (read-source-line m)
+                 (tk::pop-level in))))
+            (t (read-source-line m)))
     (and octets
          (let ((end length))
            (loop while (and (> end 0) (= (aref octets (1- end)) 32)) do (decf end))
@@ -247,7 +259,7 @@
          (:deferred
           (get-x-token)
           (do-extension nil))
-         (:endlocalcontrol)
+         (:endlocalcontrol (end-local-control))
          (t (unimplemented "this extension")))))
     (t (back-input))))
 
@@ -274,6 +286,10 @@
        (setf random-seed (abs cur-val))
        (ar:set-random-seed rng random-seed))
       (:savepos)
-      (:latelua (scan-toks nil nil))
-      (:lateluafunction (scan-int))
+      (:latelua
+       (let ((name (scan-lua-state)))
+         (push (list :tokens name (scan-toks nil nil)) late-lua)))
+      (:lateluafunction
+       (scan-int)
+       (push (list :function 0 cur-val) late-lua))
       (t (unimplemented "this command")))))

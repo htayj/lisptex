@@ -50,9 +50,24 @@
 (defmethod pr:error-context-lines ((host environment)) (int-par +error-context-lines-code+))
 (defmethod pr:show-stream ((host environment)) (int-par +show-stream-code+))
 (defmethod pr:error-help ((host environment)) (equiv +err-help-loc+))
+
+(defmethod pr:internal-token-text ((host environment) command chr)
+  (cond ((= command +assign-int-cmd+)
+         (and (<= +backend-int-base+ chr +backend-int-last+) "[internal backend integer]"))
+        ((= command +assign-dimen-cmd+)
+         (and (<= +backend-dimen-base+ chr +backend-dimen-last+) "[internal backend dimension]"))
+        ((= command +assign-toks-cmd+)
+         (and (<= +backend-toks-base+ chr +backend-toks-last+) "[internal backend tokenlist]"))
+        ((= command +node-cmd+) "[internal node pointer]")
+        ((= command +lua-call-cmd+) "[internal lua function call]")
+        ((= command +lua-expandable-call-cmd+) "[internal expandable lua function call]")
+        ((= command +lua-local-call-cmd+) "[internal local lua function call]")
+        (t "BAD")))
 (defmethod pr:job-date ((host environment)) (values year month day minutes))
 
 (defmethod pr:context-levels ((host environment))
+  "The input levels, innermost first. Once the final cleanup has closed them all, what is left
+is the first line of the terminal, which LuaTeX still has as its current input."
   (let ((levels '()))
     (tk:map-input-levels
      (lambda (level)
@@ -74,7 +89,13 @@
                                           :end (tk:level-tend level))))
              levels))
      in)
-    (nreverse levels)))
+    (or (nreverse levels)
+        (let* ((line (string-octets terminal-line))
+               (count (length line)))
+          (list (pr:make-line-context
+                 :name 0 :file-name nil :line 0
+                 :buffer (concatenate 'octets line #(13))
+                 :start 0 :loc (1+ count) :limit count))))))
 
 (defmethod pr:open-output ((host environment) name stream-number)
   (declare (ignore stream-number))
@@ -101,8 +122,11 @@
 (defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
   (when fatal-p
     (print-err " ==> Fatal error occurred, bad output DVI file produced!"))
-  (tprint-nl "No pages of output.")
-  (print-ln))
+  (let ((stop-run (callback-defined "stop_run")))
+    (cond ((null stop-run)
+           (tprint-nl "No pages of output.")
+           (print-ln))
+          ((eq stop-run :function) (run-callback "stop_run" '())))))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
   (when (plusp (int-par +tracing-stats-code+))

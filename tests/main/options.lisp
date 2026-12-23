@@ -81,3 +81,49 @@
     (is equal "a" (job "a.tex" "\\end"))
     (is equal "texput" (job "\\relax" "a.tex"))
     (is equal "texput" (job))))
+
+;;; Lua scripts and their options.
+
+(define-test lua-options
+  :parent options
+  (let ((options (parse-arguments '("--lua=init.lua" "--safer" "--no-shell-escape" "file"))))
+    (is equal "init.lua" (options-lua-init options))
+    (false (options-lua-only options))
+    (true (options-safer options))
+    (is eq :disabled (options-shell-escape options))
+    (is = 1 (options-script-index options))
+    (is equal "file" (options-first-line options)))
+  (let ((options (parse-arguments '("--shell-escape" "--lua" "init.lua" "file"))))
+    (is equal "init.lua" (options-lua-init options))
+    (is eq :unrestricted (options-shell-escape options))
+    (is = 3 (options-script-index options)))
+  (is eq :restricted (options-shell-escape (parse-arguments '("--shell-restricted"))))
+  (let ((options (parse-arguments '("--luaonly"))))
+    (true (options-lua-only options))
+    (false (options-lua-init options))))
+
+(defparameter *script-words* #("a" "--ini" "-x" "--" "b c" "--lua=z.lua" "file.tex" "" "--luaonly"))
+
+(define-test a-script-keeps-every-argument-after-it
+  :parent options
+  (true
+   (check-it:check-it
+    (check-it:generator
+     (check-it:tuple (boolean)
+                     (list (integer 0 2) :max-length 3)
+                     (list (integer 0 8) :max-length 6)))
+    (lambda (value)
+      (destructuring-bind (flag before after) value
+        (let* ((leading (append (and flag (list "--luaonly"))
+                                (mapcar (lambda (n) (elt #("--ini" "--safer" "--halt-on-error") n))
+                                        before)))
+               (rest (mapcar (lambda (n) (elt *script-words* n)) after))
+               (arguments (append leading (list "script.lua") rest))
+               (options (parse-arguments arguments :program "prog")))
+          (and (options-lua-only options)
+               (equal "script.lua" (options-lua-init options))
+               (equal (cons "prog" arguments) (options-arguments options))
+               (equal (cons "script.lua" rest)
+                      (nthcdr (options-script-index options) (options-arguments options)))
+               (equal "" (options-first-line options))
+               (null (options-warnings options)))))))))
