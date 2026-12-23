@@ -16,8 +16,6 @@
   (case (random 8) ((0 1 2) 0) (3 (between -300000 300000)) (4 (between 0 100))
     (t (between 0 400000))))
 
-(defvar *disc-subtypes* 6 "How many of the subtypes of discretionaries to generate.")
-
 (defparameter *finite* nil "Whether glue is mostly finite, so that boxes are bad.")
 
 (defun random-order ()
@@ -79,7 +77,7 @@
       ((member type '("hlist" "vlist") :test #'string=) (random-box type depth))
       ((string= type "rule") (random-rule))
       ((string= type "disc")
-       `("disc" ,(random *disc-subtypes*) ,@(sublist "pre" *replacement* 2) ,@(sublist "post" *replacement* 2)
+       `("disc" ,(random 6) ,@(sublist "pre" *replacement* 2) ,@(sublist "post" *replacement* 2)
                 ,@(sublist "replace" *replacement* 3)))
       ((string= type "math")
        `("math" ,(random 2) ("surround" . ,(random-size)) ,@(when (chance 0.6) (random-spacing))))
@@ -131,14 +129,9 @@
 (defun random-case (operation)
   "SIZE is close to the natural size, as this module sees it, for the packing to be interesting."
   (let* ((*finite* (chance 0.6))
-         ;; LuaTeX's ligature building crashes on half a pair of discretionaries.
-         (*disc-subtypes* (if (eq operation :hbox) 4 6))
          (vertical (member operation '(:vpack :vbox :vtop)))
          (expanding (and (member operation '(:hpack :range)) (chance 0.4)))
          (list (random-items (cond (vertical *vertical*) (expanding *text*)
-                                   ;; LuaTeX's hyphenation crashes on a list with only a boundary.
-                                   ((eq operation :hbox)
-                                    (remove "boundary" *horizontal* :test #'string=))
                                    (t *horizontal*))
                              (between 1 (if (chance 0.2) 12 6)) 3))
          (case (list* :operation operation :list list :direction (between -1 3)

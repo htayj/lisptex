@@ -31,13 +31,15 @@
             collect (list char (mod (* char 137 font) 1400) (mod (* char 71 font) 300)
                           (- (mod (* char 53) 400) 100)))))
 
+(defun tfm-path (name)
+  (string-trim '(#\Newline)
+               (uiop:run-program (list "kpsewhich" (format nil "~a.tfm" name)) :output :string)))
+
 (defun load-fonts ()
   (let ((table (make-instance 'font-table)))
     (loop for (number name size stretch shrink step) in *font-sources*
-          for path = (string-trim '(#\Newline)
-                                  (uiop:run-program (list "kpsewhich" (format nil "~a.tfm" name))
-                                                    :output :string))
-          do (add-font table number (fonts:load-tfm (read-octets path) :name name :size size))
+          do (add-font table number
+                       (fonts:load-tfm (read-octets (tfm-path name)) :name name :size size))
              (unless (zerop step) (set-font-expansion table number stretch shrink step))
              (loop for (char expansion left right) in (font-codes number)
                    do (set-char-expansion table number char expansion)
@@ -109,6 +111,8 @@ local function hook(mode)
 end
 local parameters = { 'hbadness', 'hfuzz', 'vbadness', 'vfuzz', 'overfullrule', 'boxmaxdepth',
   'adjustspacing', 'mathsurroundmode', 'glyphdimensionsmode', 'showboxdepth', 'showboxbreadth' }
+callback.register('ligaturing', function() end)
+callback.register('kerning', function() end)
 function start(i)
   local case = chunk(i)
   current, notes = case, {}

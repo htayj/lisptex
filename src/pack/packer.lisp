@@ -100,7 +100,8 @@ table sets the parameters before packing."
 
 (defun distribute-excess (packer box excess)
   "Set the glue of BOX so that it gains EXCESS. Return a kind of bad box (:UNDERFULL, :LOOSE,
-:TIGHT or :OVERFULL) and its badness or overshoot, if finite glue decides; NIL otherwise."
+:TIGHT or :OVERFULL) and its badness or overshoot, if finite glue decides; NIL otherwise.
+An excess of -2^31 stays negative when negated, which LuaTeX calls tight."
   (declare (type halfword excess))
   (if (zerop excess)
       (progn (set-glue box 0 0 0f0) nil)
@@ -120,7 +121,7 @@ table sets the parameters before packing."
                      (packer-last-badness packer) 1000000)
                (values :overfull (int- amount total)))
               (t
-               (let ((badness (arith:badness (max 0 amount) (max total -1))))
+               (let ((badness (arith:badness (max 1 amount) (max total 0))))
                  (setf (packer-last-badness packer) badness)
                  (values (cond ((not stretching) :tight) ((> badness 100) :underfull) (t :loose))
                          badness)))))))
