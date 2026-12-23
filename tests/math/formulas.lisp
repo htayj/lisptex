@@ -202,16 +202,20 @@ replaces an ord noad whose nucleus this is."
     (t (values "\\nonscript " (list `("glue" 98))))))
 
 (defun scripted (tex trees depth)
-  "Add scripts to an item that takes them."
+  "Add scripts to an item that takes them. A script the item already has, as an accent that
+replaced its braces may, goes to a new empty noad after TeX's complaint."
   (if (and (= (length trees) 1)
            (member (first (first trees)) '("noad" "radical" "accent") :test #'string=))
-      (let ((source tex) (fields '()))
+      (let ((source tex) (done '()) (current (first trees)))
         (dolist (script (if (chance 0.5) '(("_" "sub") ("^" "sup")) '(("^" "sup") ("_" "sub"))))
           (when (chance 0.4)
             (multiple-value-bind (script-tex kernel) (kernel (1- depth))
               (setf source (format nil "~a~a~a" source (first script) script-tex))
-              (push (cons (second script) `(:list ,kernel)) fields))))
-        (values source (list (append (first trees) fields))))
+              (when (assoc (second script) (cddr current) :test #'string=)
+                (push current done)
+                (setf current `("noad" 0 ("nucleus" . (:list ("sub_mlist" 0))))))
+              (setf current (append current (list (cons (second script) `(:list ,kernel))))))))
+        (values source (reverse (cons current done))))
       (values tex trees)))
 
 (defun item (depth)
@@ -309,7 +313,7 @@ replaces an ord noad whose nucleus this is."
             (when (getf formula :surround-skip) (list (with :surround-skip nil))))))
 
 (defun formula-line (formula number)
-  (format nil "\\immediate\\write-1{<<CASE ~d>>}\\setbox0\\hbox{~a~@[\\mathsurroundskip=~{~dsp plus ~dsp minus ~dsp~} ~]$~a$}\\showbox0"
+  (format nil "\\immediate\\write-1{<<CASE ~d>>}\\setbox0\\hbox{~a~@[\\mathsurroundskip=~{~dsp plus ~dsp minus ~dsp~} ~]$~a$}\\showbox0 \\noindent\\par"
           number (case-assignments formula) (getf formula :surround-skip) (getf formula :tex)))
 
 (defun shown-fonts ()
