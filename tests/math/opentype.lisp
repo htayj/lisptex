@@ -84,6 +84,7 @@
                                     (t (scaled-part size (pick 0 40 100 250 333 400 (between 0 700))))))
         :math-constants (and (member kind '(:full :sparse :old)) (random-constants size kind))
         :old-math (eq kind :old)
+        :no-math (eq kind :plain)
         :characters (loop for code from 0 below 130
                           unless (and (chance 0.04) (/= code 65))
                             collect (cons code (random-table-char code size kind)))))
@@ -99,6 +100,7 @@
                    :parameters (getf description :parameters)
                    :math-constants (getf description :math-constants)
                    :old-math (getf description :old-math)
+                   :no-math (getf description :no-math)
                    :characters (getf description :characters)))
 
 (defun lua-parts (parts stream)
@@ -146,7 +148,7 @@
                  (loop for (name . value) in (getf description :math-constants)
                        collect (list name value)))
          (when (getf description :old-math) (format stream "oldmath=true,~%")))
-        ((< (length (getf description :parameters)) 22) (format stream "nomath=true,~%")))
+        ((getf description :no-math) (format stream "nomath=true,~%")))
   (format stream "characters={~%")
   (loop for (code . character) in (getf description :characters)
         do (lua-character code character stream))

@@ -35,24 +35,55 @@
   (string-trim '(#\Newline)
                (uiop:run-program (list "kpsewhich" (format nil "~a.tfm" name)) :output :string)))
 
-(defvar *font-set* nil)
+(defvar *tfm-fonts* nil)
 
-(defun load-font-set ()
+(defun tfm-fonts ()
+  (or *tfm-fonts*
+      (setf *tfm-fonts*
+            (loop for (number name) in *font-files*
+                  collect (cons number
+                                (fonts:load-tfm (read-octets (tfm-path name)) :name name))))))
+
+(defun fresh-font-set ()
+  "The fonts as a LuaTeX run starts with them. Building an extensible repairs a bad recipe in
+the font, so the table fonts are made anew."
   (let ((set (make-instance 'font-set)))
-    (loop for (number name nil skew) in *font-files*
-          do (add-font set number (fonts:load-tfm (read-octets (tfm-path name)) :name name)
-                       :skew-char skew))
+    (loop for (number nil nil skew) in *font-files*
+          do (add-font set number (cdr (assoc number (tfm-fonts))) :skew-char skew))
     (loop for (number skew description) in *table-fonts*
           do (add-font set number (table-font-object description) :skew-char skew))
     set))
+
+(defvar *font-set* nil)
+
+(defun test-fonts ()
+  (or *font-set* (setf *font-set* (fresh-font-set))))
+
+(defvar *last-character* (list 0 4 97)
+  "The size, font and character LuaTeX looked at last, which it keeps from one formula to the
+next: at first those of the formula in the setup.")
+
+(defmacro with-fresh-fonts (&body body)
+  `(let ((*font-set* (fresh-font-set))
+         (*last-character* (list 0 4 97)))
+     ,@body))
+
+(defun recall-last-character (state)
+  (destructuring-bind (size font char) *last-character*
+    (setf (lisptex.math::math-state-current-size state) size
+          (lisptex.math::math-state-current-font state) font
+          (lisptex.math::math-state-current-char state) char)))
+
+(defun note-last-character (state)
+  (setf *last-character*
+        (list (lisptex.math::math-state-current-size state)
+              (lisptex.math::math-state-current-font state)
+              (lisptex.math::math-state-current-char state))))
 
 (defun font-command (number)
   (cond ((zerop number) "nullfont")
         ((third (assoc number *font-files*)))
         (t (getf (third (assoc number *table-fonts*)) :name))))
-
-(defun font-set ()
-  (or *font-set* (setf *font-set* (load-font-set))))
 
 (defun mu-spec (width &optional (stretch 0) (shrink 0) (stretch-order 0) (shrink-order 0))
   (let ((spec (new-spec)))
@@ -87,11 +118,13 @@
               "noligs" math-state-disable-lig
               "nokerns" math-state-disable-kern
               "mathdirection" math-state-direction
+              "mathsurround" math-state-surround
+              "mathsurroundmode" math-state-surround-mode
               "delimitershortfall" math-state-delimiter-shortfall
               "nulldelimiterspace" math-state-null-delimiter-space
               "scriptspace" math-state-script-space)))
 
-(defun plain-state (&key (fonts (font-set)) (families *families*))
+(defun plain-state (&key (fonts (test-fonts)) (families *families*))
   "A state set up as the preamble sets up LuaTeX."
   (let* ((packer (pack:make-packer :fonts fonts))
          (state (make-math-state packer

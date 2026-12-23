@@ -116,7 +116,8 @@
     `("radical" ,subtype
                 ("left" . ,(delimiter-value))
                 ("nucleus" . ,(if (= subtype 7) '(:list ("sub_box" 0)) (kernel-value depth)))
-                ,@(when (chance 0.4) `(("degree" . ,(kernel-value (1- depth)))))
+                ,@(when (and (< subtype 3) (chance 0.4))
+                    `(("degree" . ,(kernel-value (1- depth)))))
                 ,@(when (chance 0.4) `(("width" . ,(random-size))))
                 ,@(when (chance 0.4) `(("options" . ,(random-options))))
                 ,@(scripts depth))))
@@ -213,7 +214,8 @@
         when (chance 0.08)
           collect (cons name (nth (random (length choices)) choices))))
 
-(defparameter *dimension-names* '("delimitershortfall" "nulldelimiterspace" "scriptspace"))
+(defparameter *dimension-names*
+  '("delimitershortfall" "nulldelimiterspace" "scriptspace" "mathsurround"))
 
 (defun random-parameter ()
   (let* ((keys (math-parameter-keys))
@@ -228,7 +230,34 @@
                 ((member key '(:nolimit-sub-factor :nolimit-sup-factor)) (between 0 1500))
                 (t (random-size))))))
 
+(defun some-tree-p (predicate trees)
+  "Whether PREDICATE holds of one of TREES or of a tree inside them."
+  (some (lambda (tree)
+          (or (funcall predicate tree)
+              (loop for (nil . value) in (cddr tree)
+                    thereis (and (consp value) (eq (first value) :list)
+                                 (some-tree-p predicate (rest value))))))
+        trees))
+
+(defun limits-on-a-list-p (tree)
+  (destructuring-bind (type subtype &rest fields) tree
+    (and (string= type "noad") (member subtype '(1 2))
+         (or (assoc "sub" fields :test #'string=) (assoc "sup" fields :test #'string=))
+         (let ((nucleus (second (cdr (assoc "nucleus" fields :test #'string=)))))
+           (and nucleus (string= (first nucleus) "sub_mlist") (cddr nucleus) t)))))
+
+(defun depends-on-freed-memory-p (case)
+  "Whether LuaTeX's result for CASE is not determined by CASE. Placing limits with an OpenType
+font, make_op looks for fences in the list of the nucleus after freeing that list, and follows
+the links of whatever nodes were freed before."
+  (and (some (lambda (assignment) (>= (third assignment) 11)) (getf case :families))
+       (some-tree-p #'limits-on-a-list-p (getf case :mlist))))
+
 (defun random-case ()
+  (loop for case = (random-case-1)
+        unless (depends-on-freed-memory-p case) return case))
+
+(defun random-case-1 ()
   (list :mlist (loop for list = (mlist-value *depth* 4)
                      when list return (rest list))
         :style (pick 0 0 1 2 2 3 4 5 6 7)
@@ -282,6 +311,7 @@
                                (and head (string= (first (second head)) "vlist"))))))))
             ((string= type "radical")
              (and (field "left") (field "nucleus") (kernels "nucleus" "sub" "sup" "degree")
+                  (or (< subtype 3) (null (field "degree")))
                   (or (/= subtype 7)
                       (equal (field "nucleus") '(:list ("sub_box" 0))))))
             ((string= type "fraction") (and (field "num") (field "denom") (kernels "num" "denom")))
@@ -318,6 +348,9 @@
                          (simpler-elements trees #'simpler-trees))))
 
 (defun simpler-cases (case)
+  (remove-if #'depends-on-freed-memory-p (simpler-cases-1 case)))
+
+(defun simpler-cases-1 (case)
   (flet ((with (key value)
            (let ((copy (copy-list case)))
              (setf (getf copy key) value)

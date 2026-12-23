@@ -205,11 +205,21 @@ is set as font_from_lua sets it: a later field wins."
               (table-char-vertical-parts char) (parts-from vert-variants)))
       char)))
 
+(defun plain-character (description)
+  "What font_from_lua keeps of a character of a font with nomath: no math fields, and an accent
+attachment of zero."
+  (list* :top-accent 0
+         (loop for (key value) on description by #'cddr
+               unless (member key '(:top-accent :next :extensible :vert-variants :horiz-variants
+                                    :mathkern))
+                 append (list key value))))
+
 (defun make-table-font (&key (name "") (size 0) parameters math-constants (old-math nil)
-                          characters)
+                          (no-math nil) characters)
   "A font from plain tables. PARAMETERS is a list of \\fontdimen values from number 1.
 MATH-CONSTANTS is an alist from the names or numbers of OpenType MATH constants to values; without
-it the font is a traditional one. CHARACTERS is an alist from codes to the property lists of
+it the font is a traditional one. With NO-MATH the font has no math data at all, like one loaded
+with nomath in LuaTeX. CHARACTERS is an alist from codes to the property lists of
 TABLE-CHAR-FROM."
   (let ((font (%make-table-font
                :name name :size size
@@ -217,8 +227,8 @@ TABLE-CHAR-FROM."
                                                    (make-list (max 0 (- 7 (length parameters)))
                                                               :initial-element 0)))
                                    'simple-vector)
-               :old-math (or old-math (null math-constants)))))
-    (when math-constants
+               :old-math (or old-math no-math (null math-constants)))))
+    (when (and math-constants (not no-math))
       (let* ((entries (loop for (key . value) in math-constants
                             collect (cons (if (integerp key) key (math-constant-code key)) value)))
              (constants (make-array (1+ (reduce #'max entries :key #'car :initial-value 0))
@@ -227,7 +237,8 @@ TABLE-CHAR-FROM."
               when (plusp code) do (setf (svref constants code) value))
         (setf (table-font-math-constants font) constants)))
     (loop for (code . description) in characters
-          do (setf (gethash code (table-font-characters font)) (table-char-from description)))
+          do (setf (gethash code (table-font-characters font))
+                   (table-char-from (if no-math (plain-character description) description))))
     font))
 
 (declaim (inline table-char))

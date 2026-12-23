@@ -135,11 +135,37 @@ end
 
 (defvar *attributes* nil "Whether the dumps show attribute lists.")
 
+(defparameter *reference-seconds* 120)
+(defparameter *reference-kilobytes* 2000000)
+
+(defun run-reference (tex &rest files)
+  "RUN-LUATEX of the nodes tests, with a time limit and a memory limit on LuaTeX. Return the
+log, the text of out.txt, and whether LuaTeX ran out of time."
+  (lisptex.nodes.tests::with-scratch (directory)
+    (flet ((path (name) (merge-pathnames name directory))
+           (text (name)
+             (let ((path (merge-pathnames name directory)))
+               (and (probe-file path) (lisptex.nodes.tests::read-octet-text path)))))
+      (lisptex.nodes.tests::write-octet-text lisptex.nodes.tests::*prelude* (path "prelude.lua"))
+      (loop for (name content) on files by #'cddr
+            do (lisptex.nodes.tests::write-octet-text content (path name)))
+      (lisptex.nodes.tests::write-octet-text
+       (format nil "~a~a~%\\end~%" lisptex.nodes.tests::*preamble* tex) (path "oracle.tex"))
+      (multiple-value-bind (output error-output status)
+          (uiop:run-program
+           (list "bash" "-c"
+                 (format nil "ulimit -v ~d; exec timeout -s KILL ~d ~a --ini --interaction=batchmode oracle.tex"
+                         *reference-kilobytes* *reference-seconds*
+                         (namestring (lisptex.nodes.tests::luatex-path))))
+           :directory directory :output nil :ignore-error-status t)
+        (declare (ignore output error-output))
+        (values (or (text "oracle.log") "") (text "out.txt") (eql status 137))))))
+
 (defun luatex-results (cases &key (setup (plain-setup)) (line #'case-line)
                                (chunk #'case-chunk))
   "For each case the dump of its result and the errors in its log."
-  (multiple-value-bind (log out)
-      (run-luatex
+  (multiple-value-bind (log out timed-out)
+      (run-reference
        (format nil "\\input setup.tex~%\\directlua{dofile('fields.lua') dofile('driver.lua')}~%~
                     ~{~a~%~}"
                (loop for case in cases for i from 1 collect (funcall line case i)))
@@ -149,10 +175,12 @@ end
                             *attributes* *dumped-fields*)
        "driver.lua" *driver*
        "chunks" (format nil "~{~a~%~}" (mapcar chunk cases)))
-    (let ((lines (uiop:split-string (or out "") :separator '(#\Newline)))
+    (let ((lines (butlast (uiop:split-string (or out "") :separator '(#\Newline))))
           (texts (segments log)))
       (loop for nil in cases
-            collect (list (pop lines) (error-lines (or (pop texts) "")))))))
+            collect (if lines
+                        (list (pop lines) (error-lines (or (pop texts) "")))
+                        (list (if timed-out :timeout :missing) nil))))))
 
 (defun dump (list stream)
   (cond ((null list) (write-string "[]" stream))
@@ -207,14 +235,21 @@ end
 
 (defun our-result (case &key (state (plain-state)))
   (apply-settings state case)
+  (recall-last-character state)
   (with-collected-errors (state errors)
-    (let ((list (mlist-to-hlist state (build-value (cons :list (getf case :mlist)))
-                                (getf case :style) (getf case :penalties))))
+    (let ((list (unwind-protect
+                     (mlist-to-hlist state (build-value (cons :list (getf case :mlist)))
+                                     (getf case :style) (getf case :penalties))
+                  (note-last-character state))))
       (prog1 (list (with-output-to-string (s) (dump list s))
                    (reverse errors))
         (flush-node-list list)))))
 
 (defun cases-agree-p (cases &rest arguments)
+  (with-fresh-fonts
+    (all-cases-agree-p cases arguments)))
+
+(defun all-cases-agree-p (cases arguments)
   (loop for case in cases
         for theirs in (apply #'luatex-results cases arguments)
         always (let ((ours (handler-case (our-result case)
