@@ -5,7 +5,7 @@
   (back-input)
   (setf cur-tok (+ +cs-token-flag+ +frozen-relax+))
   (back-input)
-  (setf (tk::level-token-type (top-level)) +token-inserted+))
+  (setf (tk:level-token-type (top-level)) +token-inserted+))
 
 (defun show-cur-cmd-chr ()
   (begin-diagnostic)
@@ -134,8 +134,8 @@
                        (cond ((>= cur-tok +cs-token-flag+)
                               (loop for level = (top-level)
                                     while (and level (not (level-file-p level))
-                                               (>= (tk::level-loc level) (tk::level-tend level))
-                                               (/= (tk::level-token-type level) 2))
+                                               (>= (tk:level-loc level) (tk:level-tend level))
+                                               (/= (tk:level-token-type level) 2))
                                     do (tk:end-token-list in))
                               (tk:push-token-list
                                in (token-vector (+ +cs-token-flag+ +frozen-dont-expand+) cur-tok)
@@ -158,9 +158,9 @@
                                   (t
                                    (loop for level = (top-level)
                                          while (and level (not (level-file-p level))
-                                                    (>= (tk::level-loc level)
-                                                        (tk::level-tend level))
-                                                    (/= (tk::level-token-type level) 2))
+                                                    (>= (tk:level-loc level)
+                                                        (tk:level-tend level))
+                                                    (/= (tk:level-token-type level) 2))
                                          do (tk:end-token-list in))
                                    (tk:push-token-list
                                     in (token-vector (+ +cs-token-flag+ +frozen-primitive+)
@@ -406,11 +406,10 @@
             (when (= (info r) +end-match-token+) (return))))
         (loop for level = (top-level)
               while (and level (not (level-file-p level))
-                         (>= (tk::level-loc level) (tk::level-tend level))
-                         (/= (tk::level-token-type level) 2))
+                         (>= (tk:level-loc level) (tk:level-tend level))
+                         (/= (tk:level-token-type level) 2))
               do (tk:end-token-list in))
-        (let ((level (tk:push-macro in tokens (nreverse pstack)
-                                    :start (macro-body-start macro))))
-          (setf (tk::level-name level) warning-index))))
+        (tk:push-macro in tokens (nreverse pstack)
+                       :start (macro-body-start macro) :name warning-index)))
     (setf scanner-status save-scanner-status
           warning-index save-warning-index)))

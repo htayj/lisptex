@@ -14,12 +14,6 @@
   +status-normal+ 0 +status-skipping+ 1 +status-defining+ 2 +status-matching+ 3
   +status-aligning+ 4 +status-absorbing+ 5
 
-  +batch-mode+ 0 +nonstop-mode+ 1 +scroll-mode+ 2 +error-stop-mode+ 3
-
-  +spotless+ 0 +warning-issued+ 1 +error-message-issued+ 2 +fatal-error-stop+ 3
-
-  +no-print+ 16 +term-only+ 17 +log-only+ 18 +term-and-log+ 19 +pseudo+ 20 +new-string+ 21
-
   +if-char-code+ 0 +if-cat-code+ 1 +if-int-code+ 2 +if-dim-code+ 3 +if-odd-code+ 4
   +if-vmode-code+ 5 +if-hmode-code+ 6 +if-mmode-code+ 7 +if-inner-code+ 8
   +if-void-code+ 9 +if-hbox-code+ 10 +if-vbox-code+ 11 +if-x-code+ 12 +if-eof-code+ 13
@@ -72,7 +66,7 @@
   (cur-if 0 :type fixnum)
   (line 0 :type fixnum))
 
-(defclass environment (host) ()
+(defclass environment (host pr:print-host) ()
   (:documentation "The object the table of equivalents and the tokenizer call back into."))
 
 (defmacro define-engine-state (&rest slots)
@@ -87,6 +81,7 @@
 
 (define-engine-state
   (eqtb nil)
+  (printer nil)
   (in nil)
   (env nil)
   (job nil)
@@ -111,33 +106,8 @@
   (skip-line 0 :type fixnum)
   (if-stack (make-array 64 :initial-element nil :adjustable t))
   (grp-stack (make-array 64 :initial-element 0 :adjustable t))
-  (selector +term-only+ :type fixnum)
-  (term-offset 0 :type fixnum)
-  (file-offset 0 :type fixnum)
-  (tally 0 :type fixnum)
-  (trick-buf (make-array (1+ +error-line+) :element-type 'octet :initial-element 0))
-  (trick-count 0 :type fixnum)
-  (first-count 0 :type fixnum)
-  (term-out nil)
-  (log-file nil)
-  (log-opened nil)
-  (log-name nil)
-  (string-buffer (make-array 256 :element-type 'octet :adjustable t :fill-pointer 0))
-  (new-string-line 0 :type fixnum)
-  (write-file (make-array 16 :initial-element nil))
-  (write-open (make-array 18 :initial-element nil))
-  (write-names (make-array 16 :initial-element nil))
   (read-file (make-array 17 :initial-element nil))
   (read-open (make-array 17 :initial-element :closed))
-  (interaction +error-stop-mode+ :type fixnum)
-  (history +fatal-error-stop+ :type fixnum)
-  (error-count 0 :type fixnum)
-  (help-lines '() :type list)
-  (use-err-help nil)
-  (deletions-allowed t)
-  (long-help-seen nil)
-  (halt-on-error nil)
-  (job-name nil)
   (requested-job-name nil)
   (open-parens 0 :type fixnum)
   (name-in-progress nil)
@@ -148,9 +118,7 @@
   (is-in-csname 0 :type fixnum)
   (expand-depth-count 0 :type fixnum)
   (mode +vmode+ :type fixnum)
-  (inhibit-par-tokens nil)
   (terminal-line "")
-  (terminal-eof nil)
   (rng nil)
   (random-seed 0)
   (last-badness 0)
@@ -179,6 +147,16 @@
   (lua-stub-warned nil))
 
 (declaim (type engine *e*))
+
+(define-symbol-macro selector (pr:printer-selector printer))
+(define-symbol-macro term-offset (pr:printer-term-offset printer))
+(define-symbol-macro file-offset (pr:printer-file-offset printer))
+(define-symbol-macro interaction (pr:printer-interaction printer))
+(define-symbol-macro history (pr:printer-history printer))
+(define-symbol-macro error-count (pr:printer-error-count printer))
+(define-symbol-macro deletions-allowed (pr:printer-deletions-allowed printer))
+(define-symbol-macro job-name (pr:printer-job-name printer))
+(define-symbol-macro log-opened (pr:printer-log-open-p printer))
 
 (defmacro eq-type (location) `(tb:eq-type eqtb ,location))
 (defmacro equiv (location) `(tb:equiv eqtb ,location))

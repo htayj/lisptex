@@ -260,14 +260,8 @@
                (tb:assign-word eqtb l (i32 cur-val) globalp)))
           (t (tb:assign eqtb l +glue-ref-cmd+ cur-val globalp)))))
 
-(defun fixup-selector ()
-  (setf selector (if (= interaction +batch-mode+) +no-print+ +term-only+))
-  (when log-opened (incf selector 2)))
-
 (defun new-interaction ()
-  (print-ln)
-  (setf interaction cur-chr)
-  (fixup-selector))
+  (pr:set-interaction printer cur-chr))
 
 (defun report-illegal-case ()
   (print-err "You can't use `")
