@@ -120,13 +120,9 @@ is the first line of the terminal, which LuaTeX still has as its current input."
         do (tk:end-file-reading in)))
 
 (defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
+  (finish-shipping fatal-p)
   (when fatal-p
-    (print-err " ==> Fatal error occurred, bad output DVI file produced!"))
-  (let ((stop-run (callback-defined "stop_run")))
-    (cond ((null stop-run)
-           (tprint-nl "No pages of output.")
-           (print-ln))
-          ((eq stop-run :function) (run-callback "stop_run" '())))))
+    (pr:finalize-write-files p)))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
   (when (plusp (int-par +tracing-stats-code+))

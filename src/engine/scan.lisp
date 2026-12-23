@@ -112,9 +112,10 @@
       ((:inputlineno) (scanned-result (current-line) +int-val+))
       ((:badness) (scanned-result (pk:packer-last-badness packer) +int-val+))
       ((:luatexversion) (scanned-result 122 +int-val+))
-      ((:lastsavedboxresourceindex :lastsavedimageresourceindex :lastsavedimageresourcepages
-        :lastxpos :lastypos)
+      ((:lastsavedboxresourceindex :lastsavedimageresourceindex :lastsavedimageresourcepages)
        (scanned-result 0 +int-val+))
+      ((:lastxpos) (scanned-result (so:shipper-last-h shipper) +int-val+))
+      ((:lastypos) (scanned-result (so:shipper-last-v shipper) +int-val+))
       ((:randomseed) (scanned-result random-seed +int-val+))
       ((:etexversion) (scanned-result 2 +int-val+))
       ((:etexminorversion) (scanned-result 2 +int-val+))
@@ -216,7 +217,7 @@
        (ecase key
          (:lastpenalty (setf cur-val last-penalty))
          (:lastkern (setf cur-val last-kern))
-         (:lastskip (unless (eq last-glue :none) (setf cur-val last-glue)))
+         (:lastskip (when last-glue (setf cur-val (spacing-glue last-glue))))
          (:lastnodetype (setf cur-val last-node-type)))))))
 
 (defun short-scan-something-internal (cmd chr level negative)
@@ -257,7 +258,7 @@
                              (t insert-penalties))
                        +int-val+))
       ((= cmd +set-page-dimen-cmd+)
-       (scanned-result (if (= m 0) ar:+max-dimen+ 0) +dimen-val+))
+       (scanned-result (pg:page-dimen page-builder m) +dimen-val+))
       ((= cmd +set-tex-shape-cmd+)
        (scanned-result (floor (shape-count +par-shape-loc+) 2) +int-val+))
       ((= cmd +set-etex-shape-cmd+)

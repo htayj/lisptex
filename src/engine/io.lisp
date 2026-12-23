@@ -223,36 +223,46 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
   (when (string= cur-ext "") (setf cur-ext ".tex"))
   (pr:open-write-file printer j cur-name :area cur-area :extension cur-ext))
 
-(defun do-extension (immediate)
+(defun do-extension (immediate &optional deferred)
   (cond
     ((= cur-cmd +extension-cmd+)
      (let ((key (prim-key +extension-cmd+ cur-chr)))
        (case key
          (:openout
-          (scan-limited-int pr:+last-file-selector+ nil)
-          (let ((j cur-val))
+          (let ((previous cur-tail)
+                (node (new-whatsit "open")))
+            (setf (nd:open-whatsit-stream node) (scan-write-stream t))
             (scan-optional-equals)
             (scan-file-name-any)
-            (when immediate (open-write-file j))))
+            (setf (nd:open-whatsit-name node) cur-name
+                  (nd:open-whatsit-area node) cur-area
+                  (nd:open-whatsit-extension node) cur-ext)
+            (when immediate (do-immediate node previous))))
          (:write
-          (let ((k cur-cs) (j 0))
-            (scan-int)
-            (setf j cur-val
+          (let* ((k cur-cs)
+                 (previous cur-tail)
+                 (node (new-whatsit "write")))
+            (setf (nd:write-whatsit-stream node) (scan-write-stream nil)
                   cur-cs k)
-            (let ((tokens (scan-toks nil nil)))
-              (when immediate (write-out j tokens)))))
+            (setf (nd:write-whatsit-tokens node) (scan-toks nil nil))
+            (when immediate (do-immediate node previous))))
          (:closeout
-          (scan-limited-int pr:+last-file-selector+ nil)
-          (when immediate (pr:close-write-file printer cur-val)))
+          (let ((previous cur-tail)
+                (node (new-whatsit "close")))
+            (setf (nd:write-whatsit-stream node) (scan-write-stream t)
+                  (nd:write-whatsit-tokens node) nil)
+            (when immediate (do-immediate node previous))))
          (:special
-          (scan-keyword "shipout")
-          (scan-toks nil t))
+          (let* ((late (or (scan-keyword "shipout") deferred))
+                 (node (new-whatsit (if late "late_special" "special"))))
+            (setf (nd:write-whatsit-stream node) 0
+                  (nd:write-whatsit-tokens node) (scan-toks nil (not late)))))
          (:immediate
           (get-x-token)
-          (do-extension t))
+          (do-extension t nil))
          (:deferred
           (get-x-token)
-          (do-extension nil))
+          (do-extension nil t))
          (:endlocalcontrol (end-local-control))
          (t (unimplemented "this extension")))))
     (t (back-input))))
@@ -279,11 +289,14 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
        (scan-int)
        (setf random-seed (abs cur-val))
        (ar:set-random-seed rng random-seed))
-      (:savepos)
+      (:savepos (new-whatsit "save_pos"))
       (:latelua
-       (let ((name (scan-lua-state)))
-         (push (list :tokens name (scan-toks nil nil)) late-lua)))
+       (let ((node (new-whatsit "late_lua")))
+         (setf (nd:late-lua-name node) (scan-lua-state)
+               (nd:late-lua-data node) (scan-toks nil nil))))
       (:lateluafunction
-       (scan-int)
-       (push (list :function 0 cur-val) late-lua))
+       (let ((node (new-whatsit "late_lua")))
+         (setf (nd:late-lua-kind node) 2)
+         (scan-int)
+         (setf (nd:late-lua-data node) cur-val)))
       (t (unimplemented "this command")))))

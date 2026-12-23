@@ -60,7 +60,9 @@
         adjust-head (nd:new-node nd:+temp+)
         pre-adjust-head (nd:new-node nd:+temp+))
   (setf (pk:packer-hyphenate packer) #'new-hyphenation
-        (pk:packer-ligkern packer) #'new-ligkern))
+        (pk:packer-ligkern packer) #'new-ligkern)
+  (initialize-page-builder)
+  (initialize-shipper))
 
 ;;; Languages: the hyphenation module keeps its own copy of the \lccode table.
 
@@ -292,12 +294,8 @@
   (scan-int)
   (tail-append (nd:new-penalty cur-val +user-penalty+))
   (when (= mode +vmode+)
-    (page-filter "penalty")
+    (checked-page-filter "penalty")
     (build-page)))
-
-(defun build-page ()
-  "The page builder belongs to another module; until it exists the main list just grows."
-  nil)
 
 ;;; Groups
 
@@ -362,7 +360,7 @@
       (setf (nd:box-list p) nil)
       (nd:flush-node p)
       (when (= (nest-ptr) 0)
-        (page-filter "insert")
+        (checked-page-filter "insert")
         (build-page)))))
 
 (defun handle-right-brace ()
@@ -402,7 +400,7 @@
         ((= group +output-group+)
          (if (par-first 1)
              (insert-par-token)
-             (unimplemented "the output routine")))
+             (resume-after-output)))
         ((= group +disc-group+) (build-discretionary))
         ((= group +local-box-group+) (build-local-box))
         ((= group +align-group+)
@@ -639,7 +637,7 @@
                 (append-list adjust-head tail))
               (setf (pk:packer-adjust-tail packer) nil)))
           (when (> mode 0)
-            (page-filter "box")
+            (checked-page-filter "box")
             (build-page)))
          (t
           (when (= (abs mode) +hmode+)
@@ -673,10 +671,6 @@
         (when (/= context +ship-out-flag+)
           (normal-error "scanner" "shipout expected"))
         (ship-out cur-box))))))
-
-(defun ship-out (box)
-  "Shipping pages out belongs to another module; the box is dropped."
-  (nd:flush-node-list box))
 
 (defun scan-box (context)
   (loop do (get-x-token)
@@ -754,15 +748,16 @@
        (box-end context))
       ((eql code +vsplit-code+)
        (scan-register-num)
-       (cond ((scan-keyword "upto"))
-             ((not (scan-keyword "to"))
-              (print-err "Missing `to' inserted")
-              (help "I'm working on `\\vsplit<box number> to <dimen>';"
-                    "will look for the <dimen> next.")
-              (tex-error)))
-       (scan-normal-dimen)
-       (unimplemented "\\vsplit")
-       (setf cur-box nil)
+       (let ((n cur-val)
+             (split-mode :exactly))
+         (cond ((scan-keyword "upto") (setf split-mode :additional))
+               ((not (scan-keyword "to"))
+                (print-err "Missing `to' inserted")
+                (help "I'm working on `\\vsplit<box number> to <dimen>';"
+                      "will look for the <dimen> next.")
+                (tex-error)))
+         (scan-normal-dimen)
+         (setf cur-box (split-box n cur-val split-mode)))
        (box-end context))
       (t
        (let* ((key (prim-key +make-box-cmd+ code))
@@ -851,7 +846,7 @@
   (when (equiv +every-par-loc+)
     (begin-token-list (equiv +every-par-loc+) +token-every-par-text+))
   (when (= (nest-ptr) 1)
-    (page-filter "new_graf")
+    (checked-page-filter "new_graf")
     (build-page)))
 
 (defun indent-in-hmode ()
@@ -910,7 +905,7 @@
 (defun run-par-end-vmode ()
   (normal-paragraph)
   (when (> mode 0)
-    (page-filter "vmode_par")
+    (checked-page-filter "vmode_par")
     (build-page)))
 
 (defun run-par-end-hmode ()
@@ -918,7 +913,7 @@
     (off-save))
   (end-graf +bottom-level+)
   (when (= mode +vmode+)
-    (page-filter "hmode_par")
+    (checked-page-filter "hmode_par")
     (build-page)))
 
 ;;; Insertions, adjustments, marks
@@ -945,7 +940,9 @@
 
 (defun handle-mark ()
   (cond ((eql cur-chr 1)
-         (scan-mark-num))
+         (scan-mark-num)
+         (dolist (kind '(:top :first :bot :split-first :split-bot))
+           (pg:delete-mark (pg:builder-marks page-builder) kind cur-val)))
         (t
          (let ((class 0))
            (unless (eql cur-chr 0)
@@ -970,7 +967,7 @@
 (defun delete-last ()
   (cond
     ((and (= mode +vmode+) (eq cur-tail cur-head))
-     (when (or (/= cur-chr nd:+glue+) (not (eq last-glue :none)))
+     (when (or (/= cur-chr nd:+glue+) last-glue)
        (you-cant)
        (cond ((= cur-chr nd:+kern+)
               (help "Sorry...I usually can't take things from the current page."
@@ -998,8 +995,9 @@
   (block body
     (cond
       ((> cur-chr +copy-code+)
-       (try-couple-nodes cur-tail (svref disc-ptr cur-chr))
-       (setf (svref disc-ptr cur-chr) nil))
+       (try-couple-nodes cur-tail (if (eql cur-chr +last-box-code+)
+                                      (pg:take-page-discards page-builder)
+                                      (pg:take-split-discards page-builder))))
       (t
        (let ((c cur-chr))
          (scan-register-num)
@@ -1240,9 +1238,7 @@
 
 (defun its-all-over ()
   (when (privileged)
-    (when (and (eq cur-head cur-tail) (= dead-cycles 0))
-      (return-from its-all-over t))
-    (unless (page-builder-present-p)
+    (when (and (null (pg:page-list page-builder)) (eq cur-head cur-tail) (= dead-cycles 0))
       (return-from its-all-over t))
     (back-input)
     (tail-append (nd:new-null-box (int-par +text-direction-code+)))
@@ -1251,9 +1247,6 @@
     (tail-append (nd:new-penalty (- #o10000000000) +final-penalty+))
     (page-filter "end")
     (build-page))
-  nil)
-
-(defun page-builder-present-p ()
   nil)
 
 (defun no-align-error ()

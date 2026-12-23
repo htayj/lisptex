@@ -23,28 +23,35 @@
                        t)
     (harness:engine-not-found () nil)))
 
-(defun typeset-p (run)
-  "True if the reference built a page, which the engine cannot do yet."
-  (not (search "No pages of output." (harness:run-terminal run))))
-
 (defstruct tally
   (programs 0 :type fixnum)
   (agreed 0 :type fixnum)
-  (out-of-scope 0 :type fixnum)
   (transient 0 :type fixnum)
   (diverged 0 :type fixnum))
 
+(defun same-opaque-files-p (comparison)
+  "True if the DVI files of both runs are the same octets; the harness only looks at their
+presence."
+  (loop for (name . octets) in (harness:run-files (harness:comparison-reference comparison))
+        always (or (not (uiop:string-suffix-p name ".dvi"))
+                   (equalp octets
+                           (cdr (assoc name (harness:run-files
+                                             (harness:comparison-subject comparison))
+                                       :test #'string=))))))
+
 (defun verdict (source)
-  "One of :AGREED, :OUT-OF-SCOPE or :DIVERGED, with the comparison as second value."
+  "One of :AGREED or :DIVERGED, with the comparison as second value."
   (let ((comparison (harness:compare source :level 1 :timeout 60)))
-    (values (cond ((harness:clean-p comparison) :agreed)
-                  ((typeset-p (harness:comparison-reference comparison)) :out-of-scope)
-                  (t :diverged))
+    (values (if (and (harness:clean-p comparison) (same-opaque-files-p comparison))
+                :agreed
+                :diverged)
             comparison)))
 
 (defun report-counterexample (family label source comparison stream)
   (format stream "~&--- ~A ~A:~%~A~&" family label source)
-  (harness:report-comparison comparison :stream stream))
+  (harness:report-comparison comparison :stream stream)
+  (unless (same-opaque-files-p comparison)
+    (format stream "== the DVI files differ~%")))
 
 (defun check-family (family generator render &key (trials *trials*) (stream *standard-output*))
   "Compare TRIALS generated programs with the reference at level 1. A program diverges when it
@@ -60,7 +67,6 @@ reproduce is printed and counted as transient. Returns the tally."
         (multiple-value-bind (verdict comparison) (verdict source)
           (ecase verdict
             (:agreed (incf (tally-agreed tally)))
-            (:out-of-scope (incf (tally-out-of-scope tally)))
             (:diverged
              (cond
                ((eq :diverged (verdict source))
@@ -79,9 +85,9 @@ reproduce is printed and counted as transient. Returns the tally."
                (t (incf (tally-transient tally))
                   (report-counterexample family "transient disagreement" source comparison
                                          stream))))))))
-    (format stream "~&GATE ~A: programs=~D agreed=~D out-of-scope=~D transient=~D diverged=~D~%"
+    (format stream "~&GATE ~A: programs=~D agreed=~D transient=~D diverged=~D~%"
             family (tally-programs tally) (tally-agreed tally)
-            (tally-out-of-scope tally) (tally-transient tally) (tally-diverged tally))
+            (tally-transient tally) (tally-diverged tally))
     (finish-output stream)
     tally))
 

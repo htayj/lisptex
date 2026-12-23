@@ -4,7 +4,7 @@
                     (#:cm #:lisptex.commands) (#:pr #:lisptex.print)
                     (#:lua #:lisptex.lua) (#:ll #:lisptex.lualibs) (#:lk #:lisptex.luakpse)
                     (#:kp #:lisptex.kpse) (#:en #:lisptex.engine)
-                    (#:nd #:lisptex.nodes))
+                    (#:nd #:lisptex.nodes) (#:pg #:lisptex.page))
   (:export #:install-libraries))
 (in-package #:lisptex.texlib)
 
