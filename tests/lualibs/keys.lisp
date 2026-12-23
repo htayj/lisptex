@@ -65,7 +65,7 @@ KEYS = table.concat(out, '\\n')"
                                                          (truename (uiop:temporary-directory))))
                                  "/lualibs-XXXXXX"))))
     (unwind-protect (funcall function directory)
-      (sb-ext:run-program "rm" (list "-rf" directory) :search t))))
+      (delete-scratch directory))))
 
 (defun reference-keys (program &rest arguments)
   "The keys PROGRAM reports. luatex gets the lister through \\directlua, texlua as its script."

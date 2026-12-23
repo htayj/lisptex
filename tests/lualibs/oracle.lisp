@@ -40,9 +40,34 @@
    (lua-call-ref (bench-state *bench*) (bench-runner *bench*)
                  (lua-octets source :encoding :latin-1) (bench-subject-directory *bench*))))
 
+(defun native-directory (directory)
+  (uiop:parse-native-namestring (concatenate 'string directory "/")))
+
+(defun delete-scratch (directory)
+  (when (uiop:directory-exists-p (native-directory directory))
+    (sb-ext:delete-directory (native-directory directory) :recursive t)))
+
+(defparameter *empty-directory*
+  "local function empty(directory)
+  for name in lfs.dir(directory) do
+    if name ~= '.' and name ~= '..' then
+      local path = directory .. '/' .. name
+      if lfs.symlinkattributes(path, 'mode') == 'directory' then
+        empty(path)
+        assert(lfs.rmdir(path))
+      else
+        assert(os.remove(path))
+      end
+    end
+  end
+end
+empty(...)"
+  "Generated file names need not be UTF-8, so Lua lists them rather than SBCL.")
+
 (defun clear-directory (directory)
-  (sb-ext:run-program "sh" (list "-c" "chmod -R u+rwx \"$1\"; rm -rf \"$1\"; mkdir \"$1\"" "sh" directory)
-                      :search t))
+  (unless (uiop:directory-exists-p (native-directory directory))
+    (sb-posix:mkdir directory #o755))
+  (lua-eval (bench-state *bench*) *empty-directory* :args (list directory)))
 
 (defun call-with-bench (function &key (state-options '()))
   (let* ((home (sb-posix:getcwd))
@@ -64,8 +89,9 @@
           (when (sb-ext:process-alive-p (bench-process *bench*))
             (sb-ext:process-kill (bench-process *bench*) sb-posix:sigkill))
           (sb-ext:process-close (bench-process *bench*))
+          (clear-directory base)
           (close-lua-state state)
-          (sb-ext:run-program "rm" (list "-rf" base) :search t))))))
+          (delete-scratch base))))))
 
 (defmacro with-bench ((&rest options) &body body)
   `(call-with-bench (lambda () ,@body) ,@options))

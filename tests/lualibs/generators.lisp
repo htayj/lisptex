@@ -135,6 +135,7 @@
      (gen-call "string.utfvalue" (mostly (gen-bytes)))
      (gen-call "string.utflength" (mostly (gen-bytes)))
      (gen-call "string.utfcharacter" (gen-code) (gen-code) (mostly (gen-code)))
+     (gen-call "('a b'):explode" (gen-junk))
      (gen-explode) (gen-explode) (gen-explode))))
 
 (defun gen-code ()
@@ -531,6 +532,10 @@ end")
                      '(:table "sh" "-c" "exit 5") '(:table "sh" "-c" "kill -9 $$")
                      '(:table "sh" "-c" "exit 144") "sh -c 'exit 300'" "sh -c \"exit 2\"" 5 :nil)
                (gen-junk))
+     (gen-call "recorded"
+               (gen-call "os.spawn" (pick '(:pairs 0 "./dump" 1 "zero" 2 "a")
+                                          '(:pairs 0 "no-such-program" 1 "./dump")
+                                          '(:pairs 0 7 1 "./dump"))))
      (gen-call "os.exec" (pick "no-such-program x" "./missing" "" '(:table) "./notexec" "./badformat" 5)
                (pick :none :none 1))
      (gen-call "os.execute" (pick :none :nil "exit 3" "true" "kill -9 $$" "exit 256" ""))
@@ -577,7 +582,8 @@ end")
 
 ;;; lpeg
 
-(defun gen-lpeg-pattern (depth)
+(defun gen-lpeg-pattern (depth &optional in-lookahead)
+  ;; lpeg 1.0.1 aborts the process on a match-time capture inside #patt, in LuaTeX as well.
   (let ((leaf (generator
                (or (map (lambda (s) (format nil "lpeg.P(~A)" (lua-string-literal s)))
                         (pick "a" "b" "ab" "" "é"))
@@ -589,20 +595,23 @@ end")
                          "lpeg.B(lpeg.P('a'))" "lpeg.P(function(s, i) return i end)")))))
     (if (zerop depth)
         leaf
-        (let ((inner (gen-lpeg-pattern (1- depth))))
-          (flet ((inner () (gen-lpeg-pattern (1- depth))))
+                (flet ((inner (&optional lookahead)
+                 (gen-lpeg-pattern (1- depth) (or in-lookahead lookahead))))
             (generator
              (or leaf
                  (map (lambda (op a b) (format nil "(~A ~A ~A)" a op b))
-                      (pick "*" "+" "-") inner (inner))
+                      (pick "*" "+" "-") (inner) (inner))
                  (map (lambda (n a) (format nil "(~A)^~D" a n)) (integer -2 2) (inner))
                  (map (lambda (f a) (format nil f a))
                       (pick "lpeg.C(~A)" "lpeg.Ct(~A)" "lpeg.Cs(~A)" "lpeg.Cg(~A)"
-                            "lpeg.Cg(~A, 'name')" "#(~A)" "-(~A)" "(~A / '<%0>')" "(~A / 1)"
+                            "lpeg.Cg(~A, 'name')" "-(~A)" "(~A / '<%0>')" "(~A / 1)"
                             "(~A / string.upper)" "(~A / { a = 1 })" "lpeg.Cf(~A, math.max)"
-                            "lpeg.Cmt(~A, function(s, i, c) return i, c end)"
+                            (if in-lookahead
+                                "lpeg.C(~A)"
+                                "lpeg.Cmt(~A, function(s, i, c) return i, c end)")
                             "lpeg.P{ ~A * lpeg.V(1) + lpeg.P(true) }")
-                      (inner)))))))))
+                      (inner))
+                 (map (lambda (a) (format nil "#(~A)" a)) (inner t))))))))
 
 (defun gen-lpeg-steps ()
   (generator
