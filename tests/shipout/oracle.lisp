@@ -82,7 +82,8 @@
   '((:h-offset "hoffset") (:v-offset "voffset") (:page-width "pagewidth")
     (:page-height "pageheight") (:page-right-offset "pagerightoffset")
     (:page-direction "pagedirection") (:tracing-output "tracingoutput")
-    (:tracing-online "tracingonline")))
+    (:tracing-online "tracingonline")
+    (:glyph-dimensions-mode "glyphdimensionsmode")))
 
 (defun long-text-p (item)
   "Displays cut long token lists short, which is the printer's business."
@@ -99,7 +100,8 @@
                 :page-right-offset (if (chance 0.5) 4736287 (random-length 0 90))
                 :page-direction (if (chance 0.9) (third box) (random-direction))
                 :tracing-output (if (long-text-p box) 0 (pick 0 0 1))
-                :tracing-online (pick 0 0 1))
+                :tracing-online (pick 0 0 1)
+                :glyph-dimensions-mode (between 0 3))
           (loop for n below 10
                 collect (if (chance 0.6) 0 (pick (between -3 3) (between -2147483647 2147483647))))
           box)))
@@ -168,7 +170,8 @@ on."
       (loop for (name value) on parameters by #'cddr
             do (format s "\\~a=~d~a "
                        (second (assoc name *page-parameters*)) value
-                       (if (member name '(:page-direction :tracing-output :tracing-online))
+                       (if (member name '(:page-direction :tracing-output :tracing-online
+                                      :glyph-dimensions-mode))
                            "" "sp")))
       (loop for count in counts for n from 0 do (format s "\\count~d=~d " n count))
       (format s "\\directlua{page(~d)}~a~%" index
@@ -229,10 +232,17 @@ function page(i) tex.box[0] = assert(load('return ' .. chunks[i]))() end
     (loop for number = (read s nil) while number
           collect (list number (read s) (read s) (read s)))))
 
+(defvar *extra-files* '() "Lists (name octets) to put beside the TeX file.")
+
+(defun write-octets (octets path)
+  (with-open-file (s path :direction :output :element-type '(unsigned-byte 8))
+    (write-sequence octets s)))
+
 (defun reference-run (run)
   (with-scratch (directory)
     (let ((packer (pack:make-packer :fonts (metrics))))
       (flet ((path (name) (merge-pathnames name directory)))
+        (loop for (name octets) in *extra-files* do (write-octets octets (path name)))
         (write-octet-text (concatenate 'string *lua-builders* *run-lua*) (path "builders.lua"))
         (write-octet-text (format nil "~{~a~%~}"
                                   (loop for (nil nil box) in (rest run)

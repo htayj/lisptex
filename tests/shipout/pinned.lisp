@@ -44,12 +44,22 @@
       (dolist (inner '(0 1 2 3))
         (agrees-p
          (plain-page `((:glyph 1 65 0 0 0)
-                       (:text ,outer ((:glyph 1 66 0 0 0) (:rule 65536 nil nil -1 0 0 0)
+                       (:text ,outer ((:glyph 1 66 0 0 30000) (:rule 65536 nil nil -1 0 0 0)
                                       (:text ,inner ((:glyph 1 67 0 0 0) (:glue 65536 0 0 0 0)
                                                      (:box :v 0 0 0 ((:rule 99999 99999 0 -1 0 0 0)))))
                                       (:position) (:lua) (:glyph 1 68 0 0 0)))
                        (:glyph 1 69 0 0 0))
                      :page-direction page-direction))))))
+
+(p:define-test text-directions-measure-glyphs-as-boxes
+  "Found by the random runs: negative depths and vertical offsets of glyphs in vertical text."
+  (dolist (mode '(0 1 2 3))
+    (dolist (glyph '((:glyph 3 66 0 -1 0) (:glyph 5 96 0 0 0) (:glyph 1 103 0 200000 0)
+                     (:glyph 1 103 0 -200000 0)))
+      (agrees-p (plain-page `((:text 2 (,glyph)) (:glyph 1 115 0 0 0) (:lua))
+                            :page-direction 2 :glyph-dimensions-mode mode)
+                (plain-page `((:kern 1 0) (:box :h 2 0 0 ((:text 3 (,glyph)) (:glyph 1 115 0 0 0))))
+                            :page-direction 0 :glyph-dimensions-mode mode)))))
 
 (p:define-test unmatched-directions
   (flet ((ship (&rest nodes)
@@ -163,6 +173,53 @@
     (finish-shipping shipper :fatal t)
     (p:is = 1 (length (dvi:document-pages (dvi:parse-dvi (simple-host-output host)))))
     (p:is = 1 (length (dvi-marks (simple-host-output host) (metrics))))))
+
+;;; Virtual fonts with random packets: the metrics of cmr10, characters set in cmr10.
+
+(defun big-endian (n size)
+  (loop for shift from (* 8 (1- size)) downto 0 by 8 collect (ldb (byte 8 shift) n)))
+
+(defun random-packet (code)
+  "DVI commands. Characters below CODE may be used, so packets do not recur."
+  (flet ((distance () (big-endian (between -300000 400000) 4)))
+    (loop repeat (between 1 8)
+          append (case (random 7)
+                   (0 (cons 146 (distance)))
+                   (1 (cons 160 (distance)))
+                   (2 (cons 132 (append (distance) (distance))))
+                   (3 (cons 137 (append (distance) (distance))))
+                   (4 (append '(141) (cons 146 (distance)) (list (between 65 122))
+                              (cons 160 (distance)) '(142)))
+                   (5 (list 133 (between 65 122)))
+                   (t (list (min code (between 65 122))))))))
+
+(defun random-virtual-font (tfm)
+  (let ((unit (big-endian (ash 1 20) 4)))
+    (coerce (append '(247 202 0) (subseq (coerce tfm 'list) 24 28) (big-endian (* 10 (ash 1 20)) 4)
+                    '(243 0) (subseq (coerce tfm 'list) 24 28) unit
+                    (big-endian (* 10 (ash 1 20)) 4) '(0 5) (map 'list #'char-code "cmr10")
+                    (loop for code from 65 to 122
+                          for packet = (random-packet code)
+                          append (list* (length packet) code 0 0 0 packet))
+                    '(248 248 248 248))
+            '(simple-array (unsigned-byte 8) (*)))))
+
+(p:define-test random-virtual-characters
+  (loop repeat 10
+        do (let* ((tfm (read-octets (tex-file "cmr10.tfm")))
+                  (vf (random-virtual-font tfm))
+                  (font (load-font "cmr10" 655360)))
+             (setf (fonts:font-name font) "virt")
+             (handler-bind ((warning #'muffle-warning))
+               (fonts:parse-vf vf font (lambda (name area size)
+                                         (declare (ignore name area size))
+                                         (values 1 (font-of 1)))))
+             (let ((*extra-files* (list (list "virt.tfm" tfm) (list "virt.vf" vf)))
+                   (*loaded-fonts* (append (loaded-fonts) (list font)))
+                   (*font-names* (append *font-names* '(("virt" "ff" 655360)))))
+               (agrees-p (plain-page
+                          (loop for code from 65 to 122
+                                collect (list :glyph 7 code 0 0 (pick 0 20000 -30000)))))))))
 
 ;;; Another back end on the same traversal.
 

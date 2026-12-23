@@ -17,8 +17,8 @@
 (defgeneric parameter (host name)
   (:documentation "The integer or dimension parameter NAME: :OUTPUT-MODE, :TRACING-OUTPUT,
 :TRACING-STATS, :H-OFFSET, :V-OFFSET, :PAGE-WIDTH, :PAGE-HEIGHT, :PAGE-LEFT-OFFSET,
-:PAGE-RIGHT-OFFSET, :PAGE-TOP-OFFSET, :PAGE-DIRECTION, :YEAR, :MONTH, :DAY, :TIME or
-:DVI-BUFFER-SIZE (dvi_buf_size of texmf.cnf)."))
+:PAGE-RIGHT-OFFSET, :PAGE-TOP-OFFSET, :PAGE-DIRECTION, :GLYPH-DIMENSIONS-MODE, :YEAR, :MONTH, :DAY,
+:TIME or :DVI-BUFFER-SIZE (dvi_buf_size of texmf.cnf)."))
 
 (defgeneric count-register (host number)
   (:documentation "\\count NUMBER, for 0 to 9."))

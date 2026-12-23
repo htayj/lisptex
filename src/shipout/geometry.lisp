@@ -119,6 +119,21 @@
         (disc (when (disc-replace node)
                 (advance width (simple-width shipper (disc-replace-head node)))))))))
 
+(defun glyph-total (host glyph)
+  "glyph_height plus glyph_depth: unlike the metrics neither is negative, and the vertical offset
+changes them as \\glyphdimensionsmode says."
+  (multiple-value-bind (width height depth)
+      (pack:char-dimensions (host-metrics host) (glyph-font glyph) (glyph-char glyph))
+    (declare (ignore width) (type halfword height depth))
+    (let ((offset (glyph-y-offset glyph)))
+      (multiple-value-bind (raise lower)
+          (case (parameter host :glyph-dimensions-mode)
+            (0 (values t (plusp offset)))
+            (1 (values t t))
+            (2 (values (plusp offset) (minusp offset))))
+        (int+ (max 0 (if raise (int+ height offset) height))
+              (max 0 (if lower (int- depth offset) depth)))))))
+
 (defun width-to-end-direction (shipper start box setting)
   "calculate_width_to_enddir: the node that ends the direction START begins, or START itself, and
 the width up to there. SETTING is the glue so far and is not changed."
@@ -131,11 +146,12 @@ the width up to there. SETTING is the glue so far and is not changed."
     (do-nodes (node (node-next start) (values start width))
       (typecase node
         (glyph
-         (multiple-value-bind (w height depth)
-             (pack:char-dimensions metrics (glyph-font node) (glyph-char node))
-           (advance width (if (horizontal-p direction)
-                              (expanded-width w (glyph-expansion node))
-                              (int+ height depth)))))
+         (advance width
+                  (if (horizontal-p direction)
+                      (expanded-width (values (pack:char-dimensions metrics (glyph-font node)
+                                                                    (glyph-char node)))
+                                      (glyph-expansion node))
+                      (glyph-total (shipper-host shipper) node))))
         (box
          (when (<= (node-id node) +vlist+)
            (advance width (if (parallel-p direction (box-direction node))
