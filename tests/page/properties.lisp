@@ -132,7 +132,7 @@ lists the builder keeps, or freed."
               (loop for node being the hash-keys of made using (hash-value item)
                     for holds = (gethash node seen)
                     unless (if (node-freed node)
-                               (not (or (box-p node) (rule-p node) (mark-p node)))
+                               (not (or (box-p node) (rule-p node) (mark-p node) (whatsit-p node)))
                                holds)
                       return (list :lost node item))))))))
 
@@ -141,7 +141,7 @@ lists the builder keeps, or freed."
     (setf (getf case :output) (pick '(:none) '(:consume t t))
           (getf case :items)
           (remove-if (lambda (item)
-                       (or (member (first item) '(:vsplit :status))
+                       (or (member (first item) '(:vsplit :status :fill))
                            (and (eq (first item) :glue) (plusp (sixth item)))))
                      (getf case :items)))
     case))

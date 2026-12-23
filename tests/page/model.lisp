@@ -22,7 +22,7 @@ depth limit matters only once there is an item, also when it is negative."
          (incf shrink (fifth item)))
         (:kern (incf height (+ depth (second item)))
          (setf depth 0))
-        ((:penalty :mark) nil)))
+        ((:penalty :mark :special) nil)))
     (when (and items (> depth max-depth))
       (incf height (- depth max-depth))
       (setf depth max-depth))
@@ -47,7 +47,7 @@ depth limit matters only once there is an item, also when it is negative."
         (next (nth (1+ index) items)))
     (case (item-kind item)
       (:penalty (second item))
-      (:glue (and previous (member (item-kind previous) '(:box :mark)) 0))
+      (:glue (and previous (member (item-kind previous) '(:box :mark :special)) 0))
       (:kern (and next (eq (item-kind next) :glue) 0)))))
 
 (defun best-break (items goal max-depth &key lump-first-order)

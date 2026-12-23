@@ -5,6 +5,7 @@
 ;;;   (:glue width stretch stretch-order shrink shrink-order)  (:mark class text)
 ;;;   (:insert class float-cost split-top-skip split-max-depth items)
 ;;;   (:vsplit height mode items put-back)  (:set parameter value)  (:status)
+;;;   (:special text)  (:fill register), which puts an empty hbox into a box register
 ;;; A split-top-skip is (width stretch stretch-order shrink shrink-order) like the rest of a glue item.
 
 (defconstant +pt+ 65536)
@@ -46,7 +47,8 @@
         (random-length 0 9)))
 
 (defun random-simple-item (&key (infinite-shrink 0.03))
-  (case (random 12)
+  (case (random 13)
+    (12 (list :special (string (code-char (between 97 122)))))
     ((0 1 2 3) (random-box))
     ((4 5 6) (cons :glue (random-glue-values :infinite-shrink infinite-shrink)))
     (7 (list :kern (random-length -4 8)))
@@ -79,6 +81,9 @@
 
 (defun random-item ()
   (case (random 20)
+    (6 (if (chance 0.2)
+           (list :fill (apply #'pick 255 *insert-classes*))
+           (random-simple-item)))
     ((0 1 2) (random-insert))
     (3 (random-vsplit))
     (4 (random-setting))
@@ -177,6 +182,10 @@
     (:glue (make-spacing (new-node +glue+) (rest item)))
     (:kern (new-kern (second item) 1))
     (:penalty (new-penalty (second item)))
+    (:special
+     (let ((special (new-node +whatsit+ +special-whatsit+)))
+       (setf (write-whatsit-tokens special) (second item))
+       special))
     (:mark
      (let ((mark (new-node +mark+)))
        (setf (mark-class mark) (second item) (mark-tokens mark) (third item))
@@ -215,6 +224,7 @@
     (:glue (format nil "\\vskip ~a " (glue-source (rest item))))
     (:kern (format nil "\\kern ~dsp " (second item)))
     (:penalty (format nil "\\penalty ~d " (second item)))
+    (:special (format nil "\\special{~a}" (second item)))
     (:mark (format nil "\\marks ~d{~a}" (second item) (third item)))))
 
 (defun simple-sources (items)

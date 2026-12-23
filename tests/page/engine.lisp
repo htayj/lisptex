@@ -93,6 +93,12 @@
           (:dimen (setf (insert-dimen host (second name)) value)))
         (setf (parameter host name) value))))
 
+(defun fill-register (driver number)
+  "\\setbox NUMBER\\hbox{}"
+  (let ((host (driver-host driver)))
+    (flush-node-list (box-register host number))
+    (setf (box-register host number) (simple-node '(:box 0 0 0)))))
+
 (defun show-register (driver number)
   "What \\showbox prints before its error message."
   (let ((printer (driver-printer driver))
@@ -177,7 +183,8 @@
       (:box
        (append-contribution builder (simple-node item))
        (build driver :box))
-      ((:rule :glue :kern :mark) (append-contribution builder (simple-node item)))
+      ((:rule :glue :kern :mark :special) (append-contribution builder (simple-node item)))
+      (:fill (fill-register driver (second item)))
       (:penalty
        (append-contribution builder (simple-node item))
        (build driver :penalty))

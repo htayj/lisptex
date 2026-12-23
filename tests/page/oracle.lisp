@@ -38,6 +38,7 @@
                    (eq (first name) :dimen))
            (format nil "\\~a=~d~:[sp~;~] " (remove #\- (string-downcase name)) value
                    (eq name :holding-inserts)))))
+    (:fill (format nil "\\setbox~d\\hbox{}" (second item)))
     (:status
      (format nil "\\edef\\last{\\the\\lastpenalty:\\the\\lastkern:\\the\\lastskip}~
                   \\immediate\\write-1{@T ~a:\\the\\insertpenalties:\\the\\deadcycles:~
