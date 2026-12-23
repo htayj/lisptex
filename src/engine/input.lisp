@@ -1,0 +1,520 @@
+(in-package #:lisptex.engine)
+
+;;; The tokenizer's view of the engine.
+
+(defun octets-to-name (octets start end)
+  (declare (type octets octets) (type fixnum start end))
+  (if (loop for i from start below end always (< (aref octets i) 128))
+      (let ((name (make-string (- end start))))
+        (loop for i from start below end
+              for j from 0
+              do (setf (schar name j) (code-char (aref octets i))))
+        name)
+      (coerce (tk:octets-to-string (subseq octets start end)) 'simple-string)))
+
+(defmethod tk:cs-intern ((env environment) octets start end create)
+  (tb:lookup-cs eqtb (octets-to-name octets start end) (and create t)))
+
+(defmethod tk:cs-name ((env environment) cs)
+  (let ((name (and (plusp cs) (tb:cs-text eqtb cs))))
+    (and name (string-octets name))))
+
+(defmethod tk:active-cs ((env environment) char create)
+  (tb:lookup-active eqtb char (and create t)))
+
+(defmethod tk:null-cs ((env environment)) +null-cs+)
+(defmethod tk:par-cs ((env environment)) par-loc)
+
+(defmethod tk:cs-meaning ((env environment) cs)
+  (let ((value (equiv cs)))
+    (values (eq-type cs) (if (typep value 'fixnum) value 0))))
+
+(defmethod tk:env-catcodes ((env environment)) catcodes)
+(defmethod tk:current-catcode-table ((env environment)) (int-par +cat-code-table-code+))
+(defmethod tk:end-line-char ((env environment)) (int-par +end-line-char-code+))
+(defmethod tk:escape-char ((env environment)) (int-par +escape-char-code+))
+(defmethod tk:every-eof ((env environment)) (equiv +every-eof-loc+))
+
+(defmethod tk:file-ended ((env environment) kind)
+  (declare (ignore kind))
+  (when (zerop (int-par +suppress-outer-error-code+))
+    (setf cur-cs 0)
+    (check-outer-validity)))
+
+(defmethod tk:tokenizer-error ((env environment) kind &rest arguments)
+  (declare (ignore arguments))
+  (ecase kind
+    (:invalid-character
+     (setf deletions-allowed nil)
+     (error-with "Text line contains an invalid character"
+                 "A funny symbol that I can't read has just been input."
+                 "Continue, and I'll forget that it ever happened.")
+     (setf deletions-allowed t))
+    (:invalid-utf8
+     (setf deletions-allowed nil)
+     (error-with "String contains an invalid utf-8 sequence"
+                 "A funny symbol that I can't read has just been (re)read."
+                 "Just continue, I'll change it to 0xFFFD.")
+     (setf deletions-allowed t))
+    (:six-hex-digits (error-with "^^^^^^ needs six hex digits"))
+    (:six-hex-digits-end-of-input (error-with "^^^^^^ needs six hex digits, end of input"))
+    (:four-hex-digits (error-with "^^^^ needs four hex digits"))
+    (:four-hex-digits-end-of-input (error-with "^^^^ needs four hex digits, end of input"))
+    (:interwoven-alignment-preambles
+     (fatal-error "(interwoven alignment preambles are not allowed)"))))
+
+;;; Line sources that tell the engine when a file level closes.
+
+(defstruct (engine-source (:constructor make-engine-source (inner kind &optional stream)))
+  inner
+  kind
+  stream)
+
+(defmethod tk:source-read-line ((source engine-source))
+  (tk:source-read-line (engine-source-inner source)))
+
+(defmethod tk:source-last-line-p ((source engine-source))
+  (tk:source-last-line-p (engine-source-inner source)))
+
+(defmethod tk:source-close ((source engine-source))
+  (let ((kind (engine-source-kind source)))
+    (when (and (plusp (int-par +tracing-nesting-code+))
+               (member kind '(:file :scantokens :traced-scantokens)))
+      (let ((depth (file-level-depth)))
+        (when (or (/= (aref grp-stack depth) (cur-boundary))
+                  (not (eq (aref if-stack depth) cond-stack)))
+          (file-warning depth))))
+    (when (member kind '(:file :traced-scantokens))
+      (tprint ")")
+      (decf open-parens))
+    (when (and (plusp (int-par +tracing-scan-tokens-code+))
+               (member kind '(:traced-scantokens :traced-scantextokens :scantextokens)))
+      (when (or (eq kind :traced-scantokens) (eq kind :scantextokens)
+                (eq kind :traced-scantextokens))
+        (print-char 41)))
+    (tk:source-close (engine-source-inner source))
+    (when (engine-source-stream source)
+      (close (engine-source-stream source)))))
+
+(defstruct terminal-source
+  (pending nil))
+
+(defmethod tk:source-read-line ((source terminal-source))
+  (let ((line (terminal-source-pending source)))
+    (cond (line
+           (setf (terminal-source-pending source) nil)
+           (values line (length line)))
+          (t
+           (when (< selector +log-only+) (open-log-file))
+           (cond ((> interaction +nonstop-mode+)
+                  (let ((level (input-level 0)))
+                    (when (<= (tk::level-limit level) (tk::level-start level))
+                      (tprint-nl "(Please type a command or say `\\end')")))
+                  (print-ln)
+                  (let ((typed (prompt-input "*")))
+                    (values typed (length typed))))
+                 (t (fatal-error "*** (job aborted, no legal \\end found)")))))))
+
+(defun file-level-depth ()
+  "Index of the innermost file level, the key of the per-file nesting records."
+  (or (loop for i from (1- (tk:input-depth in)) downto 0
+            when (level-file-p (input-level i)) return i)
+      0))
+
+(defun note-file-level ()
+  (let ((depth (1- (tk:input-depth in))))
+    (when (>= depth (length if-stack))
+      (adjust-array if-stack (* 2 (1+ depth)) :initial-element nil)
+      (adjust-array grp-stack (* 2 (1+ depth)) :initial-element 0))
+    (setf (aref if-stack depth) cond-stack
+          (aref grp-stack depth) (cur-boundary))))
+
+(defun file-warning (depth)
+  (declare (ignorable depth))
+  (let ((groups (loop with boundary = (cur-boundary)
+                      with level = (cur-level)
+                      with group = (cur-group)
+                      until (or (= boundary (aref grp-stack depth)) (<= level 1))
+                      collect (cons group level)
+                      do (decf level)
+                         (let ((position boundary))
+                           (setf group (aref (tb::%save-levels eqtb) position)
+                                 boundary (svref (tb::%save-values eqtb) position))))))
+    (dolist (entry groups)
+      (tprint-nl "Warning: end of file when ")
+      (print-str (group-description (car entry) (1- (cdr entry))))
+      (tprint " is incomplete")))
+  (let ((stack cond-stack) (limit if-limit) (type cur-if) (line if-line))
+    (loop until (eq stack (aref if-stack depth))
+          while stack
+          do (tprint-nl "Warning: end of file when ")
+             (print-cmd-chr +if-test-cmd+ type)
+             (when (= limit +fi-code+) (tprint-esc "else"))
+             (print-if-line line)
+             (tprint " is incomplete")
+             (let ((record (pop stack)))
+               (setf line (cond-line record)
+                     type (cond-cur-if record)
+                     limit (cond-limit record)))))
+  (print-ln)
+  (when (> (int-par +tracing-nesting-code+) 1) (show-context))
+  (when (= history +spotless+) (setf history +warning-issued+)))
+
+(defun group-description (group level)
+  (if (= group +bottom-level+)
+      "bottom level"
+      (format nil "~A group (level ~D)" (svref tb::*group-names* group) level)))
+
+;;; get_next and friends.
+
+(defun get-next ()
+  (declare (optimize speed))
+  (let ((input in))
+    (unless (tk:get-next input)
+      (fatal-error "*** (job aborted, no legal \\end found)"))
+    (let ((cs (tk:input-cur-cs input))
+          (cmd (tk:input-cur-cmd input)))
+      (declare (type fixnum cs cmd))
+      (setf cur-cs cs
+            cur-cmd cmd
+            cur-chr (tk:input-cur-chr input))
+      (when (and (/= cs 0) (>= cmd +call-cmd+))
+        (setf cur-chr (equiv cs))
+        (when (>= cmd +outer-call-cmd+)
+          (cond ((= cmd +dont-expand-cmd+)
+                 (let ((token (loop for token = (tk:take-raw-token input)
+                                    until token
+                                    do (tk:end-token-list input)
+                                    finally (return token))))
+                   (declare (type fixnum token))
+                   (setf cur-cs (- token +cs-token-flag+)
+                         cur-cmd (eq-type cur-cs))
+                   (cond ((> cur-cmd +max-command-cmd+)
+                          (setf cur-cmd +relax-cmd+
+                                cur-chr +no-expand-flag+))
+                         (t (setf cur-chr (equiv cur-cs))))))
+                ((and (<= cmd +end-template-cmd+)
+                      (zerop (the fixnum (int-par +suppress-outer-error-code+))))
+                 (check-outer-validity))))))))
+
+(defun get-token ()
+  (declare (optimize speed))
+  (let ((input in))
+    (setf (tk:input-no-new-cs input) nil)
+    (get-next)
+    (setf (tk:input-no-new-cs input) t)
+    (setf cur-tok (if (zerop cur-cs)
+                      (+ (ash cur-cmd 21) (the fixnum cur-chr))
+                      (+ +cs-token-flag+ cur-cs)))))
+
+(defun back-input ()
+  (tk:back-input in cur-tok))
+
+(defun back-token (token)
+  (tk:back-input in token))
+
+(defun trace-token-list (tokens type)
+  (begin-diagnostic)
+  (print-ln)
+  (cond ((= type +token-mark-text+) (tprint-esc "mark"))
+        ((= type +token-write-text+) (tprint-esc "write"))
+        (t (print-cmd-chr +assign-toks-cmd+ (+ (- type +token-output-text+) +output-routine-loc+))))
+  (tprint "->")
+  (token-show tokens)
+  (end-diagnostic nil))
+
+(defun begin-token-list (tokens type)
+  (when tokens
+    (tk:push-token-list in tokens type)
+    (when (and (>= type +token-output-text+) (> (int-par +tracing-macros-code+) 1))
+      (trace-token-list tokens type))))
+
+(defun back-list (tokens)
+  (when (plusp (length tokens))
+    (tk:push-token-list in tokens +token-backed-up+)))
+
+(defun ins-list (tokens)
+  (when (plusp (length tokens))
+    (tk:push-token-list in tokens +token-inserted+)))
+
+(defun token-vector (&rest tokens)
+  (make-array (length tokens) :element-type '(unsigned-byte 32) :initial-contents tokens))
+
+(defun cs-display-string (cs)
+  "cs_to_string: the name with a backslash, whatever \\escapechar is."
+  (if (or (= cs 0) (= cs +null-cs+))
+      "\\csname\\endcsname"
+      (let ((name (or (cs-name-string cs) "")))
+        (if (tb:active-name-p name)
+            (subseq name 1)
+            (concatenate 'string "\\" name)))))
+
+(defun check-outer-validity ()
+  (when (/= scanner-status +status-normal+)
+    (setf deletions-allowed nil)
+    (when (/= cur-cs 0)
+      (let ((level (top-level)))
+        (when (or (null level)
+                  (not (level-file-p level))
+                  (< (level-iname level) 1)
+                  (> (level-iname level) 17))
+          (tk:push-token-list in (token-vector (+ +cs-token-flag+ cur-cs)) +token-backed-up+)))
+      (setf cur-cmd +spacer-cmd+
+            cur-chr 32))
+    (cond
+      ((> scanner-status +status-skipping+)
+       (runaway)
+       (let ((start (cond ((= cur-cs 0) "File ended")
+                          (t (setf cur-cs 0) "Forbidden control sequence found")))
+             (what "unknown")
+             (tokens nil))
+         (cond ((= scanner-status +status-defining+)
+                (setf what "definition" tokens (token-vector (tok +right-brace-cmd+ #\}))))
+               ((= scanner-status +status-matching+)
+                (setf what "use" tokens (token-vector par-token)
+                      long-state +outer-call-cmd+))
+               ((= scanner-status +status-aligning+)
+                (setf what "preamble"
+                      tokens (token-vector (+ +cs-token-flag+ +frozen-cr+)
+                                           (tok +right-brace-cmd+ #\}))
+                      (tk:input-align-state in) -1000000))
+               ((= scanner-status +status-absorbing+)
+                (setf what "text" tokens (token-vector (tok +right-brace-cmd+ #\})))))
+         (when tokens
+           (tk:push-token-list in tokens +token-inserted+))
+         (error-with (format nil "~A while scanning ~A of ~A" start what
+                             (cs-display-string warning-index))
+                     "I suspect you have forgotten a `}', causing me"
+                     "to read past where you wanted me to stop."
+                     "I'll try to recover; but if the error is serious,"
+                     "you'd better type `E' or `X' now and fix your file.")))
+      (t
+       (let ((help-first (cond ((/= cur-cs 0)
+                                (setf cur-cs 0)
+                                "A forbidden control sequence occurred in skipped text.")
+                               (t "The file ended while I was skipping conditional text.")))
+             (name (octets-string (with-new-string () (print-cmd-chr +if-test-cmd+ cur-if)))))
+         (setf cur-tok (+ +cs-token-flag+ +frozen-fi+))
+         (back-input)
+         (setf (tk::level-token-type (top-level)) +token-inserted+)
+         (error-with (format nil "Incomplete ~A; all text was ignored after line ~D"
+                             name skip-line)
+                     help-first
+                     "This kind of error happens when you say `\\if...' and forget"
+                     "the matching `\\fi'. I've inserted a `\\fi'; this might work."))))
+    (setf deletions-allowed t)))
+
+;;; Files.
+
+(defun native-path (name)
+  (merge-pathnames (sb-ext:parse-native-namestring name)
+                   (or directory *default-pathname-defaults*)))
+
+(defun find-input-file (name)
+  "The name LuaTeX would report for the input file NAME, or NIL when there is none."
+  (let* ((candidates (if (and (>= (length name) 4)
+                              (string= ".tex" name :start2 (- (length name) 4)))
+                         (list name (concatenate 'string name ".tex"))
+                         (list (concatenate 'string name ".tex") name))))
+    (dolist (candidate candidates)
+      (let ((path (native-path candidate)))
+        (when (and (plusp (length candidate))
+                   (probe-file path)
+                   (not (uiop:directory-pathname-p (probe-file path))))
+          (return (if (or (find #\/ candidate))
+                      candidate
+                      (concatenate 'string "./" candidate))))))))
+
+(defun pack-file-name ()
+  (concatenate 'string cur-area cur-name cur-ext))
+
+(defun split-file-name (full)
+  (let* ((slash (position #\/ full :from-end t))
+         (area-end (if slash (1+ slash) 0))
+         (dot (position #\. full :from-end t :start area-end)))
+    (setf cur-area (subseq full 0 area-end)
+          cur-name (subseq full area-end (or dot (length full)))
+          cur-ext (if dot (subseq full dot) ""))))
+
+(defun scan-file-name ()
+  (setf name-in-progress t)
+  (let ((bytes (make-array 32 :element-type 'octet :adjustable t :fill-pointer 0))
+        (quoted nil))
+    (loop do (get-x-token)
+          while (or (= cur-cmd +spacer-cmd+) (= cur-cmd +relax-cmd+)))
+    (flet ((more-name (c)
+             (cond ((and (= c 32) (not quoted)) nil)
+                   ((= c 34) (setf quoted (not quoted)) t)
+                   (t (vector-push-extend c bytes) t))))
+      (loop
+        (when (or (> cur-cmd +other-char-cmd+)
+                  (not (integerp cur-chr))
+                  (> cur-chr +biggest-char+))
+          (back-input)
+          (return))
+        (when (and (= cur-chr 32) (not quoted))
+          (let ((level (top-level)))
+            (when (and level (level-file-p level)
+                       (> (tk::level-loc level) (tk::level-limit level)))
+              (return))))
+        (if (> cur-chr 127)
+            (unless (every #'more-name (tk:codes-to-octets (list cur-chr)))
+              (return))
+            (unless (more-name cur-chr)
+              (return)))
+        (get-x-token)))
+    (split-file-name (octets-string (coerce bytes 'octets))))
+  (setf name-in-progress nil))
+
+(defun scan-file-name-toks ()
+  (let ((save-status scanner-status)
+        (save-def-ref def-ref))
+    (let* ((tokens (scan-toks nil t))
+           (inhibit-par-tokens t))
+      (split-file-name (octets-string (tokens-to-octets tokens))))
+    (setf scanner-status save-status
+          def-ref save-def-ref)))
+
+(defun scan-file-name-any ()
+  (loop do (get-x-token)
+        while (or (= cur-cmd +spacer-cmd+) (= cur-cmd +relax-cmd+)))
+  (back-input)
+  (if (/= cur-cmd +left-brace-cmd+)
+      (scan-file-name)
+      (scan-file-name-toks)))
+
+(defun prompt-file-name (what extension)
+  (print-err (format nil (if (string= what "input file name")
+                             "I can't find file `~A'."
+                             "I can't write on file `~A'.")
+                     (pack-file-name)))
+  (when (or (string= extension ".tex") (string= extension ""))
+    (show-context))
+  (when (string= what "input file name")
+    (tprint-nl "(Press Enter to retry, or Control-D to exit)"))
+  (tprint-nl "Please type another ")
+  (tprint what)
+  (when (< interaction +scroll-mode+)
+    (fatal-error "*** (job aborted, file error in nonstop mode)"))
+  (let ((typed (octets-string (prompt-input ": "))))
+    (let ((saved cur-name))
+      (split-file-name (string-trim " " typed))
+      (when (string= cur-ext "") (setf cur-ext extension))
+      (when (string= cur-name "") (setf cur-name saved)))
+    (pack-file-name)))
+
+(defun open-input-stream (name)
+  (let ((found (find-input-file name)))
+    (and found
+         (values (open (native-path found) :element-type 'octet) found))))
+
+(defun push-file-level (source kind iname)
+  (let ((level (tk:push-file in source :kind kind :name iname :eager (eq kind :file))))
+    (note-file-level)
+    level))
+
+(defun start-input ()
+  (scan-file-name-any)
+  (let ((name (pack-file-name)))
+    (multiple-value-bind (stream found)
+        (loop
+          (multiple-value-bind (stream found) (open-input-stream name)
+            (when stream (return (values stream found))))
+          (setf name (prompt-file-name "input file name" "")))
+      (unless job-name
+        (let* ((slash (position #\/ found :from-end t))
+               (base (subseq found (if slash (1+ slash) 0)))
+               (dot (position #\. base :from-end t)))
+          (setf job-name (if (and dot (plusp dot)) (subseq base 0 dot) base)))
+        (open-log-file))
+      (cond ((> (+ term-offset (length found)) (- +max-print-line+ 2)) (print-ln))
+            ((or (plusp term-offset) (plusp file-offset)) (print-char 32)))
+      (tprint "(")
+      (print-file-name found)
+      (incf open-parens)
+      (update-terminal)
+      (push-file-level (make-engine-source (tk:make-stream-source stream) :file stream)
+                       :file found))))
+
+(defun input-file-names ()
+  (loop for i from 0 below (tk:input-depth in)
+        for level = (input-level i)
+        when (and (level-file-p level) (stringp (tk::level-name level)))
+          collect (tk::level-name level)))
+
+(defun split-pseudo-lines (octets newline)
+  (let ((lines '())
+        (start 0)
+        (length (length octets)))
+    (loop while (< start length)
+          do (let ((end (or (position newline octets :start start) length)))
+               (push (subseq octets start end) lines)
+               (setf start (if (< end length) (1+ end) end))))
+    (nreverse lines)))
+
+(defun pseudo-start (textokens)
+  (scan-general-text)
+  (let* ((octets (tokens-to-octets cur-val))
+         (lines (split-pseudo-lines octets (int-par +new-line-char-code+)))
+         (traced (plusp (int-par +tracing-scan-tokens-code+)))
+         (source (make-engine-source (tk:make-pseudo-file lines)
+                                     (cond ((and traced textokens) :traced-scantextokens)
+                                           (traced :traced-scantokens)
+                                           (textokens :scantextokens)
+                                           (t :scantokens)))))
+    (when traced
+      (cond ((> term-offset (- +max-print-line+ 3)) (print-ln))
+            ((or (plusp term-offset) (plusp file-offset)) (print-char 32)))
+      (tprint "( ")
+      (incf open-parens)
+      (update-terminal))
+    (let ((level (tk:push-file in source :kind (if textokens :scantextokens :scantokens)
+                                         :name (cond (textokens 19) (traced 20) (t 18)))))
+      (declare (ignorable level))
+      (note-file-level))))
+
+(defun open-output-stream (name)
+  (handler-case
+      (open (merge-pathnames (sb-ext:parse-native-namestring name)
+                             (or output-directory directory *default-pathname-defaults*))
+            :direction :output :if-exists :supersede :element-type 'octet)
+    (error () nil)))
+
+(defun open-log-file ()
+  (let ((old-setting selector))
+    (unless job-name (setf job-name "texput"))
+    (setf log-name (concatenate 'string job-name ".log"))
+    (setf log-file (or (open-output-stream log-name)
+                       (progn (setf selector +term-only+)
+                              (fatal-error "I can't write on the transcript file"))))
+    (setf selector +log-only+
+          log-opened t)
+    (loop for c across banner do (wlog (char-code c)))
+    (when ini (print-str " (INITEX)"))
+    (print-char 32) (print-char 32)
+    (print-int day)
+    (print-char 32)
+    (loop for c across (svref #("   " "JAN" "FEB" "MAR" "APR" "MAY" "JUN" "JUL" "AUG" "SEP"
+                                "OCT" "NOV" "DEC")
+                              (if (<= 1 month 12) month 0))
+          do (wlog (char-code c)))
+    (print-char 32)
+    (print-int year)
+    (print-char 32)
+    (print-two (floor minutes 60))
+    (print-char 58)
+    (print-two (mod minutes 60))
+    (wlog 10)
+    (loop for c across " restricted system commands enabled." do (wlog (char-code c)))
+    (tprint-nl "**")
+    (let* ((line (string-octets terminal-line)))
+      (loop for b across line do (print-char b)))
+    (print-ln)
+    (setf selector (+ old-setting 2))))
+
+(defun begin-inserted-line (octets)
+  "The `I' option of the error dialogue: read OCTETS as a line of terminal input."
+  (let ((level (tk:push-file in (tk:make-pseudo-file (list octets)) :kind :scantextokens
+                                                                   :name 0)))
+    (declare (ignorable level))
+    (note-file-level)))

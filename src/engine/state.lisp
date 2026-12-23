@@ -1,0 +1,224 @@
+(in-package #:lisptex.engine)
+
+(deftype octet () '(unsigned-byte 8))
+(deftype octets () '(simple-array (unsigned-byte 8) (*)))
+
+(defmacro define-constants (&rest rows)
+  `(progn ,@(loop for (name value) on rows by #'cddr
+                  collect `(defconstant ,name ,value))))
+
+(define-constants
+  +int-val+ 0 +attr-val+ 1 +dimen-val+ 2 +glue-val+ 3 +mu-val+ 4 +dir-val+ 5
+  +ident-val+ 6 +tok-val+ 7
+
+  +status-normal+ 0 +status-skipping+ 1 +status-defining+ 2 +status-matching+ 3
+  +status-aligning+ 4 +status-absorbing+ 5
+
+  +batch-mode+ 0 +nonstop-mode+ 1 +scroll-mode+ 2 +error-stop-mode+ 3
+
+  +spotless+ 0 +warning-issued+ 1 +error-message-issued+ 2 +fatal-error-stop+ 3
+
+  +no-print+ 16 +term-only+ 17 +log-only+ 18 +term-and-log+ 19 +pseudo+ 20 +new-string+ 21
+
+  +if-char-code+ 0 +if-cat-code+ 1 +if-int-code+ 2 +if-dim-code+ 3 +if-odd-code+ 4
+  +if-vmode-code+ 5 +if-hmode-code+ 6 +if-mmode-code+ 7 +if-inner-code+ 8
+  +if-void-code+ 9 +if-hbox-code+ 10 +if-vbox-code+ 11 +if-x-code+ 12 +if-eof-code+ 13
+  +if-true-code+ 14 +if-false-code+ 15 +if-case-code+ 16 +if-def-code+ 17
+  +if-cs-code+ 18 +if-font-char-code+ 19 +if-in-csname-code+ 20 +if-primitive-code+ 21
+  +if-abs-num-code+ 22 +if-abs-dim-code+ 23 +if-condition-code+ 24 +unless-code+ 32
+
+  +if-code+ 1 +fi-code+ 2 +else-code+ 3 +or-code+ 4
+
+  +token-backed-up+ 3 +token-inserted+ 4 +token-macro+ 5 +token-output-text+ 6
+  +token-every-job-text+ 12 +token-mark-text+ 14 +token-every-eof-text+ 15
+  +token-write-text+ 16 +token-local-text+ 17
+
+  +max-print-line+ 79 +error-line+ 79 +half-error-line+ 50
+  +expand-depth+ 10000
+  +no-expand-flag+ #x110001 +too-big-char+ #x110000
+  +max-char-code+ 15
+  +vmode+ 1 +hmode+ 134 +mmode+ 267)
+
+(defmacro tok (cmd char)
+  `(+ (ash ,cmd 21) ,(if (characterp char) (char-code char) char)))
+
+(define-constants
+  +left-brace-token+ #x200000 +left-brace-limit+ #x400000
+  +right-brace-token+ #x400000 +right-brace-limit+ #x600000
+  +math-shift-token+ #x600000 +spacer-token+ #x1400000 +letter-token+ #x1600000
+  +other-token+ #x1800000 +match-token+ #x1A00000 +end-match-token+ #x1C00000
+  +out-param-token+ #xA00000 +space-token+ #x1400020 +cs-token-flag+ #x1FFFFFFF)
+
+(defstruct (glue (:constructor make-glue (&optional (width 0) (stretch 0) (shrink 0)
+                                            (stretch-order 0) (shrink-order 0))))
+  (width 0 :type integer)
+  (stretch 0 :type integer)
+  (shrink 0 :type integer)
+  (stretch-order 0 :type (integer 0 4))
+  (shrink-order 0 :type (integer 0 4)))
+
+(defvar *zero-glue* (make-glue))
+
+(defstruct (macro (:constructor make-macro (tokens body-start protected)))
+  (tokens (tk:make-token-list '()) :type tk:token-list)
+  (body-start 0 :type fixnum)
+  (protected nil :type boolean))
+
+(defstruct (shape (:constructor make-shape (values)))
+  (values #() :type simple-vector))
+
+(defstruct (condition-record (:conc-name cond-))
+  (limit 0 :type fixnum)
+  (cur-if 0 :type fixnum)
+  (line 0 :type fixnum))
+
+(defclass environment (host) ()
+  (:documentation "The object the table of equivalents and the tokenizer call back into."))
+
+(defmacro define-engine-state (&rest slots)
+  `(progn
+     (defstruct (engine (:conc-name e-))
+       ,@(loop for (name init . options) in slots
+               collect `(,name ,init ,@options)))
+     ,@(loop for (name) in slots
+             collect `(define-symbol-macro ,name (,(intern (format nil "E-~A" name)) *e*)))))
+
+(defvar *e*)
+
+(define-engine-state
+  (eqtb nil)
+  (in nil)
+  (env nil)
+  (job nil)
+  (cur-cmd 0 :type fixnum)
+  (cur-chr 0)
+  (cur-cs 0 :type fixnum)
+  (cur-tok 0 :type fixnum)
+  (cur-val 0)
+  (cur-val1 0)
+  (cur-val-level 0 :type fixnum)
+  (radix 0 :type fixnum)
+  (cur-order 0 :type fixnum)
+  (scanner-status 0 :type fixnum)
+  (warning-index 0 :type fixnum)
+  (def-ref nil)
+  (match-ref nil)
+  (long-state 0 :type fixnum)
+  (cond-stack '() :type list)
+  (if-limit 0 :type fixnum)
+  (cur-if 0 :type fixnum)
+  (if-line 0 :type fixnum)
+  (skip-line 0 :type fixnum)
+  (if-stack (make-array 64 :initial-element nil :adjustable t))
+  (grp-stack (make-array 64 :initial-element 0 :adjustable t))
+  (selector +term-only+ :type fixnum)
+  (term-offset 0 :type fixnum)
+  (file-offset 0 :type fixnum)
+  (tally 0 :type fixnum)
+  (trick-buf (make-array (1+ +error-line+) :element-type 'octet :initial-element 0))
+  (trick-count 0 :type fixnum)
+  (first-count 0 :type fixnum)
+  (term-out nil)
+  (log-file nil)
+  (log-opened nil)
+  (log-name nil)
+  (string-buffer (make-array 256 :element-type 'octet :adjustable t :fill-pointer 0))
+  (new-string-line 0 :type fixnum)
+  (write-file (make-array 16 :initial-element nil))
+  (write-open (make-array 18 :initial-element nil))
+  (write-names (make-array 16 :initial-element nil))
+  (read-file (make-array 17 :initial-element nil))
+  (read-open (make-array 17 :initial-element :closed))
+  (interaction +error-stop-mode+ :type fixnum)
+  (history +fatal-error-stop+ :type fixnum)
+  (error-count 0 :type fixnum)
+  (help-lines '() :type list)
+  (use-err-help nil)
+  (deletions-allowed t)
+  (long-help-seen nil)
+  (halt-on-error nil)
+  (job-name nil)
+  (open-parens 0 :type fixnum)
+  (name-in-progress nil)
+  (cur-name "")
+  (cur-area "")
+  (cur-ext "")
+  (after-token 0 :type fixnum)
+  (is-in-csname 0 :type fixnum)
+  (expand-depth-count 0 :type fixnum)
+  (mode +vmode+ :type fixnum)
+  (inhibit-par-tokens nil)
+  (terminal-line "")
+  (terminal-eof nil)
+  (rng nil)
+  (random-seed 0)
+  (last-badness 0)
+  (dead-cycles 0)
+  (insert-penalties 0)
+  (prim-keys (make-hash-table))
+  (pseudo-files '())
+  (set-box-allowed t)
+  (stdin nil)
+  (directory nil)
+  (output-directory nil)
+  (expr-nesting 0 :type fixnum)
+  (ini t)
+  (banner "This is LuaTeX, Version 1.22.0 (TeX Live 2025/nixos.org) ")
+  (prev-depth -65536000)
+  (space-factor 0)
+  (prev-graf 0)
+  (last-cs-tested 0 :type fixnum)
+  (in-open-names '())
+  (catcodes nil)
+  (shown-mode 0 :type fixnum)
+  (par-loc 0 :type fixnum)
+  (par-token 0 :type fixnum)
+  (year 0) (month 0) (day 0) (minutes 0)
+  (lua-stub-warned nil))
+
+(declaim (type engine *e*))
+
+(defmacro eq-type (location) `(tb:eq-type eqtb ,location))
+(defmacro equiv (location) `(tb:equiv eqtb ,location))
+(defmacro eq-level (location) `(tb:eq-level eqtb ,location))
+(defmacro eq-word (location) `(tb:eq-word eqtb ,location))
+(defmacro int-par (code) `(tb:int-par eqtb ,code))
+(defmacro dimen-par (code) `(tb:dimen-par eqtb ,code))
+(defmacro glue-par (code) `(tb:glue-par eqtb ,code))
+(defmacro cur-level () `(tb:cur-level eqtb))
+(defmacro cur-group () `(tb:cur-group eqtb))
+(defmacro cur-boundary () `(tb:cur-boundary eqtb))
+
+(declaim (inline i32))
+(defun i32 (n)
+  (- (mod (+ n #x80000000) #x100000000) #x80000000))
+
+(defun prim-key (cmd chr)
+  "The primitive name bound to CMD and CHR, as a keyword; NIL if there is none."
+  (values (gethash (+ (ash cmd 32) chr) prim-keys)))
+
+(defun initialize-prim-keys ()
+  (loop for (name command chr) in tb::*luatex-primitives*
+        when (integerp chr)
+          do (setf (gethash (+ (ash command 32) chr) prim-keys)
+                   (intern (string-upcase name) :keyword))))
+
+(defun make-token-buffer ()
+  (make-array 32 :element-type '(unsigned-byte 32) :adjustable t :fill-pointer 0))
+
+(declaim (inline store-token))
+(defun store-token (buffer token)
+  (vector-push-extend token buffer))
+
+(defun buffer-tokens (buffer &optional (start 0))
+  (let ((result (make-array (- (length buffer) start) :element-type '(unsigned-byte 32))))
+    (replace result buffer :start2 start)
+    result))
+
+(defvar *empty-tokens* (make-array 0 :element-type '(unsigned-byte 32)))
+
+(defun string-octets (string)
+  (tk:string-to-octets string))
+
+(defun octets-string (octets)
+  (tk:octets-to-string octets))
