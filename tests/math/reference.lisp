@@ -163,7 +163,8 @@ log, the text of out.txt, and whether LuaTeX ran out of time."
 
 (defun luatex-results (cases &key (setup (plain-setup)) (line #'case-line)
                                (chunk #'case-chunk))
-  "For each case the dump of its result and the errors in its log."
+  "For each case the dump of its result and the errors in its log. LuaTeX stops at the hundredth
+error of a paragraph: such a case gets :GAVE-UP, and those after it come from a new run."
   (multiple-value-bind (log out timed-out)
       (run-reference
        (format nil "\\input setup.tex~%\\directlua{dofile('fields.lua') dofile('driver.lua')}~%~
@@ -175,12 +176,19 @@ log, the text of out.txt, and whether LuaTeX ran out of time."
                             *attributes* *dumped-fields*)
        "driver.lua" *driver*
        "chunks" (format nil "~{~a~%~}" (mapcar chunk cases)))
-    (let ((lines (butlast (uiop:split-string (or out "") :separator '(#\Newline))))
-          (texts (segments log)))
-      (loop for nil in cases
-            collect (if lines
-                        (list (pop lines) (error-lines (or (pop texts) "")))
-                        (list (if timed-out :timeout :missing) nil))))))
+    (let* ((lines (butlast (uiop:split-string (or out "") :separator '(#\Newline))))
+           (texts (segments log))
+           (done (length lines)))
+      (append (loop repeat done
+                    collect (list (pop lines) (error-lines (or (pop texts) ""))))
+              (cond ((>= done (length cases)) '())
+                    ((search "100 errors" log)
+                     (cons (list :gave-up nil)
+                           (and (nthcdr (1+ done) cases)
+                                (luatex-results (nthcdr (1+ done) cases) :setup setup :line line
+                                                                         :chunk chunk))))
+                    (t (loop repeat (- (length cases) done)
+                             collect (list (if timed-out :timeout :missing) nil))))))))
 
 (defun dump (list stream)
   (cond ((null list) (write-string "[]" stream))
@@ -254,6 +262,10 @@ log, the text of out.txt, and whether LuaTeX ran out of time."
         for theirs in (apply #'luatex-results cases arguments)
         always (let ((ours (handler-case (our-result case)
                              (error (e) (list (format nil "~a" e) nil)))))
-                 (or (equal ours theirs)
+                 (or (if (eq (first theirs) :gave-up)
+                         (when (>= (length (second ours)) 100)
+                           (start-new-run)
+                           t)
+                         (equal ours theirs))
                      (progn (setf *difference* (list :case case :luatex theirs :lisptex ours))
                             nil)))))

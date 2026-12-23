@@ -68,6 +68,11 @@ next: at first those of the formula in the setup.")
          (*last-character* (list 0 4 97)))
      ,@body))
 
+(defun start-new-run ()
+  "Forget what a LuaTeX run keeps, when LuaTeX had to be started again."
+  (setf *font-set* (fresh-font-set)
+        *last-character* (list 0 4 97)))
+
 (defun recall-last-character (state)
   (destructuring-bind (size font char) *last-character*
     (setf (lisptex.math::math-state-current-size state) size

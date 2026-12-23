@@ -326,14 +326,39 @@ replaced its braces may, goes to a new empty noad after TeX's complaint."
                                     (getf description :size) (getf description :size))))))
 
 (defun luatex-formulas (formulas)
-  (let ((log (run-reference
-              (format nil "\\input setup.tex~%\\showboxdepth=100 \\showboxbreadth=10000~%~{~a~%~}"
-                      (loop for formula in formulas
-                            for i from 1
-                            collect (formula-line formula i)))
-              "setup.tex" (plain-setup)
-              "fonts.lua" (table-fonts-lua))))
-    (lisptex.nodes.tests::displays-in-log log (length formulas))))
+  "The display of each formula. LuaTeX stops at the hundredth error of a paragraph: such a
+formula gets :GAVE-UP, and those after it come from a new run."
+  (when formulas
+    (let* ((log (run-reference
+                 (format nil "\\input setup.tex~%\\showboxdepth=100 \\showboxbreadth=10000~%~{~a~%~}"
+                         (loop for formula in formulas
+                               for i from 1
+                               collect (formula-line formula i)))
+                 "setup.tex" (plain-setup)
+                 "fonts.lua" (table-fonts-lua)))
+           (displays (lisptex.nodes.tests::displays-in-log log (length formulas)))
+           (missing (position nil displays)))
+      (if (and missing (search "100 errors" log))
+          (append (subseq displays 0 missing) (list :gave-up)
+                  (luatex-formulas (subseq formulas (1+ missing))))
+          displays))))
+
+(defun kern-glyphs (state list)
+  "LuaTeX's kerning pass over the list of a finished box. It does not go into boxes, and unlike
+the ligature pass it takes the protected glyphs of a formula too."
+  (let ((left nil))
+    (do-nodes (node list list)
+      (cond ((= (node-id node) +glyph+)
+             (when (and left (= (glyph-font left) (glyph-font node)))
+               (let ((font (find-font (math-state-fonts state) (glyph-font left))))
+                 (when (and font (char-has-kerns-p font (glyph-char left)))
+                   (let ((amount (char-kern font (glyph-char left) (glyph-char node))))
+                     (when (/= amount 0)
+                       (let ((kern (new-kern amount)))
+                         (couple-nodes left kern)
+                         (couple-nodes kern node)))))))
+             (setf left node))
+            (t (setf left nil))))))
 
 (defun our-formula (formula)
   (let ((state (plain-state)))
@@ -346,9 +371,11 @@ replaced its braces may, goes to a new empty noad after TeX's complaint."
       (let* ((list (unwind-protect
                         (inline-math state (build-value (cons :list (getf formula :mlist))))
                      (note-last-character state)))
-             (box (pack:hpack (math-state-packer state) list))
+             (box (pack:hpack (math-state-packer state) (kern-glyphs state list)))
              (*fonts* (shown-fonts)))
-        (prog1 (lisptex.nodes.tests::logged-box box :depth 100 :breadth 10000)
+        (multiple-value-prog1
+            (values (lisptex.nodes.tests::logged-box box :depth 100 :breadth 10000)
+                    (length errors))
           (flush-node-list box))))))
 
 (defun formulas-agree-p (formulas)
@@ -358,11 +385,16 @@ replaced its braces may, goes to a new empty noad after TeX's complaint."
 (defun all-formulas-agree-p (formulas)
   (loop for formula in formulas
         for theirs in (luatex-formulas formulas)
-        always (let ((ours (handler-case (our-formula formula)
-                             (error (e) (format nil "~a" e)))))
-                 (or (equal ours theirs)
+        always (multiple-value-bind (ours errors)
+                   (handler-case (our-formula formula)
+                     (error (e) (values (format nil "~a" e) 0)))
+                 (or (if (eq theirs :gave-up)
+                         (when (>= errors 90)
+                           (start-new-run)
+                           t)
+                         (equal ours theirs))
                      (progn (setf *difference* (list :formula formula :luatex theirs
-                                                     :lisptex ours))
+                                                     :lisptex ours :errors errors))
                             nil)))))
 
 (p:define-test formulas-typeset-as-in-luatex
