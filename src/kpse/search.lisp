@@ -26,6 +26,7 @@
          (fstate (aref (%kpse-format-states kpse) fidx)))
     (when (format-state-initialized-p fstate)
       (return-from init-format (the string (format-state-path fstate))))
+    (setf (format-state-typed-p fstate) t)
     (let* ((prog (%kpse-program-name kpse))
            (vars (if (eq (format-info-variables finfo) :program-inputs)
                      (list (concatenate 'string (string-upcase prog) "INPUTS"))

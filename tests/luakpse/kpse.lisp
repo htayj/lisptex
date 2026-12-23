@@ -98,25 +98,25 @@
 (defun gen-executable ()
   (literals "luatex" "texlua" "lualatex" "pdftex" "kpsewhich"))
 
-;;; kpathsea keeps $progname in the process environment, which every instance shares, so one case
-;;; either drives the default instance or one made by kpse.new.
 (defun gen-renaming-step ()
   (one-of
    (formatted "kpse.set_program_name(~A)"
               (one-of (gen-executable) (pick "nil" "{}" "true")))
-   (formatted "kpse.set_program_name(~A, ~A)" (gen-executable) (gen-argument (gen-program)))))
+   (formatted "kpse.set_program_name(~A, ~A)" (gen-executable) (gen-argument (gen-program)))
+   (formatted "(function() kp = kpse.new(~A, ~A) end)()" (gen-executable) (gen-program))))
 
-;;; A change of program name leaves kpathsea's show_path returning nil, which lisptex-kpse does
-;;; not copy, so one case either renames or shows paths.
-(defun gen-kpse-step (extra)
+(defun gen-kpse-step ()
   (one-of
    (gen-procedural-step "kpse." "")
    (gen-procedural-step "kpse." "")
    (gen-procedural-step "kpse." "")
-   extra
+   (gen-instance-step)
+   (gen-renaming-step)
+   (gen-show-path "kpse.")
    (formatted "kpse.new(~A)" (pick "nil" "{}" "true"))
    (formatted "kpse.check_permission(~A)" (gen-argument (literals "ls" "kpsewhich x" "")))
-   (pick "pcall(kpse.find_file, 'plain.tex')" "pcall(kpse.show_path, 'x')")))
+   (pick "pcall(kpse.find_file, 'plain.tex')" "pcall(kpse.show_path, 'x')"
+         "os.getenv('progname')")))
 
 (defun gen-instance-step ()
   (one-of
@@ -137,28 +137,18 @@
   :parent lisptex-luakpse-suite
   (with-scratch
     (true (check-cases :texlua
-                       (pair-of (pick "kpse.set_program_name('luatex')"
-                                      "kpse.set_program_name('lualatex')"
-                                      "")
-                                (one-of (generator (list (gen-kpse-step (gen-renaming-step))))
-                                        (generator (list (gen-kpse-step
-                                                          (gen-show-path "kpse."))))))
+                       (pair-of (pair-of (pick "kpse.set_program_name('luatex')"
+                                               "kpse.set_program_name('lualatex')"
+                                               "")
+                                         (formatted "kp = kpse.new(~A, ~A)"
+                                                    (gen-executable) (gen-program)))
+                                (generator (list (gen-kpse-step))))
                        (lambda (case)
-                         (destructuring-bind (start calls) case
-                           (steps calls :setup (format nil "~A~A~%~A" *tree-setup* start
-                                                      (warm-up "kpse.find_file, ")))))))))
-
-(define-test prop-kpse-instances
-  :parent lisptex-luakpse-suite
-  (with-scratch
-    (true (check-cases :texlua
-                       (pair-of (formatted "local kp = kpse.new(~A, ~A)"
-                                           (gen-executable) (gen-program))
-                                (generator (list (gen-instance-step))))
-                       (lambda (case)
-                         (destructuring-bind (start calls) case
-                           (steps calls :setup (format nil "~A~A~%~A" *tree-setup* start
-                                                      (warm-up "kp.find_file, kp, ")))))))))
+                         (destructuring-bind ((start instance) calls) case
+                           (steps calls :setup (format nil "~A~A~%~A~%~A~%~A" *tree-setup*
+                                                       start instance
+                                                       (warm-up "kpse.find_file, ")
+                                                       (warm-up "kp.find_file, kp, ")))))))))
 
 (defun gen-module ()
   (literals "mod" "pkg.sub" "pkg/sub" "dot.name" "broken" "fail" "fake" "missing" "no.such.mod"
@@ -217,3 +207,43 @@ ok \"nil\""
       (multiple-value-bind (same reference subject) (agree :texlua source)
         (declare (ignore same))
         (is string= reference subject)))))
+
+(defmacro is-agreeing (engine source)
+  `(multiple-value-bind (same reference subject) (agree ,engine ,source)
+     (if same
+         (true same)
+         (is string= reference subject))))
+
+(define-test progname-is-process-wide
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (is-agreeing :texlua
+                 (steps (list "kpse.set_program_name('luatex', 'first')"
+                              "os.getenv('progname')"
+                              "(function() kp = kpse.new('luatex', 'second') end)()"
+                              "os.getenv('progname'), kpse.expand_var('$progname')"
+                              "kpse.set_program_name('luatex', 'third')"
+                              "kp:expand_var('$progname'), kp:var_value('progname')"
+                              "kp:show_path('other text files')"
+                              "kpse.set_program_name('luatex', 'third')"
+                              "kpse.new('luatex', 'fourth') and nil"
+                              "kpse.set_program_name('luatex', 'third')"
+                              "kpse.expand_var('$progname'), kpse.show_path('lua')"
+                              "os.setenv('progname', 'mine'), kpse.expand_var('$progname')"
+                              "(os.getenv('SELFAUTOLOC') or 'unset'):match('[^/]*$')")))))
+
+(define-test show-path-after-rename
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (is-agreeing :texlua
+                 (steps (list "kpse.set_program_name('luatex')"
+                              "kpse.show_path('tex') ~= nil, kpse.show_path('lua') ~= nil"
+                              "kpse.find_file('cmr10', 'tfm') ~= nil"
+                              "kpse.set_program_name('luatex', 'latex')"
+                              "kpse.show_path('tex'), kpse.show_path('lua'), kpse.show_path('tfm')"
+                              "kpse.show_path('bib') ~= nil"
+                              "kpse.show_path('cnf') ~= nil, kpse.show_path('ls-R') ~= nil"
+                              "kpse.find_file('article.cls') ~= nil"
+                              "kpse.show_path('tex') ~= nil, kpse.show_path('lua')"
+                              "(function() kp = kpse.new('luatex') end)()"
+                              "kp:show_path('tex') ~= nil")))))

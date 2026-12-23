@@ -36,7 +36,8 @@
   (override-path nil :type (or null string))
   (program nil :type (or null string))
   (program-enabled-p nil :type boolean)
-  (program-enable-level 0 :type fixnum))
+  (program-enable-level 0 :type fixnum)
+  (typed-p nil :type boolean))
 
 (defstruct (dir-node (:copier nil))
   (dir "" :type string)
