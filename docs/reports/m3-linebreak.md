@@ -6,7 +6,7 @@
 
 - `ext_do_line_break` with every parameter `tex.linebreak` passes, the three passes, looseness, `\lastlinefit`, `\parshape`, hanging indentation and `\shapemode`.
 - Active, passive and delta records, `try_break` with the four fitness classes, and TeX's last-resort rule.
-- Break rules for glue, penalties, kerns, math nodes (with math skip) and discretionaries, including the first/second pair (`init_disc`/`select_disc`) and LuaTeX's rule that the first pass tries only `\\discretionary`, explicit and automatic ones.
+- Break rules for glue, penalties, kerns, math nodes (with math skip) and discretionaries, including the first/second pair (`init_disc`/`select_disc`) and LuaTeX's rule that the first pass tries only `\discretionary`, explicit and automatic ones.
 - Protrusion (`find_protchar_left/right`, protrusion boundaries) and font expansion in the width arrays, with LuaTeX's arithmetic.
 - `post_line_break`: discretionary resolution, left and right skips, local paragraph boxes and penalties, direction nodes reopened on every line, margin kerns, penalties between lines, pruning, adjust migration.
 - `\tracingparagraphs` output.
