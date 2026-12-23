@@ -195,7 +195,7 @@ C = $A
                   "../escape.tex"
                   "sub/../escape.tex"
                   "/etc/passwd"
-                  "/tmp/allowed/out.tex"
+                  "/srv/allowed/out.tex"
                   "~/.texlive2025/texmf-var/cache.lua"
                   "~/.texlive2025/texmf-var"
                   "~/.ssh/authorized_keys")))
@@ -204,7 +204,7 @@ C = $A
           (with-temp-dir (tmp)
             (write-string-to-file
              (format nil "~A/texmf.cnf" tmp)
-             (format nil "openout_any = ~A~%TEXMFOUTPUT = /tmp/allowed~%TEXMFVAR = ~~/.texlive2025/texmf-var~%TEXMFSYSVAR = /opt/tl/texmf-var~%"
+             (format nil "openout_any = ~A~%TEXMFOUTPUT = /srv/allowed~%TEXMFVAR = ~~/.texlive2025/texmf-var~%TEXMFSYSVAR = /opt/tl/texmf-var~%"
                      mode))
             (let* ((kpse (make-kpse "luatex" "lualatex"
                                     :isolated-env-p t
@@ -226,7 +226,7 @@ C = $A
                 ((and (string= mode "p")
                       (or (string= candidate "rel/out.tex")
                           (string= candidate "./out.tex")
-                          (string= candidate "/tmp/allowed/out.tex")))
+                          (string= candidate "/srv/allowed/out.tex")))
                  (eq ok t))
                 ((and (string= mode "p")
                       (or (string= candidate "~/.texlive2025/texmf-var/cache.lua")
