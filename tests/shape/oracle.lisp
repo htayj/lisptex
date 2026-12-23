@@ -245,6 +245,10 @@ known to be undefined are kept from LuaTeX, whose allocator they can upset."
 
 (defparameter *batch-size* 400)
 
+(defun difference-report (difference)
+  (destructuring-bind (case theirs ours) difference
+    (list :case case :luatex theirs :lisptex ours)))
+
 (defun check-cases (make)
   "Compare a batch of cases from MAKE. Return the number of cases skipped."
   (let* ((dense-fonts (loop repeat 6 collect (random-dense-font)))
@@ -253,7 +257,7 @@ known to be undefined are kept from LuaTeX, whose allocator they can upset."
          (agree-p (lambda (cases)
                     (let ((difference (compare-cases dense-fonts cases)))
                       (unless skipped (setf skipped (length *skipped*)))
-                      (when difference (setf *difference* difference))
+                      (when difference (setf *difference* (difference-report difference)))
                       (null difference)))))
     (agrees agree-p
             (make-instance 'batch-generator
@@ -376,7 +380,7 @@ known to be undefined are kept from LuaTeX, whose allocator they can upset."
         do (with-exceptions ((random-exceptions))
              (agrees (lambda (cases)
                        (let ((difference (compare-exceptions cases)))
-                         (when difference (setf *difference* difference))
+                         (when difference (setf *difference* (difference-report difference)))
                          (null difference)))
                      (make-instance 'batch-generator
                                     :size *batch-size* :simplify #'simpler-cases

@@ -40,12 +40,12 @@ out:close()
                                            "driver.lua" *language-driver*
                                            "cases" (format nil "~:{~@{~{~a=~d ~}~}~%~}" cases)))
                   :separator '(#\Newline)))))
-    (equal theirs (mapcar #'language-text cases))))
+    (every-result-right-p (same-as-luatex #'language-text) cases theirs)))
 
 (p:define-test language-data-is-packed-as-in-luatex
-  (p:true (holds-p (make-instance 'batch-generator :make #'random-assignments
-                                                   :simplify #'simpler-assignments :size 2000)
-                   #'language-data-agrees-p)))
+  (agrees #'language-data-agrees-p
+          (make-instance 'batch-generator :make #'random-assignments
+                                          :simplify #'simpler-assignments :size 2000)))
 
 ;;; Nodes that only TeX itself can make
 
@@ -220,3 +220,80 @@ local out = io.open('out.txt', 'w') out:write(text:len()) out:close()}"))))
              (p:is eq nil (node-prev (node-next (funcall head (copy-node disc)))))
              (attach-disc-part disc part nil)
              (p:is eq nil (nesting-tail (funcall head disc))))))
+
+;;; The deadlines and the shrinking of the generated tests
+
+(defmacro with-own-failure-log (&body body)
+  `(let ((*failure-log* (format nil "test-watchdog-~36r.log"
+                                (random (ash 1 62) (make-random-state t))))
+         (*difference* nil))
+     (unwind-protect (progn ,@body)
+       (uiop:delete-file-if-exists (scratch-file *failure-log*)))))
+
+(defun shrunk-count (property)
+  "What becomes of a failing batch of the numbers 1 to 120."
+  (let ((generator (make-instance 'batch-generator
+                                  :make (let ((n 0)) (lambda () (incf n)))
+                                  :simplify (lambda (n) (when (> n 0) (list (floor n 2) (1- n))))
+                                  :size 120)))
+    (c:generate generator)
+    (setf (c:cached-value generator) (loop for n from 1 to 120 collect n))
+    (p:false (funcall property (c:cached-value generator)))
+    (c:shrink generator property)
+    (c:cached-value generator)))
+
+(p:define-test a-judgement-that-loops-is-a-logged-failure
+  (with-own-failure-log
+    (p:false (every-case-right-p (lambda (case) (loop until (eql case 0))) '(0 77) :seconds 1/5))
+    (p:is = 77 (getf *difference* :case))
+    (p:true (getf *difference* :inconclusive))
+    (p:true (getf *difference* :frames))
+    (p:true (search ":CASE 77" (read-octet-text (scratch-file *failure-log*))))))
+
+(p:define-test an-error-in-a-judgement-is-a-failure
+  (p:false (let ((*difference* nil))
+             (every-case-right-p (lambda (case) (error "No ~d" case)) '(5)))))
+
+(p:define-test a-reference-that-stops-early-is-a-failure
+  (let ((*difference* nil))
+    (p:false (every-result-right-p (same-as-luatex #'1+) '(1 2 3) '(2 3)))
+    (p:is equal '(:case 3 :luatex nil :lisptex 4) *difference*)))
+
+(p:define-test a-failure-that-returns-shrinks
+  (with-own-failure-log
+    (p:is equal '(41)
+          (shrunk-count (lambda (numbers)
+                          (every-case-right-p (lambda (n) (when (> n 40) (list :case n)))
+                                              numbers))))))
+
+(p:define-test a-failure-that-does-not-return-is-judged-twice-more
+  (with-own-failure-log
+    (let ((runs 0))
+      (p:is equal '(100)
+            (shrunk-count (lambda (numbers)
+                            (incf runs)
+                            (every-case-right-p (lambda (n)
+                                                  (when (and (= runs 1) (= n 100)) (list :case n)))
+                                                numbers))))
+      (p:true (getf *difference* :not-reproduced))
+      (p:is = 3 runs))))
+
+(p:define-test a-failure-that-needs-another-case-shrinks-to-both
+  (with-own-failure-log
+    (p:is equal '(2 3)
+          (shrunk-count (lambda (numbers)
+                          (let ((seen nil))
+                            (every-case-right-p (lambda (n)
+                                                  (when (= n 2) (setf seen t))
+                                                  (when (and seen (= n 3)) (list :case n)))
+                                                numbers)))))))
+
+(p:define-test shrinking-stops-at-its-deadline
+  (with-own-failure-log
+    (let ((*shrink-seconds* 1/2) (start (get-internal-real-time)))
+      (p:is equal nil
+            (rest (shrunk-count (lambda (numbers)
+                                  (sleep 1/20)
+                                  (every-case-right-p (lambda (n) (when (> n 1) (list :case n)))
+                                                      numbers)))))
+      (p:true (< (- (get-internal-real-time) start) (* 5 internal-time-units-per-second))))))

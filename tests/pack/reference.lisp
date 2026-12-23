@@ -366,10 +366,9 @@ DIRECTIONS = { [0] = 'TLT', 'TRT', 'LTL', 'RTT' }
   (and (second result) (search "--32768.0" (second result))))
 
 (defun cases-agree-p (cases)
-  (loop for case in cases
-        for theirs in (luatex-results cases)
-        always (or (shows-minimum-integer-p theirs)
-                   (let ((ours (our-result case (first-line-number (first theirs)))))
-                     (or (equal ours theirs)
-                         (progn (setf *difference* (list :case case :luatex theirs :lisptex ours))
-                                nil))))))
+  (every-result-right-p (lambda (case theirs)
+                          (unless (shows-minimum-integer-p theirs)
+                            (let ((ours (our-result case (first-line-number (first theirs)))))
+                              (unless (equal ours theirs)
+                                (list :case case :luatex theirs :lisptex ours)))))
+                        cases (luatex-results cases)))
