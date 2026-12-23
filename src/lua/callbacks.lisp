@@ -42,7 +42,7 @@
                       (%lua-pushstring l "Invalid or released Lisp callback handle")
                       (setf completed t)
                       (return-from callback-exit 2))
-                    (let ((nret (funcall fn state)))
+                    (let ((nret (%with-lisp-float-modes (funcall fn state))))
                       (unless (and (typep nret 'fixnum) (>= nret 0))
                         (%push-callback-error
                          state nil

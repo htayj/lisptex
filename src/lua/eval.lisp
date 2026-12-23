@@ -19,7 +19,8 @@
      (%with-c-string (name chunk-name)
        (%with-c-string (mode-ptr mode)
          (cffi:with-pointer-to-vector-data (ptr buffer)
-           (%lual-loadbufferx l ptr (length vec) name mode-ptr)))))))
+           (%with-lua-float-modes
+             (%lual-loadbufferx l ptr (length vec) name mode-ptr))))))))
 
 (defun lua-load-string (state code &key (chunk-name "=(load)") mode)
   (declare (type lua-state state)
@@ -36,7 +37,8 @@
      state
      (%with-c-string (name (if (pathnamep file) (uiop:native-namestring file) file))
        (%with-c-string (mode-ptr mode)
-         (%lual-loadfilex l name mode-ptr))))))
+         (%with-lua-float-modes
+           (%lual-loadfilex l name mode-ptr)))))))
 
 (defun lua-pcall (state nargs &optional (nresults +lua-multret+))
   (declare (type lua-state state)

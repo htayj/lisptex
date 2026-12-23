@@ -426,6 +426,20 @@
     (is eq nil (lua-eval s1 "return privlib"))
     (is = 100 (lua-eval s1 "local p = require('privlib'); return p.inc(p.k)"))))
 
+(define-test test-float-exceptions
+  :parent lisptex-lua-suite
+  (with-lua-state (state)
+    (multiple-value-bind (infinite undefined folded)
+        (lua-eval state "local z = 0.0; return 1 / z == math.huge, z / z ~= z / z, 1e400 == math.huge")
+      (is eq t infinite)
+      (is eq t undefined)
+      (is eq t folded))
+    (lua-register-function
+     state "divide" (lua-wrap-lisp-function (lambda (a b) (/ a b))))
+    (is eq :false (lua-eval state "return (pcall(divide, 1.0, 0.0))"))
+    (is eq t (lua-eval state "return pcall(divide, 1.0, 0.0) == false and 1 / 0 == math.huge"))
+    (fail (/ 1d0 (lua-eval state "return 0.0")) division-by-zero)))
+
 (define-test test-heavy-gc-stress
   :parent lisptex-lua-suite
   (let ((finalized 0)

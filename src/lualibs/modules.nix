@@ -18,6 +18,16 @@ stdenv.mkDerivation {
 
   buildInputs = [ lua5_3 zlib ];
 
+  # gzclose frees the file even when it reports an error, so a kept handle is freed again by __gc;
+  # gzread returns -1 on error, which lgzip adds to a buffer length.
+  postPatch = ''
+    substituteInPlace texk/web2c/luatexdir/luazlib/lgzip.c \
+      --replace-fail 'int ok = (gzclose(f) == Z_OK);' \
+        '*(gzFile*)lua_touserdata(L, 1) = NULL; int ok = (gzclose(f) == Z_OK);' \
+      --replace-fail 'nr = gzread(f, p, rlen);' \
+        '{ int got = gzread(f, p, rlen); nr = got < 0 ? 0 : got; }'
+  '';
+
   # LuaTeX's own Lua defines (m4/kpse-lua53-flags.m4). lauxlib.c supplies luaL_openlib, which
   # nixpkgs' liblua leaves out; -Bsymbolic keeps every reference to these copies inside the module.
   buildPhase = ''

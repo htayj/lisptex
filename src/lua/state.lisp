@@ -393,7 +393,7 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
       (let ((main-ptr (state-core-main-ptr core)))
         (unwind-protect
             ;; Call lua_close while state is still registered so __gc callbacks resolve cleanly.
-            (%lua-close main-ptr)
+            (%with-lua-float-modes (%lua-close main-ptr))
           (setf (state-core-open-p core) nil)
           (%unregister-state main-ptr)
           (%handle-table-clear (state-core-handles core))
