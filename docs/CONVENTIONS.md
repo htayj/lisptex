@@ -11,3 +11,9 @@
 - Do not git commit, push, or start other agents. Stay inside the repo.
 - Finish by writing docs/reports/<name>.md (what exists, exported API, test command and its real output, known gaps) and `hc send <lead> "<one line + report path>"`.
 - If you are ever told to commit: no `Co-Authored-By` trailer or any other AI attribution in commit messages.
+
+## Worktree workers (wave 2 onward)
+
+- If your working directory is a git worktree under /home/taylor/worktrees/, the "do not commit" rule is replaced: commit your work on your own branch in small logical commits as you go, plain messages, no AI attribution. Never merge, rebase onto, push, or touch other branches or the main checkout; the lead merges.
+- LuaTeX study source is not in your worktree; read it at /home/taylor/projects/lisptex/reference/luatex/.
+- Test entry points: `agent-job -- nix develop -c make test SYSTEMS="lisptex-<mod>"`, differential harness API in docs/reports/m0-harness.md. Reports of finished modules in docs/reports/ document the APIs you may depend on.
