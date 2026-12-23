@@ -68,7 +68,56 @@
               (setf (gethash (nreverse chars) table)
                     (subseq digits 0 (1+ k))))))))))
 
-(defun naive-quadratic-hyphenate (batches effective-cps lhmin rhmin hmin &key (uc-hyph t) first-is-uc)
+(defun raise-levels (hyphens start levels)
+  (loop for level across levels
+        for i from start
+        do (setf (aref hyphens i) (max (aref hyphens i) level))))
+
+(defun quadratic-levels (patterns text)
+  "The levels between the characters of TEXT from every pattern that occurs in it."
+  (let ((hyphens (make-array (1+ (length text)) :initial-element 0)))
+    (loop for i from 0 below (length text)
+          do (loop for j from (1+ i) to (length text)
+                   for levels = (gethash (subseq text i j) patterns)
+                   when levels do (raise-levels hyphens i levels)))
+    hyphens))
+
+(defun starts-pattern-p (text patterns)
+  (loop for chars being the hash-keys of patterns
+        thereis (eql (mismatch text chars) (if (= (length text) (length chars))
+                                               nil
+                                               (length text)))))
+
+(defun incremental-levels (batches text)
+  "What LuaTeX finds after loading BATCHES one by one. Each load brings an automaton of all patterns
+so far, but a character that some earlier load already had at the start of a pattern still leads
+into the automaton of that load. MATCHED is what has been read of a pattern, back to front."
+  (let ((loads (loop for end from 1 to (length batches)
+                     collect (naive-parse-pattern-batches (subseq batches 0 end))))
+        (hyphens (make-array (1+ (length text)) :initial-element 0))
+        (patterns nil)
+        (matched '()))
+    (loop for char in text
+          for end from 1
+          do (loop
+               (when (null matched)
+                 (setf patterns (find-if (lambda (load) (starts-pattern-p (list char) load)) loads))
+                 (when patterns (setf matched (list char)))
+                 (return))
+               (when (starts-pattern-p (reverse (cons char matched)) patterns)
+                 (push char matched)
+                 (return))
+               (setf matched (loop for shorter on (rest (reverse matched))
+                                   when (starts-pattern-p shorter patterns)
+                                     return (reverse shorter))))
+             (when patterns
+               (loop for suffix on (reverse matched)
+                     for levels = (gethash suffix patterns)
+                     when levels do (raise-levels hyphens (- end (length suffix)) levels))))
+    hyphens))
+
+(defun naive-hyphenate (levels batches effective-cps lhmin rhmin hmin &key (uc-hyph t) first-is-uc)
+  "Break positions from what the function LEVELS makes of BATCHES and a word between full stops."
   (let* ((lh (normalize-hyphen-min lhmin))
          (rh (normalize-hyphen-min rhmin))
          (n (length effective-cps)))
@@ -76,21 +125,16 @@
             (< n (+ lh rh))
             (and (> hmin 0) (< n hmin)))
         '()
-        (let* ((pat-map (naive-parse-pattern-batches batches))
-               (ext (append (list 46) effective-cps (list 46)))
-               (m (length ext))
-               (hyphens (make-array (1+ m) :initial-element 0)))
-          (loop for i from 0 below m do
-            (loop for j from (1+ i) to m
-                  for sub = (subseq ext i j)
-                  for lvls = (gethash sub pat-map)
-                  when lvls do
-                    (loop for d from 0 below (length lvls) do
-                      (setf (aref hyphens (+ i d))
-                            (max (aref hyphens (+ i d)) (aref lvls d))))))
+        (let ((hyphens (funcall levels batches (append (list 46) effective-cps (list 46)))))
           (loop for k from (max 1 lh) to (- n rh)
                 when (oddp (aref hyphens (1+ k)))
                   collect k)))))
+
+(defun naive-quadratic-hyphenate (batches &rest arguments)
+  "For patterns loaded at once."
+  (apply #'naive-hyphenate
+         (lambda (batches text) (quadratic-levels (naive-parse-pattern-batches batches) text))
+         batches arguments))
 
 (c:def-generator pattern-segment ()
   (c:generator (c:tuple (integer 0 15) (integer 0 9))))
@@ -169,11 +213,11 @@
                                         :left-hyphen-min lhmin
                                         :right-hyphen-min rhmin
                                         :uc-hyph uc-hyph))
-                (expected (naive-quadratic-hyphenate batches effective-cps
-                                                     lhmin rhmin hmin
-                                                     :uc-hyph uc-hyph
-                                                     :first-is-uc first-uc)))
-            (equal actual expected)))))))
+                (arguments (list batches effective-cps lhmin rhmin hmin
+                                 :uc-hyph uc-hyph :first-is-uc first-uc)))
+            (and (equal actual (apply #'naive-hyphenate #'incremental-levels arguments))
+                 (or (rest batches)
+                     (equal actual (apply #'naive-quadratic-hyphenate arguments))))))))))
 
 (defun serialized-patterns-round-trip-p (trial)
   (destructuring-bind (batch-asts word-ast lhmin rhmin hmin uc-hyph) trial
@@ -188,10 +232,10 @@
           (configure-test-hjcodes l2)
           (setf (lang-hyphenation-min l1) hmin
                 (lang-hyphenation-min l2) hmin)
-          (dolist (b batches) (lang-patterns l1 b))
-          (let ((serialized (lang-patterns l1)))
-            (when serialized
-              (lang-patterns l2 serialized))
+          (let ((l3 (lang-new nil table)))
+            (dolist (b batches) (lang-patterns l3 b))
+            (lang-patterns l2 (lang-patterns l3))
+            (lang-patterns l1 (format nil "~{~a~^ ~}" batches))
             (equal (hyphenate-word l1 input-cps
                                    :left-hyphen-min lhmin
                                    :right-hyphen-min rhmin

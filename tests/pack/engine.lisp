@@ -102,11 +102,8 @@ function column()
   out:write('\\n') out:flush()
 end")
     (declare (ignore log))
-    (loop for column in columns
-          for ours = (our-column column)
-          for theirs in (uiop:split-string out :separator '(#\Newline))
-          always (or (string= ours theirs)
-                     (progn (setf *difference* (list column :luatex theirs :lisptex ours)) nil)))))
+    (every-result-right-p (same-as-luatex #'our-column)
+                          columns (uiop:split-string out :separator '(#\Newline)))))
 
 (p:define-test interline-glue-agrees-with-luatex
   (agrees #'columns-agree-p

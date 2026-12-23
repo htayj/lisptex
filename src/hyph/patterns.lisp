@@ -80,7 +80,84 @@
         when (= (the fixnum (car pair)) ch)
           do (return (the fixnum (cdr pair)))))
 
+(defun root-transition-p (dict ch)
+  "Whether the automaton of DICT leaves its start with the character CH."
+  (declare (type hyphen-dict dict) (type fixnum ch))
+  (let ((starts (hyphen-dict-trans-starts dict)))
+    (and (find ch (hyphen-dict-trans-chars dict)
+               :start (aref starts 0) :end (aref starts 1))
+         t)))
+
+(defun reaches-new-states-p (dict)
+  "Whether some pattern starts with a character that the automaton of DICT does not start with."
+  (loop for chars of-type codepoint-vector being the hash-keys of (hyphen-dict-patterns dict)
+        thereis (and (plusp (length chars))
+                     (not (root-transition-p dict (aref chars 0))))))
+
+(defun add-automaton (dict num-states starts chars targets fallbacks matches)
+  "Put another automaton behind the one DICT has. They share the start, whose old transitions win:
+hnj_hyphen_load forgets the names of its states but keeps the states, and takes the first
+transition that fits."
+  (declare (type hyphen-dict dict)
+           (type fixnum num-states)
+           (type (simple-array fixnum (*)) starts chars targets fallbacks)
+           (type simple-vector matches))
+  (let* ((old-states (hyphen-dict-num-states dict))
+         (old-starts (hyphen-dict-trans-starts dict))
+         (old-chars (hyphen-dict-trans-chars dict))
+         (old-targets (hyphen-dict-trans-targets dict))
+         (shift (1- old-states))
+         (total (+ old-states num-states -1))
+         (all-starts (make-array (1+ total) :element-type 'fixnum))
+         (transitions '())
+         (count 0))
+    (declare (type fixnum old-states shift total count))
+    (flet ((shifted (state)
+             (declare (type fixnum state))
+             (if (plusp state) (+ state shift) state))
+           (add-state (state edges)
+             (setf (aref all-starts state) count)
+             (dolist (edge edges)
+               (push edge transitions)
+               (incf count))))
+      (flet ((old-edges (state)
+               (loop for i from (aref old-starts state) below (aref old-starts (1+ state))
+                     collect (cons (aref old-chars i) (aref old-targets i))))
+             (new-edges (state)
+               (loop for i from (aref starts state) below (aref starts (1+ state))
+                     collect (cons (aref chars i) (shifted (aref targets i))))))
+        (add-state 0 (sort (append (old-edges 0)
+                                   (remove-if (lambda (edge) (root-transition-p dict (car edge)))
+                                              (new-edges 0)))
+                           #'< :key #'car))
+        (loop for state from 1 below old-states do (add-state state (old-edges state)))
+        (loop for state from 1 below num-states
+              do (add-state (shifted state) (new-edges state))))
+      (setf (aref all-starts total) count
+            transitions (nreverse transitions)
+            (hyphen-dict-num-states dict) total
+            (hyphen-dict-trans-starts dict) all-starts
+            (hyphen-dict-trans-chars dict)
+            (map '(simple-array fixnum (*)) #'car transitions)
+            (hyphen-dict-trans-targets dict)
+            (map '(simple-array fixnum (*)) #'cdr transitions)
+            (hyphen-dict-fallbacks dict)
+            (concatenate '(simple-array fixnum (*)) (hyphen-dict-fallbacks dict)
+                         (map 'list #'shifted (subseq fallbacks 1)))
+            (hyphen-dict-matches dict)
+            (concatenate 'simple-vector (hyphen-dict-matches dict) (subseq matches 1))))
+    dict))
+
 (defun compile-hyphen-dict (dict)
+  "Bring the automaton of DICT up to its patterns, as far as LuaTeX does so."
+  (declare (type hyphen-dict dict))
+  (when (or (= (hyphen-dict-num-states dict) 1) (reaches-new-states-p dict))
+    (build-automaton dict))
+  (setf (hyphen-dict-dirty-p dict) nil)
+  dict)
+
+(defun build-automaton (dict)
+  "Make an automaton of all patterns of DICT and add it."
   (declare (type hyphen-dict dict)
            (optimize (speed 3) (safety 1)))
   (let ((edges-vec (make-array 64 :adjustable t :fill-pointer 1 :initial-element nil))
@@ -179,14 +256,7 @@
                                       (t fb-match))))
                         (setf (aref queue q-tail) v)
                         (incf q-tail)))))))
-      (setf (hyphen-dict-num-states dict) num-states
-            (hyphen-dict-trans-starts dict) trans-starts
-            (hyphen-dict-trans-chars dict) trans-chars
-            (hyphen-dict-trans-targets dict) trans-targets
-            (hyphen-dict-fallbacks dict) fallbacks
-            (hyphen-dict-matches dict) matches
-            (hyphen-dict-dirty-p dict) nil)
-      dict)))
+      (add-automaton dict num-states trans-starts trans-chars trans-targets fallbacks matches))))
 
 (defun hnj-hyphen-load (dict pattern-string)
   (declare (type hyphen-dict dict)

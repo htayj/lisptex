@@ -29,7 +29,7 @@
     (finish-shipping shipper)
     (values host shipper)))
 
-(defun marks-agree-p (case)
+(defun marks-difference (case)
   (destructuring-bind (h-offset v-offset item) case
     (let* ((metrics (metrics))
            (box (first (realize (pack:make-packer :fonts metrics) item)))
@@ -39,11 +39,9 @@
            (actual (dvi-marks (simple-host-output
                                (ship-one box h-offset v-offset :direction (box-direction box)))
                               metrics)))
-      (or (equal expected actual)
-          (let ((at (or (mismatch expected actual :test #'equal) 0)))
-            (setf *difference* (list :case case :at at :model (nth at expected)
-                                     :shipped (nth at actual)))
-            nil)))))
+      (unless (equal expected actual)
+        (let ((at (or (mismatch expected actual :test #'equal) 0)))
+          (list :case case :at at :model (nth at expected) :shipped (nth at actual)))))))
 
 (defun simpler-placed-box (case)
   (destructuring-bind (h-offset v-offset item) case
@@ -52,7 +50,7 @@
 
 (p:define-test marks-appear-once-where-the-model-puts-them
   (let ((*plain* t) (*directions* '(0 0 1)))
-    (agrees (lambda (cases) (every #'marks-agree-p cases))
+    (agrees (lambda (cases) (every-case-right-p #'marks-difference cases))
             (make-instance 'batch-generator
                            :make (lambda ()
                                    (list (random-length -30 30) (random-length -30 30)

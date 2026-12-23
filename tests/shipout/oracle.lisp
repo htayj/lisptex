@@ -269,15 +269,14 @@ function page(i) tex.box[0] = assert(load('return ' .. chunks[i]))() end
                      (mismatch mine other :test #'equal))
         when at return (list part at :ours (excerpt mine at) :luatex (excerpt other at))))
 
-(defun run-agrees-p (run)
+(defun run-difference (run)
   (let ((difference (first-difference (run-pages run) (reference-run run))))
-    (or (null difference)
-        (progn (setf *difference* (list :run run :difference difference)) nil))))
+    (when difference (list :case run :difference difference))))
 
 (defun check-runs (make size)
-  (let ((lisptex.nodes.tests::*shrink-limit* 250))
-    (agrees (lambda (runs) (every #'run-agrees-p runs))
-            (make-instance 'batch-generator :make make :simplify #'simpler-run :size size))))
+  (agrees (lambda (runs)
+            (every-case-right-p #'run-difference runs :seconds (+ *run-seconds* *case-seconds*)))
+          (make-instance 'batch-generator :make make :simplify #'simpler-run :size size)))
 
 (p:define-test shipped-pages-agree-with-luatex
   (check-runs #'random-run (trials "LISPTEX_SHIPOUT_RUNS" "12")))

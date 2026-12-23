@@ -235,14 +235,12 @@ error of a paragraph: such a case gets :GAVE-UP, and those after it come from a 
     (all-cases-agree-p cases arguments)))
 
 (defun all-cases-agree-p (cases arguments)
-  (loop for case in cases
-        for theirs in (apply #'luatex-results cases arguments)
-        always (let ((ours (handler-case (our-result case)
-                             (error (e) (list (format nil "~a" e) nil)))))
-                 (or (if (eq (first theirs) :gave-up)
-                         (when (>= (length (second ours)) 100)
-                           (start-new-run)
-                           t)
-                         (equal ours theirs))
-                     (progn (setf *difference* (list :case case :luatex theirs :lisptex ours))
-                            nil)))))
+  (every-result-right-p
+   (lambda (case theirs)
+     (let ((ours (handler-case (our-result case)
+                   (error (e) (list (format nil "~a" e) nil)))))
+       (cond ((and (eq (first theirs) :gave-up) (>= (length (second ours)) 100))
+              (start-new-run)
+              nil)
+             ((not (equal ours theirs)) (list :case case :luatex theirs :lisptex ours)))))
+   cases (apply #'luatex-results cases arguments)))

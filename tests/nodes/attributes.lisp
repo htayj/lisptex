@@ -122,16 +122,10 @@
                                     collect (format nil "~d=~d" number value))))))
       (format s " | ~{~a~^, ~}" (usage-difference (node-usage) (engine-base engine))))))
 
-(defun our-reports (programs)
-  "The state goes on from one program to the next, as it does in the reference."
-  (let ((*attribute-source* nil) (engine (make-engine)))
-    (reset-node-usage)
-    (invalidate-attribute-cache)
-    (loop for program in programs
-          collect "program"
-          append (loop for operation in program
-                       for result = (perform engine operation)
-                       collect (format nil "~a~a" result (observe engine))))))
+(defun program-report (engine program)
+  (loop for operation in program
+        for result = (perform engine operation)
+        collect (format nil "~a~a" result (observe engine))))
 
 (defparameter *attribute-driver* "
 local out = io.open('out.txt', 'w')
@@ -212,21 +206,32 @@ out:close()
 ")
 
 (defun luatex-reports (programs)
-  (uiop:split-string
-   (string-right-trim
-    '(#\Newline)
-    (nth-value 1 (run-luatex "\\directlua{dofile('driver.lua')}"
-                             "driver.lua" *attribute-driver*
-                             "programs" (format nil "~:{program~%~@{~{~(~a~)~^ ~}~%~}~}"
-                                                programs))))
-   :separator '(#\Newline)))
+  "The lines each program wrote."
+  (let ((lines (rest (uiop:split-string
+                      (string-right-trim
+                       '(#\Newline)
+                       (nth-value 1 (run-luatex "\\directlua{dofile('driver.lua')}"
+                                                "driver.lua" *attribute-driver*
+                                                "programs"
+                                                (format nil "~:{program~%~@{~{~(~a~)~^ ~}~%~}~}"
+                                                        programs))))
+                      :separator '(#\Newline)))))
+    (loop while lines
+          collect (loop until (or (null lines) (string= (first lines) "program"))
+                        collect (pop lines))
+          do (pop lines))))
 
 (defun attribute-histories-agree-p (programs)
-  (let* ((theirs (luatex-reports programs)) (ours (our-reports programs))
-         (at (mismatch theirs ours :test #'equal)))
-    (or (null at)
-        (progn (setf *difference* (list :luatex (nth at theirs) :lisptex (nth at ours)))
-               nil))))
+  "The state goes on from one program to the next, as it does in the reference."
+  (let ((*attribute-source* nil) (engine (make-engine)))
+    (reset-node-usage)
+    (invalidate-attribute-cache)
+    (every-result-right-p (lambda (program theirs)
+                            (let* ((ours (program-report engine program))
+                                   (at (mismatch theirs ours :test #'equal)))
+                              (when at
+                                (list :case program :luatex (nth at theirs) :lisptex (nth at ours)))))
+                          programs (luatex-reports programs))))
 
 (p:define-test attributes-copies-and-flushes-agree-with-luatex
   (agrees #'attribute-histories-agree-p
@@ -236,17 +241,14 @@ out:close()
 
 ;;; Copying and flushing whole trees
 
-(defun tree-usage-reports (trees)
-  "Usage after building, copying and flushing each tree."
-  (reset-node-usage)
-  (let ((*attribute-source* nil))
-    (loop for tree in trees
-          append (let* ((original (build-tree tree)) (built (node-usage-string))
-                        (copy (copy-node original)) (copied (node-usage-string)))
-                   (flush-node original)
-                   (let ((left (node-usage-string)))
-                     (flush-node copy)
-                     (list built copied left (node-usage-string)))))))
+(defun tree-usage-report (tree)
+  "Usage after building, copying and flushing TREE."
+  (let* ((original (build-tree tree)) (built (node-usage-string))
+         (copy (copy-node original)) (copied (node-usage-string)))
+    (flush-node original)
+    (let ((left (node-usage-string)))
+      (flush-node copy)
+      (list built copied left (node-usage-string)))))
 
 (defparameter *tree-driver* "
 local out = io.open('out.txt', 'w')
@@ -287,12 +289,13 @@ out:close()
                                         (dolist (tree trees)
                                           (lua-tree tree s)
                                           (terpri s))))))
-         (theirs (butlast (uiop:split-string text :separator '(#\Newline))))
-         (ours (tree-usage-reports trees))
-         (at (mismatch theirs ours :test #'equal)))
-    (or (null at)
-        (progn (setf *difference* (list :step at :luatex (nth at theirs) :lisptex (nth at ours)))
-               nil))))
+         (lines (butlast (uiop:split-string text :separator '(#\Newline))))
+         (*attribute-source* nil))
+    (reset-node-usage)
+    (every-result-right-p (same-as-luatex #'tree-usage-report)
+                          trees
+                          (loop while lines
+                                collect (loop repeat 4 while lines collect (pop lines))))))
 
 (defun flushable-tree-p (tree)
   "A user whatsit without a known value type is an error when flushed."
@@ -316,14 +319,17 @@ out:close()
 (p:define-test copying-and-flushing-trees-leaves-the-same-nodes-as-luatex
   (agrees #'tree-usage-agrees-p (flushable-trees 250) :trials (trials)))
 
-(defun copy-displays-alike-p (trees)
+(defun copy-display-difference (tree)
   (let* ((*attribute-source* nil)
-         (node (build-tree (first trees)))
-         (copy (copy-node node))
-         (display (logged-box node :depth 100 :breadth 1000)))
-    (and (string= display (logged-box copy :depth 100 :breadth 1000))
-         (progn (flush-node node)
-                (string= display (logged-box copy :depth 100 :breadth 1000))))))
+         (node (build-tree tree))
+         (copy (copy-node node)))
+    (flet ((shown (node) (logged-box node :depth 100 :breadth 1000)))
+      (let ((original (shown node)) (before (shown copy)))
+        (flush-node node)
+        (let ((after (shown copy)))
+          (unless (and (string= original before) (string= original after))
+            (list :case tree :original original :copy before :after-the-flush after)))))))
 
 (p:define-test copies-are-displayed-like-their-originals
-  (p:true (holds-p (flushable-trees 1) #'copy-displays-alike-p :trials 2000)))
+  (agrees (lambda (trees) (every-case-right-p #'copy-display-difference trees))
+          (flushable-trees 2000)))

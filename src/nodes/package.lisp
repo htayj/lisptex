@@ -9,7 +9,8 @@
    #:node-type-name #:node-type-id #:whatsit-name #:whatsit-code
    #:has-attributes-p #:has-subtype-p #:has-prev-p
 
-   #:node-attr #:disc-pre #:disc-post #:disc-replace #:glue-zero-p
+   #:node-attr #:disc-pre #:disc-post #:disc-replace #:attach-disc-part
+   #:glue-zero-p
    #:pack-language-data #:glyph-language #:glyph-left-min #:glyph-right-min #:glyph-uc-hyph
    #:character-glyph-p #:ligature-glyph-p #:ghost-glyph-p
 
