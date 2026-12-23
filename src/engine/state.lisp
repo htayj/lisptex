@@ -175,6 +175,7 @@
   (par-loc 0 :type fixnum)
   (par-token 0 :type fixnum)
   (year 0) (month 0) (day 0) (minutes 0)
+  (nullfont-params (make-array 8 :initial-element 0))
   (lua-stub-warned nil))
 
 (declaim (type engine *e*))

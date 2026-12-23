@@ -266,6 +266,8 @@
                         (format nil "~%~%Here is how much of LuaTeX's memory you used:~% ~D multiletter control sequences out of 65536+600000~%"
                                 (tb:cs-count eqtb)))
           do (wlog b)))
+  (when (= history +fatal-error-stop+)
+    (print-err " ==> Fatal error occurred, bad output DVI file produced!"))
   (tprint-nl "No pages of output.")
   (print-ln)
   (when log-opened

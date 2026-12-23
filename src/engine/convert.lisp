@@ -168,7 +168,7 @@
         (:luatexbanner (printing (tprint (string-right-trim " " banner))))
         (:luatexrevision (printing (tprint "0")))
         (:etexversion (printing (tprint "2.6")))
-        (:etexrevision (printing (tprint ".6")))
+        (:etexrevision (printing (tprint ".2")))
         (t (confusion "convert"))))
     (ins-list (str-toks octets))))
 
