@@ -459,3 +459,49 @@
                 (when differences
                   (format t "~&~s~%" differences))
                 (not differences)))))))))
+
+(defun serialization-agreement (luatex-bin batches)
+  (let ((lang (lang-new nil (make-language-table)))
+        (script (make-string-output-stream)))
+    (write-lua-oracle-header script)
+    (format script "local l = lang.new()~%")
+    (dolist (batch batches)
+      (if (eq batch :clear)
+          (progn
+            (lang-clear-patterns lang)
+            (format script "lang.clear_patterns(l)~%"))
+          (let ((text (format nil "~{~a~^ ~}" batch)))
+            (lang-patterns lang text)
+            (format script "lang.patterns(l, ustr({~{~d~^,~}}))~%"
+                    (coerce (string-to-codepoints text) 'list)))))
+    (format script "io.stdout:write('RES 1 ', tostring(lang.patterns(l)), '\\n')~%")
+    (let ((reference (gethash 1 (extract-oracle-lines
+                                 (run-luatex-oracle-script luatex-bin (get-output-stream-string script)))))
+          (subject (string-right-trim " " (or (lang-patterns lang) "nil"))))
+      (unless (equal (string-right-trim " " reference) subject)
+        (list batches :lisptex subject :luatex reference)))))
+
+(p:define-test patterns-serialize-in-luatex-order
+  :parent hyph-oracle
+  (let ((luatex-bin (find-luatex-program)))
+    (if (not luatex-bin)
+        (p:skip "luatex not available" (p:true t))
+        (let ((c:*num-trials* 100))
+          (p:is equal nil
+                (serialization-agreement
+                 luatex-bin '(("az1" "bj" "c3" "1" "2a" "é3è" ".ab3" "abjzabjzabjz" "αzαzαzαzα")
+                              ("a2z" "a3b" "qq1"))))
+          (p:true
+           (c:check-it
+            (c:generator
+             (list (or (list (map (lambda (parts) (format nil "~{~a~}" parts))
+                                  (list (or "a" "b" "j" "z" "é" "α" "." "1" "3")
+                                        :min-length 1 :max-length 12))
+                             :min-length 1 :max-length 12)
+                       :clear)
+                   :min-length 1 :max-length 4))
+            (lambda (batches)
+              (let ((difference (serialization-agreement luatex-bin batches)))
+                (when difference
+                  (format t "~&~s~%" difference))
+                (not difference)))))))))

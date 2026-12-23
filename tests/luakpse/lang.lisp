@@ -41,7 +41,7 @@
 (defun gen-lang-step ()
   (one-of
    (formatted "~A:patterns(~A)" (gen-language) (gen-text (gen-pattern)))
-   (formatted "sorted(~A:patterns())" (gen-language))
+   (formatted "~A:patterns()" (gen-language))
    (formatted "~A:patterns(~A)" (gen-language) (pick "''" "nil" "1" "{}" "'a1b\\0c2d'"))
    (formatted "~A:clear_patterns()" (gen-language))
    (formatted "~A:hyphenation(~A)" (gen-language) (gen-text (gen-exception)))
