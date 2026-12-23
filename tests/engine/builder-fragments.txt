@@ -221,6 +221,7 @@ x
 \localbrokenpenalty=@a
 \localleftbox{\tentt>}
 \localrightbox{\tentt<}
+\localleftbox{fi AV>}\localrightbox{<ff}
 \protrudechars=@t \rpcode\tenrm`,=@a \lpcode\tenrm`a=@n
 \adjustspacing=@t
 \hyphenchar\tenrm=-1
@@ -629,7 +630,7 @@ callback.register('kerning', function(h, t) node.kerning(h, t) for n in node.tra
 callback.register('append_to_vlist_filter', function(b, loc, pd, mirrored) texio.write_nl('AV '..loc..' '..pd..' '..tostring(mirrored)..' '..node.type(b.id)) return b end)
 callback.register('append_to_vlist_filter', function(b, loc, pd) local k = node.new('kern') k.kern = @a*100 k.next = b return k, @s*65536 end)
 callback.register('append_to_vlist_filter', function(b, loc, pd) if loc == 'post_linebreak' then return b, 0 end return b end)
-callback.register('append_to_vlist_filter', function(b, loc, pd) node.flush_list(b) return nil end)
+callback.register('append_to_vlist_filter', function(b, loc, pd) return nil end)
 callback.register('insert_local_par', function(n, w) texio.write_nl('LP '..w..' '..node.type(n.id)..' '..tostring(n.dir)) end)
 callback.register('insert_local_par', function(n, w) n.interlinepenalty = @n end)
 callback.register('contribute_filter', function(w) texio.write_nl('CF '..w) end)

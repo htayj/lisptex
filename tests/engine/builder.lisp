@@ -44,7 +44,7 @@
                         (#\a (format out "~D" a))
                         (#\b (format out "~D" b))
                         (#\s (format out "~D" (mod a 10)))
-                        (#\t (format out "~D" (mod b 6)))
+                        (#\t (format out "~D" (mod b 5)))
                         (#\d (format out "~D.~Dpt" (- (mod a 37) 6) (mod b 10)))
                         (#\e (format out "~Dpt" (mod b 29)))
                         (#\n (format out "~D" (- (mod (+ (* a 37) b) 12000) 1000)))

@@ -1,0 +1,13 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \tenrm
+\setbox1\hbox{ab\discretionary{a}{b}{c}}
+\showbox1
+\setbox2\hbox{\unhcopy1}
+\showbox2
+\setbox2\hbox{\unhcopy1\unhcopy1}
+\showbox2
+\setbox2\hbox{\unhcopy1 x}
+\showbox2
+\end

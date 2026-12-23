@@ -1,0 +1,8 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \tenrm \parindent=15pt
+\patterns{1a 1e 1i 1o 1u 2b1b 2n1n 4s1t .ma4 1na 2t1h}
+\directlua{callback.register('linebreak_filter', function(h, display) local t = node.tail(h) local b = node.hpack(h) b.next = node.new('penalty') return b end)}
+\setbox3\vbox{\hsize=24pt0pt \noindent banana xylophone I office banana xylophone I\par banana xylophone I\par}\showbox3
+\end

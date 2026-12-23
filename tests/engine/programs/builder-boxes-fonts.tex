@@ -1,0 +1,18 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \font\tenit=cmti10 \font\tt=cmtt10 at 12pt \tenrm
+\hsize=120pt \parindent=10pt \baselineskip=12pt \tolerance=10000 \parfillskip=0pt plus 1fil
+\setbox1\hbox{A\vbox to 20pt{\hrule\vskip 3pt plus 1fill\hbox{x}\vss}\raise2pt\hbox{q}\lower1pt\copy1\leaders\hrule\hskip 10pt\mark{m}\vadjust{\kern1pt}\insert100{\hbox{i}}}
+\showbox1
+\setbox2\vtop{\hbox{a}\kern3pt\penalty7\moveleft3pt\hbox{b}\unkern\unpenalty\vskip2pt\unskip\setbox3\lastbox\showthe\lastpenalty\showthe\lastkern\showthe\lastskip}
+\showbox2 \showbox3
+\setbox4\hbox spread 5pt{\tenit f\/ \tt x y\spacefactor2000 \tenrm z. A\char`? \unhcopy1 \unhbox1}
+\showbox4 \showbox1
+\message{\the\wd4,\the\ht4,\the\dp4,\the\badness,\ifhbox4 H\fi\ifvbox2 V\fi\ifvoid1 E\fi}
+\wd4=3pt \ht4=1pt \dp4=2pt \showbox4
+\showthe\fontdimen6\tenit \showthe\hyphenchar\tt \showthe\skewchar\tenrm \hyphenchar\tt=-1
+\fontdimen12\tenrm=4pt \showthe\fontdimen12\tenrm \showthe\fontdimen99\nullfont
+\message{\fontname\tt/\meaning\tt/\the\fontcharwd\tenrm`a/\iffontchar\tenrm 200 Y\else N\fi}
+\font\bad=nosuchfont \bad
+\end

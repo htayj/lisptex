@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\font\tenrm=cmr10 \tenrm \showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\hsize=100pt \parindent=10pt \baselineskip=12pt \tolerance=10000
+\setbox1\hbox to 50pt{ab\/ c\kern2pt\hskip 3pt plus 1fil\penalty5\vrule\char`x\-\discretionary{a}{b}{c}\accent`\^e}
+\showbox1
+\setbox2\vbox{\noindent Hello world this is a test of difficult paragraph\par\showlists}
+\showbox2
+\showthe\wd1 \showthe\ht2 \showthe\dp2
+\message{\meaning\tenrm, \fontname\tenrm, \the\fontdimen2\tenrm, \the\hyphenchar\tenrm}
+\end

@@ -1,0 +1,8 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \tenrm \parindent=15pt \tolerance=1000
+\setbox3\vbox{\hsize=100pt \localleftbox{fi AV>}\localrightbox{<ff}banana editor waffle banana editor waffle\par}\showbox3
+\directlua{callback.register('ligaturing', false)}
+\setbox3\vbox{\hsize=100pt \localleftbox{fi AV>}\localrightbox{<ff}banana editor waffle banana editor waffle\par}\showbox3
+\end

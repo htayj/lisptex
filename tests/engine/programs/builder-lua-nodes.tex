@@ -1,0 +1,18 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \font\tenit=cmti10 \font\tt=cmtt10 at 12pt \tenrm
+\hsize=120pt \parindent=10pt \baselineskip=12pt \tolerance=10000 \parfillskip=0pt plus 1fil
+\directlua{
+callback.register("hpack_filter", function(h,g,s,t,d,a) texio.write_nl("HP "..g.." "..s.." "..t.." "..tostring(d)) return h end)
+callback.register("pre_linebreak_filter", function(h,g) texio.write_nl("PRE "..g) return h end)
+callback.register("post_linebreak_filter", function(h,g) texio.write_nl("POST "..g) return h end)
+callback.register("vpack_filter", function(h,g,s,t,m,d) texio.write_nl("VP "..g.." "..s.." "..t.." "..m) return h end)
+}
+\setbox1\vbox{\hbox to 30pt{ab\hfil} Some text for a paragraph\par}
+\directlua{local b=tex.box[1] texio.write_nl(node.type(b.id).." "..b.width.." "..b.height) for n in node.traverse(b.head) do texio.write_nl(node.type(n.id).." "..n.subtype) end
+tex.box[2]=node.copy_list(b) tex.setbox(3,node.hpack(node.new("glyph")))}
+\showbox2 \showbox3
+\setbox5\hbox{x\directlua{local k=node.new("kern") k.kern=65536 node.write(k) tex.print(node.new("penalty"))}y}
+\showbox5
+\end
