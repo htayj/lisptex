@@ -26,8 +26,9 @@
   (c-round (float-product ratio amount)))
 
 (defun vet-glue (ratio amount)
-  "SCALE-GLUE clamped to a billion either way, as the output back ends do."
-  (c-round (max -1d9 (min 1d9 (float-product ratio amount)))))
+  "The glue setting of the output back ends: the product is taken in double
+precision, unlike SCALE-GLUE, and clamped to a billion either way."
+  (c-round (max -1d9 (min 1d9 (* (coerce ratio 'double-float) amount)))))
 
 (declaim (ftype (function (scaled glue-order &optional stream string) (values &optional))
                 print-glue))

@@ -24,7 +24,7 @@
             ps.cffi
             ps.alexandria
           ]);
-          texliveOracle = pkgs.texliveSmall;
+          texliveOracle = pkgs.texliveSmall.withPackages (ps: [ ps.collection-fontutils ]);
           cLibPath = pkgs.lib.makeLibraryPath [
             pkgs.lua5_3
             pkgs.zlib

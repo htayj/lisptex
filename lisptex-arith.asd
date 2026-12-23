@@ -4,6 +4,7 @@
   :serial t
   :components ((:file "package")
                (:file "arithmetic")
+               (:file "random")
                (:file "expression")
                (:file "dimension")
                (:file "glue"))
@@ -16,7 +17,9 @@
   :components ((:file "support")
                (:file "properties")
                (:file "pinned")
-               (:file "oracle"))
+               (:file "random")
+               (:file "oracle")
+               (:file "engine-oracle"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call :parachute :status
                                                    (uiop:symbol-call :parachute :test :lisptex.arith.tests)))
