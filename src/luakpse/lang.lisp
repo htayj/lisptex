@@ -127,5 +127,6 @@ function of the state returning its result count; it belongs to the node library
       (with-lua-stack-guard (state 0)
         (lua-get-global state "lang")
         (lua-push-function state hyphenate)
-        (lua-set-field state -2 "hyphenate")))
+        (lua-set-field state -2 "hyphenate")
+        (lua-pop state 1)))
     binding))

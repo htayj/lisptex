@@ -101,6 +101,22 @@ end")
         (declare (ignore same))
         (is string= reference subject)))))
 
+(define-test lang-hyphenate-is-installed
+  :parent lisptex-luakpse-suite
+  (let ((state (make-lua-state)))
+    (unwind-protect
+         (progn
+           (open-libraries state)
+           (let ((top (lua-get-top state)))
+             (install-lang-library state :hyphenate (lambda (state)
+                                                      (lua-push-integer state 42)
+                                                      1))
+             (is = top (lua-get-top state)))
+           (lua-load-string state "return lang.hyphenate()")
+           (lua-pcall state 0 1)
+           (is eql 42 (lua-to-integer state -1)))
+      (close-lua-state state))))
+
 (define-test lang-over-long-exception
   :parent lisptex-luakpse-suite
   (with-scratch

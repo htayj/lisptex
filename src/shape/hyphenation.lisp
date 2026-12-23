@@ -80,6 +80,10 @@ at that place. What it finds behind a penalty or in a discretionary is an addres
     glyph))
 
 (defun insert-syllable-discretionary (shaper after pre-char post-char)
+  "Put a discretionary after the node AFTER. An exception that goes on past the end of its word can
+ask for one at the end of the list, where LuaTeX stops with a failed assertion."
+  (unless (vlink after)
+    (error 'shape-error :message "a hyphen of an exception lies past the end of the list"))
   (let ((disc (new-node +disc+ +syllable-disc+)))
     (setf (disc-penalty disc) (shaper-hyphen-penalty shaper))
     (couple disc (vlink after))

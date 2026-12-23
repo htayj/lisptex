@@ -164,6 +164,12 @@
   (p:is string= "a~vc" (shaped "avc" :kerning t))
   (p:is string= "a{-||~}vc" (shaped "a{-||}vc" :kerning t)))
 
+;; TAIL can be NIL, which LuaTeX reads as the node at address 0.
+(p:define-test the-kern-pass-runs-without-a-tail
+  (let ((head (headed (characters "avc"))))
+    (p:is eq nil (new-ligkern (pinned-shaper) head nil :ligaturing :disabled))
+    (p:is string= "a~vc" (nodes-text (node-next head)))))
+
 (defun fresh-random-list ()
   (link-items (cons (new-node +temp+)
                     (mapcar #'build-item (random-items (1+ (length *real-fonts*)))))))
@@ -231,3 +237,100 @@ out:close()
                           "\\font\\dense=dense\\relax\\directlua{dofile('driver.lua')}"
                           "dense.tfm" (map 'string #'code-char octets)
                           "driver.lua" *split-word-driver*))))))
+
+;;; Discretionaries from \\discretionary, whose parts point back at their heads, against those that
+;;; Lua fills, whose parts do not.
+
+(defparameter *discretionary-driver* "
+local out = io.open('out.txt', 'w')
+local function items(n)
+  local t = {}
+  while n do
+    local kind = node.type(n.id)
+    if kind == 'glyph' then t[#t + 1] = n.char
+    elseif kind == 'kern' then t[#t + 1] = 'k' .. n.kern
+    elseif kind == 'disc' then
+      t[#t + 1] = '{' .. items(n.pre) .. '|' .. items(n.post) .. '|' .. items(n.replace) .. '}'
+    else t[#t + 1] = kind end
+    n = n.next
+  end
+  return table.concat(t, ' ')
+end
+function filled(before, pre, post, replace, after)
+  local function glyphs(text)
+    local head, tail
+    for char in text:gmatch('.') do
+      local n = node.new('glyph', 1)
+      n.font, n.char, n.lang = font.current(), char:byte(), 0
+      if head then tail.next, n.prev = n, tail else head = n end
+      tail = n
+    end
+    return head
+  end
+  local disc = node.new('disc', 0)
+  disc.pre, disc.post, disc.replace = glyphs(pre), glyphs(post), glyphs(replace)
+  local head, last = glyphs(before), glyphs(after)
+  node.tail(head).next, disc.prev = disc, node.tail(head)
+  disc.next, last.prev = last, disc
+  node.write(head)
+end
+function report() out:write(items(tex.box[0].head), '\\n') out:flush() end
+")
+
+(defun coded-items (head)
+  (format nil "~{~a~^ ~}"
+          (loop for node = head then (node-next node)
+                while node
+                collect (etypecase node
+                          (glyph (glyph-char node))
+                          (kern (format nil "k~d" (kern-width node)))
+                          (disc (format nil "{~a|~a|~a}" (coded-items (disc-pre node))
+                                        (coded-items (disc-post node))
+                                        (coded-items (disc-replace node))))))))
+
+(defun shaped-discretionary (shaper parts attached)
+  (destructuring-bind (before pre post replace after) parts
+    (flet ((glyphs (text) (link-items (characters text :language 0))))
+      (let ((disc (new-disc 0 +discretionary-disc+)))
+        (loop for (part text) in `((:pre ,pre) (:post ,post) (:replace ,replace))
+              for list = (glyphs text)
+              do (cond (attached (attach-disc-part disc part list))
+                       (t (ecase part
+                            (:pre (setf (disc-pre disc) list))
+                            (:post (setf (disc-post disc) list))
+                            (:replace (setf (disc-replace disc) list))))))
+        (let ((head (headed (append (characters before :language 0) (list disc)
+                                    (characters after :language 0)))))
+          (new-ligkern shaper head (tail-of-list head))
+          (coded-items (node-next head)))))))
+
+(defun random-letters (low high)
+  (coerce (loop repeat (between low high) collect (pick-from "avwoyfi")) 'string))
+
+(p:define-test kerns-next-to-the-parts-of-discretionaries-agree-with-luatex
+  (let* ((cases (cons '("a" "v" "" "v" "a")
+                      (loop repeat 400
+                            collect (list (random-letters 1 2) (random-letters 0 2)
+                                          (random-letters 0 2) (random-letters 0 2)
+                                          (random-letters 1 2)))))
+         (out (nth-value
+               1 (lisptex.nodes.tests::run-luatex
+                  (format nil "\\font\\f=cmr10 \\f \\directlua{dofile('driver.lua')}~%~
+                               ~:{\\setbox0\\hbox{~a\\discretionary{~a}{~a}{~a}~a}\\directlua{report()}~%~}~
+                               ~:{\\setbox0\\hbox{\\directlua{filled('~a','~a','~a','~a','~a')}}~
+                               \\directlua{report()}~%~}"
+                          cases cases)
+                  "driver.lua" *discretionary-driver*)))
+         (theirs (butlast (uiop:split-string out :separator '(#\Newline))))
+         (font (fonts:load-tfm (font-octets "cmr10") :size -1000))
+         (shaper (make-shaper :find-font (constantly font)
+                              :languages (hyph:make-language-table))))
+    (flet ((ours (attached)
+             (loop for case in cases collect (shaped-discretionary shaper case attached))))
+      (let* ((attached (ours t)) (filled (ours nil)))
+        (p:is string/= (first attached) (first filled))
+        (p:is equal nil (loop for case in (append cases cases)
+                              for mine in (append attached filled)
+                              for reference = (pop theirs)
+                              unless (equal mine reference)
+                                return (list case :lisptex mine :luatex reference)))))))
