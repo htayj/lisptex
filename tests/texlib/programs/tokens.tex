@@ -1,0 +1,29 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\def\M{m}\def\N{42}
+\directlua{show(token.scan_int())}123 \message{|}
+\directlua{show(token.scan_int())}\N \message{|}
+\directlua{show(token.scan_int())}\relax\message{|}
+\directlua{show(token.scan_dimen())}1.5pt \message{|}
+\directlua{show(token.scan_dimen(true))}1fil \message{|}
+\directlua{show(token.scan_keyword("to"), token.scan_keyword("to"))}TO to\message{|}
+\directlua{show(token.scan_keyword_cs("to"), token.scan_keyword("to"))}TO\message{|}
+\directlua{show(token.scan_word())}abc \message{|}
+\directlua{show(token.scan_string())}{a\M b}\message{|}
+\directlua{show(token.scan_argument(false))}{a\M b}\message{|}
+\directlua{show(token.scan_argument())}\M \message{|}
+\directlua{show(token.scan_csname())}\foo \message{|}
+\directlua{show(token.scan_code())}a\message{|}
+\directlua{show(token.scan_float())}1.5e3 \message{|}
+\directlua{show(token.scan_real())}2.5 \message{|}
+\directlua{show(token.scan_float())}-.5E-2 \message{|}
+\directlua{local t = token.scan_toks() show(rawlen(t), t[1].cmdname, t[2].csname)}{a\M b}\message{|}
+\directlua{local t = token.get_next() show(t.command, t.cmdname, t.csname, t.active, t.expandable, t.protected)}\M \message{|}
+\message{[\directlua{local x, y = token.get_next(), token.get_next() token.put_next(y, x)}ab]}
+\directlua{local t = token.create("relax") show(t.cmdname, t.csname, token.type(t), token.is_token(t), token.is_token(1))}
+\directlua{token.set_macro("X", "a \string\\M b") show(token.get_macro("X"), token.get_meaning("X"))}\show\X
+\directlua{token.set_char("C", 65)}\show\C
+\directlua{show(token.command_id("letter"), token.commands()[11], token.biggest_char(), token.is_defined("M"), token.is_defined("zz"))}
+\directlua{lua.get_functions_table()[1] = function() tex.sprint("fn") end token.set_lua("L", 1)}\message{[\L]}\show\L
+\end

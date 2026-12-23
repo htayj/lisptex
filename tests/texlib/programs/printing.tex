@@ -1,0 +1,18 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\def\M{m}
+\initcatcodetable 1 \savecatcodetable 2
+\directlua{tex.sprint("\string\\undefinedcs")}
+\directlua{tex.print("\string\\message{hi}", "\string\\message{there}")}
+\message{[\directlua{tex.sprint("a", " b ", 12, 1.5)}]}
+\message{[\directlua{tex.print("a", " b ")}]}
+\message{[\directlua{tex.print({"x  ", "y"})}]}
+\message{[\directlua{tex.sprint(1, "\string\\M{}")}]}
+\message{[\directlua{tex.sprint(2, "\string\\M{}")}]}
+\message{[\directlua{tex.write("\string\\M  {} ")}]}
+\message{[\directlua{tex.cprint(11, "1 2")tex.cprint(12, "ab")}]}
+\message{[\directlua{tex.tprint({1, "\string\\M"}, {"\string\\M"}, {-2, "\string\\M"})}]}
+\edef\R{\directlua{tex.sprint("p") tex.print("q") tex.sprint("r")}}\show\R
+\directlua{tex.sprint("\string\\def\string\\R{") tex.sprint(token.create("M"), token.create(65)) tex.sprint("}")}\show\R
+\directlua{tex.print("\string\\message{1}", "\string\\directlua{tex.print(string.char(92)..'message{in}')}", "\string\\message{2}")}
+\end
