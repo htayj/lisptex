@@ -63,3 +63,13 @@
                                                        :hfuzz 1 :vfuzz 1
                                                        :list '(("glue" 0 ("stretch" . 1000)
                                                                 ("shrink" . 1000))))))))))
+
+(p:define-test set-glue-saturates
+  (p:is eql t
+        (cases-agree-p
+         (loop for sign from 1 to 2
+               append (loop for amount in '(400000000 -400000000)
+                            collect (list :operation :dimensions :ratio 9000000 :sign sign
+                                          :direction 0
+                                          :list `(("glue" 0 ("width" . 5) ("stretch" . ,amount)
+                                                            ("shrink" . ,amount)))))))))

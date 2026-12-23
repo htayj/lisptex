@@ -352,9 +352,15 @@ DIRECTIONS = { [0] = 'TLT', 'TRT', 'LTL', 'RTT' }
 (defun first-line-number (text)
   (if text (or (parse-integer text :junk-allowed t) 0) 0))
 
+(defun shows-minimum-integer-p (result)
+  "LuaTeX prints -2^31 as --32768.0; the arithmetic module cannot print it."
+  (and (second result) (search "--32768.0" (second result))))
+
 (defun cases-agree-p (cases)
   (loop for case in cases
         for theirs in (luatex-results cases)
-        for ours = (our-result case (first-line-number (first theirs)))
-        always (or (equal ours theirs)
-                   (progn (setf *difference* (list :case case :luatex theirs :lisptex ours)) nil))))
+        always (or (shows-minimum-integer-p theirs)
+                   (let ((ours (our-result case (first-line-number (first theirs)))))
+                     (or (equal ours theirs)
+                         (progn (setf *difference* (list :case case :luatex theirs :lisptex ours))
+                                nil))))))

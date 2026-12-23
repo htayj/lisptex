@@ -1,13 +1,13 @@
 (in-package :lisptex.pack)
 
 (defun add-set-glue (width sign ratio amount)
-  "WIDTH with the glue AMOUNT set at RATIO, computed in floating point as LuaTeX does."
+  "WIDTH with the glue AMOUNT set at RATIO. LuaTeX's rounding saturates; the sum can overflow."
   (declare (type halfword width amount) (type single-float ratio))
-  (let ((sum (case sign
-               (0 width)
-               (#.+stretching+ (+ width (arith:scale-glue ratio amount)))
-               (t (- width (arith:scale-glue ratio amount))))))
-    (if (typep sum 'halfword) sum (- (ash 1 31)))))
+  (if (zerop sign)
+      width
+      (let ((change (max (- arith:+infinity+)
+                         (min arith:+infinity+ (arith:scale-glue ratio amount)))))
+        (if (= sign +stretching+) (int+ width change) (int- width change)))))
 
 (defun natural-sizes (packer head end &key (ratio 1f0) (sign 0) (order 0) (direction -1))
   "Width, height and depth of the horizontal list from HEAD up to but not including END, with its
