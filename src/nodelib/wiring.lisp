@@ -46,7 +46,7 @@ with PACKER, a LISPTEX.PACK packer or a function that returns one with its param
   "Serve node.ligaturing, node.kerning and node.hyphenating with SHAPER, a LISPTEX.SHAPE shaper or a
 function that always returns the same one with its parameters up to date."
   ;; What one of them writes to the node at address 0 the other reads.
-  (setf (library-null-node library) (shape::shaper-origin (current-value shaper)))
+  (setf (library-null-node library) (shape:shaper-origin (current-value shaper)))
   (flet ((shape (function)
            (lambda (first last) (funcall function (current-value shaper) first last))))
     (setf (library-hook library :ligaturing) (shape #'shape:ligature)

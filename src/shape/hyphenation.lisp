@@ -209,7 +209,7 @@ at that place. What it finds behind a penalty or in a discretionary is an addres
 (defun insert-pattern-breaks (shaper dictionary word-start codes left right pre-char post-char)
   "Break the word at WORD-START, whose characters are CODES for the patterns, from the glyph
 LEFT to the glyph before RIGHT."
-  (let ((levels (hyph::hnj-match-levels dictionary (hyph::sequence-to-codepoint-vector codes)))
+  (let ((levels (hyph:hnj-match-levels dictionary (hyph:sequence-to-codepoint-vector codes)))
         (position 2)
         (here word-start))
     (declare (type fixnum position))
@@ -317,10 +317,10 @@ reverse order; LENGTH does not count the hyphens of a compound word."
   "Insert breaks into WORD, which ends before the node END. False if LuaTeX would leave the
 whole list alone from here on."
   (let* ((codes (reverse (word-codes word)))
-         (exceptions (hyph::tex-language-exceptions language))
+         (exceptions (hyph:tex-language-exceptions language))
          (exception (and exceptions
                          (gethash (hyph:codepoints-to-string codes) exceptions)))
-         (dictionary (hyph::tex-language-patterns language)))
+         (dictionary (hyph:tex-language-patterns language)))
     (cond
       (exception
        (apply-exception shaper (or (word-compound-start word) (word-start word)) end exception))

@@ -8,7 +8,7 @@
    #:shaper-exception-penalty #:shaper-hyphen-penalty-mode
    #:shaper-ex-hyphen-char #:shaper-automatic-hyphen-mode #:shaper-compound-hyphen-mode
    #:shaper-hyphenation-bounds #:shaper-first-valid-language
-   #:shaper-discretionary-ligature-mode
+   #:shaper-discretionary-ligature-mode #:shaper-origin
 
    #:+discretionary-disc+ #:+explicit-disc+ #:+automatic-disc+ #:+syllable-disc+
    #:+init-disc+ #:+select-disc+
