@@ -73,6 +73,15 @@ digit that overflows."
   (write-char #\" stream)
   (print-hex-digits character 6 stream))
 
+(defun print-umathchar (eqtb chr stream)
+  "LuaTeX decodes the packed value as a signed 32-bit int with C's truncating division,
+so from family 128 upwards the class it prints can be one more than the class defined."
+  (declare (type (signed-byte 33) chr))
+  (let* ((value (if (>= chr #x80000000) (- chr #x100000000) chr))
+         (packed (logand (truncate value #x200000) #x7FF)))
+    (print-esc eqtb "Umathchar" stream)
+    (print-math-code (mod packed 8) (floor packed 8) (ldb (byte 21 0) value) stream)))
+
 (defun print-primitive-name (eqtb command chr stream)
   (let* ((names (or (svref (%primitive-names eqtb) command) #()))
          (index (- chr (the fixnum (svref (%primitive-offsets eqtb) command))))
@@ -137,10 +146,7 @@ digit that overflows."
        (print-esc eqtb "mathchar" stream)
        (write-char #\" stream)
        (print-hex-digits chr 4 stream))
-      ((= command +xmath-given-cmd+)
-       (print-esc eqtb "Umathchar" stream)
-       (print-math-code (ldb (byte 3 21) chr) (ldb (byte 8 24) chr) (ldb (byte 21 0) chr)
-                        stream))
+      ((= command +xmath-given-cmd+) (print-umathchar eqtb chr stream))
       ((= command +lua-expandable-call-cmd+) (numbered "expandable luacall "))
       ((= command +lua-local-call-cmd+) (numbered "local luacall "))
       ((= command +lua-call-cmd+) (numbered "luacall "))

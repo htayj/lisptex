@@ -8,7 +8,7 @@
    #:host-protected-macro-p #:host-math-family-changed
    #:capacity-exceeded #:capacity-exceeded-name #:capacity-exceeded-size
    #:confusion #:confusion-place
-   #:eqtb #:make-eqtb #:eqtb-host
+   #:eqtb #:make-eqtb #:eqtb-host #:*primitive-rows*
    #:eq-type #:eq-level #:equiv #:eq-word #:eq-word-level #:word-index-p
    #:int-par #:dimen-par #:glue-par #:count-register #:dimen-register #:skip-register
    #:mu-skip-register #:toks-register #:box-register #:attribute-register
