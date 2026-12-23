@@ -6,24 +6,11 @@
 
 (defvar *stub* nil)
 
-(defun build-stub (directory)
-  (let ((target (uiop:native-namestring (merge-pathnames "lisptex" directory))))
-    (uiop:run-program (list "bash"
-                            (uiop:native-namestring
-                             (asdf:system-relative-pathname "lisptex-harness"
-                                                            "../scripts/test/build.sh"))
-                            target)
-                      :output nil :error-output :output)
-    target))
-
 (defun call-with-stub (function)
-  (let ((directory (uiop:ensure-directory-pathname
-                    (sb-posix:mkdtemp
-                     (uiop:native-namestring (merge-pathnames "lisptex-stub-XXXXXX"
-                                                              (uiop:temporary-directory)))))))
-    (unwind-protect (let ((*stub* (subject-engine (build-stub directory))))
-                      (funcall function))
-      (uiop:delete-directory-tree directory :validate t))))
+  (let ((*stub* (subject-engine
+                 (uiop:native-namestring
+                  (asdf:system-relative-pathname "lisptex-harness" "tests/stub-engine.sh")))))
+    (funcall function)))
 
 (defun report-text (comparison)
   (with-output-to-string (output) (report-comparison comparison :stream output)))
