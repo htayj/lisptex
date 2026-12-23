@@ -59,6 +59,7 @@
   (cnf-hash nil :type (or null hash-table))
   (doing-cnf-init-p nil :type boolean)
   (followup-search-p nil :type boolean)
+  (log-opened-p nil :type boolean)
   (db nil :type (or null hash-table))
   (alias-db nil :type (or null hash-table))
   (db-dir-list nil :type list)

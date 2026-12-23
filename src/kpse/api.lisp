@@ -297,9 +297,7 @@
                            (if h (list h) nil)))))
                (let* ((finfo (if format
                                  (resolve-format format :allow-extensions-p t)
-                                 (or (guess-format-from-filename
-                                      filename :prefer-other-over-fmt-p t)
-                                     (find-format-info :tex))))
+                                 (find-format kpse filename)))
                       (fid (format-info-id finfo)))
                  (if (member fid '(:pk :gf :bitmap-font) :test #'eq)
                      (let* ((base (remove-suffix filename))

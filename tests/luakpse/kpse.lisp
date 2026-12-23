@@ -53,6 +53,7 @@
                                    "mktexpk = false" "mktextfm = false"
                                    "path = '.'" "path = './/'" "path = './pkg;.'"
                                    "path = '$TEXMFDIST/tex//'" "path = 3"
+                                   "path = './pkg:.'" "path = './nope:./pkg:.:./pkg'"
                                    "subdir = {}" "subdir = 3"))
                      :max-length 4)))))
 
@@ -128,11 +129,6 @@
               (pick "" "1" "'a'" "{}" "io.stdout, 'a'"))
    (pick "pcall(kp.var_value, kp)")))
 
-;;; LuaTeX's first search stops after one element of an explicit `path', which lisptex-kpse does
-;;; not copy, so a search runs first on both sides.
-(defun warm-up (call)
-  (format nil "pcall(~A'plain.tex')~%" call))
-
 (define-test prop-kpse
   :parent lisptex-luakpse-suite
   (with-scratch
@@ -145,10 +141,22 @@
                                 (generator (list (gen-kpse-step))))
                        (lambda (case)
                          (destructuring-bind ((start instance) calls) case
-                           (steps calls :setup (format nil "~A~A~%~A~%~A~%~A" *tree-setup*
-                                                       start instance
-                                                       (warm-up "kpse.find_file, ")
-                                                       (warm-up "kp.find_file, kp, ")))))))))
+                           (steps calls :setup (format nil "~A~A~%~A" *tree-setup*
+                                                       start instance))))))))
+
+(define-test prop-kpse-instances
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (true (check-cases :texlua
+                       (pair-of (formatted "local kp = kpse.new(~A, ~A)"
+                                           (gen-executable) (gen-program))
+                                (generator (list (one-of (gen-instance-step)
+                                                         (gen-instance-step)
+                                                         (gen-instance-step)
+                                                         (gen-renaming-step)))))
+                       (lambda (case)
+                         (destructuring-bind (start calls) case
+                           (steps calls :setup (format nil "~A~A" *tree-setup* start))))))))
 
 (defun gen-module ()
   (literals "mod" "pkg.sub" "pkg/sub" "dot.name" "broken" "fail" "fake" "missing" "no.such.mod"
@@ -247,3 +255,28 @@ ok \"nil\""
                               "kpse.show_path('tex') ~= nil, kpse.show_path('lua')"
                               "(function() kp = kpse.new('luatex') end)()"
                               "kp:show_path('tex') ~= nil")))))
+
+(defparameter *path-searches*
+  (list "kpse.lookup('plain.tex', {path = './pkg:.'})"
+        "kpse.lookup('plain.tex', {path = './pkg:.', mustexist = true})"
+        "kpse.lookup('plain.tex', {path = './pkg:.', all = true})"
+        "kpse.lookup('pkg/deep.tex', {path = './pkg:.', all = true})"
+        "kpse.lookup('deep.tex', {path = './pkg:.:./pkg', all = true})"
+        "kpse.lookup('deep.tex', {path = './pkg:.'})"
+        "kpse.lookup('plain.tex', {path = '$TEXMFLOCAL:./pkg:.'})"
+        "kpse.find_file('fmtutil.cnf', 'cnf')"
+        "kpse.find_file('nothing.cnf', 'cnf')"
+        "kpse.expand_var('$TEXMFLOCAL') ~= nil"
+        "kpse.lookup('plain.tex', {path = './nope:./pkg:.'})"))
+
+(define-test first-path-search
+  :parent lisptex-luakpse-suite
+  ;; Each pair of statements runs on a fresh instance, whose texmf.cnf is still unread.
+  (with-scratch
+    (dolist (first *path-searches*)
+      (dolist (second (list "kpse.lookup('plain.tex', {path = './pkg:.'})"
+                            "kpse.lookup('data', {path = './pkg:.'})"))
+        (is-agreeing :texlua
+                     (steps (list first second second second)
+                            :setup (format nil "~A~%kpse.set_program_name('luatex')"
+                                           *tree-setup*)))))))

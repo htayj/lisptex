@@ -95,6 +95,25 @@
   (declare (type kpse-instance kpse))
   (kpse-cnf-p (kpse-var-value kpse "texmf_casefold_search")))
 
+(defun casefold-after-miss (kpse)
+  "Whether to search a missed element again ignoring case, and whether to abandon the path.
+kpathsea has one path element iterator. When this lookup of texmf_casefold_search is what
+first reads texmf.cnf, reading it runs that iterator to its end, so the search in progress
+looks at no further element."
+  (declare (type kpse-instance kpse))
+  (let* ((unread (null (%kpse-cnf-hash kpse)))
+         (casefold (casefold-enabled-p kpse)))
+    (values casefold (and unread (%kpse-cnf-hash kpse) t))))
+
+(defun finish-search (kpse)
+  "After any search but the first, kpathsea looks up TEXMFLOG once, which reads texmf.cnf."
+  (declare (type kpse-instance kpse))
+  (cond ((not (%kpse-followup-search-p kpse))
+         (setf (%kpse-followup-search-p kpse) t))
+        ((not (%kpse-log-opened-p kpse))
+         (setf (%kpse-log-opened-p kpse) t)
+         (kpse-var-value kpse "TEXMFLOG"))))
+
 (defun uniqify-strings (strings)
   (declare (type list strings))
   (let ((seen (make-hash-table :test #'equal))
@@ -163,7 +182,8 @@
          (results
            (if (kpse-absolute-p name t)
                (absolute-search kpse name)
-               (let ((acc nil))
+               (let ((acc nil)
+                     (abandoned nil))
                  (dolist (raw-elt (split-path-elements path))
                    (declare (type string raw-elt))
                    (let* ((db-only-p (and (>= (length raw-elt) 2)
@@ -185,19 +205,24 @@
                                (setf found
                                      (dir-list-search kpse box name all-p
                                                       #'kpse-readable-file-raw))
-                               (when (and (null found) (casefold-enabled-p kpse))
-                                 (setf found
-                                       (dir-list-search kpse box name all-p
-                                                        #'casefold-readable-file))))))
+                               (unless found
+                                 (multiple-value-bind (casefold abandon)
+                                     (casefold-after-miss kpse)
+                                   (setf abandoned abandon)
+                                   (when casefold
+                                     (setf found
+                                           (dir-list-search kpse box name all-p
+                                                            #'casefold-readable-file))))))))
                          (when found
                            (if all-p
                                (setf acc (nconc acc found))
                                (progn
                                  (setf acc (list (first found)))
-                                 (return))))))))
+                                 (return))))
+                         (when abandoned
+                           (return))))))
                  acc))))
-    (unless is-followup
-      (setf (%kpse-followup-search-p kpse) t))
+    (finish-search kpse)
     results))
 
 (defun path-search (kpse path name &optional must-exist-p)
@@ -215,6 +240,7 @@
            (type string path)
            (type list names))
   (let ((acc nil)
+        (abandoned nil)
         (all-abs-p t)
         (is-followup (%kpse-followup-search-p kpse)))
     (dolist (name names)
@@ -224,8 +250,7 @@
             (when hits
               (push (first hits) acc)
               (unless all
-                (unless is-followup
-                  (setf (%kpse-followup-search-p kpse) t))
+                (finish-search kpse)
                 (return-from path-search-list (list (first hits))))))
           (setf all-abs-p nil)))
     (setf acc (nreverse acc))
@@ -250,18 +275,22 @@
                     (setf found
                           (dir-list-search-list kpse box names all
                                                 #'kpse-readable-file-raw))
-                    (when (and (null found) (casefold-enabled-p kpse))
-                      (setf found
-                            (dir-list-search-list kpse box names all
-                                                  #'casefold-readable-file))))))
+                    (unless found
+                      (multiple-value-bind (casefold abandon) (casefold-after-miss kpse)
+                        (setf abandoned abandon)
+                        (when casefold
+                          (setf found
+                                (dir-list-search-list kpse box names all
+                                                      #'casefold-readable-file))))))))
               (when found
                 (if all
                     (setf acc (nconc acc found))
                     (progn
                       (setf acc (list (first found)))
-                      (return)))))))))
-    (unless is-followup
-      (setf (%kpse-followup-search-p kpse) t))
+                      (return))))
+              (when abandoned
+                (return)))))))
+    (finish-search kpse)
     (uniqify-strings acc)))
 
 (defun parse-fontmap-file-into (kpse map-path filename qtable depth)
@@ -336,6 +365,24 @@
                                   h
                                   (concatenate 'string h "." sfx)))
                             hits))))))))))
+
+(defun find-format (kpse name)
+  "lkpselib.c's guess of NAME's format, which initializes each format it examines."
+  (declare (type kpse-instance kpse)
+           (type string name))
+  (let ((guess (guess-format-from-filename name :prefer-other-over-fmt-p t)))
+    (if (and guess (not (some (lambda (ext) (string-ends-with-p name ext))
+                              (append (format-info-suffixes guess)
+                                      (format-info-alt-suffixes guess)))))
+        guess
+        (let ((fmt (find-format-info :fmt)))
+          (dolist (finfo (append (remove fmt (coerce +formats+ 'list)) (list fmt))
+                         (find-format-info :tex))
+            (unless (format-state-typed-p
+                     (aref (%kpse-format-states kpse) (format-info-index finfo)))
+              (init-format kpse finfo))
+            (when (eq finfo guess)
+              (return finfo)))))))
 
 (defun find-file-generic (kpse const-name format-designator must-exist-p all-p)
   (declare (type kpse-instance kpse)
