@@ -1,0 +1,176 @@
+(in-package :lisptex.nodes.tests)
+
+;;; Glyph language data
+
+(defparameter *language-fields* '("lang" "left" "right" "uchyph"))
+
+(defun random-assignments ()
+  (loop repeat (between 1 5)
+        collect (list (nth (random 4) *language-fields*)
+                      (pick 0 1 (between -3 300) (between 0 16383) (between -40000 40000)))))
+
+(defun simpler-assignments (assignments)
+  (remove nil
+          (append (shorter-lists assignments)
+                  (simpler-elements assignments
+                                    (lambda (assignment)
+                                      (loop for simpler in (simpler-integers (second assignment))
+                                            collect (list (first assignment) simpler)))))))
+
+(defparameter *language-driver* "
+local out = io.open('out.txt', 'w')
+for line in io.lines('cases') do
+  local n = node.new('glyph')
+  for field, value in line:gmatch('(%a+)=(%-?%d+)') do n[field] = math.tointeger(tonumber(value)) end
+  out:write(n.lang, ' ', n.left, ' ', n.right, ' ', n.uchyph, '\\n')
+end
+out:close()
+")
+
+(defun language-text (assignments)
+  (let ((glyph (new-node +glyph+)))
+    (loop for (field value) in assignments do (setf (node-field glyph field) value))
+    (format nil "~{~d~^ ~}"
+            (loop for field in *language-fields* collect (node-field glyph field)))))
+
+(defun language-data-agrees-p (cases)
+  (let ((theirs (butlast
+                 (uiop:split-string
+                  (nth-value 1 (run-luatex "\\directlua{dofile('driver.lua')}"
+                                           "driver.lua" *language-driver*
+                                           "cases" (format nil "~:{~@{~{~a=~d ~}~}~%~}" cases)))
+                  :separator '(#\Newline)))))
+    (equal theirs (mapcar #'language-text cases))))
+
+(p:define-test language-data-is-packed-as-in-luatex
+  (p:true (holds-p (make-instance 'batch-generator :make #'random-assignments
+                                                   :simplify #'simpler-assignments :size 2000)
+                   #'language-data-agrees-p)))
+
+;;; Nodes that only TeX itself can make
+
+(defun tex-display (material)
+  (first (displays-in-log
+          (run-luatex (format nil "~a\\showboxdepth=100 \\showboxbreadth=100 ~
+                                   \\immediate\\write-1{<<CASE 1>>}\\setbox0~a\\showbox0"
+                              *font-setup* material))
+          1)))
+
+(defun display (node)
+  (logged-box node :depth 100 :breadth 100))
+
+(defun spec (width stretch stretch-order shrink shrink-order)
+  (let ((spec (new-spec)))
+    (setf (spacing-width spec) width
+          (spacing-stretch spec) stretch
+          (spacing-stretch-order spec) stretch-order
+          (spacing-shrink spec) shrink
+          (spacing-shrink-order spec) shrink-order)
+    spec))
+
+(defun vbox (&rest nodes)
+  (let ((box (retype-node (new-null-box 0) +vlist+)))
+    (setf (box-list box) (link-nodes nodes))
+    box))
+
+(p:define-test insertions-show-their-split-skip
+  (let ((ins (new-node +ins+ 250)) (rule (new-rule)))
+    (setf (rule-height rule) 26214 (rule-depth rule) 0
+          (ins-height ins) 26214 (ins-depth ins) (* 4 65536) (ins-cost ins) 77
+          (ins-split-top ins) (spec 65536 (* 2 65536) 2 (* 3 65536) 0)
+          (ins-list ins) rule)
+    (let ((box (vbox ins))
+          (theirs (tex-display "\\vbox{\\splittopskip=1pt plus 2fil minus 3pt
+\\insert250{\\splitmaxdepth=4pt\\floatingpenalty=77 \\hrule}}")))
+      (p:is equal theirs (display box))
+      (p:is equal theirs (display (copy-node box))))))
+
+(p:define-test discretionaries-keep-negative-penalties
+  (let ((disc (new-disc -50)) (box (new-null-box 0)))
+    (setf (box-list box) disc)
+    (p:is equal
+          (tex-display "\\hbox{\\hyphenpenalty=-50 \\exhyphenpenalty=-50 \\discretionary{}{}{}}")
+          (display box))))
+
+(p:define-test parameter-glue-and-leaders-from-tex
+  (let* ((rule (new-rule)) (leaders (new-glue (spec 0 65536 2 0 0) 101)))
+    (setf (glue-leader leaders) rule (rule-width rule) 65536)
+    (let ((box (new-null-box 1)))
+      (setf (box-width box) 655360 (box-glue-set box) 10f0 (box-glue-sign box) 1
+            (box-glue-order box) 2 (box-list box) leaders
+            (box-height box) 0)
+      (p:is equal
+            (tex-display "\\hbox dir TRT to 10pt{\\cleaders\\vrule width 1pt\\hskip 0pt plus 1fil}")
+            (display box)))))
+
+;;; References, hooks and errors
+
+(p:define-test hooks-see-every-shared-datum
+  (let* ((copied '()) (released '())
+         (*copy-datum* (lambda (kind value) (push (cons kind value) copied) (list value)))
+         (*release-datum* (lambda (kind value) (push (cons kind value) released)))
+         (mark (new-node +mark+)) (literal (new-node +whatsit+ +pdf-literal+)))
+    (setf (mark-tokens mark) :text
+          (literal-kind literal) 1
+          (literal-data literal) 7)
+    (p:is equal '(:text) (mark-tokens (copy-node mark)))
+    (p:is equal '(7) (literal-data (copy-node literal)))
+    (p:is equal '((:lua . 7) (:tokens . :text)) copied)
+    (flush-node mark)
+    (flush-node literal)
+    (p:is equal '((:lua . 7) (:tokens . :text)) released)))
+
+(p:define-test property-hooks-follow-nodes-with-attributes
+  (let* ((copies '()) (flushed '())
+         (*node-copied* (lambda (copy original) (push (list copy original) copies)))
+         (*node-flushed* (lambda (node) (push node flushed)))
+         (kern (new-kern 5)) (spec (new-spec)) (copy (copy-node kern)))
+    (copy-node spec)
+    (p:is equal (list (list copy kern)) copies)
+    (flush-node kern)
+    (flush-node spec)
+    (p:is equal (list kern) flushed)))
+
+(p:define-test links-share-their-action-until-the-last-flush
+  (let ((link (new-node +whatsit+ +pdf-start-link+)) (action (new-node +whatsit+ +pdf-action+)))
+    (setf (start-link-action link) action)
+    (let ((copy (copy-node link)))
+      (p:is eq action (start-link-action copy))
+      (flush-node link)
+      (p:false (node-freed action))
+      (flush-node copy)
+      (p:true (node-freed action)))))
+
+(p:define-test fractions-share-their-middle-delimiter
+  (let ((fraction (new-node +fraction+)))
+    (setf (fraction-middle fraction) (new-node +delim+)
+          (fraction-left fraction) (new-node +delim+))
+    (let ((copy (copy-node fraction)))
+      (p:is eq (fraction-middle fraction) (fraction-middle copy))
+      (p:isnt eq (fraction-left fraction) (fraction-left copy)))))
+
+(p:define-test freed-nodes-are-refused
+  (let ((glyph (new-glyph 0 65)))
+    (flush-node glyph)
+    (p:fail (flush-node glyph) 'node-error)
+    (p:fail (flush-node-list glyph) 'node-error)
+    (p:is = +temp+ (node-id (handler-bind ((node-warning #'muffle-warning)) (copy-node glyph)))))
+  (p:fail (new-node 50) 'node-error)
+  (p:fail (new-node +whatsit+ 12) 'node-error)
+  (p:fail (node-field (new-glyph 0 65) "width") 'node-error)
+  (p:fail (node-field (new-kern 0) "nonsense") 'node-error)
+  (p:fail (flush-node (new-node +align-record+)) 'node-error))
+
+(p:define-test list-links-and-discretionary-tails
+  (let* ((nodes (loop repeat 4 collect (new-kern 1))) (disc (new-disc 0)))
+    (loop for (a b) on nodes when b do (setf (node-next a) b))
+    (p:is eq (fourth nodes) (tail-of-list (first nodes)))
+    (p:is eq (fourth nodes) (fix-node-list (first nodes)))
+    (p:is eq (third nodes) (node-prev (fourth nodes)))
+    (setf (disc-replace disc) (first nodes))
+    (p:is eq (fourth nodes) (nesting-tail (disc-replace-head disc)))
+    (let ((part (copy-node-list (first nodes) (third nodes))))
+      (p:is eq nil (node-next (node-next part))))
+    (let ((copy (copy-node disc)))
+      (p:isnt eq (disc-replace-head disc) (disc-replace-head copy))
+      (p:is eq (tail-of-list (disc-replace copy)) (nesting-tail (disc-replace-head copy))))))
