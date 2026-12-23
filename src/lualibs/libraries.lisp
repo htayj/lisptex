@@ -18,7 +18,7 @@
   ;; (-1, 0, 1 or 2) and, for 2, the command to run instead.
   (command-filter (constantly 0) :type function)
   ;; Called with a module name's octets and "lua" or "clua". Returns a file name or NIL. While this
-  ;; is NIL itself, `require' searches package.path and package.cpath.
+  ;; is NIL itself, or returns :INACTIVE, `require' searches package.path and package.cpath.
   (module-finder nil :type (or null function))
   (call-level 0 :type fixnum)
   (bytecodes (make-hash-table) :type hash-table)
@@ -77,9 +77,10 @@
      (cons "find_module"
            (lambda (name kind)
              (let ((finder (libraries-module-finder libraries)))
-               (if finder
-                   (values t (funcall finder name (lua-text kind)))
-                   :false))))
+               (let ((found (if finder (funcall finder name (lua-text kind)) :inactive)))
+                 (if (eq found :inactive)
+                     :false
+                     (values t found))))))
      (cons "get_bytecode" (lambda (k) (values (gethash k (libraries-bytecodes libraries)))))
      (cons "set_bytecode"
            (lambda (k &optional code)

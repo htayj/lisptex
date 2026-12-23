@@ -148,7 +148,27 @@
                   (eq-word-define eqtb (+ +int-base+ +no-local-dirs-code+) 0)
                   (run-traced body eqtb stream)
                   (unsave eqtb)
-                  (write-string (if semi-simple "\\endgroup " "}") stream)))))))
+                  (write-string (if semi-simple "\\endgroup " "}") stream))))
+             (:umathchardef
+              (destructuring-bind (name class family character flag) (rest operation)
+                (let ((globalp (resolve-global eqtb flag))
+                      (location (lookup-cs eqtb name t)))
+                  (format stream "~:[~;\\global~]\\Umathchardef\\~A=~D ~D ~D\\relax "
+                          flag name class family character)
+                  (assign eqtb location +relax-cmd+ +too-big-char+ globalp)
+                  (assign eqtb location +xmath-given-cmd+
+                          (lisptex.eqtb::wrap-word (+ (ash (+ class (* 8 family)) 21) character))
+                          globalp))))
+             (:umathcode
+              (destructuring-bind (code class family character flag) (rest operation)
+                (format stream "~:[~;\\global~]\\Umathcode~D=~D ~D ~D\\relax "
+                        flag code class family character)
+                (set-math-code eqtb code class family character (resolve-global eqtb flag))))
+             (:udelcode
+              (destructuring-bind (code family character flag) (rest operation)
+                (format stream "~:[~;\\global~]\\Udelcode~D=~D ~D\\relax "
+                        flag code family character)
+                (set-del-code eqtb code family character 0 0 (resolve-global eqtb flag)))))))
 
 (defun final-values (eqtb)
   (format nil "P ~{~D~^ ~}"
@@ -183,6 +203,42 @@ follows the file name, and the closing parenthesis of the file follows the last 
     (equal (append (transcript eqtb) (list (final-values eqtb)))
            (trace-lines log))))
 
+(def-generator math-code-program ()
+  (generator
+   (list (or (tuple :umathchardef (or "mx" "my") (integer 0 7)
+                    (or (integer 0 255) (or 0 127 128 255))
+                    (or (integer 0 #x10FFFF) (or 0 5 #x10FFFF)) (or nil t))
+             (tuple :umathcode (or 0 97 #x10FFFF) (integer 0 7)
+                    (or (integer 0 255) (or 0 127 128 255))
+                    (or (integer 0 #x10FFFF) (or 0 5 #x10FFFF)) (or nil t))
+             (tuple :udelcode (or 0 40 #x10FFFF)
+                    (or (integer 0 255) (or 0 127 128 255))
+                    (or (integer 0 #x10FFFF) (or 0 5 #x10FFFF)) (or nil t))
+             (tuple :group (or :simple :semi-simple) (math-code-program)))
+         :max-length 10)))
+
+(defun every-family-program ()
+  (loop for family from 0 to 255
+        for class = (mod family 8)
+        for character = (* family 4369)
+        collect (list :group :simple
+                      (loop for (value flag) in `((,character nil) (5 t))
+                            collect (list :umathchardef "mx" class family value flag)
+                            collect (list :umathcode 97 class family value flag)
+                            collect (list :udelcode 40 family value flag)))))
+
+(define-test "math code traces match luatex for every family"
+  :parent oracle
+  (if (luatex-available-p)
+      (true (traces-like-luatex-p (every-family-program)))
+      (skip "luatex is not on the path" (true nil))))
+
+(define-test "random math code traces match luatex"
+  :parent oracle
+  (if (luatex-available-p)
+      (check-property (generator (math-code-program)) #'traces-like-luatex-p :trials 150)
+      (skip "luatex is not on the path" (true nil))))
+
 (define-test "traces and final values match luatex"
   :parent oracle
   (if (luatex-available-p)
@@ -203,15 +259,15 @@ follows the file name, and the closing parenthesis of the file follows the last 
   (if (luatex-available-p)
       (let ((eqtb (fresh-eqtb))
             (names (append '("relax" "count" "hsize" "a" "nolocaldirs" "directlua" "é" "𝔸")
-                           (loop for (name) in lisptex.eqtb::*luatex-primitives*
+                           (loop for (name) in *primitive-rows*
                                  when (every #'alpha-char-p name) collect name))))
-        (loop for (name nil nil nil origin) in lisptex.eqtb::*luatex-primitives*
+        (loop for (name nil nil nil origin) in *primitive-rows*
               when (member origin '(:tex :core)) do (lookup-cs eqtb name nil))
         (let ((theirs (luatex-locations names)))
           (is = (length names) (length theirs))
           (loop for name in names
                 for location in theirs
-                for (nil nil nil nil origin) = (assoc name lisptex.eqtb::*luatex-primitives*
+                for (nil nil nil nil origin) = (assoc name *primitive-rows*
                                                       :test #'string=)
                 when (member origin '(:tex :core))
                   do (is = location (lookup-cs eqtb name nil) "\\~A" name))))

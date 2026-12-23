@@ -4,7 +4,20 @@ local support, host = ...
 
 local package, searchers = package, package.searchers
 local checkstring = support.string
-local stocklua, stockc = searchers[2], searchers[3]
+local pcall = pcall
+
+-- luainit.c calls the stock searchers from C, so their errors carry no position of this chunk.
+local function unpositioned(searcher)
+  return function(name)
+    local ok, loader = pcall(searcher, name)
+    if not ok then
+      error(loader, 0)
+    end
+    return loader
+  end
+end
+
+local stocklua, stockc = unpositioned(searchers[2]), unpositioned(searchers[3])
 
 -- Returns the file, or nil and a message; false when no finder is installed (kpse not initialized).
 local function locate(name, kind, label)
@@ -21,7 +34,7 @@ local function locate(name, kind, label)
 end
 
 searchers[2] = function(...)
-  local name = checkstring(1, ...)
+  local name = support.cstring(checkstring(1, ...))
   local file, message = locate(name, "lua", "lua")
   if file == false then
     return (stocklua(name))
@@ -41,7 +54,7 @@ searchers[3] = function(...)
   elseif host.safer() then
     return "\n\t[C searcher disabled in safer mode]"
   end
-  local name = checkstring(1, ...)
+  local name = support.cstring(checkstring(1, ...))
   local file, message = locate(name, "clua", "C")
   if file == false then
     return (stockc(name))

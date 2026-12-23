@@ -635,7 +635,7 @@
   (+script-script-style+ 6)
   (+cramped-script-script-style+ 7))
 
-(defparameter *luatex-primitives*
+(defparameter *primitive-rows*
   '(;; name command chr offset origin
     ("lineskip" 91 71088 71088 :tex)
     ("baselineskip" 91 71089 71088 :tex)
