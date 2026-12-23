@@ -37,7 +37,8 @@
                (:file "generators")
                (:file "unit")
                (:file "pinned")
-               (:file "parity"))
+               (:file "parity")
+               (:file "builder"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

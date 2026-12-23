@@ -509,7 +509,9 @@
                   (scan-optional-equals)
                   (scan-int)
                   (unless attr-done
-                    (setf attr-list (and cache (nd:copy-attributes cache))
+                    (unless cache
+                      (normal-error "nodes" "trying to set an attribute fails, case 1"))
+                    (setf attr-list (nd:copy-attributes cache)
                           attr-done t))
                   (setf attr-list (nd:set-list-attribute attr-list i cur-val)))
                 (continue-scanning))
@@ -593,8 +595,8 @@
         (nd:node-next head) nil))
 
 (defun mirrored-box-p (box)
-  (and (= (nd:node-id box) nd:+hlist+)
-       (member (nd:box-direction box) '(1 3))))
+  (declare (ignore box))
+  nil)
 
 (defun append-to-vlist (box location)
   (multiple-value-bind (handled result next-depth) (run-append-to-vlist box location prev-depth)
@@ -1071,18 +1073,28 @@
     (tb:eq-word-define eqtb (+ +int-base+ +no-local-whatsits-code+)
                        (1+ (int-par +no-local-whatsits-code+)))))
 
+(defun set-disc-part (disc part list)
+  "Fill a part of DISC. The first node points back at the head of its part, as in LuaTeX."
+  (let ((head (ecase part
+                (:pre (setf (nd:disc-pre disc) list) (nd:disc-pre-head disc))
+                (:post (setf (nd:disc-post disc) list) (nd:disc-post-head disc))
+                (:replace (setf (nd:disc-replace disc) list) (nd:disc-replace-head disc)))))
+    (when list (setf (nd:node-prev list) head))))
+
 (defun hyphen-glyph-list (c)
   (and (> c 0) (new-char (cur-font) c)))
 
 (defun explicit-disc-penalty ()
-  (if (logtest (int-par +hyphen-penalty-mode-code+) 4)
-      (int-par +ex-hyphen-penalty-code+)
-      (int-par +hyphen-penalty-code+)))
+  (case (int-par +hyphen-penalty-mode-code+)
+    ((1 2 8) (int-par +hyphen-penalty-code+))
+    ((4 5 6) (int-par +explicit-hyphen-penalty-code+))
+    (t (int-par +ex-hyphen-penalty-code+))))
 
 (defun automatic-disc-penalty ()
-  (if (logtest (int-par +hyphen-penalty-mode-code+) 1)
-      (int-par +ex-hyphen-penalty-code+)
-      (int-par +hyphen-penalty-code+)))
+  (case (int-par +hyphen-penalty-mode-code+)
+    ((1 3 6) (int-par +hyphen-penalty-code+))
+    ((4 7 8) (int-par +automatic-hyphen-penalty-code+))
+    (t (int-par +ex-hyphen-penalty-code+))))
 
 (defun open-disc-group (part)
   (incf (tb:save-ptr eqtb))
@@ -1096,7 +1108,7 @@
 (defun append-discretionary ()
   (let ((kind cur-chr)
         (language (int-par +cur-lang-code+)))
-    (tail-append (nd:new-disc 0 kind))
+    (tail-append (nd:new-disc (int-par +hyphen-penalty-code+) kind))
     (flet ((code (reader)
              (let ((object (language-object language)))
                (if object (funcall reader object) -1))))
@@ -1104,17 +1116,17 @@
         ((eql kind 1)
          (let ((pre (hyphen-glyph-list (code #'hy:lang-pre-hyphen-char)))
                (post (hyphen-glyph-list (code #'hy:lang-post-hyphen-char))))
-           (when pre (setf (nd:disc-pre cur-tail) pre))
-           (when post (setf (nd:disc-post cur-tail) post)))
+           (when pre (set-disc-part cur-tail :pre pre))
+           (when post (set-disc-part cur-tail :post post)))
          (setf (nd:disc-penalty cur-tail) (explicit-disc-penalty)))
         ((eql kind 2)
          (let* ((c (code #'hy:lang-pre-exhyphen-char))
                 (pre (hyphen-glyph-list (if (<= c 0) (int-par +ex-hyphen-char-code+) c)))
                 (post (hyphen-glyph-list (code #'hy:lang-post-exhyphen-char)))
                 (replace (hyphen-glyph-list (int-par +ex-hyphen-char-code+))))
-           (when pre (setf (nd:disc-pre cur-tail) pre))
-           (when post (setf (nd:disc-post cur-tail) post))
-           (when replace (setf (nd:disc-replace cur-tail) replace)))
+           (when pre (set-disc-part cur-tail :pre pre))
+           (when post (set-disc-part cur-tail :post post))
+           (when replace (set-disc-part cur-tail :replace replace)))
          (setf (nd:disc-penalty cur-tail) (automatic-disc-penalty)))
         (t
          (when (scan-keyword "penalty")
@@ -1149,8 +1161,8 @@
     (pop-nest)
     (let ((part (tb:saved-value eqtb -1)))
       (case part
-        (0 (when (> n 0) (setf (nd:disc-pre cur-tail) p)))
-        (1 (when (> n 0) (setf (nd:disc-post cur-tail) p)))
+        (0 (when (> n 0) (set-disc-part cur-tail :pre p)))
+        (1 (when (> n 0) (set-disc-part cur-tail :post p)))
         (t
          (cond ((and (> n 0) (= (abs mode) +mmode+))
                 (print-err "Illegal math \\discretionary")
@@ -1158,7 +1170,7 @@
                       "empty, in math formulas. I had to delete your third part.")
                 (nd:flush-node-list p)
                 (tex-error))
-               ((> n 0) (setf (nd:disc-replace cur-tail) p)))
+               ((> n 0) (set-disc-part cur-tail :replace p)))
          (decf (tb:save-ptr eqtb))
          (return-from build-discretionary)))
       (tb:set-saved-record eqtb -1 +saved-disc+ 0 (1+ part))

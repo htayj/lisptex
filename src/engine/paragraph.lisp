@@ -35,6 +35,10 @@
   (append-to-vlist box "post_linebreak"))
 
 (defmethod lb:break-filter ((builder nest-builder) context)
+  (when (or (not (eq context :pre-box)) (nd:node-next (ls-head (aref nest 0))))
+    (break-filter context)))
+
+(defun break-filter (context)
   (string-filter "contribute_filter"
                  (ecase context
                  (:pre-box "pre_box")
@@ -138,11 +142,10 @@
           (setf handled (run-linebreak-callback display temp-head))
           (cond (handled
                  (setf just-box nil)
-                 (loop for node = (nd:node-next cur-tail) then (nd:node-next node)
+                 (loop for node = cur-tail then (nd:node-next node)
                        while node
                        do (when (= (nd:node-id node) nd:+hlist+)
                             (setf just-box node)))
-                 (setf cur-tail (nd:tail-of-list cur-tail))
                  (unless just-box
                    (help "A linebreaking routine should return a non-empty list of nodes"
                          "and at least one of those has to be a \\hbox."

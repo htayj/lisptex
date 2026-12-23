@@ -110,7 +110,7 @@
       ((:lastpenalty :lastkern :lastskip :lastnodetype)
        (scan-last-node-item key))
       ((:inputlineno) (scanned-result (current-line) +int-val+))
-      ((:badness) (scanned-result last-badness +int-val+))
+      ((:badness) (scanned-result (pk:packer-last-badness packer) +int-val+))
       ((:luatexversion) (scanned-result 122 +int-val+))
       ((:lastsavedboxresourceindex :lastsavedimageresourceindex :lastsavedimageresourcepages
         :lastxpos :lastypos)

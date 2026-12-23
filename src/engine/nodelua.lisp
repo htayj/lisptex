@@ -46,11 +46,14 @@ sees the results on the stack. Returns true and what READER returned if the call
                  (decf lua-active)
                  (resume-pending-exit)
                  (cond ((/= status lua:+lua-ok+)
-                        (normal-warning tag
-                                        (format nil "error: ~A"
-                                                (if (eq (lua:lua-type state -1) :string)
-                                                    (octets-string (lua:lua-to-bytes state -1))
-                                                    "")))
+                        (when tag
+                          (normal-warning
+                           (string-right-trim '(#\Newline) tag)
+                           (format nil "error: ~A~:[~;~%~]"
+                                   (if (eq (lua:lua-type state -1) :string)
+                                       (octets-string (lua:lua-to-bytes state -1))
+                                       "")
+                                   (char= #\Newline (char tag (1- (length tag)))))))
                         (luatex-error (/= status lua:+lua-errrun+))
                         nil)
                        (t (values t (funcall reader state))))))))
@@ -64,7 +67,7 @@ callbacks."
     ((nil) nil)
     (:function
      (lambda (head tail)
-       (call-list-callback name name
+       (call-list-callback name nil
                            (lambda (state)
                              (push-node-value state head)
                              (push-node-value state tail)
@@ -85,7 +88,7 @@ after HEAD. Returns the new tail."
       (setf (nd:node-prev start) nil)
       (multiple-value-bind (ok result)
           (call-list-callback
-           name "node filter"
+           name (format nil "node filter~%")
            (lambda (state)
              (push-node-value state start)
              (lua:lua-push-string state (svref *group-code-names* context))
@@ -186,7 +189,7 @@ the new \\prevdepth or NIL."
         (setf (nd:node-prev list) nil)
         (multiple-value-bind (ok result)
             (call-list-callback
-             "hpack_filter" "hpack filter"
+             "hpack_filter" (format nil "hpack filter~%")
              (lambda (state)
                (push-pack-arguments state list group size pack-mode direction attributes)
                (push-direction-and-attributes state direction attributes)
@@ -221,7 +224,7 @@ the new \\prevdepth or NIL."
   (lambda (kind amount box first-line line)
     (multiple-value-bind (ok result)
         (call-list-callback
-         name name
+         name nil
          (lambda (state)
            (lua:lua-push-string state (string-downcase (symbol-name kind)))
            (lua:lua-push-integer state amount)
@@ -241,7 +244,7 @@ the new \\prevdepth or NIL."
              (:function (funcall make))
              (t :disabled))))
     (setf (pk:packer-hpack-filter p)
-          (hook "hpack_filter" (lambda () (pack-filter-hook "hpack_filter" "hpack filter" nil)))
+          (hook "hpack_filter" (lambda () (pack-filter-hook "hpack_filter" (format nil "hpack filter~%") nil)))
           (pk:packer-vpack-filter p)
           (hook "vpack_filter" (lambda () (pack-filter-hook "vpack_filter" "vpack filter" t)))
           (pk:packer-hpack-quality p)
@@ -251,7 +254,7 @@ the new \\prevdepth or NIL."
 
 (defun run-insert-local-par (node kind)
   (when (callback-function-p "insert_local_par")
-    (call-list-callback "insert_local_par" "insert local par"
+    (call-list-callback "insert_local_par" nil
                         (lambda (state)
                           (push-node-value state node)
                           (lua:lua-push-string state (svref *local-par-mode-names* kind))
@@ -307,6 +310,19 @@ the new \\prevdepth or NIL."
                  cur-tail previous)
            tail))))
 
+(defun lua-hyphenate (state)
+  (let* ((head (or (stack-node state 1)
+                   (normal-error "node lib"
+                                 (format nil "lua <node> expected, not an object with type ~A"
+                                         (string-downcase (symbol-name (lua:lua-type state 1)))))))
+         (tail (or (stack-node state 2) (nd:tail-of-list head))))
+    (sync-lc-codes)
+    (sh:new-hyphenation (current-shaper) head tail)
+    (push-node-value state head)
+    (push-node-value state tail)
+    (lua:lua-push-boolean state t)
+    3))
+
 (defun install-node-library (state libraries)
   (declare (ignore libraries))
   (let ((library (nl:open-node-library state :environment env :ini-version-p (and ini t))))
@@ -337,6 +353,10 @@ the new \\prevdepth or NIL."
            :language-table languages
            :current-language (lambda () (language-object (int-par +language-code+)))
            :saving-hyph-codes (lambda () (plusp (int-par +saving-hyph-codes-code+)))))
+    (lua:lua-get-global state "lang")
+    (lua:lua-push-function state #'lua-hyphenate)
+    (lua:lua-set-field state -2 "hyphenate")
+    (lua:lua-pop state 1)
     library))
 
 (register-lua-library "node" 'install-node-library)
@@ -351,8 +371,9 @@ the new \\prevdepth or NIL."
 (defun visible-last-node-type (node)
   (let ((id (nd:node-id node)))
     (cond ((= id nd:+glyph+) (if (nd:ligature-glyph-p node) 7 0))
-          (t (svref #(1 2 3 4 5 6 -1 8 9 -1 -1 10 11 12 13 14 15 15 15 15 15 15 15)
-                    (min id 22))))))
+          ((< id 16) (svref #(1 2 3 4 5 6 -1 8 9 -1 -1 10 11 12 13 14) id))
+          ((< id 28) 15)
+          (t -1))))
 
 (defun box-dimension (box code)
   (ecase (prim-key +set-box-dimen-cmd+ code)
