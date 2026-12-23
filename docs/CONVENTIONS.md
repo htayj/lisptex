@@ -18,3 +18,4 @@
 - LuaTeX study source is not in your worktree; read it at /home/taylor/projects/lisptex/reference/luatex/.
 - Test entry points: `agent-job -- nix develop -c make test SYSTEMS="lisptex-<mod>"`, differential harness API in docs/reports/m0-harness.md. Reports of finished modules in docs/reports/ document the APIs you may depend on.
 - A guard on this machine stops and asks a human whenever a shell command contains `rm` it cannot verify (loops, subshells, `bash -c`, variables). Nobody answers those prompts. Never use `rm` in compound commands: write scratch output to fresh `mktemp -d` directories, overwrite files with `>`, or use `mv`.
+- The agent-job memory budget is shared by all workers. Run every oracle or reference subprocess with a wall-clock timeout and a memory cap (`timeout 60`, `ulimit -v`), and keep test concurrency low (`JOBS=1` or `2`). Reference C code can loop forever on some inputs (see docs/reports/m7-lualibs.md).
