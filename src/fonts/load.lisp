@@ -170,11 +170,8 @@
                          (setf start (+ (* 256 (lk-op first)) (lk-rem first))))
                        (attach-program m program start kerns bchar)))
           (when bchar
-            (let ((copy (let ((m (gethash bchar chars)))
-                          (if m (copy-metric m) (make-metric)))))
-              (setf (metric-ligatures copy) nil
-                    (metric-kerns copy) nil
-                    (font-right-boundary font) copy)))))
+            (let ((m (gethash bchar chars)))
+              (setf (font-right-boundary font) (if m (copy-metric m) (make-metric)))))))
       font)))
 
 (defun load-tfm (octets &key (name "") (size -1000))
