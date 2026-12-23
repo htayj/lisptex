@@ -9,7 +9,8 @@
     (t (first item))))
 
 (defun measure-prefix (items max-depth)
-  "Natural height, stretch by order (a vector of five), shrink and depth of ITEMS stacked up."
+  "Natural height, stretch by order (a vector of five), shrink and depth of ITEMS stacked up. The
+depth limit matters only once there is an item, also when it is negative."
   (let ((height 0) (depth 0) (stretch (make-array 5 :initial-element 0)) (shrink 0))
     (dolist (item items)
       (ecase (item-kind item)
@@ -22,7 +23,7 @@
         (:kern (incf height (+ depth (second item)))
          (setf depth 0))
         ((:penalty :mark) nil)))
-    (when (> depth max-depth)
+    (when (and items (> depth max-depth))
       (incf height (- depth max-depth))
       (setf depth max-depth))
     (values height stretch shrink depth)))
