@@ -143,3 +143,104 @@
          '("a" "! Infinite glue shrinkage found on current page." "<output> {" "  x" "l.12 foo"
            "    " "The page about" "to be" "" "b" "> \\box1=" "" "! OK." "l.3 bar" "  " ""
            "c"))))
+
+;;; Split insertions on which LuaTeX looped or lost its way until its node memory was reserved: the
+;;; second one is as the generator made it.
+
+(p:define-test split-insertions-agree-with-a-luatex-that-does-not-move-its-memory
+  (dolist (case
+           (list
+            (append '(:classes ((100 1000 655360 (0 0 0 0 0)))) *plain-case*
+                    '(:items ((:box 655360 0 0)
+                              (:insert 100 0 (0 0 0 0 0) 0
+                               ((:box 655360 0 0) (:penalty 0) (:box 655360 0 0) (:penalty 0)
+                                (:box 655360 0 0)))
+                              (:penalty -10000) (:box 655360 0 0) (:penalty -10000)
+                              (:box 655360 0 0) (:penalty -10000))))
+            '(:vsize 2686976 :max-depth 1073741823 :top-skip (558151 -327680 1 0 0)
+              :split-top-skip (-262144 535073 0 106320 0) :split-max-depth 1073741823
+              :holding-inserts 0 :saving-vdiscards 1 :max-dead-cycles 0
+              :classes ((100 -300 851968 (196608 0 4 0 0)) (101 0 4784128 (131072 0 0 0 0))
+                        (254 1000 321255 (-262144 599488 0 0 0)))
+              :output (:none)
+              :items
+              ((:glue 589824 37510 0 0 0) (:rule 569633 65536 393216) (:mark 1 "v")
+               (:insert 254 -50 (38566 0 0 0 0) 1073741823
+                ((:penalty -10000) (:penalty 249) (:box 214625 393216 0) (:penalty -10000)
+                 (:box 917504 262144 524288)))
+               (:box 1703936 366559 196608) (:glue 458752 0 0 327680 0) (:kern 65536)
+               (:insert 101 300 (262144 0 3 0 0) 1073741823
+                ((:penalty -148) (:mark 0 "d") (:penalty 51) (:mark 1 "s")
+                 (:glue 131072 659149 0 267079 0)))
+               (:mark 2 "e") (:rule 0 393216 522175) (:penalty 190) (:mark 0 "h") (:mark 0 "l")
+               (:insert 101 20000 (-327680 0 2 589824 0) 1073741823
+                ((:penalty 109) (:penalty 10000) (:penalty 10000)))
+               (:glue 712787 0 0 0 0) (:penalty 148) (:kern 65536) (:glue 196608 0 0 0 2)
+               (:glue 1173 131072 0 0 0) (:rule 458752 393216 589824) (:box 327680 131072 0)
+               (:insert 254 300 (458752 0 0 466794 0) 1073741823 ())
+               (:set :split-max-depth 104797)
+               (:insert 100 20000 (131072 0 0 224064 0) 1073741823
+                ((:penalty 51) (:penalty 317) (:box 1650859 54752 262144)))
+               (:box 0 327680 327680)
+               (:insert 254 -50 (73593 0 1 0 0) 1073741823
+                ((:box 65536 65536 524288) (:glue 65536 393216 0 131072 0)))
+               (:glue 720896 0 0 786432 0) (:set :holding-inserts 0) (:kern 48663)
+               (:rule 0 262144 298214)
+               (:insert 254 0 (393216 0 0 720896 0) 130489
+                ((:rule -155749 393216 524288) (:box 65536 105980 458752)
+                 (:box 1179648 196608 372500) (:box 851968 -131072 65536)
+                 (:rule 262144 131072 458752)))
+               (:mark 2 "k")))))
+    (p:is equal nil (luatex-difference case))))
+
+;;; The watchdog of the generated tests
+
+(defmacro with-own-failure-log (&body body)
+  `(let ((*failure-log* (format nil "page-watchdog-~36r.log"
+                                (random (ash 1 62) (make-random-state t))))
+         (*difference* nil))
+     (unwind-protect (progn ,@body)
+       (uiop:delete-file-if-exists (scratch-file *failure-log*)))))
+
+(defun count-up-from (first)
+  (make-instance 'judged-batch :make (let ((n first)) (lambda () (incf n)))
+                               :simplify (lambda (n) (when (> n 0) (list (floor n 2) (1- n))))
+                               :size 120))
+
+(p:define-test a-judgement-that-loops-is-a-logged-failure
+  (with-own-failure-log
+    (let* ((*judge-seconds* 1/5)
+           (report (failure-report (lambda (case) (loop until (eql case 0))) 77)))
+      (p:is = 77 (getf report :case))
+      (p:is eq :judge (getf report :inconclusive))
+      (p:true (getf report :frames))
+      (p:true (search ":CASE 77" (read-octet-text (scratch-file *failure-log*)))))))
+
+(p:define-test a-failure-that-does-not-return-costs-one-more-judgement
+  (with-own-failure-log
+    (let* ((judgements 0)
+           (generator (count-up-from 0))
+           (judge (lambda (n) (when (= (incf judgements) 100) (list :case n)))))
+      (c:generate generator)
+      (p:false (every-case-right-p judge (c:cached-value generator)))
+      (c:shrink generator (lambda (cases) (every-case-right-p judge cases)))
+      (p:is equal '(100) (c:cached-value generator))
+      (p:true (getf *difference* :not-reproduced))
+      (p:is = 101 judgements))))
+
+(p:define-test a-failure-that-returns-shrinks
+  (with-own-failure-log
+    (let ((generator (count-up-from 0))
+          (judge (lambda (n) (when (> n 40) (list :case n)))))
+      (c:generate generator)
+      (p:false (every-case-right-p judge (c:cached-value generator)))
+      (c:shrink generator (lambda (cases) (every-case-right-p judge cases)))
+      (p:is equal '(41) (c:cached-value generator)))))
+
+(p:define-test a-looping-luatex-is-killed
+  (let ((*reference-seconds* 2) (started (get-internal-real-time)))
+    (multiple-value-bind (log status)
+        (run-reference "\\catcode`\\{=1 \\catcode`\\}=2 \\def\\x{\\x}\\x")
+      (p:false log)
+      (p:is = 137 status)
+      (p:true (< (- (get-internal-real-time) started) (* 30 internal-time-units-per-second))))))

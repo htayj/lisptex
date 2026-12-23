@@ -3,20 +3,27 @@
 ;;; The same cases in LuaTeX: the items as TeX source, an output routine that shows what the
 ;;; builder handed over, and the transcript between two markers.
 
-(defparameter *reference-seconds* 60)
+(defparameter *reference-seconds* (trials "LISPTEX_PAGE_REFERENCE_SECONDS" "60"))
 (defparameter *reference-kilobytes* 2000000)
+(defparameter *transcript-kilobytes* 20000
+  "The limit on what LuaTeX may write, so that a loop cannot fill the disk or our heap.")
 
 (defun run-reference (source)
-  "The transcript of LuaTeX run on SOURCE in a scratch directory, or NIL if it wrote none."
+  "The transcript of LuaTeX run on SOURCE in a scratch directory, or NIL if it wrote none, and the
+exit status, which is 137 after a timeout: KILL goes to the process group, timeout included."
   (with-scratch (directory)
     (let ((log (merge-pathnames "oracle.log" directory)))
       (write-octet-text source (merge-pathnames "oracle.tex" directory))
-      (uiop:run-program
-       (list "bash" "-c"
-             (format nil "ulimit -v ~d; exec timeout ~d ~a --ini --interaction=batchmode oracle.tex"
-                     *reference-kilobytes* *reference-seconds* (namestring (luatex-path))))
-       :directory directory :output nil :error-output nil :ignore-error-status t)
-      (and (probe-file log) (read-octet-text log)))))
+      (let ((status (nth-value
+                     2 (uiop:run-program
+                        (list "bash" "-c"
+                              (format nil "ulimit -v ~d; ulimit -f ~d; exec timeout -s KILL ~d ~a ~
+                                           --ini --interaction=batchmode oracle.tex"
+                                      *reference-kilobytes* *transcript-kilobytes*
+                                      *reference-seconds* (namestring (luatex-path))))
+                        :directory directory :output nil :error-output nil
+                        :ignore-error-status t))))
+        (values (and (/= status 137) (probe-file log) (read-octet-text log)) status)))))
 
 (defun item-source (item)
   (case (first item)
@@ -84,9 +91,22 @@
                                     \\else\\setbox0\\box255 \\global\\deadcycles=0 \\fi ~a"
                                times vsize (if void-inserts (void-source classes) ""))))))))))
 
+(defparameter *reserve-node-memory*
+  "\\directlua{
+local kept = {}
+for _, kind in ipairs{'hlist', 'rule', 'ins', 'mark', 'glue', 'kern', 'penalty', 'glue_spec',
+                      'temp', 'page_insert'} do
+  for i = 1, 2000 do kept[rawlen(kept) + 1] = node.new(kind) end
+end
+for _, n in ipairs(kept) do node.free(n) end}"
+  "Leaves LuaTeX with free nodes of every size a case needs. It starts with 500 words of node memory
+and moves the block when it grows. If that happens while fire_up prunes the rest of a split
+insertion, the insertion keeps its old list, and LuaTeX goes on with wrong pages or loops.")
+
 (defun case-source (case)
   (with-output-to-string (s)
     (format s "\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6 \\newlinechar=-1~%")
+    (format s "~a~%" *reserve-node-memory*)
     (format s "\\directlua{tex.enableprimitives('',tex.extraprimitives()) ~
                callback.register('start_page_number', function() end) ~
                callback.register('stop_page_number', function() end)}~%")
@@ -138,24 +158,26 @@ line. The message itself stays, except for the OK of \\showbox."
     (and end (subseq log (+ start 7) end))))
 
 (defun reference-log (case)
-  "What LuaTeX writes for CASE between the markers, or NIL if the run failed."
-  (let* ((log (run-reference (case-source case)))
-         (text (and log (between-markers log))))
-    (and text
-         (format nil "~{~a~%~}" (without-error-details (butlast (split-lines text)))))))
+  "What LuaTeX writes for CASE between the markers, or NIL if the run failed, and its status."
+  (multiple-value-bind (log status) (run-reference (case-source case))
+    (let ((text (and log (between-markers log))))
+      (values (and text
+                   (format nil "~{~a~%~}" (without-error-details (butlast (split-lines text)))))
+              status))))
 
-(defun case-agrees-p (case)
-  (let ((theirs (reference-log case))
-        (ours (run-case case)))
-    (or (equal ours theirs)
-        (progn (setf *difference* (list :case case :luatex theirs :lisptex ours)) nil))))
+(defun luatex-difference (case)
+  (multiple-value-bind (theirs status) (reference-log case)
+    (if (null theirs)
+        (list :case case :inconclusive :luatex :status status)
+        (let ((ours (with-deadline (*case-seconds* case :lisptex) (run-case case))))
+          (cond ((listp ours) ours)
+                ((string/= ours theirs) (list :case case :luatex theirs :lisptex ours)))))))
 
 (defun oracle-trials () (trials "LISPTEX_PAGE_ORACLE_TRIALS" "120"))
 
 (defun check-against-luatex (make)
-  (agrees (lambda (cases) (every #'case-agrees-p cases))
-          (make-instance 'batch-generator :make make :simplify #'simpler-case
-                                          :size (oracle-trials))))
+  (let ((*judge-seconds* (+ *case-seconds* *reference-seconds* 10)))
+    (all-right #'luatex-difference make #'simpler-case (oracle-trials))))
 
 (defun random-case-with-output (&rest outputs)
   (let ((case (random-case)))
