@@ -65,3 +65,15 @@
                                                                             "a"))))
     (is string= "<recently read> " (label (make-token-context :type 3)))
     (is string= "<output> " (label (make-token-context :type 6)))))
+
+(define-test locations-outside-the-hash-table-are-impossible
+  (flet ((printed (cs)
+           (let ((p (printer-for (make-instance 'test-host))))
+             (octets-to-string (with-new-string (p) (print-cs p cs))))))
+    (dolist (cs (list 0 lisptex.eqtb:+undefined-control-sequence+
+                      (1+ lisptex.eqtb:+undefined-control-sequence+) lisptex.eqtb:+eqtb-size+))
+      (is string= "\\IMPOSSIBLE." (printed cs)))
+    (dolist (cs (list (1- lisptex.eqtb:+undefined-control-sequence+)
+                      (1+ lisptex.eqtb:+eqtb-size+)))
+      (is string= "\\NONEXISTENT." (printed cs)))
+    (is string= "\\csname\\endcsname " (printed lisptex.eqtb:+null-cs+))))
