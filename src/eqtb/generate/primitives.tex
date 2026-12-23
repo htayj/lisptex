@@ -1,0 +1,12 @@
+\catcode`\{=1 \catcode`\}=2 \batchmode
+\directlua{
+  tex.enableprimitives("",tex.extraprimitives())
+  local f = io.open("primitives.txt","w")
+  local seen = {}
+  for _,n in ipairs(tex.primitives()) do
+    local t = token.create(n)
+    f:write(n,"\string\t",t.cmdname,"\string\t",t.mode,"\string\n")
+  end
+  f:close()
+}
+\end
