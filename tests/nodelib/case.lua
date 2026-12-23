@@ -1,0 +1,863 @@
+-- Interprets test cases in both engines. A case is a sequence of calls step(name, api, a, b, c, d),
+-- whose numbers choose among the nodes and values at hand, so every case is valid Lua and stays
+-- away from what crashes LuaTeX: freed nodes, cyclic lists and numbers that are not nodes.
+-- Each call of a library function is written with its results; nodes are named in the order of their
+-- creation. Lists that are not part of another list are in `roots`.
+
+local N, D = node, node.direct
+local write, roots, written, names, count, highest
+
+local first, last = 1000, 60000   -- where node numbers are; no test value is in this range
+
+local integers = { 0, 1, -1, 2, 7, 100, 255, 256, 257, 300, 65535, 65536 + 9, 655360, -655360,
+  2^31 | 0, -2^31 | 0, 2^32 + 5 | 0, (1 << 40) | 7 }
+local values = { 0, 1, -1, 2, 3, 7, 65, 256, 300, 65535, 655360, -655360, 2^31 | 0, 2^32 + 5 | 0,
+  1.5, -2.5, 0.49999, -0.0, 65536.5, 1e300, 1/0, -1/0, 0/0, '', 'abc', '12', '0x10', ' 3 ', 'a b',
+  'a\0b', '\xe9', 'é', true, false, 'TLT', 'TRT', '+TRT', '-LTL', 'RTT', 'display', 'script',
+  'crampedtext', { { 1, 65 }, { 12, 66 } }, {}, { { 10, 32 }, { 1 }, { 11, 233, 0 } } }
+local keys = { 'id', 'subtype', 'next', 'prev', 'attr', 'list', 'head', 'width', 'height', 'depth',
+  'dir', 'direction', 'char', 'font', 'lang', 'left', 'right', 'uchyph', 'data', 'expansion_factor',
+  'stretch', 'shrink', 'stretch_order', 'shrink_order', 'leader', 'kern', 'penalty', 'surround',
+  'glue_set', 'glue_sign', 'glue_order', 'shift', 'value', 'number', 'level', 'class', 'mark',
+  'options', 'fam', 'style', 'pre', 'post', 'replace', 'cost', 'stream', 'name', 'mode', 'zork', '',
+  'next\0', 5, 1.5, true, 'spec', 'string', 'token', 'count', 'components', 'xoffset' }
+
+-- LuaTeX mixes up attribute 0 with the end of a list that has only negative attributes.
+local numbers = { 0, 1, 2, 3, 100, 5, 4, 65535 }
+
+local link_fields = {
+  hlist = { 'head' }, vlist = { 'head' }, unset = { 'head' }, ins = { 'head' }, adjust = { 'head' },
+  disc = { 'pre', 'post', 'replace' }, local_par = { 'box_left', 'box_right' }, glue = { 'leader' },
+  choice = { 'display', 'text', 'script', 'scriptscript' }, noad = { 'nucleus', 'sub', 'sup' },
+  radical = { 'nucleus', 'sub', 'sup', 'left', 'degree' },
+  accent = { 'nucleus', 'sub', 'sup', 'top_accent', 'bot_accent', 'overlay_accent' },
+  fraction = { 'num', 'denom', 'left', 'right', 'middle' }, fence = { 'delim' },
+  sub_box = { 'head' }, sub_mlist = { 'head' }, margin_kern = { 'glyph' }, glyph = { 'components' },
+}
+local link_setters = {
+  hlist = { head = 'setlist' }, vlist = { head = 'setlist' }, ins = { head = 'setlist' },
+  adjust = { head = 'setlist' }, sub_box = { head = 'setlist' }, sub_mlist = { head = 'setlist' },
+  glue = { leader = 'setleader' }, glyph = { components = 'setcomponents' },
+  noad = { nucleus = 'setnucleus', sub = 'setsub', sup = 'setsup' },
+  radical = { nucleus = 'setnucleus', sub = 'setsub', sup = 'setsup' },
+  accent = { nucleus = 'setnucleus', sub = 'setsub', sup = 'setsup' },
+}
+-- Names under which a field holds a node somewhere. They get nodes from the steps for links only.
+local linked = { next = true, prev = true, attr = true, list = true, action = true, accent = true,
+  last_ins_ptr = true, best_ins_ptr = true, broken_ptr = true, broken_ins = true }
+for _, fields in pairs(link_fields) do
+  for _, field in ipairs(fields) do linked[field] = true end
+end
+linked.left, linked.right, linked.display, linked.text, linked.script = nil, nil, nil, nil, nil
+linked.scriptscript = nil
+-- Fields that say what kind of data another field holds.
+local kinds = { user_id = false, type = true, value = true, named_id = true, dest_id = true,
+  action_id = true, thread_id = true, struct_id = true }
+
+local plain_types = { 'hlist', 'vlist', 'rule', 'ins', 'mark', 'adjust', 'boundary', 'disc',
+  'whatsit', 'local_par', 'dir', 'math', 'glue', 'kern', 'penalty', 'unset', 'style', 'choice',
+  'noad', 'radical', 'fraction', 'accent', 'fence', 'math_char', 'sub_box', 'sub_mlist',
+  'math_text_char', 'delim', 'margin_kern', 'glyph', 'glyph', 'glyph', 'glyph', 'disc', 'glue',
+  'hlist', 'glue_spec' }
+local type_name = {}
+for id, name in pairs(N.types()) do type_name[id] = name end
+local whatsits = {}
+for id in pairs(N.whatsits()) do whatsits[#whatsits + 1] = id end
+table.sort(whatsits)
+local whatsit_name = N.whatsits()
+
+local function pick(list, i) return list[i % #list + 1] end
+
+local function kind(h) return type_name[D.getid(h)] end
+
+-- Rendering
+
+local function fresh(h)
+  if h > highest and h < last then highest = h end
+  count = count + 1
+  names[h] = '#' .. count
+end
+
+local function canonical(n)
+  if n < first or n >= last then return tostring(n) end
+  return names[n] or '#?'
+end
+
+local function attributes(list)
+  local out, n = {}, D.getfield(list, 'next')
+  while n do
+    out[#out + 1] = D.getfield(n, 'number') .. '=' .. D.getfield(n, 'value')
+    n = D.getfield(n, 'next')
+  end
+  return '[' .. table.concat(out, ' ') .. ']'
+end
+
+local function show(v, depth)
+  local t = type(v)
+  if t == 'number' then
+    if math.type(v) == 'integer' then
+      if v >= first and v < last and not names[v] and kind(v) == 'attribute_list' then
+        return attributes(v)
+      end
+      return canonical(v)
+    end
+    return v ~= v and 'nan' or ('%.17gf'):format(v)
+  elseif t == 'userdata' then
+    return 'N' .. show(D.todirect(v))
+  elseif t == 'string' then
+    v = v:gsub('%s*%f[%w]%d+%f[%W]', function(s)
+      local n = math.tointeger(tonumber(s))
+      return n and n >= first and n < last and ' ' .. canonical(n) or nil
+    end)
+    return ('%q'):format(v)
+  elseif t == 'table' then
+    if (depth or 0) > 4 then return '...' end
+    local all, out = {}, {}
+    for k in next, v do all[#all + 1] = k end
+    table.sort(all, function(a, b)
+      if type(a) == type(b) then return a < b end
+      return type(a) < type(b)
+    end)
+    for i, k in ipairs(all) do
+      out[i] = (k == i and '' or show(k) .. '=') .. show(v[k], (depth or 0) + 1)
+    end
+    local meta = getmetatable(v)
+    return '{' .. table.concat(out, ',') .. '}'
+      .. (type(meta) == 'table' and meta.__index and '^' or '')
+  elseif t == 'function' then
+    return t
+  end
+  return tostring(v)
+end
+
+-- Calls. A node argument is a table { h = number }, given to both libraries in their own way.
+
+local function H(h) return h and { h = h, handle = true } or nil end
+
+local function convert(api, v)
+  if type(v) == 'table' and v.handle then
+    if api == 'node' then return D.tonode(v.h) end
+    return v.h
+  end
+  return v
+end
+
+local function fatal(message) error({ fatal = message }, 0) end
+
+local function report(text, ok, ...)
+  local out = {}
+  for i = 1, select('#', ...) do out[i] = show((select(i, ...))) end
+  local message = ...
+  local reason = not ok and type(message) == 'string' and message:match('FATAL (.*)')
+  if reason then fatal(show(reason):sub(2, -2)) end
+  write(text .. (ok and ' -> ' or ' !! ') .. table.concat(out, ', '))
+  if ok then
+    local results = { ... }
+    for i = 1, select('#', ...) do
+      if type(results[i]) == 'userdata' then results[i] = D.todirect(results[i]) end
+    end
+    return table.unpack(results, 1, select('#', ...))
+  end
+end
+
+local function call(api, name, ...)
+  local arguments, shown, n = {}, {}, select('#', ...)
+  for i = 1, n do
+    local v = select(i, ...)
+    arguments[i] = convert(api, v)
+    shown[i] = show(arguments[i])
+  end
+  local text = api .. '.' .. name .. '(' .. table.concat(shown, ', ') .. ')'
+  io.stdout:flush()
+  return report(text, pcall((api == 'node' and N or D)[name], table.unpack(arguments, 1, n)))
+end
+
+-- Lists
+
+local function clean(head)
+  D.setprev(head, nil)
+  D.slide(head)
+end
+
+local function reach(head, out, parent)
+  out = out or {}
+  local n = head
+  while n do
+    out[#out + 1] = { h = n, top = not parent }
+    for _, field in ipairs(link_fields[kind(n)] or {}) do
+      local child = D.getfield(n, field)
+      if child then reach(child, out, n) end
+    end
+    n = D.getnext(n)
+  end
+  return out
+end
+
+local function name_all(head)
+  for _, n in ipairs(reach(head)) do fresh(n.h) end
+end
+
+-- To be called when nodes are freed, as the engines reuse their numbers in a different order. While
+-- properties are disabled, freed nodes would leave theirs to later nodes.
+local function forget(all, kept)
+  for _, n in ipairs(all) do
+    if not (kept and kept[n.h]) then
+      names[n.h] = nil
+      D.setproperty(n.h, nil)
+    end
+  end
+end
+
+local function add_root(head, new)
+  if new then name_all(head) end
+  roots[#roots + 1] = head
+end
+
+local function drop_root(head)
+  for i, h in ipairs(roots) do
+    if h == head then return table.remove(roots, i) end
+  end
+end
+
+local function replace_root(old, new)
+  for i, h in ipairs(roots) do
+    if h == old then roots[i] = new end
+  end
+end
+
+local function elements(head)
+  local out = {}
+  while head do
+    out[#out + 1] = head
+    head = D.getnext(head)
+  end
+  return out
+end
+
+local function tail_of(head)
+  local all = elements(head)
+  return all[#all]
+end
+
+-- A root and one of the nodes in it or below it.
+local function choose(a, b)
+  if #roots == 0 then
+    local h = D.new('glyph', 1)
+    add_root(h, true)
+  end
+  local root = pick(roots, a)
+  return root, pick(reach(root), b).h
+end
+
+local function choose_other(root, c)
+  local others = {}
+  for _, h in ipairs(roots) do if h ~= root then others[#others + 1] = h end end
+  if #others > 0 then return pick(others, c) end
+end
+
+local function choose_single(root, c)
+  local others = {}
+  for _, h in ipairs(roots) do
+    if h ~= root and not D.getnext(h) then others[#others + 1] = h end
+  end
+  if #others > 0 then return pick(others, c) end
+end
+
+local function own_fields(h)
+  local id, out = D.getid(h), {}
+  for _, name in pairs(N.fields(id, D.getsubtype(h))) do out[#out + 1] = name end
+  table.sort(out)
+  return out
+end
+
+local function measurable(h) return kind(h) ~= 'glyph' or D.getfont(h) == 0 end
+local dimensions = { width = true, height = true, depth = true }
+
+local steps = {}
+
+function steps.new(api, a, b, c)
+  local name = pick(plain_types, a)
+  local id = b % 3 == 0 and N.id(name) or name
+  local h
+  if name == 'whatsit' then
+    local subtype = pick(whatsits, b)
+    h = call(api, 'new', id, c % 2 == 0 and subtype or whatsit_name[subtype])
+  elseif name == 'style' then   -- LuaTeX looks up names of other styles outside its table.
+    h = call(api, 'new', id, c % 8)
+  elseif c % 4 == 0 then
+    h = call(api, 'new', id)
+  elseif c % 4 == 1 then
+    h = call(api, 'new', id, pick(integers, c // 4))
+  else
+    h = call(api, 'new', id, c // 4 % 6)
+  end
+  if h then
+    add_root(h, true)
+    write('is ' .. show(D.tostring(h)))
+  end
+end
+
+function steps.new_named(api, a, b)
+  local name = pick(plain_types, a)
+  if name ~= 'whatsit' and name ~= 'style' then
+    local all = {}
+    for _, subtype in pairs(N.subtypes(name) or { 'zork' }) do all[#all + 1] = subtype end
+    table.sort(all)
+    all[#all + 1] = 'zork'
+    local h = call(api, 'new', name, pick(all, b))
+    if h then add_root(h, true) end
+  end
+end
+
+function steps.new_strange(api, a, b)
+  local id = a % 60 - 5
+  -- LuaTeX does not clear all of these.
+  if id == N.id('pseudo_line') or id == N.id('shape') then return end
+  local h = call(api, 'new', id, b % 4)
+  if h then
+    fresh(h)
+    write('is ' .. show(D.tostring(h)))
+    call(api, 'getid', H(h))
+    call(api, 'getfield', H(h), 'subtype')
+    call(api, 'getfield', H(h), 'attr')
+    call(api, 'has_field', H(h), 'prev')
+  end
+end
+
+function steps.setfield(api, a, b, c, d)
+  local _, h = choose(a, b)
+  local own = own_fields(h)
+  local field = c % 5 == 0 and pick(keys, c // 5) or pick(own, c // 5)
+  local value = pick(values, d)
+  local t = kind(h)
+  local is_link = linked[field] or type(field) == 'string' and link_fields[t]
+    and (' ' .. table.concat(link_fields[t], ' ') .. ' '):find(' ' .. field .. ' ', 1, true)
+  if is_link or t == 'whatsit' and (kinds[field] or field == 'subtype')
+     or t == 'disc' and field == 'subtype' then
+    return
+  end
+  if t == 'glyph' and field == 'font' then value = d % 3 end
+  if t == 'style' and type(value) == 'number' then value = d % 8 end
+  if field == 'fam' or field == 'small_fam' then value = d % 16 end
+  if t == 'glyph' and (field == 'char' or field == 'data') then value = pick(integers, d) end
+  call(api, 'setfield', H(h), field, value)
+  if (measurable(h) or not dimensions[field]) then call(api, 'getfield', H(h), field) end
+end
+
+function steps.getfield(api, a, b, c)
+  local _, h = choose(a, b)
+  local field = pick(keys, c)
+  if measurable(h) or not dimensions[field] then call(api, 'getfield', H(h), field) end
+  if type(field) ~= 'boolean' then call(api, 'has_field', H(h), field) end
+end
+
+function steps.index(_, a, b, c, d)
+  local _, h = choose(a, b)
+  local field, u = pick(keys, c), D.tonode(h)
+  if measurable(h) or not dimensions[field] then
+    report('index ' .. show(u) .. ' ' .. show(field), pcall(function() return u[field] end))
+  end
+  local n = pick(numbers, d)
+  report('newindex ' .. show(u) .. ' ' .. n, pcall(function() u[n] = 5 end))
+  report('newindex ' .. show(u) .. ' zork', pcall(function() u.zork = 5 end))
+end
+
+function steps.setlink(api, a, b, c, d)
+  local root, h = choose(a, b)
+  local t = kind(h)
+  local fields = link_fields[t]
+  if not fields then return end
+  local field = pick(fields, c // 2)
+  local new = d % 4 > 0 and choose_other(root, d // 4) or nil
+  local old = D.getfield(h, field)
+  local setter = link_setters[t] and link_setters[t][field]
+  if api == 'direct' and setter and c % 2 == 0 then
+    call(api, setter, H(h), H(new))
+  else
+    call(api, 'setfield', H(h), field, H(new))
+  end
+  if old then
+    clean(old)
+    add_root(old)
+  end
+  if new then drop_root(new) end
+  call(api, 'getfield', H(h), field)
+end
+
+function steps.setdisc(api, a, b, c, d)
+  local h = D.new('disc')
+  add_root(h, true)
+  local lists = {}
+  for i, n in ipairs { a, b, c } do
+    lists[i] = n % 3 > 0 and choose_other(h, n // 3) or nil
+    if lists[i] then drop_root(lists[i]) end
+  end
+  if d % 3 == 0 then
+    call('direct', 'setdisc', H(h), H(lists[1]), H(lists[2]), H(lists[3]))
+  elseif d % 3 == 1 then
+    call('direct', 'setdisc', H(h), H(lists[1]), H(lists[2]), H(lists[3]), pick(integers, d // 3))
+  else
+    call('direct', 'setdisc', H(h), H(lists[1]), H(lists[2]), H(lists[3]), 3, pick(integers, d // 3))
+  end
+  call(api, 'getdisc', H(h))
+  call(api, 'getdisc', H(h), true)
+end
+
+-- The value of an attribute node lies where other nodes have their previous node, so it is not used
+-- in lists.
+function steps.attribute_node(api, a, b, c)
+  local h = call(api, 'new', 'attribute')
+  fresh(h)
+  for i, field in ipairs { 'number', 'value', 'prev' } do
+    local value = pick(integers, a + b * i)
+    if field == 'prev' then
+      call('direct', 'getfield', H(h), 'prev')
+      if c % 2 == 0 then value = nil end
+      if value == nil then call(api, 'setfield', H(h), field, value) end
+    else
+      call(api, 'setfield', H(h), field, value)
+    end
+    call(api, 'getfield', H(h), field)
+    write('now ' .. show(D.tostring(h)))
+  end
+  call(api, 'has_field', H(h), 'prev')
+  call(api, 'getattributelist', H(h))
+end
+
+local getters = { 'getid', 'getsubtype', 'getfont', 'getchar', 'getnext', 'getprev', 'getboth',
+  'getdisc', 'getwhd', 'getlist', 'getleader', 'tostring', 'is_char', 'is_glyph' }
+local direct_getters = { 'getid', 'getsubtype', 'getfont', 'getchar', 'getnext', 'getprev',
+  'getboth', 'getdisc', 'getwhd', 'getlist', 'getleader', 'getexpansion', 'getfam', 'getcomponents',
+  'getnucleus', 'getsub', 'getsup', 'getlang', 'getattributelist', 'getpenalty', 'getkern',
+  'getdir', 'getdirection', 'getoffsets', 'getdata', 'getwidth', 'getheight', 'getdepth',
+  'getshift', 'get_synctex_fields', 'tostring', 'is_char', 'is_glyph', 'is_direct', 'is_node' }
+
+function steps.get(api, a, b, c, d)
+  local _, h = choose(a, b)
+  local name = pick(api == 'node' and getters or direct_getters, c)
+  if not measurable(h) and (name == 'getwhd' or name == 'getwidth' or name == 'getheight'
+                            or name == 'getdepth') then
+    return
+  end
+  if d % 4 == 0 then call(api, name, H(h), true)
+  elseif d % 4 == 1 then call(api, name, H(h), 2)
+  else call(api, name, H(h)) end
+end
+
+local direct_setters = { 'setexpansion', 'setchar', 'setfam', 'setlang', 'setpenalty', 'setkern',
+  'setdir', 'setdirection', 'setoffsets', 'setwhd', 'setwidth', 'setheight', 'setdepth', 'setshift',
+  'setdata', 'setsubtype', 'set_synctex_fields' }
+
+function steps.set(_, a, b, c, d)
+  local _, h = choose(a, b)
+  local name, t = pick(direct_setters, c), kind(h)
+  local value = pick(values, d)
+  if t == 'whatsit' and (name == 'setsubtype'
+                         or name == 'setdata' and D.getsubtype(h) == N.subtype('user_defined'))
+     or t == 'disc' and name == 'setsubtype' then
+    return
+  end
+  if name == 'setfam' then value = d % 16 end
+  if t == 'glyph' and (name == 'setchar' or name == 'setdata') then value = pick(integers, d) end
+  if d % 3 == 0 then call('direct', name, H(h), value)
+  elseif d % 3 == 1 then call('direct', name, H(h), value, pick(values, d // 3))
+  else call('direct', name, H(h), value, pick(values, d // 3), pick(values, d // 5)) end
+  write('now ' .. show(D.tostring(h)))
+  local getter = name:gsub('set', 'get', 1)
+  if D[getter] and measurable(h) then call('direct', getter, H(h), true) end
+end
+
+function steps.setfont(_, a, b, c, d)
+  local _, h = choose(a, b)
+  if d % 2 == 0 then call('direct', 'setfont', H(h), c % 3)
+  else call('direct', 'setfont', H(h), c % 3, pick(integers, d // 2)) end
+  if kind(h) == 'glyph' then call('direct', 'getfont', H(h)) end
+end
+
+function steps.insert(api, a, b, c, d)
+  local root = choose(a, 0)
+  local new = choose_single(root, c)
+  local name = d % 2 == 0 and 'insert_before' or 'insert_after'
+  if not new then
+    call(api, name, H(root), H(root), nil)
+    return
+  end
+  if d % 7 == 0 then
+    call(api, name, nil, nil, H(new))
+    return
+  end
+  local all = elements(root)
+  local current = all[b % (#all + 1) + 1]
+  if d % 5 == 0 and current then D.setprev(current, nil) end
+  local head = call(api, name, H(root), H(current), H(new))
+  drop_root(new)
+  if head then replace_root(root, head) end
+end
+
+function steps.remove(api, a, b, c)
+  local root = choose(a, 0)
+  local current = pick(elements(root), b)
+  if c % 5 == 0 then D.setprev(current, nil) end
+  if c % 11 == 0 then
+    local other = choose_other(root, c // 11)
+    if other then current = other end
+  end
+  local inside = current == pick(elements(root), b)
+  local head = call(api, 'remove', H(root), H(current))
+  if inside then
+    if head then
+      replace_root(root, head)
+      if c % 5 == 0 then clean(head) end
+    else
+      drop_root(root)
+    end
+    D.setnext(current, nil)
+    D.setprev(current, nil)
+    add_root(current)
+  end
+end
+
+function steps.join(_, a, b, c)
+  local root = choose(a, 0)
+  local other = choose_other(root, b)
+  if not other then return end
+  if c % 3 == 0 then
+    call('direct', 'setlink', H(tail_of(root)), H(other))
+  elseif c % 3 == 1 then
+    call('node', 'setfield', H(tail_of(root)), 'next', H(other))
+    call('node', 'slide', H(root))
+  else
+    call('direct', 'setboth', H(tail_of(root)), H(D.getprev(tail_of(root))), H(other))
+    call('direct', 'setprev', H(other), H(tail_of(root)))
+  end
+  D.slide(root)
+  drop_root(other)
+end
+
+function steps.split(_, a, b)
+  local root = choose(a, 0)
+  local all = elements(root)
+  local i = b % #all + 1
+  if all[i + 1] then
+    call('direct', 'setsplit', H(all[i]), H(all[i + 1]))
+    add_root(all[i + 1])
+  end
+end
+
+function steps.copy(api, a, b, c)
+  local root, h = choose(a, b)
+  if c % 3 == 0 then
+    local copy = call(api, 'copy', H(h))
+    if copy and copy ~= 0 then add_root(copy, true) end
+  elseif c % 3 == 1 then
+    local copy = call(api, 'copy_list', H(root))
+    if copy and copy ~= 0 then add_root(copy, true) end
+  else
+    local copy = call(api, 'copy_list', H(root), H(pick(elements(root), b)))
+    if copy and copy ~= 0 then add_root(copy, true) end
+  end
+end
+
+function steps.flush(api, a, _, c)
+  local root = choose(a, 0)
+  if c % 3 == 0 or not D.getnext(root) then
+    local all = reach(root)
+    call(api, c % 2 == 0 and 'flush_list' or 'flush_node', H(root))
+    forget(all)
+    drop_root(root)
+  else
+    local rest = D.getnext(root)
+    D.setprev(rest, nil)
+    local all = reach(root)
+    call(api, c % 2 == 0 and 'free' or 'flush_node', H(root))
+    drop_root(root)
+    local kept = {}
+    for _, n in ipairs(reach(rest)) do kept[n.h] = true end
+    forget(all, kept)
+    add_root(rest)
+  end
+end
+
+local settings = { 0, 1, -1, 7, -2147483647, 100000, 2147483647, 1.0, '4' }
+
+function steps.attribute(api, a, b, c, d)
+  local root, h = choose(a, b)
+  local n, v = pick(numbers, c), pick(settings, d)
+  local how = (c // 8) % 7
+  if how < 3 then call(api, 'set_attribute', H(h), n, v)
+  elseif how == 3 then call(api, 'unset_attribute', H(h), n)
+  elseif how == 4 then call(api, 'unset_attribute', H(h), n, v)
+  elseif how == 5 then call(api, 'setfield', H(h), n, v)
+  else call(api, 'has_attribute', H(h), n, v) end
+  call(api, 'has_attribute', H(h), n)
+  call(api, 'get_attribute', H(h), n)
+  call(api, 'find_attribute', H(root), n)
+  call(api, 'getfield', H(h), n)
+end
+
+function steps.share(api, a, b, c, d)
+  local _, h = choose(a, b)
+  local _, from = choose(c, d)
+  if kind(h) == 'attribute' then return end
+  if api == 'node' then
+    local list = D.getattributelist(from)
+    call(api, 'setfield', H(h), 'attr', list and H(list))
+  elseif d % 4 == 0 then
+    call(api, 'setattributelist', H(h), pick({ true, false, nil }, d // 4))
+  else
+    call(api, 'setattributelist', H(h), H(from))
+  end
+  call(api, 'getfield', H(h), 'attr')
+end
+
+local walkers = { 'traverse', 'traverse_char', 'traverse_glyph', 'traverse_list', 'traverse_id' }
+
+function steps.traverse(api, a, b, c)
+  local root = choose(a, 0)
+  local name = pick(walkers, b)
+  local library = api == 'node' and N or D
+  local start, out = convert(api, H(root)), {}
+  local arguments = name == 'traverse_id' and { c % 40, start } or { start }
+  report(api .. '.' .. name .. ' ' .. show(arguments[1]), pcall(function()
+    for x, y, z, w in library[name](table.unpack(arguments)) do
+      out[#out + 1] = show(x) .. ' ' .. show(y) .. ' ' .. show(z) .. ' ' .. show(w)
+    end
+    return table.concat(out, '; ')
+  end))
+end
+
+local walks = { 'length', 'count', 'tail', 'slide', 'first_glyph', 'has_glyph', 'end_of_math',
+  'uses_font', 'check_discretionaries', 'check_discretionary', 'protect_glyphs', 'protect_glyph',
+  'unprotect_glyphs', 'unprotect_glyph' }
+
+function steps.walk(api, a, b, c, d)
+  local root = choose(a, 0)
+  local name, stop = pick(walks, b), pick(elements(root), c)
+  if name == 'count' then
+    if d % 2 == 0 then call(api, name, d % 40, H(root))
+    else call(api, name, d % 40, H(root), H(stop)) end
+  elseif name == 'uses_font' then call(api, name, H(stop), d % 3)
+  elseif name == 'length' or name == 'first_glyph' or name:find('glyphs$') then
+    if d % 2 == 0 then call(api, name, H(root)) else call(api, name, H(root), H(stop)) end
+  else call(api, name, H(d % 2 == 0 and root or stop)) end
+end
+
+function steps.flatten(api, a)
+  local root = choose(a, 0)
+  local before = reach(root)
+  drop_root(root)
+  local head = call(api, 'flatten_discretionaries', H(root))
+  local kept = {}
+  if head then
+    clean(head)
+    for _, n in ipairs(reach(head)) do kept[n.h] = true end
+    add_root(head)
+  end
+  forget(before, kept)
+end
+
+function steps.glue(api, a, b, c, d)
+  local _, h = choose(a, b)
+  local arguments, n = {}, c % 6
+  -- For a list LuaTeX returns three values from the stack, however few there are.
+  if n < 2 and (kind(h) == 'hlist' or kind(h) == 'vlist') then n = 2 end
+  for i = 1, n do arguments[i] = pick(values, d + i * c) end
+  if (d % 3) > 0 then call(api, 'setglue', H(h), table.unpack(arguments, 1, n)) end
+  call(api, 'getglue', H(h))
+  call(api, 'is_zero_glue', H(h))
+end
+
+function steps.effective(api, a, b, c, d)
+  local _, h = choose(a, b)
+  local box = D.new(c % 2 == 0 and 'hlist' or 'vlist')
+  add_root(box, true)
+  D.setglue(box, pick({ 0.5, 1.25, 0.1, 3 }, c), c // 4 % 2, d % 3)
+  call(api, 'effective_glue', H(h))
+  call(api, 'effective_glue', H(h), H(box))
+  call(api, 'effective_glue', H(h), H(box), true)
+end
+
+local shared = { { 1 }, { 2, name = 'x' } }
+
+function steps.property(api, a, b, c, d)
+  local _, h = choose(a, b)
+  local how = c % 6
+  if how == 0 then call(api, 'set_properties_mode', d % 3 > 0, d % 2 == 0)
+  elseif how == 1 then call(api, 'setproperty', H(h), pick({ { d }, d, 'p', nil, shared[1] }, d))
+  elseif how == 2 then
+    local t, key = N.get_properties_table(), D.tonode(h)
+    report('indirect', pcall(function() t[key] = { d } return t[key] end))
+  elseif how == 3 and d % 4 == 0 then
+    local t = call(api, 'flush_properties_table')
+  elseif how == 4 then
+    write('table ' .. show(D.get_properties_table()[h]))
+  end
+  call(api, 'getproperty', H(h))
+end
+
+function steps.write_list(api, a, b)
+  local root = choose(a, b)
+  drop_root(root)
+  for _, h in ipairs(elements(root)) do written[#written + 1] = h end
+  call(api, 'write', H(root))
+end
+
+function steps.last_node(api)
+  local h = call(api, 'last_node')
+  if #written > 0 then
+    table.remove(written)
+    if h and h ~= 0 then add_root(h) end
+  end
+end
+
+function steps.test(api, a, b)
+  local _, h = choose(a, b)
+  call(api, 'is_node', H(h))
+  call('node', 'type', H(h))
+  call('direct', 'todirect', api == 'node' and D.tonode(h) or h)
+  call('direct', 'tonode', H(h))
+  report('equal', pcall(function() return D.tonode(h) == D.tonode(h), D.tonode(h) == D.tonode(roots[1]) end))
+end
+
+local user_values = {
+  { 100, 5 }, { 100, 1.5 }, { 100, 'x' }, { 115, 'abc' }, { 115, 'a\0b' }, { 115, 12 }, { 115, nil },
+  { 116, 'x y' }, { 116, { { 1, 2 } } }, { 116, 5 }, { 108, 'text' }, { 108, { 1, 2 } }, { 108, true },
+  { 0, 7 },
+}
+
+function steps.user(api, a, _, c, d)
+  local h = D.new('whatsit', 'user_defined')
+  add_root(h, true)
+  local value = pick(user_values, a)
+  call(api, 'setfield', H(h), 'type', value[1])
+  if api == 'direct' and c % 2 == 0 then call(api, 'setdata', H(h), value[2])
+  else call(api, 'setfield', H(h), 'value', value[2]) end
+  call(api, 'getfield', H(h), 'value')
+  call('direct', 'getdata', H(h))
+end
+
+function steps.target(api, a, b, c, d)
+  local case = pick({ { 'pdf_dest', 'dest_id' }, { 'pdf_action', 'action_id' },
+    { 'pdf_thread', 'thread_id' }, { 'pdf_start_thread', 'thread_id' },
+    { 'pdf_action', 'struct_id' } }, a)
+  local h = D.new('whatsit', case[1])
+  add_root(h, true)
+  local named = b % (case[1] == 'pdf_action' and 4 or 2)
+  call(api, 'setfield', H(h), 'named_id', named)
+  call(api, 'setfield', H(h), case[2], pick({ 'abc', 12, nil, { { 11, 65 } } }, c))
+  call(api, 'getfield', H(h), case[2])
+end
+
+function steps.action(api, a)
+  local h, action = D.new('whatsit', 'pdf_start_link'), D.new('whatsit', 'pdf_action')
+  add_root(h, true)
+  call(api, 'setfield', H(h), 'action', H(action))
+  call(api, 'getfield', H(h), 'action')
+end
+
+local dumped = { width = true, height = true, depth = true }
+
+local function dump(h)
+  local t = kind(h)
+  write(show(N.tostring(D.tonode(h))) .. ' ' .. show(D.getfield(h, 'subtype')))
+  if t == 'whatsit' or D.getid(h) < 50 then
+    local fields = own_fields(h)
+    local out = {}
+    for _, field in ipairs(fields) do
+      if measurable(h) or not dumped[field] then
+        local a, x = pcall(N.getfield, D.tonode(h), field)
+        local b, y = pcall(D.getfield, h, field)
+        out[#out + 1] = field .. '=' .. show(x) .. '/' .. show(y)
+      end
+    end
+    write('  ' .. table.concat(out, ' '))
+  end
+end
+
+-- Calls with arguments of any type, but no numbers as nodes.
+
+local junk = { nil, true, false, 'abc', '', {}, 1.5, print, 'TLT', 'glyph', 'exactly', 1e300, 2^53 }
+local skipped = { getproperty = true, setproperty = true, usedlist = true, current_attr = true,
+  getfont = true, setfield = true, last_node = true, flush_properties_table = true,
+  get_properties_table = true, mlist_to_hlist = true, ligaturing = true, kerning = true,
+  hyphenating = true, make_extensible = true, prepend_prevdepth = true, getbox = true,
+  setbox = true, tonode = true, protrusion_skippable = true, todirect = true, write = true,
+  rangedimensions = true, effective_glue = true, family_font = true }
+local function function_names(t)
+  local out = {}
+  for name, f in pairs(t) do
+    if type(f) == 'function' and not skipped[name] then out[#out + 1] = name end
+  end
+  table.sort(out)
+  return out
+end
+local functions = { node = function_names(N), direct = function_names(D) }
+
+local function sane(api, name, arguments)
+  if api == 'node' then return true end
+  -- A number may only be a node where the functions of node.direct expect one.
+  for i = 1, 3 do
+    if type(arguments[i]) == 'number' or arguments[i] == '' then return false end
+  end
+  return true
+end
+
+function steps.junk(api, a, b, c, d)
+  local name = pick(functions[api], a)
+  local arguments, n = {}, d % 4
+  for i, k in ipairs { b, c, b // 13 } do arguments[i] = junk[k % 13 + 1] end
+  local h
+  -- The engine of the tests can pack empty lists only.
+  local packs = name == 'hpack' or name == 'vpack' or name == 'dimensions'
+  if d // 4 % 2 == 0 and n > 0 and not packs then
+    h = D.new('kern')
+    fresh(h)
+    arguments[name == 'count' and n > 1 and 2 or 1] = H(h)
+  end
+  if sane(api, name, arguments) then
+    call(api, name, table.unpack(arguments, 1, n))
+    if h and (name == 'free' or name:find('^flush')) then names[h] = nil end
+  end
+end
+
+-- Fatal errors end LuaTeX, so they end the case.
+local function guarded(run)
+  local ok, message = pcall(run)
+  if ok then return end
+  if type(message) == 'table' and message.fatal then
+    write('fatal ' .. message.fatal)
+  else
+    write('BROKEN ' .. tostring(message))
+  end
+end
+
+function case(list)
+  guarded(function()
+    for _, s in ipairs(list) do steps[s[1]](s[2], s[3], s[4], s[5], s[6]) end
+    for _, head in ipairs(roots) do
+      write('list')
+      for _, n in ipairs(reach(head)) do dump(n.h) end
+    end
+  end)
+end
+
+-- The value of an expression, which is not evaluated as a tail call: the functions of a Lua state in
+-- Lisp have a Lua function around them, so that a tail call loses the position for error messages.
+function expression(text)
+  local run = assert(load('local function values(...) return ... end return values(' .. text .. ')',
+                          '=text', 't'))
+  guarded(function() report(text, pcall(run)) end)
+end
+
+return function(writer)
+  write, roots, written, names, count, highest = writer, {}, {}, {}, 0, 0
+  N.set_properties_mode(false, false)
+  N.flush_properties_table()
+  return function()
+    while true do
+      local h = D.last_node()
+      if not h or h == 0 then break end
+    end
+    return highest
+  end
+end
