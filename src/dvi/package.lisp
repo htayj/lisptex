@@ -16,6 +16,6 @@
    #:document-denominator #:document-magnification #:document-comment
    #:document-max-stack-depth
    #:dvi-writer #:make-dvi-writer #:define-font #:begin-page #:set-char #:set-rule
-   #:put-special #:push-level #:pop-level #:end-page #:finish-dvi
+   #:put-special #:put-raw-octets #:push-level #:pop-level #:end-page #:finish-dvi
    #:write-command #:write-dvi
    #:parse-dvi #:dvi-error #:dvi-error-offset #:page-marks))

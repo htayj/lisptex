@@ -254,6 +254,15 @@ produces no output at all, as in TeX."
            (out-four w n))))
   (loop for byte across bytes do (out w byte)))
 
+(defun put-raw-octets (w x y octets &key (advance 0))
+  "Write OCTETS at (X,Y) as they are, without an opcode, and move ADVANCE to the right. The file
+is only valid if a DVI reader understands them there; LuaTeX writes the dimensions of rules that
+only take space this way."
+  (declare (type s32 x y advance) (type (vector u8) octets))
+  (synchronize w x y)
+  (loop for octet across octets do (out w octet))
+  (setf (dvi-writer-h w) (wrap-s32 (+ x advance))))
+
 (defun push-level (w)
   (assert (dvi-writer-in-page w))
   (let ((depth (incf (dvi-writer-depth w))))
