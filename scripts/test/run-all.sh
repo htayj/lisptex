@@ -6,6 +6,12 @@ jobs="${JOBS:-4}"
 limit="${TEST_TIMEOUT:-900}"
 logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT
+kept=""
+keep_in="${TMPDIR:-/tmp}"
+keep_in="${keep_in%/}"
+case "$keep_in" in
+  */nix-shell.*) keep_in="${keep_in%/nix-shell.*}" ;;
+esac
 
 if [ "$#" -gt 0 ]; then
   systems=("$@")
@@ -42,6 +48,14 @@ for system in "${systems[@]}"; do
   if [ "$code" != 0 ] && [ "$code" != 2 ] || [ -n "${VERBOSE:-}" ]; then
     echo "=== $system (exit $code) ==="
     tail -n "${TAIL:-80}" "$logs/$system.log"
+  fi
+  if [ "$code" != 0 ] && [ "$code" != 2 ] && [ -f "$logs/$system.log" ]; then
+    if [ -z "$kept" ]; then
+      kept="$(mktemp -d "$keep_in/lisptex-failed-XXXXXX")"
+    fi
+    if cp "$logs/$system.log" "$kept/$system.log"; then
+      echo "=== whole log of $system: $kept/$system.log ==="
+    fi
   fi
   summary+="$(printf '%-9s %-24s %4ss' "$verdict" "$system" "$seconds")"$'\n'
 done
