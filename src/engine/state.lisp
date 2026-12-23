@@ -134,7 +134,7 @@
   (ini t)
   (banner "")
   (prev-depth -65536000)
-  (space-factor 0)
+  (space-factor 1000)
   (prev-graf 0)
   (last-cs-tested 0 :type fixnum)
   (in-open-names '())

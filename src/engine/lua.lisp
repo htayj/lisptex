@@ -186,13 +186,22 @@ status; a failed call leaves its error value on the stack."
              (lua-run-pushed 1))
             (t (lua-panic "bytecode register doesn't load well"))))))
 
+(defvar *local-call-escape* nil
+  "True while tex.runtoks runs a function. LuaTeX calls it unprotected, so its error leaves local
+control at once and belongs to the chunk that called tex.runtoks.")
+
 (defun lua-local-call (index)
   "The function tex.runtoks left at INDEX of the local functions table."
   (with-lua-call ()
     (lua:lua-push-ref lua-state lua-local-functions)
     (lua:lua-raw-get-i lua-state -1 index)
     (when (eq (lua:lua-type lua-state -1) :function)
-      (lua-run-pushed 0))))
+      (let ((status (lua-traced-pcall 0)))
+        (unless (= status lua:+lua-ok+)
+          (cond ((and *local-call-escape* (eq (lua:lua-type lua-state -1) :string))
+                 (throw 'local-call-failure (lua:lua-to-bytes lua-state -1)))
+                (t (lua:lua-collect-garbage lua-state)
+                   (luatex-error (/= status lua:+lua-errrun+)))))))))
 
 (defun lua-panic (message)
   "An error raised outside any protected call ends LuaTeX at once."
@@ -236,7 +245,8 @@ status; a failed call leaves its error value on the stack."
                              (out-esc "endcsname"))
                             (t
                              (let ((name (cs-name-string cs)))
-                               (cond ((null name) (out-esc "NONEXISTENT."))
+                               (cond ((= cs +undefined-control-sequence+) (out-esc "IMPOSSIBLE."))
+                                     ((null name) (out-esc "NONEXISTENT."))
                                      ((tb:active-name-p name)
                                       (out-string (subseq name 1)))
                                      (t
@@ -582,6 +592,8 @@ status; a failed call leaves its error value on the stack."
                    callbacks (make-hash-table :test #'equal)))
            (loop for (nil . installer) in *lua-library-installers*
                  do (funcall installer state libraries))
+           (lua:lua-new-table state)
+           (lua:lua-set-global state "texconfig")
            (setf ready t)
            (cond ((or (job-lua-init job) (job-lua-only job))
                   (run-startup-file state libraries)
@@ -754,10 +766,25 @@ wants; SPEC has a letter for each result, as in lcallbacklib.c."
       (run-saved-callback reference "close")
       (lua:lua-unref lua-state reference))))
 
+(defun lay-line-in-buffer (octets length)
+  "Put a line just read where input_ln leaves it: at the start of the current level, which still
+has the limit of its previous line, so an error context printed now shows the mixture LuaTeX shows."
+  (let* ((level (tk:current-level in))
+         (start (tk:level-start level))
+         (buffer (tk:input-buffer in)))
+    (when (< (length buffer) (+ start length 2))
+      (setf buffer (replace (make-array (* 2 (+ start length 2))
+                                        :element-type 'octet :initial-element 0)
+                            buffer)
+            (tk:input-buffer in) buffer))
+    (replace buffer octets :start1 start :end2 length)
+    (setf (aref buffer (+ start length)) 32)))
+
 (defun process-input-line (octets length)
   "The process_input_buffer callback on a line read from a file. Returns the line and its length."
   (if (callback-function-p "process_input_buffer")
       (let ((end length))
+        (lay-line-in-buffer octets length)
         (loop while (and (> end 0) (= (aref octets (1- end)) 32)) do (decf end))
         (multiple-value-bind (ok results)
             (run-callback "process_input_buffer" (list (subseq octets 0 end)) "l")

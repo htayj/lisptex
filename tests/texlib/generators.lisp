@@ -136,8 +136,8 @@
           (pick *registers* a)))
    (lambda (a b c)
      (declare (ignore c))
-     (lua "tex.mykey~D=~A show(tex.mykey~:*~:*~D, rawget(tex, 'mykey~:*~D'))" a
-          (pick *integers* b)))))
+     (lua "tex.mykey~D=~A show(type(tex.mykey~:*~:*~D), type(rawget(tex, 'mykey~:*~D')), tex.mykey~:*~D == ~*~A)"
+          a (pick *integers* b) (pick *integers* b)))))
 
 ;;; Printing to TeX.
 
@@ -195,9 +195,9 @@
                    (print-arguments a b c))
            "\\message{\\R}\\edef\\S{\\R\\R}\\show\\S"))
    (lambda (a b c)
-     (list (lua "tex.print(bs..'message{1}', bs..'directlua{tex.print(~A)}', bs..'message{2}')"
-                (pick #("bs..'message{in}'" "'{}'" "bs..'relax'" "bs..'N'") a))
-           (lua "tex.~A(bs..'message{'..~A..'}')" (pick *print-functions* b)
+     (list (lua "tex.print(bs..'message{1}', bs..[[directlua{tex.print(~A)}]], bs..'message{2}')"
+                (pick #("bs..'message{in}'" "'{}'" "bs..'relax'" "bs..'message{'..bs..'N}'") a))
+           (lua "tex.~A(bs..'message{'..~A..'}')" (pick #("print" "sprint") b)
                 (pick *print-texts* c))))))
 
 ;;; The token library.
@@ -209,8 +209,11 @@
 (defparameter *keyword-inputs* #("to " "TO " " to" "tox" "t" "To be" "\\M" "{to}" "spread"))
 (defparameter *text-inputs* #("{a b}" "abc def" "\\M " "\\relax x" "{a\\M b}" "x" "{}" "12.5pt "
                               "{\\P{q}}" "\\P{q}" "a1,b" "{#}" "\\N2 " "\\noexpand\\M "))
-(defparameter *cs-inputs* #("\\foo " "\\relax " "x" "\\M " "\\par " "{}" "~" "\\\\ " "\\P " "\\cA "
-                            "\\directlua " "\\undefined " "$" " " "\\iftrue "))
+(defparameter *defined-inputs* #("\\relax " "x" "\\M " "\\par " "~" "\\\\ " "\\P " "\\cA "
+                                 "\\directlua " "$" " " "\\count "))
+
+(defparameter *cs-inputs* #("\\foo " "\\relax " "x" "\\M " "\\par " "~" "\\\\ " "\\P " "\\cA "
+                            "\\directlua " "\\undefined " "$" " " "\\count "))
 (defparameter *float-inputs* #("1.5e3 " "-.5 " "1,5 " "x" "12 " "+-1.25E-2 " "1e " ". " "007 "
                                "\\N.5 " "3.e2x"))
 (defparameter *token-fields*
@@ -264,7 +267,7 @@
    (lambda (a b c)
      (list (format nil "\\message{<\\directlua{local x, y = token.get_next(), token.get_next() token.put_next(~A)}~A~A>}"
                    (pick #("y, x" "{y, x}" "x" "x, y, x" "{}" "" "x, 1" "{x}, y") c)
-                   (pick *cs-inputs* a) (pick *cs-inputs* b))))
+                   (pick *defined-inputs* a) (pick *defined-inputs* b))))
    (lambda (a b c)
      (declare (ignore c))
      (list (lua "t = token.create(~A)"
@@ -354,9 +357,10 @@
                    (pick #("\\message{after}" "\\directlua{callback.register('open_read_file', nil)}\\input side ") c))))
    (lambda (a b c)
      (list (lua "callback.register('process_output_buffer', ~A)"
-                (pick #("function(s) return s:upper() end" "function(s) return nil end"
-                        "function(s) show('out', s) return s..'!' end" "function(s) return 5 end"
-                        "false")
+                (pick #("function(s) return (s:gsub('written', 'WRITTEN')) end"
+                        "function(s) return nil end"
+                        "function(s) show('out', s) return s..bs..'relax' end"
+                        "function(s) return {} end" "false")
                       a))
            "\\immediate\\openout2=out.tex "
            (format nil "\\immediate\\write2{\\noexpand\\message{~A}}" (pick #("written" "a b" "") b))
@@ -436,11 +440,11 @@
    (lambda (a b c)
      (list (format nil "\\errorcontextlines=~D " (pick #(5 0 -1 1 100) b))
            (format nil "\\def\\A{\\directlua{~A}}\\def\\B{\\A}\\def\\C#1{\\B#1}" (pick *lua-failures* a))
-           (pick #("\\A" "\\B" "\\C{x}" "\\edef\\R{\\B}" "\\message{\\C y}") c)))
+           (pick #("\\A" "\\B" "\\C{}" "\\edef\\R{\\B}" "\\message{\\C y}") c)))
    (lambda (a b c)
      (declare (ignore c))
      (list (lua "lua.name[~D]='~A'" (1+ (mod b 3)) (pick #("myname" "=other" "@file.lua" "") b))
-           (format nil "\\directlua~A{~A}" (pick #(" 1 " " 2 " " 3 " " 0 " "name{given}" "name{}" " 4 ") b)
+           (format nil "\\directlua~A{~A}" (pick #(" 1 " " 2 " " 3 " " 0 " " name{given}" " name{}" " 4 ") b)
                    (pick *lua-failures* a))))
    (lambda (a b c)
      (declare (ignore c))
@@ -463,7 +467,7 @@
           (pick #("ini_version" "luatex_version" "luatex_engine" "luatex_revision" "input_ptr"
                   "linenumber" "filename" "log_name" "output_active" "kpse_used" "safer_option"
                   "shell_escape" "lasterrorstring" "total_pages" "luatex_hashtype"
-                  "luatex_hashchars" "development_id" "banner" "inputid")
+                  "luatex_hashchars" "development_id" "banner" "linenumber")
                 a)
           (pick #("hash_size" "hash_extra" "buf_size" "stack_size" "nest_size" "param_size"
                   "save_size" "max_strings" "obj_tab_size" "dest_names_size" "pdf_mem_size")
@@ -472,7 +476,7 @@
      (declare (ignore c))
      (list (lua "tex.show_context()")
            (format nil "\\def\\A{\\directlua{tex.show_context() ~A}}\\A"
-                   (pick #("" "tex.sprint('x') tex.show_context()") a))
+                   (pick #("" "tex.sprint(bs..'relax ') tex.show_context()") a))
            (format nil "\\message{\\directlua{~A}}"
                    (pick #("show(tex.getlocallevel())" "tex.show_context()") b))))))
 
@@ -482,15 +486,18 @@
   (vector
    (lambda (a b c)
      (list (lua "lua.get_functions_table()[~D] = function(...) show('fn', ...) tex.sprint(~A) end"
-                (1+ (mod a 4)) (pick *print-texts* b))
+                (1+ (mod a 4))
+                (pick #("bs..'relax '" "bs..'message{fn}'" "bs..'relax'..bs..'relax '" "''"
+                        "bs..'show'..bs..'N'")
+                      b))
            (format nil "\\message{[\\luafunction~D]}" (1+ (mod (+ a (floor c 4)) 5)))
            (format nil "\\luadef\\F~D \\message{[\\F]}\\show\\F" (1+ (mod a 4)))
-           (format nil "~A\\luadef\\G~D \\G \\show\\G"
+           (format nil "~A\\luadef\\G~D \\count1=1\\G \\show\\G"
                    (pick #("" "\\protected" "\\global" "\\long") c) (1+ (mod a 4)))
-           (format nil "\\luafunctioncall~D \\message{|}" (1+ (mod a 4)))))
+           (format nil "\\count1=1\\luafunctioncall~D \\message{|}" (1+ (mod a 4)))))
    (lambda (a b c)
      (list (lua "lua.setbytecode(~D, ~A)" (1+ (mod a 3))
-                (pick #("load('tex.sprint(\"byte\")')" "function() show('bc') end"
+                (pick #("load('tex.sprint(bs..[[relax ]])')" "function() show('bc') end"
                         "load('show(...)')")
                       b))
            (format nil "\\message{[\\luabytecode~D]}\\luabytecodecall~:*~D " (1+ (mod a 3)))
@@ -505,7 +512,7 @@
            (format nil "\\edef\\R{\\luaescapestring{~A}}\\show\\R"
                    (pick #("q'q" "\\string\\\\" "a b" "") b))))
    (lambda (a b c)
-     (lua "show(tex.round(~A), tex.scale(~A, ~A), tex.number(~A), tex.romannumeral(~A))"
+     (lua "local s = tex.scale(~*~A, ~A) show(tex.round(~:*~:*~:*~A), type(s), type(s) == 'table' and s[1] or s, type(s) == 'table' and s[2], type(s) == 'table' and s.x, tex.number(~*~*~A), tex.romannumeral(~A))"
           (pick #("1.5" "-1.5" "2.4" "0" "'7'" "2147483646.4") a)
           (pick #("10" "{1, 2.5, x = 3, 'y'}" "-7" "'z'") b) (pick #("2" "0.5" "-1.5" "1e3") c)
           (pick #("12" "-3" "1.9" "'4'") a) (pick #("1994" "0" "-5" "4999" "12.7") b)))
@@ -571,7 +578,7 @@
      (list (format nil "\\toks0={\\def\\R{r~D}\\directlua{show(tex.getlocallevel())}}" a)
            (pick #("{\\directlua{tex.runtoks(0, false, true)}\\show\\R}"
                    "\\edef\\S{\\directlua{tex.runtoks(0)}}\\show\\R \\show\\S"
-                   "\\def\\S{\\directlua{tex.runtoks(0, true)}x}\\S \\show\\R"
+                   "\\def\\S{\\directlua{tex.runtoks(0, true)}\\relax}\\S \\show\\R"
                    "\\directlua{tex.runtoks(0) tex.quittoks()}\\show\\R")
                  b)))
    (lambda (a b c)
@@ -579,8 +586,8 @@
      (lua "local n = tex.getnest() show(tex.getnest('ptr'), n.mode, n.prevgraf, n.prevdepth, n.spacefactor, n.modeline, tex.nest[0].mode, tex.nest.ptr, tex.getnest(~D), tex.getmodevalues()[n.mode])"
           (pick #(1 5 -1) a)))
    (lambda (a b c)
-     (declare (ignore c))
-     (list (lua "tex.definefont(~A'F', ~D)" (pick #("" "true, " "false, ") a) (mod b 2))
+     (declare (ignore b c))
+     (list (lua "tex.definefont(~A'F', 0)" (pick #("" "true, " "false, ") a))
            "\\show\\F"
            (lua "show(tex.fontname(0), tex.fontidentifier(0))")))
    (lambda (a b c)

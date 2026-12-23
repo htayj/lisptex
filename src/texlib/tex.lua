@@ -118,7 +118,8 @@ function tex.sp(...)
   if t == "number" then
     return round(v)
   elseif t == "string" then
-    return dimen(1, v)
+    local value = dimen(1, v)
+    return value
   end
   error("argument must be a string or a number", 2)
 end
@@ -184,7 +185,8 @@ local function itemindex(depth, kind, where, index)
   if t == "string" then
     return prim.register_index(kind, where)
   elseif t == "number" then
-    return integer(depth + 1, index, where)
+    local k = integer(depth + 1, index, where)
+    return k
   end
   error("argument must be a string or a number", 2 + depth)
 end
@@ -737,8 +739,8 @@ function tex.scale(...)
   if type(first) == "table" then
     local result = {}
     for k, v in next, first do
-      if type(v) == "number" then
-        result[k] = rounded(v * delta + 0.5)
+      if type(k) == "number" then
+        result[k] = rounded((tonumber(v) or 0) * delta + 0.5)
       else
         result[k] = v
       end
@@ -795,7 +797,7 @@ function tex.lua_math_random(...)
     if not (l <= u) then
       C.argerror(1, 2, "interval is empty")
     end
-    return floor(r * (u - l + 1)) + l
+    return floor(r * (u - l + 1)) + (l + 0.0)
   end
   error("wrong number of arguments", 2)
 end
@@ -868,8 +870,11 @@ function tex.runtoks(...)
   if type(first) == "function" then
     local index = #locals + 1
     locals[index] = first
-    prim.runtoks_function(index)
+    local failure = prim.runtoks_function(index)
     locals[index] = nil
+    if failure then
+      error(failure, 0)
+    end
     return
   end
   local k = itemindex(1, "toks", first, 1)

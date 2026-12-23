@@ -1,7 +1,12 @@
 -- luaL_traceback and LuaTeX's lua_traceback, for a state whose library functions are partly
 -- written in Lua. Frames of those chunks are shown as the C functions they stand for.
 
+local last
+
 local function handler(msg)
+  if last ~= nil and rawequal(msg, last) then
+    return msg
+  end
   local d = debug
   if type(d) ~= "table" then
     return msg
@@ -11,6 +16,7 @@ local function handler(msg)
     return msg
   end
   local traced = f(msg, 2)
+  last = traced
   return traced
 end
 

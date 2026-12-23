@@ -10,17 +10,6 @@
                    ((string= name "term") pr:+term-only+)
                    (t pr:+term-and-log+))))))
 
-(defun text-of (value)
-  (if (numberp value)
-      (string-octets (lua-number-string value))
-      value))
-
-(defun lua-number-string (value)
-  "lua_tostring of a number."
-  (cond ((integerp value) (format nil "~D" value))
-        ((and (= value (ffloor value)) (< (abs value) 1d16)) (format nil "~,1F" value))
-        (t (string-downcase (format nil "~,14,,,,,'eG" value)))))
-
 (defun close-input-level ()
   "texio.closeinput: drop what is being read at the top and the file under it."
   (let ((depth (tk:input-depth in)))
@@ -34,7 +23,7 @@
 (define-primitives texio-primitives
   ("early" () (flag (null (pr:printer-job-name printer))))
   ("write" (newline early target &rest strings)
-   (let ((strings (mapcar #'text-of strings)))
+   (progn
      (cond ((truth early)
             (apply (if (truth newline) #'pr:texio-write-nl #'pr:texio-write)
                    printer (texio-selector target) strings))

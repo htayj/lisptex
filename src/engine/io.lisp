@@ -114,11 +114,21 @@
           (setf (aref read-file n) source
                 (aref read-open n) :just-open))))))
 
+(defun read-source-line (m)
+  (multiple-value-bind (octets length) (tk:source-read-line (aref read-file m))
+    (if octets (process-input-line octets length) (values nil 0))))
+
 (defun read-file-line (m)
-  "The next line of \\read stream M as fresh octets with trailing spaces removed, or NIL."
+  "The next line of \\read stream M as fresh octets with trailing spaces removed, or NIL.
+While Lua may run, the stream is an input level with nothing on its line, as in read_toks."
   (multiple-value-bind (octets length)
-      (multiple-value-bind (octets length) (tk:source-read-line (aref read-file m))
-        (if octets (process-input-line octets length) (values nil 0)))
+      (cond ((or (lua-reader-p (aref read-file m)) (callback-function-p "process_input_buffer"))
+             (let ((level (tk:push-file in (tk:make-pseudo-file nil) :kind :read :name (1+ m)
+                                                                     :eager nil)))
+               (setf (tk:level-limit level) (1- (tk:level-start level)))
+               (multiple-value-prog1 (read-source-line m)
+                 (tk::pop-level in))))
+            (t (read-source-line m)))
     (and octets
          (let ((end length))
            (loop while (and (> end 0) (= (aref octets (1- end)) 32)) do (decf end))

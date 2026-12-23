@@ -148,7 +148,10 @@
                               cur-chr (tb:primitive-chr primitive)
                               cur-tok (i32-token cur-cmd cur-chr)
                               skip-token t))))))
-          ((= cmd +stop-cmd+) (return-from main-control-step :stop))
+          ((= cmd +stop-cmd+)
+           (if (minusp mode)
+               (off-save)
+               (return-from main-control-step :stop)))
           ((= cmd +left-brace-cmd+) (begin-group +simple-group+))
           ((= cmd +begin-group-cmd+) (begin-group +semi-simple-group+))
           ((= cmd +end-group-cmd+)
@@ -296,7 +299,9 @@
           (t (ins-list (copy-seq tokens))))))
 
 (defun run-local-function (index)
-  "tex.runtoks on a function, entry INDEX of the local functions table."
+  "tex.runtoks on a function, entry INDEX of the local functions table. Returns NIL, or the
+traced message of the function's error; the mode and the local level then stay as they were
+inside, as LuaTeX leaves them."
   (let ((old-mode mode)
         (end-local (i32-token +extension-cmd+ (end-local-code))))
     (tk:push-token-list in (token-vector end-local) +token-inserted+)
@@ -306,8 +311,12 @@
     (when (> (int-par +tracing-nesting-code+) 2)
       (local-control-message "entering token scanner via function"))
     (setf mode (- +hmode+))
-    (local-control)
-    (setf mode old-mode)))
+    (let ((failure (catch 'local-call-failure
+                     (let ((*local-call-escape* t))
+                       (local-control))
+                     nil)))
+      (unless failure (setf mode old-mode))
+      failure)))
 
 (defun end-local-code ()
   (tb:primitive-chr (tb:find-primitive eqtb "endlocalcontrol")))

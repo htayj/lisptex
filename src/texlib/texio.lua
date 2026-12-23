@@ -41,7 +41,7 @@ local function write(newline, ...)
     for i = first, n do
       local s = select(i, ...)
       if isstring(s) then
-        strings[#strings + 1] = s
+        strings[#strings + 1] = tostring(s)
       end
     end
     prim.write(newline, true, where, unpack(strings))
@@ -58,7 +58,7 @@ local function write(newline, ...)
   for i = first, n do
     local s = select(i, ...)
     if isstring(s) then
-      prim.write(newline, false, nil, s)
+      prim.write(newline, false, nil, tostring(s))
     else
       error("argument is not a string", 3)
     end
