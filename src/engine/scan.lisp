@@ -487,12 +487,7 @@
     (when negative (setf cur-val (- cur-val)))))
 
 (defun prepare-mag ()
-  (let ((mag (int-par +mag-code+)))
-    (when (or (<= mag 0) (> mag 32768))
-      (print-err "Illegal magnification has been changed to 1000")
-      (help "The magnification ratio must be between 1 and 32768.")
-      (int-error mag)
-      (tb:geq-word-define eqtb (+ +int-base+ +mag-code+) 1000))))
+  (tb:prepare-magnification eqtb))
 
 (defun dimen-out-of-range-error ()
   (print-err "Dimension too large")
