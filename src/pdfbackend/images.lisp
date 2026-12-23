@@ -1,0 +1,156 @@
+(in-package :lisptex.pdfbackend)
+
+(defun page-box (backend)
+  (ecase (parameter-of backend :page-box)
+    ((0 2) :crop) (1 :media) (3 :bleed) (4 :trim) (5 :art)))
+
+(defun find-image-file (backend name)
+  (nth-value 1 (read-data-file (backend-host backend) :image name)))
+
+(defun images-context (backend)
+  (or (image-context backend)
+      (flet ((value (name) (parameter-of backend name)))
+        (setf (image-context backend)
+              (image:make-image-context
+               :gamma (value :gamma) :image-gamma (value :image-gamma)
+               :image-apply-gamma (value :image-apply-gamma)
+               :image-hicolor (value :image-hicolor)
+               :image-resolution (value :image-resolution)
+               :image-add-filename (value :image-add-filename)
+               :suppress-optional-info (value :suppress-optional-info)
+               :recompress (value :recompress)
+               :ptex-prefix (flag-p backend :ptex-prefix)
+               :pdf-major-version (value :major-version)
+               :pdf-minor-version (value :minor-version)
+               :inclusion-error-level (value :inclusion-error-level)
+               :ignore-unknown-images (flag-p backend :ignore-unknown-images)
+               :pagebox (page-box backend)
+               :find-file-hook (lambda (name &rest rest)
+                                 (declare (ignore rest))
+                                 (find-image-file backend name)))))))
+
+(defun install-image (backend image)
+  "Give IMAGE, an image of lisptex-pdfimage, an object and return its number."
+  (with-backend (document images) backend
+    (let* ((context (images-context backend)) (dictionary (image:image-dict-of image)))
+      (image:scan-image context image)
+      (when (zerop (image:image-dict-objnum dictionary))
+        (let ((index (incf (image:image-context-ximage-count context))))
+          (setf (image:image-dict-objnum dictionary) (create-object document :image index)
+                (image:image-dict-index dictionary) index)))
+      (setf (gethash (image:image-dict-index dictionary) images) image)
+      (image:image-dict-objnum dictionary))))
+
+(defun define-image (backend file-name &rest options &key &allow-other-keys)
+  "\\pdfextension ximage (\\saveimageresource). OPTIONS are those of lisptex-pdfimage's NEW-IMAGE."
+  (install-image backend (apply #'image:new-image (images-context backend)
+                                :filename file-name
+                                (append options (list :pagebox (page-box backend))))))
+
+(defun image-of (backend number)
+  (gethash (entry-key (entry-of-type (pdf-backend-document backend) :image number))
+           (images backend)))
+
+(defun image-pages (backend number)
+  (image:image-dict-total-pages (image:image-dict-of (image-of backend number))))
+
+(defun image-rule (backend number &key width height depth)
+  "The rule node of \\pdfextension refximage (\\useimageresource). Rules know images by their
+index."
+  (let* ((image (image-of backend number)) (dictionary (image:image-dict-of image)))
+    (multiple-value-call #'resource-rule +image-rule+ (image:image-dict-index dictionary)
+      (if (or width height depth)
+          (let ((size (image:scale-image dictionary (partial-size width height depth) 0
+                                         (parameter-of backend :image-resolution))))
+            (values (image:scaled-whd-wd size) (image:scaled-whd-ht size)
+                    (image:scaled-whd-dp size)))
+          (values (image:image-width image) (image:image-height image)
+                  (image:image-depth image))))))
+
+(defun place-image (backend shipper rule)
+  (with-backend (document resources page-group images) backend
+    (let* ((image (or (gethash (nodes:rule-index rule) images)
+                      (fail "pdf backend" "no image ~d" (nodes:rule-index rule))))
+           (dictionary (image:image-dict-of image)))
+      (multiple-value-bind (matrix digits)
+          (image-matrix dictionary (nodes:rule-width rule) (nodes:rule-height rule)
+                        (nodes:rule-depth rule) (nodes:rule-transform rule)
+                        (shipper-h shipper) (shipper-v shipper))
+        (destructuring-bind (a b c d h v) matrix
+          (when (zerop page-group) (setf page-group (image:image-dict-group-ref dictionary)))
+          (page:place-xobject (pdf-backend-page-writer backend)
+                              (format nil "Im~d" (image:image-dict-index dictionary))
+                              (list a b c d) digits h v)))
+      (add-resource document resources :image (image:image-dict-objnum dictionary)))))
+
+(defconstant +hundred-points+ (truncate (* 7227 65536) 72) "one_hundred_bp")
+
+(defun image-matrix (dictionary width height depth transform h v)
+  "place_img: the matrix as six integers, a to d scaled by the power of ten given by the second
+value and the last two a position on the page."
+  (let* ((pdf (member (image:image-dict-image-type dictionary) '(:pdf :pdfmemstream :pdfstream)))
+         (total (+ height depth))
+         (turns (logand (+ transform (image:image-dict-rotation dictionary)) 3))
+         (a (/ 1d6 (if pdf (image:image-dict-xsize dictionary) +hundred-points+)))
+         (d (/ 1d6 (if pdf (image:image-dict-ysize dictionary) +hundred-points+)))
+         (b 0d0) (c 0d0)
+         (x (if pdf (/ (float (image:image-dict-xorig dictionary) 1d0)
+                       (image:image-dict-xsize dictionary))
+                0d0))
+         (y (if pdf (/ (float (image:image-dict-yorig dictionary) 1d0)
+                       (image:image-dict-ysize dictionary))
+                0d0))
+         (mirrored (> (logand transform 7) 3)))
+    (when mirrored (setf a (- a) x (- x)))
+    (ecase turns
+      (0)
+      (1 (setf b a c (- d) a 0d0 d 0d0)
+       (psetf y x x (- y)))
+      (2 (setf a (- a) d (- d) x (- x) y (- y)))
+      (3 (setf b (- a) c d a 0d0 d 0d0)
+       (psetf y (- x) x y)))
+    (let ((left (- h (* x width))) (bottom (- v (* y total))))
+      (ecase (logand (+ transform (image:image-dict-rotation dictionary) (if mirrored 1 0)) 3)
+        (0)
+        (1 (incf left width))
+        (2 (incf left width) (incf bottom total))
+        (3 (incf bottom total)))
+      (flet ((rounded (n)
+               (if (minusp n) (- (values (floor (+ (- n) 0.5d0)))) (values (floor (+ n 0.5d0))))))
+        (values (mapcar #'rounded (list (* a width) (* b total) (* c width) (* d total)
+                                        left bottom))
+                (if pdf 6 4))))))
+
+(defun mirror-of (backend)
+  (with-backend (document mirror) backend
+    (or mirror
+        (setf mirror (make-mirror
+                      (pdf:make-pdf-writer
+                       :major-version (document-major-version document)
+                       :minor-version (document-minor-version document)
+                       :compress-level (document-compress-level document)
+                       :decimal-digits (digits backend)))))))
+
+(defun write-image (backend number)
+  (with-backend (document) backend
+    (call-with-mirror document (mirror-of backend)
+                      (lambda (writer)
+                        (image:write-image (images-context backend) writer
+                                           (image-of backend number))))))
+
+(defun write-image-now (backend shipper number)
+  "\\immediate\\pdfextension ximage"
+  (ensure-header-written shipper)
+  (unless (written-p (pdf-backend-document backend) number) (write-image backend number)))
+
+(defun write-pending-images (backend)
+  (with-backend (document resources) backend
+    (dolist (number (resource-list resources :image))
+      (unless (written-p document number) (write-image backend number)))))
+
+(defun flush-shared-image-objects (backend)
+  "The page 0 objects of JBIG2 files."
+  (when (mirror backend)
+    (call-with-mirror (pdf-backend-document backend) (mirror backend)
+                      (lambda (writer)
+                        (image:flush-pending-images (images-context backend) writer)))))
