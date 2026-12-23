@@ -1,0 +1,20 @@
+# Study material (fetched by scripts/env/fetch-luatex-source.sh)
+/reference/luatex/
+
+# Direnv and Nix build results
+/.direnv/
+/result
+/result-*
+
+# Common Lisp compiled fasls
+*.fasl
+*.lx64fsl
+*.dfsl
+*.x86f
+*.cfsl
+*.abcl
+
+# Editor / OS artifacts
+*~
+\#*\#
+.DS_Store
