@@ -53,7 +53,7 @@ and shrink of expandable fonts."
 
 (defstruct (breaker (:conc-name b-) (:print-object print-breaker))
   (par nil :type parameters)
-  (fonts nil)
+  (packer nil :type pack:packer)
   (builder nil)
   (temp-head nil)
   (first-p nil)
@@ -94,7 +94,6 @@ and shrink of expandable fonts."
   (max-stretch-ratio 0 :type integer)
   (max-shrink-ratio 0 :type integer)
   (font-step 0 :type integer)
-  (prev-char nil)
   (direction 0 :type integer)
   (directions '() :type list)
   (no-shrink-error-yet t)

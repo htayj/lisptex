@@ -1,9 +1,5 @@
 (in-package :lisptex.linebreak)
 
-(defgeneric put-new-line (printer)
-  (:documentation "TeX's print_nl without its string: end the current line unless it is empty.")
-  (:method (printer) (put-line-break printer)))
-
 (defun tracing-printer (b)
   (let ((par (b-par b)))
     (and (> (parameters-tracing-paragraphs par) 0) (parameters-printer par))))
@@ -11,13 +7,13 @@
 (defun trace-line (b text)
   (let ((printer (tracing-printer b)))
     (when printer
-      (put-new-line printer)
+      (pack:put-fresh-line printer)
       (put-text printer text))))
 
 (defun print-break-node (b entry passive fit-class break-type cur-p)
   (let ((printer (tracing-printer b)))
     (when printer
-      (put-new-line printer)
+      (pack:put-fresh-line printer)
       (put-text printer "@@")
       (put-integer printer (passive-serial passive))
       (put-text printer ": line ")
@@ -40,17 +36,17 @@
   (let ((printer (tracing-printer b)))
     (when printer
       (unless (eq (b-printed-node b) cur-p)
-        (put-new-line printer)
+        (pack:put-fresh-line printer)
         (let ((start (node-next (b-printed-node b))))
           (cond ((null cur-p) (short-display printer start))
                 (t
                  (let ((saved (node-next cur-p)))
                    (setf (node-next cur-p) nil)
-                   (put-new-line printer)
+                   (pack:put-fresh-line printer)
                    (short-display printer start)
                    (setf (node-next cur-p) saved)))))
         (setf (b-printed-node b) cur-p))
-      (put-new-line printer)
+      (pack:put-fresh-line printer)
       (put-text printer "@")
       (cond ((null cur-p) (put-escaped printer "par"))
             ((glue-p cur-p))

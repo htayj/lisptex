@@ -14,13 +14,6 @@
           (dir-level node) level)
     node))
 
-(defun new-margin-kern (width glyph side)
-  (let ((kern (new-node +margin-kern+ side)))
-    (setf (margin-kern-width kern) width
-          (margin-kern-glyph kern)
-          (new-character (glyph-font glyph) (glyph-char glyph) (glyph-language-data glyph)))
-    kern))
-
 (defmacro detach (accessor disc)
   "The list in a field of DISC, which is left empty."
   `(let ((list (,accessor ,disc)))
@@ -114,7 +107,7 @@ next line."
   "LuaTeX's ext_post_line_break. Returns the new \\prevgraf, the open directions and the box of
 the last line."
   (let* ((par (b-par b))
-         (fonts (b-fonts b))
+         (packer (b-packer b))
          (builder (b-builder b))
          (temp-head (b-temp-head b))
          (shape (parameters-par-shape par))
@@ -197,9 +190,9 @@ the last line."
         (when (and (not (eq q temp-head)) (> protrude 0))
           (let* ((before (if (and disc-break (not (disc-p q))) q (node-prev q)))
                  (p (find-protchar-right (node-next temp-head) before))
-                 (w (char-pw fonts p +right-side+)))
+                 (w (pack:margin-width packer p :right)))
             (unless (zerop w)
-              (let ((kern (new-margin-kern (- w) p +right-side+)))
+              (let ((kern (pack:new-margin-kern (- w) p :right)))
                 (share-attributes kern p)
                 (try-couple kern (node-next before))
                 (couple-nodes before kern)
@@ -226,9 +219,9 @@ the last line."
               (try-couple s box))))
         (when (> protrude 0)
           (let* ((p (find-protchar-left q nil))
-                 (w (char-pw fonts p +left-side+)))
+                 (w (pack:margin-width packer p :left)))
             (unless (zerop w)
-              (let ((kern (new-margin-kern (- w) p +left-side+)))
+              (let ((kern (pack:new-margin-kern (- w) p :left)))
                 (share-attributes kern q)
                 (couple-nodes kern q)
                 (setf q kern)))))
@@ -246,7 +239,7 @@ the last line."
                        (values (cdr line) (swap-parshape-indent par (car line) (cdr line))))))
           (multiple-value-bind (box adjustments pre-adjustments)
               (pack-line builder q width
-                         (if (> (parameters-adjust-spacing par) 0) +cal-expand-ratio+ +exactly+)
+                         (if (> (parameters-adjust-spacing par) 0) :cal-expand-ratio :exactly)
                          (parameters-pardir par))
             (setf (box-shift box) indent)
             (retype-node box +hlist+ 1)

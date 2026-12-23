@@ -4,7 +4,6 @@
   "What ext_do_line_break receives, and the engine state it reads besides. PAR-SHAPE is a vector
 of (indent . width); the penalty arrays are vectors of integers; the skips are glue
 specifications or NIL."
-  (fonts nil)
   (pardir 0 :type (integer 0 3))
   (pretolerance 0 :type integer)
   (tolerance 0 :type integer)
@@ -34,21 +33,19 @@ specifications or NIL."
   (broken-penalty 0 :type integer)
   (shape-mode 0 :type integer)
   (shape-hsize nil :type (or null integer))
-  (math-skip-mode 0 :type integer)
   (break-after-dir-mode 0 :type integer)
   (level 0 :type integer)
   (prev-graf 0 :type integer)
   (last-line-fill nil)
   (directions '() :type list))
 
-(defconstant +exactly+ 0)
-(defconstant +additional+ 1)
-(defconstant +cal-expand-ratio+ 2)
-(defconstant +subst-ex-font+ 3)
+(defgeneric builder-packer (builder)
+  (:documentation "The packer of lisptex-pack whose fonts and parameters the breaker uses."))
 
 (defgeneric pack-line (builder list width mode direction)
-  (:documentation "hpack LIST to WIDTH in MODE with adjust_tail and pre_adjust_tail set. Returns
-the box, the migrated material and the material migrated by pre-adjustments."))
+  (:documentation "hpack LIST to WIDTH in MODE, :EXACTLY or :CAL-EXPAND-RATIO, with adjust_tail
+and pre_adjust_tail set. Returns the box, the migrated material and the material migrated by
+pre-adjustments."))
 
 (defgeneric append-box (builder box)
   (:documentation "append_to_vlist: add BOX to the enclosing vertical list with interline glue."))

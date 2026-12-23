@@ -44,22 +44,15 @@
     (p:is = 1 warnings)
     (p:is = 0 (spacing-shrink-order glue))))
 
-(defclass mixed-fonts (test-fonts) ())
-
-(defmethod font-expansion ((fonts mixed-fonts) font)
-  (if (= font 1) (values 10 30 20) (values 5 30 20)))
-
 (p:define-test fonts-of-a-paragraph-must-expand-alike
-  (let ((fonts (make-instance 'mixed-fonts))
+  (let ((fonts (let ((*metrics* (make-hash-table)))
+                 (make-test-fonts :expansions '((10 30 20) (5 30 20)))))
         (case (list :items '((:par 0 0 0 nil nil) (:g 1 97) (:g 2 98)
                              (:pen 10000) (:glue 0 65536 2 0 0 15))
                     :params (list :adjust-spacing 2))))
-    (setf (slot-value fonts 'table) (font-table (test-fonts)))
-    (let ((parameters (build-parameters (case-params case))))
-      (setf (parameters-fonts parameters) fonts)
-      (p:fail (line-break (build-list (case-items case)) parameters
-                          (make-builder (case-params case)))
-              'linebreak-error))))
+    (p:fail (line-break (build-list (case-items case)) (build-parameters (case-params case))
+                        (make-builder (case-params case) fonts))
+            'linebreak-error)))
 
 (p:define-test the-end-of-a-paragraph-loses-its-space-and-gains-the-fill
   (let ((fill (build-spec '(0 65536 2 0 0))))
@@ -87,3 +80,19 @@
     (line-break head parameters (make-builder (case-params case)))
     (p:is = 0 (spacing-stretch fill))
     (p:true (plusp (spacing-width fill)))))
+
+(p:define-test a-wide-hyphen-can-hide-the-better-break
+  ;; Found by the model property. At the last discretionary the line from the start is too long
+  ;; by its hyphen, so TeX gives up on lines from the start although the whole paragraph fits.
+  (let ((case (list :items '((:par 0 0 0 nil nil) (:g 1 97) (:g 1 97)
+                             (:glue 228733 0 0 0 0 0) (:g 1 97) (:g 1 97)
+                             (:glue 238743 144404 0 0 0 0) (:g 1 115) (:g 1 121)
+                             (:glue 284081 184612 0 93936 0 0) (:g 1 112) (:g 1 122)
+                             (:disc 2 50 ((:g 1 45)) nil ((:g 1 97) (:g 1 118))) (:g 1 116)
+                             (:disc 0 0 ((:g 1 45)) nil nil) (:glue 0 65536 2 0 0 15))
+                    :params (list :hsize 4325376 :emergency-stretch 1))))
+    (p:false (model-covers-p case))
+    (p:is equal '(100 0) (model-expectation case))
+    (multiple-value-bind (result lines) (broken case)
+      (p:is = 1863096 (result-demerits result))
+      (p:is = 2 (count-lines lines)))))

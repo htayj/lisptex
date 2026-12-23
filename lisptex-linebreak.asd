@@ -1,12 +1,12 @@
 (defsystem "lisptex-linebreak"
   :description "LuaTeX's paragraph builder: optimal line breaking and line assembly."
-  :depends-on ("lisptex-arith" "lisptex-nodes")
+  :depends-on ("lisptex-arith" "lisptex-nodes" "lisptex-pack")
   :pathname "src/linebreak/"
   :serial t
   :components ((:file "package")
-               (:file "fonts")
+               (:file "support")
                (:file "parameters")
-               (:file "pack")
+               (:file "builder")
                (:file "protrusion")
                (:file "state")
                (:file "trace")
@@ -15,7 +15,7 @@
   :in-order-to ((test-op (test-op "lisptex-linebreak/tests"))))
 
 (defsystem "lisptex-linebreak/tests"
-  :depends-on ("lisptex-linebreak" "lisptex-fonts" "parachute" "check-it")
+  :depends-on ("lisptex-linebreak" "lisptex-fonts" "lisptex-pack" "parachute" "check-it")
   :pathname "tests/linebreak/"
   :serial t
   :components ((:file "package")

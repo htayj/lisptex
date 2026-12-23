@@ -14,7 +14,7 @@
              (if (> r 1290) 10000 (truncate (+ (* r r r) #x20000) #x40000))))))
 
 (defun model-glyph-width (item)
-  (fonts:metric-width (metric-of (test-fonts) (second item) (third item))))
+  (fonts:metric-width (metric-of (second item) (third item))))
 
 (defun discardable-item-p (item)
   (or (member (first item) '(:glue :pen :math))
@@ -226,3 +226,29 @@ ends at a forced break and starts at the only active breakpoint."
                                               collect (cons 0 (- hsize (pt (between 0 30))))))
                         :left-skip (pick '(0 0 0 0 0) '(0 0 0 0 0) '(65536 30000 0 10000 0))
                         :right-skip (pick '(0 0 0 0 0) '(0 0 0 0 0) '(32768 50000 0 0 0))))))
+
+(defun model-covers-p (case)
+  "TeX drops a breakpoint as soon as a line to some later break cannot shrink enough, so its
+choice is only minimal if lines never get shorter further on, and its line widths are only those
+of the model if no breakpoint lies among what another break discards. True if CASE is such a
+paragraph: a discretionary is followed by a glyph and its pre-break text is no wider than its
+replacement and that glyph, nothing after a break up to the first box is a breakpoint itself,
+and the pass that finds the breaks is not the final one."
+  (let* ((items (case-items case))
+         (vector (coerce items 'vector))
+         (breaks (mapcar #'car (legal-breaks items))))
+    (flet ((width (parts)
+             (let ((totals (make-array 7 :initial-element 0)))
+               (dolist (part parts (aref totals 0)) (add-item part totals)))))
+      (and (plusp (parameter (case-params case) :emergency-stretch))
+           (minusp (parameter (case-params case) :pretolerance))
+           (loop for i in breaks
+                 for item = (aref vector i)
+                 always (if (eq (first item) :disc)
+                            (let ((next (and (< (1+ i) (length vector)) (aref vector (1+ i)))))
+                              (and next (eq (first next) :g)
+                                   (<= (width (fourth item))
+                                       (+ (width (sixth item)) (width (list next))))))
+                            (loop for j from (1+ i) below (length vector)
+                                  while (discardable-item-p (aref vector j))
+                                  never (member j breaks))))))))

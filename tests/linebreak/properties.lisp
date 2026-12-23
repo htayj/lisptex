@@ -40,7 +40,7 @@
 (defvar *model-verdicts* 0 "How many paragraphs the model had an expectation for.")
 
 (defun optimal-p (case)
-  (let ((expected (model-expectation case)))
+  (let ((expected (and (model-covers-p case) (model-expectation case))))
     (or (null expected)
         (multiple-value-bind (result lines) (broken case)
           (incf *model-verdicts*)

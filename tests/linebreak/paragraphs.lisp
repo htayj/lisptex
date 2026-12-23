@@ -14,41 +14,30 @@
         ((zerop (mod char 5)) 500)
         (t 1000)))
 
-(defclass test-fonts ()
-  ((table :initform (make-hash-table) :reader font-table)))
-
 (defvar *test-fonts* nil)
+(defvar *metrics* (make-hash-table) "The fonts of the fonts module by number.")
+
+(defun make-test-fonts (&key (expansions (list *expansion* *expansion*)))
+  (let ((table (make-instance 'pack:font-table))
+        (octets (read-octets (kpsewhich "cmr10.tfm"))))
+    (loop for (id . size) in *font-sizes*
+          for (step stretch shrink) in expansions
+          for font = (fonts:load-tfm octets :name "cmr10" :size size)
+          do (setf (gethash id *metrics*) font)
+             (pack:add-font table id font)
+             (pack:set-font-expansion table id stretch shrink step)
+             (dolist (c *coded-chars*)
+               (pack:set-char-expansion table id c (expansion-code id c))
+               (pack:set-char-protrusion table id c :left (left-code id c))
+               (pack:set-char-protrusion table id c :right (right-code id c))))
+    table))
 
 (defun test-fonts ()
-  (or *test-fonts*
-      (let ((fonts (make-instance 'test-fonts))
-            (octets (read-octets (kpsewhich "cmr10.tfm"))))
-        (loop for (id . size) in *font-sizes*
-              do (setf (gethash id (font-table fonts))
-                       (fonts:load-tfm octets :name "cmr10" :size size)))
-        (setf *test-fonts* fonts))))
+  (or *test-fonts* (setf *test-fonts* (make-test-fonts))))
 
-(defun metric-of (fonts font char)
-  (let ((font (gethash font (font-table fonts))))
-    (and font (fonts:find-char font char))))
-
-(defmethod char-dimensions ((fonts test-fonts) font char)
-  (let ((m (metric-of fonts font char)))
-    (if m
-        (values (fonts:metric-width m) (fonts:metric-height m) (fonts:metric-depth m))
-        (values 0 0 0))))
-
-(defmethod font-quad ((fonts test-fonts) font)
-  (fonts:font-param (gethash font (font-table fonts)) 6))
-
-(defmethod char-protrusion ((fonts test-fonts) font char side)
-  (if (= side +left-side+) (left-code font char) (right-code font char)))
-
-(defmethod char-expansion-factor ((fonts test-fonts) font char)
-  (expansion-code font char))
-
-(defmethod font-expansion ((fonts test-fonts) font)
-  (values-list *expansion*))
+(defun metric-of (font char)
+  (test-fonts)
+  (fonts:find-char (gethash font *metrics*) char))
 
 (defun font-setup ()
   (with-output-to-string (s)
@@ -281,7 +270,6 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
           (widow (value :widow))
           (inter (value :inter-line-penalty)))
       (make-parameters
-       :fonts (test-fonts)
        :pardir (value :pardir)
        :pretolerance (value :pretolerance)
        :tolerance (value :tolerance)

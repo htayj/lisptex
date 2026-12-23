@@ -12,7 +12,8 @@
 
 (defun check-expand-pars (b font)
   "True if FONT expands; all such fonts of a paragraph must agree on step and limits."
-  (multiple-value-bind (step stretch shrink) (font-expansion (b-fonts b) font)
+  (multiple-value-bind (stretch shrink step)
+      (pack:font-expansion (pack:packer-fonts (b-packer b)) font)
     (unless (or (zerop step) (and (zerop stretch) (zerop shrink)))
       (cond ((< (b-font-step b) 0) (setf (b-font-step b) step))
             ((/= (b-font-step b) step)
@@ -32,21 +33,21 @@
 (defun add-to-widths (b list widths sign)
   "Add the widths of a discretionary's LIST to WIDTHS, or subtract them when SIGN is -1."
   (declare (type widths widths) (type (integer -1 1) sign))
-  (let* ((fonts (b-fonts b))
+  (let* ((packer (b-packer b))
          (adjust-spacing (parameters-adjust-spacing (b-par b))))
     (do-nodes (s list)
       (cond ((glyph-p s)
-             (incf (aref widths 1) (* sign (pack-width fonts (b-direction b) s)))
+             (incf (aref widths 1) (* sign (pack-width packer (b-direction b) s)))
              (when (and (> adjust-spacing 1) (check-expand-pars b (glyph-font s)))
-               (setf (b-prev-char b) s)
-               (incf (aref widths 8) (* sign (char-stretch fonts s)))
-               (incf (aref widths 9) (* sign (char-shrink fonts s)))))
+               (setf (pack:packer-previous-char packer) s)
+               (incf (aref widths 8) (* sign (pack:char-stretch packer s)))
+               (incf (aref widths 9) (* sign (pack:char-shrink packer s)))))
             ((or (= (node-id s) +hlist+) (= (node-id s) +vlist+))
-             (incf (aref widths 1) (* sign (pack-width fonts (b-direction b) s))))
+             (incf (aref widths 1) (* sign (pack-width packer (b-direction b) s))))
             ((kern-p s)
              (when (and (= adjust-spacing 2) (zerop (node-subtype s)))
-               (incf (aref widths 8) (* sign (kern-stretch fonts s (b-prev-char b))))
-               (incf (aref widths 9) (* sign (kern-shrink fonts s (b-prev-char b)))))
+               (incf (aref widths 8) (* sign (pack:kern-stretch packer s)))
+               (incf (aref widths 9) (* sign (pack:kern-shrink packer s))))
              (incf (aref widths 1) (* sign (kern-width s))))
             ((rule-p s) (incf (aref widths 1) (* sign (rule-width s))))
             ((disc-p s))
@@ -135,7 +136,7 @@ good enough. Returns the last node inserted before R."
 
 (defun protruded-margins (b r cur-p)
   "What the first and last characters of a line from R to CUR-P would put into the margins."
-  (let* ((fonts (b-fonts b))
+  (let* ((packer (b-packer b))
          (left (if (entry-passive r) (passive-cur-break (entry-passive r)) (b-first-p b)))
          (right (and cur-p (node-prev cur-p))))
     (setf right (if (and cur-p (disc-p cur-p) (disc-pre cur-p))
@@ -144,7 +145,7 @@ good enough. Returns the last node inserted before R."
     (setf left (cond ((null left) nil)
                      ((and (disc-p left) (disc-post left)) (disc-post left))
                      (t (find-protchar-left left t))))
-    (+ (char-pw fonts left +left-side+) (char-pw fonts right +right-side+))))
+    (+ (pack:margin-width packer left :left) (pack:margin-width packer right :right))))
 
 (defun try-break (b pen break-type cur-p)
   "Test CUR-P, or the end of the paragraph when it is NIL, as a breakpoint with penalty PEN."
@@ -434,7 +435,7 @@ good enough. Returns the last node inserted before R."
       (setf (b-max-stretch-ratio b) -1
             (b-max-shrink-ratio b) -1
             (b-font-step b) -1
-            (b-prev-char b) nil))))
+            (pack:packer-previous-char (b-packer b)) nil))))
 
 (defun set-last-line-fit (b)
   (let* ((par (b-par b))
@@ -509,12 +510,12 @@ good enough. Returns the last node inserted before R."
 (defun pass-over (b cur-p)
   "Account for the node CUR-P, which is not a glyph, trying a break where one is legal."
   (let* ((par (b-par b))
-         (fonts (b-fonts b))
+         (packer (b-packer b))
          (active-width (b-active-width b))
          (id (node-id cur-p)))
     (cond
       ((or (= id +hlist+) (= id +vlist+))
-       (incf (aref active-width 1) (pack-width fonts (b-direction b) cur-p)))
+       (incf (aref active-width 1) (pack-width packer (b-direction b) cur-p)))
       ((= id +rule+) (incf (aref active-width 1) (rule-width cur-p)))
       ((= id +dir+)
        (cond ((zerop (node-subtype cur-p))
@@ -527,7 +528,7 @@ good enough. Returns the last node inserted before R."
       ((= id +local-par+) (adopt-local-par b cur-p nil))
       ((= id +math+)
        (setf (b-auto-breaking b) (= (node-subtype cur-p) 1))
-       (if (math-acts-as-kern-p cur-p (parameters-math-skip-mode par))
+       (if (math-acts-as-kern-p packer cur-p)
            (kern-break b cur-p)
            (glue-break b cur-p)))
       ((= id +glue+) (glue-break b cur-p))
@@ -535,8 +536,8 @@ good enough. Returns the last node inserted before R."
        (cond ((font-related-kern-p cur-p)
               (incf (aref active-width 1) (kern-width cur-p))
               (when (and (= (parameters-adjust-spacing par) 2) (zerop (node-subtype cur-p)))
-                (incf (aref active-width 8) (kern-stretch fonts cur-p (b-prev-char b)))
-                (incf (aref active-width 9) (kern-shrink fonts cur-p (b-prev-char b)))))
+                (incf (aref active-width 8) (pack:kern-stretch packer cur-p))
+                (incf (aref active-width 9) (pack:kern-shrink packer cur-p))))
              (t (kern-break b cur-p))))
       ((= id +disc+)
        (unless (= (node-subtype cur-p) 5)
@@ -582,7 +583,7 @@ good enough. Returns the last node inserted before R."
 (defun run-pass (b)
   "One pass over the paragraph with the current threshold. True if it found the breaks."
   (let* ((par (b-par b))
-         (fonts (b-fonts b))
+         (packer (b-packer b))
          (active (b-active b))
          (active-width (b-active-width b))
          (background (b-background b))
@@ -597,18 +598,18 @@ good enough. Returns the last node inserted before R."
     (setf (b-pass-number b) 0
           (b-printed-node b) (b-temp-head b)
           (b-auto-breaking b) t
-          (b-prev-char b) nil
+          (pack:packer-previous-char (b-packer b)) nil
           (b-first-p b) cur-p)
     (when (parameters-printer par)
       (setf (printer-short-display-font (parameters-printer par)) 0))
     (adopt-local-par b (and cur-p (local-par-p cur-p) cur-p) t)
     (loop while (and cur-p (not (eq (entry-next active) active)))
           do (loop while (and cur-p (glyph-p cur-p))
-                   do (incf (aref active-width 1) (pack-width fonts (b-direction b) cur-p))
+                   do (incf (aref active-width 1) (pack-width packer (b-direction b) cur-p))
                       (when (and (> adjust-spacing 1) (check-expand-pars b (glyph-font cur-p)))
-                        (setf (b-prev-char b) cur-p)
-                        (incf (aref active-width 8) (char-stretch fonts cur-p))
-                        (incf (aref active-width 9) (char-shrink fonts cur-p)))
+                        (setf (pack:packer-previous-char packer) cur-p)
+                        (incf (aref active-width 8) (pack:char-stretch packer cur-p))
+                        (incf (aref active-width 9) (pack:char-shrink packer cur-p)))
                       (setf cur-p (node-next cur-p)))
              (unless cur-p
                (normal-error "linebreak" "invalid list tail, probably missing glue"))
@@ -632,7 +633,7 @@ PARAMETERS-LAST-LINE-FILL is what \\lastlinefit inspects and changes."
   (let* ((par parameters)
          (temp-head (new-node +temp+))
          (b (make-breaker :par par
-                          :fonts (parameters-fonts par)
+                          :packer (builder-packer builder)
                           :builder builder
                           :temp-head temp-head
                           :limit (if (> (parameters-adjust-spacing par) 1) 9 7)
@@ -645,6 +646,8 @@ PARAMETERS-LAST-LINE-FILL is what \\lastlinefit inspects and changes."
     (set-background b)
     (set-last-line-fit b)
     (setf (b-threshold b) (parameters-pretolerance par))
+    (when (tracing-printer b)
+      (pack:begin-diagnostic (tracing-printer b)))
     (cond ((>= (b-threshold b) 0)
            (trace-line b "@firstpass"))
           (t
@@ -661,6 +664,8 @@ PARAMETERS-LAST-LINE-FILL is what \\lastlinefit inspects and changes."
                     (trace-line b "@emergencypass")
                     (incf (aref (b-background b) 2) (parameters-emergency-stretch par))
                     (setf (b-final-pass b) t))))
+    (when (tracing-printer b)
+      (pack:end-diagnostic (tracing-printer b) t))
     (when (b-do-last-line-fit b)
       (let ((best (b-best-bet b))
             (fill (parameters-last-line-fill par)))

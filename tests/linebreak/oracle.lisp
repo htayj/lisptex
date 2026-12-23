@@ -15,12 +15,12 @@
 (defparameter *line-skip* (pt 1))
 (defparameter *fill-stretch* 65536 "The fil stretch of the glue \\lastlinefit looks at.")
 
-(defun make-builder (plist)
-  (make-instance 'simple-builder
-                 :fonts (test-fonts)
+(defun make-builder (plist &optional (fonts (test-fonts)))
+  (make-instance 'vlist-builder
+                 :packer (pack:make-packer :fonts fonts
+                                           :adjust-spacing (parameter plist :adjust-spacing))
                  :baseline-skip (build-spec (list *baseline-skip* 0 0 0 0))
-                 :line-skip (build-spec (list *line-skip* 0 0 0 0))
-                 :adjust-spacing (parameter plist :adjust-spacing)))
+                 :line-skip (build-spec (list *line-skip* 0 0 0 0))))
 
 (defun show-lines (list)
   (let ((box (new-node +vlist+)))
