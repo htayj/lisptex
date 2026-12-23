@@ -1,0 +1,20 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1 
+\font\tenrm=cmr10 \font\sevenrm=cmr7 \font\tenit=cmti10 \font\tentt=cmtt10 
+\font\big=cmr10 at 14.4pt \font\twit=cmti10 scaled 1200 \tenrm
+\baselineskip=12pt \hsize=200pt \parindent=15pt \tolerance=1000 
+\def\break{\penalty-10000 }\def\nobreak{\penalty10000 }
+\patterns{1a 1e 1i 1o 1u 2b1b 2n1n 4s1t .ma4 1na 2t1h}
+\hyphenation{man-u-script}
+\lefthyphenmin=2 \righthyphenmin=3 \hyphenchar\tenit=`- 
+\setbox2\vbox{\hsize=90pt \pretolerance=-1 %
+\lccode`A=0 \lccode`B=`b%
+\tolerance=9925%
+\relax
+office is is \tenit office is is \tenrm
+quixotic operation is co\-op\-er\-a\-tion quixotic operation is
+\par\showthe\prevgraf}
+\showbox2
+\message{\the\wd2,\the\ht2,\the\dp2,\the\badness}
+\end

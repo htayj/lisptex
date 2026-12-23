@@ -1,0 +1,17 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1 
+\font\tenrm=cmr10 \font\sevenrm=cmr7 \font\tenit=cmti10 \font\tentt=cmtt10 
+\font\big=cmr10 at 14.4pt \font\twit=cmti10 scaled 1200 \tenrm
+\baselineskip=12pt \hsize=200pt \parindent=15pt \tolerance=1000 
+\def\break{\penalty-10000 }\def\nobreak{\penalty10000 }
+\setbox2\vbox{%
+\hsize=0pt0pt%
+\parindent=-6.0pt%
+\relax
+banana banana banana \localleftbox{[} banana banana banana
+banana editor waffle
+\par\showthe\prevgraf}
+\showbox2
+\message{\the\wd2,\the\ht2,\the\dp2,\the\badness}
+\end
