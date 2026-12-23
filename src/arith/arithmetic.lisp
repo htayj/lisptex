@@ -129,6 +129,55 @@ and returns the same meaningless value LuaTeX does."
       (incf u))
     (wrap32 (if positive u (- u)))))
 
+(define-condition divide-scaled-error (arithmetic-error)
+  ((divisor :initarg :divisor :reader divide-scaled-error-divisor))
+  (:report (lambda (condition stream)
+             (format stream "divide_scaled: ~:[number too big~;divided by zero~]"
+                     (zerop (divide-scaled-error-divisor condition)))))
+  (:documentation "Fatal in LuaTeX."))
+
+(declaim (ftype (function (scaled scaled (integer 0 9)) (values scaled &optional)) divide-scaled))
+(defun divide-scaled (s m digits)
+  "S/M as a decimal number with DIGITS places, scaled to an integer, halves away from zero."
+  (let ((divisor (abs m)))
+    (when (or (zerop divisor) (>= divisor (truncate +infinity+ 10)))
+      (error 'divide-scaled-error :divisor m))
+    (multiple-value-bind (q r) (truncate (abs s) divisor)
+      (dotimes (i digits)
+        (multiple-value-bind (digit rest) (truncate (* 10 r) divisor)
+          (setf q (wrap32 (+ (* 10 q) digit))
+                r rest)))
+      (when (>= (* 2 r) divisor)
+        (setf q (wrap32 (1+ q))))
+      (wrap32 (if (eq (minusp s) (minusp m)) q (- q))))))
+
+(declaim (ftype (function (double-float) (values (signed-byte 32) &optional)) double-to-int))
+(defun double-to-int (x)
+  "C's conversion to int. Out of range is undefined in C; this is what LuaTeX does on x86."
+  (if (< (abs x) 2147483648d0)
+      (values (truncate x))
+      -2147483648))
+
+(declaim (ftype (function (double-float double-float double-float)
+                          (values (signed-byte 32) &optional))
+                divide-scaled-n))
+(defun divide-scaled-n (s m n)
+  "S/M*N in double precision, halves away from zero. M must not be zero."
+  (let ((quotient (* (/ s m) n)))
+    (double-to-int (cond ((> quotient 0d0) (ffloor (+ quotient 0.5d0)))
+                            ((< quotient 0d0) (- (ffloor (+ (- quotient) 0.5d0))))
+                            (t 0d0)))))
+
+(declaim (ftype (function (scaled scaled scaled) (values (signed-byte 32) boolean &optional))
+                ext-xn-over-d))
+(defun ext-xn-over-d (x n d)
+  "X*N/D in double precision, rounded. The second value is true where LuaTeX
+warns that the number is too big. D must not be zero."
+  (let* ((r (/ (* (coerce x 'double-float) (coerce n 'double-float)) (coerce d 'double-float)))
+         (r (if (> r double-float-epsilon) (+ r 0.5d0) (- r 0.5d0))))
+    (values (double-to-int r)
+            (>= (abs r) (coerce +infinity+ 'double-float)))))
+
 (declaim (ftype (function ((integer 0 2147483647) scaled) (values (integer 0 10000) &optional))
                 badness))
 (defun badness (excess total)
