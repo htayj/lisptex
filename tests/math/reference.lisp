@@ -185,7 +185,10 @@ end
         do (setf (math-parameter state key style)
                  (etypecase value
                    (integer value)
-                   (keyword (ecase value (:thin 16) (:med 17) (:thick 18)))
+                   (keyword (copy-node (ecase value
+                                         (:thin (math-state-thin-mu-skip state))
+                                         (:med (math-state-med-mu-skip state))
+                                         (:thick (math-state-thick-mu-skip state)))))
                    (cons (destructuring-bind (width stretch shrink stretch-order shrink-order)
                              value
                            (mu-spec (* width 65536) (* stretch 65536) (* shrink 65536)
