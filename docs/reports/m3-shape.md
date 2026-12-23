@@ -55,4 +55,29 @@ A callback is NIL (none), a function of head and tail, or `:disabled` (registere
 
 ## Tests
 
-@@TESTS@@
+`make test SYSTEMS="lisptex-shape"` takes about 20 s. `LISPTEX_SHAPE_TRIALS=200` raises the budget (default 20 batches of 400 cases per generator). Scratch files honour `TMPDIR`; each LuaTeX run is limited to 5 s and 2 GB. The test system uses helpers of `lisptex-nodes/tests`.
+
+- A case is a list of glyphs, discretionaries and other nodes with random TeX parameters and language settings. It runs through `lang.hyphenate`, `node.ligaturing` and `node.kerning` in LuaTeX and here. The lists are compared after every pass: all fields, attributes, components, prev links and the tails of discretionary parts. Half of the cases compare only the final list, since looking at a list from Lua changes it.
+- Fonts: cmr10, cmti10, cmtt10, ecrm1000, ecti1000, cmr10 at 11pt without hyphenation, and six generated fonts per batch with dense programs, all useful ligature operators and both boundaries.
+- One generator mixes everything; the other concentrates on words, exceptions, explicit hyphens and language switches.
+- Many cases share one LuaTeX process, so what stays at address 0 is compared too.
+- Pinned small lists, and the engine entry points against the single passes.
+
+Default run:
+
+```
+8 of 8000 cases had no defined result
+0 of 8000 cases had no defined result
+Passed:   117
+Failed:     0
+Skipped:    0
+PASS      lisptex-shape              18s
+```
+
+During development more than 130,000 further cases were compared; the last 20,000, on the final code, showed no difference.
+
+@@MUTANTS@@
+
+## Environment
+
+`nix develop` from the repo flake: LuaTeX 1.22.0, SBCL 2.6.8, parachute, check-it.

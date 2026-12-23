@@ -124,6 +124,42 @@
                                                                  *language-parameters*)))))))
       (p:is eq nil (compare-cases (list octets) cases)))))
 
+(p:define-test breaks-after-a-word-agree-with-luatex
+  (flet ((item (code) (list 'glyph code 3 2 2 2 1 1 nil)))
+    (p:is eq nil
+          (compare-cases
+           '()
+           (loop for neighbour in '(("glue" "width" 1001 "stretch" 1002 "shrink" 1003)
+                                    ("kern" "kern" 1001 "expansion_factor" 1002)
+                                    ("hlist" "width" 1001 "depth" 1002 "height" 1003)
+                                    ("vlist" "width" 1001 "depth" 1002 "height" 1003)
+                                    ("rule" "width" 1001 "depth" 1002 "height" 1003)
+                                    ("rule") ("dir" "level" 3)
+                                    ("ins" "cost" 1001 "depth" 1002 "height" 1003))
+                 collect (make-shape-case
+                          :items (list (item 102) (item 108) (list* 'other (first neighbour) 0 nil (rest neighbour))
+                                       (list 'other "glue" 0 nil))
+                          :head-p t :parameters (default-values *parameters*)
+                          :languages (substitute '(45 98 0 0 3) nil (list '(45 0 0 0 0) nil
+                                                                          '(45 0 0 0 0)
+                                                                          '(45 0 0 0 0)))))))))
+
+(p:define-test formulas-agree-with-luatex
+  (flet ((case-of (string)
+           (make-shape-case
+            :items (loop for char across string
+                         collect (case char
+                                   (#\< (list 'other "math" 0 nil))
+                                   (#\> (list 'other "math" 1 nil))
+                                   (#\Space (list 'other "glue" 0 nil))
+                                   (t (list 'glyph (char-code char) 1 1 1 1 1 1 nil))))
+            :head-p t :parameters (default-values *parameters*)
+            :languages (loop for nil in *languages*
+                             collect (default-values *language-parameters*)))))
+    (p:is eq nil (compare-cases '() (mapcar #'case-of
+                                            '("a <abc> abc" "a <abc> abc <abc> abc"
+                                              "a <abc <abc> abc> abc" "a <abc" "a > abc abc"))))))
+
 (p:define-test kerns
   (p:is string= "a~vc" (shaped "avc" :kerning t))
   (p:is string= "a{-||~}vc" (shaped "a{-||}vc" :kerning t)))

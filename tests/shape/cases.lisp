@@ -3,7 +3,7 @@
 ;;; A case is a list of items and the state the passes read:
 ;;;   item: (glyph char font language left right uc-hyph subtype attribute)
 ;;;         (disc subtype penalty pre post replace attribute), the parts being lists of items
-;;;         (other type subtype attribute)
+;;;         (other type subtype attribute field value ...)
 ;;; Attribute 0 of a node is ATTRIBUTE, or as TeX has it if that is NIL.
 
 (defstruct (shape-case (:type list) (:conc-name case-))
@@ -150,6 +150,17 @@
         when (and (char= #\- (code-char (nth 1 item))) (chance 0.1))
           collect (random-disc style)))
 
+(defun readable-neighbours (items)
+  "ITEMS with glue between a glyph whose language has weighted characters and a node too short for
+the fields that LuaTeX looks up in the node after a break. It would find part of another node."
+  (loop for (item next) on items
+        collect item
+        when (and (eq 'glyph (first item)) (member (nth 3 item) '(2 3))
+                  (eq 'other (first next))
+                  (member (second next) '("penalty" "boundary" "adjust" "whatsit")
+                          :test #'string=))
+          collect (list 'other "glue" 0 nil)))
+
 (defun random-items (font-count)
   (loop repeat (between 1 (pick 1 3 6))
         for style = (random-style font-count)
@@ -160,7 +171,7 @@
 (defun random-case (font-count)
   (let ((items (random-items font-count)))
     (when (chance 0.5) (setf items (butlast items)))
-    (make-shape-case :items (or items (list (random-other)))
+    (make-shape-case :items (readable-neighbours (or items (list (random-other))))
                      :head-p (chance 0.9)
                      :parameters (random-values *parameters*)
                      :languages (loop for nil in *languages*
@@ -190,12 +201,14 @@
         append (case (random 10)
                  ((0 1 2 3) (word-items "-" style))
                  (4 (word-items "--" style))
-                 ((5 6) (list (random-other)))
+                 (5 (list (random-other)))
+                 (6 (loop repeat (between 1 4) collect (list 'other "math" (random 2) nil)
+                          append (word-items (pick "" "ab" "abc") style)))
                  ((7 8) (list (list 'other "glue" 0 nil))))))
 
 (defun random-hyphenation-case (font-count)
   (let ((case (random-case font-count)))
-    (setf (case-items case) (random-hyphenation-items)
+    (setf (case-items case) (readable-neighbours (random-hyphenation-items))
           (case-tail case) nil)
     case))
 

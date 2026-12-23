@@ -133,8 +133,11 @@ function D(subtype, penalty, pre, post, replace, value)
   n.penalty, n.pre, n.post, n.replace = penalty, link(pre), link(post), link(replace)
   return attribute(n, value)
 end
-function O(kind, subtype, value)
-  return attribute(node.new(kind, subtype), value)
+function O(kind, subtype, value, ...)
+  local n = node.new(kind, subtype)
+  local contents = { ... }
+  for i = 1, #contents, 2 do n[contents[i]] = contents[i + 1] end
+  return attribute(n, value)
 end
 local languages = {}
 function language(id, patterns, exceptions, codes)

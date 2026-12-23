@@ -27,8 +27,11 @@
                         (disc-post node) (link-items (mapcar #'build-item post))
                         (disc-replace node) (link-items (mapcar #'build-item replace)))
                   (attributed node value))))
-        (other (destructuring-bind (type subtype value) fields
-                 (attributed (new-node (node-type-id type) subtype) value)))))))
+        (other (destructuring-bind (type subtype value &rest contents) fields
+                 (let ((node (new-node (node-type-id type) subtype)))
+                   (loop for (field content) on contents by #'cddr
+                         do (setf (node-field node field) content))
+                   (attributed node value))))))))
 
 (defun build-languages ()
   (let ((table (hyph:make-language-table)))
@@ -111,8 +114,8 @@
   (destructuring-bind (kind . fields) item
     (ecase kind
       (glyph (format stream "G(~{~d~^,~})" (substitute "nil" nil fields)))
-      (other (format stream "O('~a',~d,~a)" (first fields) (second fields)
-                     (or (third fields) "nil")))
+      (other (format stream "O('~a',~d,~a~{,'~a',~d~})" (first fields) (second fields)
+                     (or (third fields) "nil") (nthcdr 3 fields)))
       (disc (destructuring-bind (subtype penalty pre post replace value) fields
               (format stream "D(~d,~d," subtype penalty)
               (dolist (part (list pre post replace))
