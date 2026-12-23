@@ -259,7 +259,7 @@ out:close()}
     (format out "\\pdfvariable decimaldigits=~d \\pdfvariable pkresolution=~d~%"
             (plan-digits plan) (* 100 (plan-digits plan)))
     (loop for (mode initial page-start-p) in *color-stacks*
-          do (format out "\\count1=\\pdffeedback colorstackinit ~:[~;page ~]~(~a~){~a} ~%"
+          do (format out "\\count255=\\pdffeedback colorstackinit ~:[~;page ~]~(~a~){~a} ~%"
                      page-start-p mode initial))
     (dolist (page (plan-pages plan))
       (format out "\\setbox0\\hbox{~{~a~}\\M}\\Z~%"

@@ -126,9 +126,9 @@ for k,v in pairs(node.subtypes('rule')) do if v=='user' then tex.box[1].head.sub
     (let ((sizes (loop repeat 40 collect (1+ (random 60000000 (make-random-state t))))))
       (p:is equal
             (loop for size in sizes
-                  collect (format nil "0 0 ~a ~a" (format-bp size 4) (format-bp (* 2 size) 4)))
+                  collect (format nil "0 0 ~a ~a" (format-bp size 3) (format-bp (* 2 size) 3)))
             (matches "/MediaBox [" (simple-reference
-                                    (format nil "~{\\pagewidth=~:*~dsp \\pageheight=2\\pagewidth \\shipout\\hbox{}~%~}" sizes)
+                                    (format nil "~{\\pagewidth=~dsp \\pageheight=2\\pagewidth \\shipout\\hbox{}~%~}" sizes)
                                     #'identity))))
     (dolist (matrix '("0.6 0.8 -0.8 0.6" "2 0 0.5 -1.25" "1 0 0 1"))
       (let* ((x 1234567) (y (+ +page-height+ 7654321))
@@ -138,7 +138,7 @@ for k,v in pairs(node.subtypes('rule')) do if v=='user' then tex.box[1].head.sub
         (put-matrix writer (bytes matrix) 0 +page-height+)
         (p:is equal
               (list (format nil "~{~a~^ ~}"
-                            (mapcar (lambda (sp) (format-bp sp 4))
+                            (mapcar (lambda (sp) (format-bp sp 3))
                                     (multiple-value-list
                                      (transform-rectangle writer x (- y 200000)
                                                           (+ x 900000) (+ y 300000))))))

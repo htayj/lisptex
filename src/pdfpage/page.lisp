@@ -9,7 +9,7 @@ names of the forms and images it paints."
   (xobjects '() :type list)
   (resource-suffix (empty-octets) :type octets))
 
-(defun make-page-writer (&key (decimal-digits 4) (resource-suffix (empty-octets))
+(defun make-page-writer (&key (decimal-digits 3) (resource-suffix (empty-octets))
                            (on-warning (constantly nil)))
   "A writer for one PDF file. DECIMAL-DIGITS is \\pdfvariable decimaldigits, clamped to 3..5.
 ON-WARNING receives LuaTeX's warning tag (NIL for a plain message) and text."

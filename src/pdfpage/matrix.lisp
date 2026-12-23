@@ -36,7 +36,7 @@
           ((> magnitude 1100) sb-ext:double-float-positive-infinity)
           ((< magnitude -1100) 0d0)
           (t (let ((value (* mantissa (expt base exponent))))
-               (if (>= value (expt 2 1024))
+               (if (>= value (- (expt 2 1024) (expt 2 970)))
                    sb-ext:double-float-positive-infinity
                    (coerce value 'double-float)))))))
 
