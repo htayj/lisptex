@@ -1,0 +1,96 @@
+(in-package #:lisptex.tokens)
+
+(deftype octet () '(unsigned-byte 8))
+(deftype octets () '(simple-array (unsigned-byte 8) (*)))
+(deftype index () '(integer 0 #.(ash most-positive-fixnum -2)))
+
+(declaim (inline utf8-size))
+(defun utf8-size (code)
+  (declare (type fixnum code))
+  (cond ((> code #xFFFF) 4) ((> code #x7FF) 3) ((> code #x7F) 2) (t 1)))
+
+(declaim (inline continuation-p))
+(defun continuation-p (b)
+  (declare (type octet b))
+  (<= #x80 b #xBF))
+
+;; Mirrors LuaTeX's str2uni: the caller advances by UTF8-SIZE of the returned
+;; value, not by the number of bytes examined, so overlong and invalid
+;; sequences resynchronise exactly as in the reference. BUF must be readable
+;; up to I+3.
+(declaim (ftype (function (octets index) (values (unsigned-byte 21) boolean)) decode-utf8))
+(defun decode-utf8 (buf i)
+  (declare (type octets buf) (type index i) (optimize speed))
+  (let ((ch (aref buf i)))
+    (cond ((< ch #x80) (values ch nil))
+          ((<= ch #xBF) (values #xFFFD t))
+          ((<= ch #xDF)
+           (let ((b1 (aref buf (+ i 1))))
+             (if (continuation-p b1)
+                 (values (logior (ash (logand ch #x1F) 6) (logand b1 #x3F)) nil)
+                 (values #xFFFD t))))
+          ((<= ch #xEF)
+           (let ((b1 (aref buf (+ i 1))) (b2 (aref buf (+ i 2))))
+             (if (and (continuation-p b1) (continuation-p b2))
+                 (values (logior (ash (logand ch #xF) 12)
+                                 (ash (logand b1 #x3F) 6)
+                                 (logand b2 #x3F))
+                         nil)
+                 (values #xFFFD t))))
+          ((<= ch #xF7)
+           (let ((b1 (aref buf (+ i 1))) (b2 (aref buf (+ i 2))) (b3 (aref buf (+ i 3))))
+             (if (and (continuation-p b1) (continuation-p b2) (continuation-p b3))
+                 (let* ((w (- (logior (ash (logand ch 7) 2) (ash (logand b1 #x30) -4)) 1))
+                        (w (logior (ash w 6) (ash (logand b1 #xF) 2) (ash (logand b2 #x30) -4)))
+                        (w2 (logior (ash (logand b2 #xF) 6) (logand b3 #x3F))))
+                   (declare (type (integer -64 2047) w))
+                   (values (logand #x1FFFFF (+ (* w #x400) w2 #x10000)) nil))
+                 (values #xFFFD t))))
+          (t (values #xFFFD t)))))
+
+;; Mirrors uni2str, including the raw-byte range above #x10FFFF.
+(defun push-utf8 (code out)
+  (declare (type (integer 0) code) (type (and vector (not simple-array)) out))
+  (flet ((put (b) (vector-push-extend (ldb (byte 8 0) b) out)))
+    (cond ((< code #x80) (put code))
+          ((< code #x800)
+           (put (logior #xC0 (ash code -6)))
+           (put (logior #x80 (logand code #x3F))))
+          ((>= code #x110000) (put (- code #x110000)))
+          ((< code #x10000)
+           (put (logior #xE0 (ash code -12)))
+           (put (logior #x80 (logand (ash code -6) #x3F)))
+           (put (logior #x80 (logand code #x3F))))
+          (t
+           (put (logior #xF0 (ash code -18)))
+           (put (logior #x80 (logand (ash code -12) #x3F)))
+           (put (logior #x80 (logand (ash code -6) #x3F)))
+           (put (logior #x80 (logand code #x3F)))))
+    out))
+
+(defun make-octet-buffer (&optional (size 64))
+  (make-array size :element-type 'octet :adjustable t :fill-pointer 0))
+
+(defun to-octets (sequence)
+  (coerce sequence 'octets))
+
+(defun codes-to-octets (codes)
+  (let ((out (make-octet-buffer)))
+    (map nil (lambda (c) (push-utf8 c out)) codes)
+    (to-octets out)))
+
+(defun string-to-octets (string)
+  (codes-to-octets (map 'list #'char-code string)))
+
+(defun octets-to-codes (octets &key (start 0) (end (length octets)))
+  (let ((padded (make-array (+ (- end start) 4) :element-type 'octet :initial-element 0)))
+    (replace padded octets :start2 start :end2 end)
+    (loop with i = 0
+          while (< i (- end start))
+          collect (let ((code (decode-utf8 padded i)))
+                    (incf i (utf8-size code))
+                    code))))
+
+(defun octets-to-string (octets &key (start 0) (end (length octets)))
+  (map 'string (lambda (c) (code-char (if (< c char-code-limit) c #xFFFD)))
+       (octets-to-codes octets :start start :end end)))

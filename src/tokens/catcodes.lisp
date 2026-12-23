@@ -1,0 +1,116 @@
+(in-package #:lisptex.tokens)
+
+(defconstant +catcode-table-max+ 32767)
+(defconstant +catcode-default+ +cat-other+)
+(defconstant +catcode-pages+ #x1100)
+
+(deftype catcode () '(integer 0 15))
+(deftype catcode-page () '(simple-array (unsigned-byte 4) (256)))
+
+(defstruct (catcode-table (:constructor %make-catcode-table))
+  (pages (make-array +catcode-pages+ :initial-element nil) :type simple-vector)
+  (stack '() :type list)
+  (valid nil :type boolean))
+
+(defstruct (catcode-store (:constructor %make-catcode-store))
+  (tables (make-hash-table) :type hash-table))
+
+(define-condition invalid-catcode-table (error)
+  ((index :initarg :index :reader invalid-catcode-table-index))
+  (:report (lambda (c s)
+             (format s "Invalid \\catcode table ~D" (invalid-catcode-table-index c)))))
+
+(defun check-table-index (n)
+  (unless (and (integerp n) (<= 0 n +catcode-table-max+))
+    (error 'invalid-catcode-table :index n)))
+
+(defun find-catcode-table (store n)
+  (declare (type catcode-store store))
+  (check-table-index n)
+  (or (gethash n (catcode-store-tables store))
+      (setf (gethash n (catcode-store-tables store)) (%make-catcode-table))))
+
+(declaim (inline table-catcode))
+(defun table-catcode (table code)
+  (declare (type catcode-table table) (type fixnum code) (optimize speed))
+  (if (<= 0 code +biggest-char+)
+      (let ((page (svref (catcode-table-pages table) (ash code -8))))
+        (if page
+            (aref (the catcode-page page) (logand code #xFF))
+            +catcode-default+))
+      +catcode-default+))
+
+(defun raw-set-catcode (table code value)
+  (declare (type catcode-table table) (type (integer 0 #.+biggest-char+) code)
+           (type catcode value))
+  (let* ((pages (catcode-table-pages table))
+         (page (or (svref pages (ash code -8))
+                   (setf (svref pages (ash code -8))
+                         (make-array 256 :element-type '(unsigned-byte 4)
+                                         :initial-element +catcode-default+)))))
+    (setf (aref (the catcode-page page) (logand code #xFF)) value)))
+
+(defun catcode (store table code)
+  (table-catcode (find-catcode-table store table) code))
+
+;; LEVEL follows LuaTeX's convention: 1 (level_one) or less is a global
+;; assignment, anything greater is the current group level.
+(defun set-catcode (store table code value &optional (level 1))
+  (declare (type (integer 0 #.+biggest-char+) code) (type catcode value))
+  (let ((table (find-catcode-table store table)))
+    (if (<= level 1)
+        (dolist (entry (catcode-table-stack table))
+          (when (and (= (first entry) code) (> (third entry) 0))
+            (setf (third entry) (- (third entry)))))
+        (push (list code (table-catcode table code) level) (catcode-table-stack table)))
+    (raw-set-catcode table code value)
+    value))
+
+(defun restore-catcodes (store level)
+  (loop for table being the hash-values of (catcode-store-tables store)
+        do (loop for entry = (first (catcode-table-stack table))
+                 while (and entry (>= (abs (third entry)) level))
+                 do (when (> (third entry) 0)
+                      (raw-set-catcode table (first entry) (second entry)))
+                    (pop (catcode-table-stack table)))))
+
+(defun valid-catcode-table-p (store n)
+  (and (integerp n)
+       (<= 0 n +catcode-table-max+)
+       (let ((table (gethash n (catcode-store-tables store))))
+         (and table (catcode-table-valid table)))))
+
+(defun init-catcode-table (store n)
+  (check-table-index n)
+  (let ((table (%make-catcode-table :valid t)))
+    (raw-set-catcode table 13 +cat-car-ret+)
+    (raw-set-catcode table 32 +cat-spacer+)
+    (raw-set-catcode table 92 +cat-escape+)
+    (raw-set-catcode table 37 +cat-comment+)
+    (raw-set-catcode table 127 +cat-invalid+)
+    (raw-set-catcode table 0 +cat-ignore+)
+    (raw-set-catcode table #xFEFF +cat-ignore+)
+    (loop for k from (char-code #\A) to (char-code #\Z)
+          do (raw-set-catcode table k +cat-letter+)
+             (raw-set-catcode table (+ k 32) +cat-letter+))
+    (setf (gethash n (catcode-store-tables store)) table)
+    n))
+
+(defun save-catcode-table (store from to)
+  (check-table-index to)
+  (unless (valid-catcode-table-p store from)
+    (error 'invalid-catcode-table :index from))
+  (let ((source (gethash from (catcode-store-tables store))))
+    (setf (gethash to (catcode-store-tables store))
+          (%make-catcode-table
+           :valid t
+           :pages (map 'simple-vector (lambda (page) (and page (copy-seq page)))
+                       (catcode-table-pages source))))
+    to))
+
+(defun make-catcode-store (&key (initex t))
+  (let ((store (%make-catcode-store)))
+    (if initex
+        (init-catcode-table store 0)
+        (setf (catcode-table-valid (find-catcode-table store 0)) t))
+    store))
