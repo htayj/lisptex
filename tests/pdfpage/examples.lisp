@@ -204,3 +204,17 @@ for k,v in pairs(node.subtypes('rule')) do if v=='user' then tex.box[1].head.sub
     (p:fail (begin-page writer) 'pdfpage-error)
     (p:fail (put-literal writer (bytes "x") :font 0 0) 'pdfpage-error)
     (p:fail (place-glyph writer (make-page-font :number 1 :extend 0) 65 0 0) 'pdfpage-error)))
+
+(defun spaced-letters (font first step count)
+  (loop with x = 0
+        repeat count
+        for distance from first by step
+        collect (letter font x)
+        do (incf x distance)))
+
+(p:define-test array-breaks-at-luatex-limits
+  :parent pdfpage
+  (with-reference
+    (let ((fonts (make-fonts)))
+      (agrees (plan-of (spaced-letters (aref fonts 9) 9000000 500 30)))
+      (agrees (plan-of (spaced-letters (aref fonts 13) 4230000 500 40))))))
