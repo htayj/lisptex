@@ -73,7 +73,15 @@
 
 (defparameter *oracle-temp-counter* 0)
 
-(defun run-luatex-oracle-script (luatex-bin lua-source)
+(defun write-oracle-steps (path count)
+  "Calls of step(), each in a box with an empty paragraph, as TeX gives up after 100 errors without
+the end of a paragraph."
+  (with-open-file (out path :direction :output :if-exists :supersede)
+    (loop repeat count do (write-line "\\directlua{step()}\\setbox0\\vbox{\\noindent\\par}" out))))
+
+(defun run-luatex-oracle-script (luatex-bin lua-source &key (steps 0) assertions-ok)
+  "Run LUA-SOURCE and then STEPS times the function step() that it defines. With ASSERTIONS-OK the
+output so far is good if LuaTeX stops with a failed assertion; the second value then is true."
   (let* ((dir (merge-pathnames
                (format nil "lisptex-hyph-oracle-~d-~d/"
                        (sb-unix:unix-getpid)
@@ -87,20 +95,22 @@
                                             :if-exists :supersede
                                             :external-format :utf-8)
              (write-string lua-source out))
+           (write-oracle-steps (merge-pathnames "steps.tex" dir) steps)
            (multiple-value-bind (stdout stderr code)
                (uiop:run-program
-                (list "bash" "-c" "ulimit -v 4000000; exec timeout 60 \"$@\"" "oracle"
+                (list "bash" "-c" "ulimit -v 4000000; ulimit -c 0; exec timeout 60 \"$@\"" "oracle"
                       luatex-bin
                       "--ini"
                       "--interaction=batchmode"
-                      "\\catcode123=1 \\catcode125=2 \\directlua{tex.enableprimitives('', tex.extraprimitives()); dofile('oracle.lua'); os.exit(0)}")
+                      "\\catcode123=1 \\catcode125=2 \\directlua{tex.enableprimitives('', tex.extraprimitives()); dofile('oracle.lua')}\\input steps.tex \\directlua{os.exit(0)}")
                 :directory dir
                 :output :string
                 :error-output :string
                 :ignore-error-status t)
-             (unless (zerop code)
-               (error "LuaTeX oracle failed (exit ~d):~%~a~%~a" code stdout stderr))
-             stdout))
+             (let ((stopped (and assertions-ok (= code 134) (search "Assertion" stderr))))
+               (unless (or (zerop code) stopped)
+                 (error "LuaTeX oracle failed (exit ~d):~%~a~%~a" code stdout stderr))
+               (values stdout (and stopped t)))))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore))))
 
 (defun extract-oracle-lines (stdout)
@@ -390,75 +400,152 @@
 
 (defparameter *exception-characters* "abcdéx{}-=[]2")
 
-(defun exception-agreement (luatex-bin parts)
-  (let* ((exception (format nil "a~{~a~}b" parts))
-         (table (make-language-table))
-         (lang (lang-new nil table))
-         (script (make-string-output-stream)))
+(defparameter *exception-steps* "
+local current = 0
+function step()
+  current = current + 1
+  local id = 3 * current
+  local l = lang.new()
+  for _, c in ipairs(codes) do lang.sethjcode(l, c, c) end
+  local exc = ustr(exceptions[current])
+  lang.hyphenation(l, exc)
+  local clean = lang.clean(l, exc)
+  io.stdout:write('\\nRES ', id, ' ', tostring(clean), '\\n')
+  io.stdout:write('RES ', id + 1, ' ', tostring(lang.hyphenation(l)), '\\n')
+  if clean then
+    local w = {}
+    for _, c in utf8.codes(clean) do w[#w + 1] = c end
+    run_word(id + 2, lang.id(l), w, 1, 1, 1, 50, 7)
+  end
+  io.stdout:flush()
+end
+")
+
+(defun exception-script (exceptions)
+  (with-output-to-string (script)
+    (write-lua-oracle-header script)
+    (format script "codes = {~{~d~^,~}}~%" (map 'list #'char-code *exception-characters*))
+    (format script "exceptions = {~{{~{~d~^,~}}~^,~%~}}~%"
+            (loop for exception in exceptions
+                  collect (coerce (string-to-codepoints exception) 'list)))
+    (write-string *exception-steps* script)))
+
+(defun luatex-exceptions (luatex-bin exceptions)
+  "For each exception what LISPTEX-EXCEPTION returns. LuaTeX is started again after the exceptions
+that stop it."
+  (loop while exceptions
+        append (multiple-value-bind (stdout stopped)
+                   (run-luatex-oracle-script luatex-bin (exception-script exceptions)
+                                             :steps (length exceptions) :assertions-ok t)
+                 (let* ((lines (extract-oracle-lines stdout))
+                        (results (loop for nil in exceptions
+                                       for id from 3 by 3
+                                       while (gethash id lines)
+                                       collect (loop for key from id repeat 3
+                                                     collect (gethash key lines)))))
+                   (setf exceptions (nthcdr (length results) exceptions))
+                   (when exceptions
+                     (unless stopped (error "LuaTeX gave no result for ~a" (first exceptions)))
+                     (pop exceptions)
+                     (setf results (append results '(:stopped))))
+                   results))))
+
+(defun lisptex-exception (exception)
+  "What EXCEPTION is without its breaks, the exceptions the language then has, and the nodes of the
+word it is for; or :STOPPED if applying the exception is an error."
+  (let ((lang (lang-new nil (make-language-table))))
     (loop for ch across *exception-characters*
           do (lang-set-hjcode lang (char-code ch) (char-code ch)))
-    (write-lua-oracle-header script)
-    (format script "local l = lang.new()~%local lid = lang.id(l)~%")
-    (loop for ch across *exception-characters*
-          do (format script "lang.sethjcode(l, ~d, ~d)~%" (char-code ch) (char-code ch)))
-    (format script "local exc = ustr({~{~d~^,~}})~%" (coerce (string-to-codepoints exception) 'list))
-    (format script "lang.hyphenation(l, exc)~%")
-    (format script "local clean = lang.clean(l, exc)~%")
-    (format script "io.stdout:write('RES 1 ', tostring(clean), '\\n')~%")
-    (format script "io.stdout:write('RES 2 ', tostring(lang.hyphenation(l)), '\\n')~%")
-    (format script "if clean then local w = {} for _, c in utf8.codes(clean) do w[#w+1] = c end run_word(3, lid, w, 1, 1, 1, 50, 7) end~%")
-    (let ((reference (extract-oracle-lines
-                      (run-luatex-oracle-script luatex-bin (get-output-stream-string script))))
-          (subject (make-hash-table)))
-      (handler-bind ((hyph-error (lambda (condition)
-                                   (declare (ignore condition))
-                                   (invoke-restart 'skip-exception))))
-        (lang-hyphenation lang exception))
-      (let ((clean (handler-case (lang-clean lang exception)
-                     (hyph-error () nil))))
-        (setf (gethash 1 subject) (or clean "nil")
-              (gethash 2 subject) (or (lang-hyphenation lang) "nil"))
-        (when clean
-          (let ((word (coerce (string-to-codepoints clean) 'list)))
-            (setf (gethash 3 subject)
-                  (serialize-expected-node-stream
-                   word
-                   (handler-case
-                       (hyphenate-word-discretionaries
-                        lang word :left-hyphen-min 1 :right-hyphen-min 1
-                                  :hyphen-penalty 50 :exception-penalty 7)
-                     (hyph-error () :signalled)))))))
-      (loop for key from 1 to 3
-            unless (equal (gethash key reference) (gethash key subject))
-              collect (list exception key :lisptex (gethash key subject) :luatex (gethash key reference))))))
+    (handler-bind ((hyph-error (lambda (condition)
+                                 (declare (ignore condition))
+                                 (invoke-restart 'skip-exception))))
+      (lang-hyphenation lang exception))
+    (let ((clean (handler-case (lang-clean lang exception)
+                   (hyph-error () nil))))
+      (list (or clean "nil")
+            (or (lang-hyphenation lang) "nil")
+            (when clean
+              (let ((word (coerce (string-to-codepoints clean) 'list)))
+                (serialize-expected-node-stream
+                 word
+                 (handler-case
+                     (hyphenate-word-discretionaries
+                      lang word :left-hyphen-min 1 :right-hyphen-min 1
+                                :hyphen-penalty 50 :exception-penalty 7)
+                   (hyph-error () (return-from lisptex-exception :stopped))))))))))
+
+(defun exception-differences (luatex-bin exceptions)
+  (loop for exception in exceptions
+        for theirs in (luatex-exceptions luatex-bin exceptions)
+        for ours = (lisptex-exception exception)
+        unless (equal ours theirs)
+          collect (list exception :lisptex ours :luatex theirs)))
+
+(defun shrink-exception (luatex-bin exception)
+  "The difference for a string that no longer shows one if any of its characters is left out."
+  (loop for shorter = (loop for i below (length exception)
+                            collect (concatenate 'string (subseq exception 0 i)
+                                                 (subseq exception (1+ i))))
+        for difference = (and shorter (first (exception-differences luatex-bin shorter)))
+        while difference
+        do (setf exception (first difference))
+        finally (return (first (exception-differences luatex-bin (list exception))))))
+
+(defparameter *pinned-exceptions*
+  '("ax{a}{b}c}éb" "ax{a}x}c}éb" "aé{a}{b}é{a}{b}éb" "ax{a{}{b}cd}éb" "ax{a}{b}c}{d}{}c}éb"
+    "ax{a}{b}cb"
+    "a{}}a}[2]{aa}}{}[x]b" "a{-}{}{b}-" "a{-}{}{b}c" "a{-}{}{b}[2]-" "a{-}{}{b}[2]{c}{}{}"
+    "a{-}{}{b}{c}{}{}" "a{-}{}{b}--" "a{-}{}{b}-{c}{}{}" "a{-}{}{b}-{c}{}{x}" "a{-}{}{b}-{c}{}{x}{d}{}{}"
+    "a{-}{}{b}[2]{c}{}{x}{d}{}{}" "a{-}{}{b}[2]{c}{}{}{d}{}{}-"))
+
+(defun exception-trials ()
+  (parse-integer (or (uiop:getenv "LISPTEX_HYPH_EXCEPTIONS") "2000")))
+
+(defun exception-generator ()
+  "Exceptions in pieces. Every other one replaces the rest of its word and goes on without letters,
+which takes LuaTeX past the end of the word."
+  (c:generator
+   (or (c:tuple (list (or "a" "b" "é" "-" "=" "{" "}" "[2]"
+                          (map (lambda (pre post open replace penalty)
+                                 (format nil "{~{~a~}}~{~a~}}~a~{~a~}}~a" pre post open replace penalty))
+                               (list (or "a" "b" "{" "-") :max-length 2)
+                               (list (or "c" "d" "{" "=") :max-length 2)
+                               (or "{" "")
+                               (list (or "a" "c" "{" "-") :max-length 2)
+                               (or "" "[2]" "[x]")))
+                      :max-length 6)
+                "b")
+       (c:tuple (list (or "a" "b" "-" "=" "{c}{}{}" "{c}{d}{ab}") :max-length 3)
+                (or "{" "{}{}{" "{c}{d}{")
+                (list (or "a" "b" "é" "}" "{" "-") :min-length 1 :max-length 4)
+                "}"
+                (list (or "-" "=" "[2]" "{" "}" "{c}{}{}" "{}{d}{}" "{}{}{" "{c}{d}{a}" "x")
+                      :max-length 4)))))
+
+(defun render-exception (pieces)
+  (format nil "a~{~a~}" (loop for piece in pieces
+                              append (if (listp piece) piece (list piece)))))
 
 (p:define-test exceptions-parse-and-apply-like-luatex
   :parent hyph-oracle
-  (let ((luatex-bin (find-luatex-program)))
+  (let ((luatex-bin (find-luatex-program))
+        (generator (exception-generator)))
     (if (not luatex-bin)
         (p:skip "luatex not available" (p:true t))
-        (let ((c:*num-trials* 150))
-          (p:is equal '()
-                (loop for exception in '("x{a}{b}c}é" "x{a}x}c}é" "é{a}{b}é{a}{b}é" "x{a{}{b}cd}é"
-                                         "x{a}{b}c}{d}{}c}é" "x{a}{b}c")
-                      append (exception-agreement luatex-bin (list exception))))
-          (p:true
-           (c:check-it
-            (c:generator
-             (list (or "a" "b" "é" "-" "=" "{" "}" "[2]"
-                       (map (lambda (pre post open replace penalty)
-                              (format nil "{~{~a~}}~{~a~}}~a~{~a~}}~a" pre post open replace penalty))
-                            (list (or "a" "b" "{" "-") :max-length 2)
-                            (list (or "c" "d" "{" "=") :max-length 2)
-                            (or "{" "")
-                            (list (or "a" "c" "{" "-") :max-length 2)
-                            (or "" "[2]" "[x]")))
-                   :max-length 6))
-            (lambda (parts)
-              (let ((differences (exception-agreement luatex-bin parts)))
-                (when differences
-                  (format t "~&~s~%" differences))
-                (not differences)))))))))
+        (progn
+          (p:is equal '() (exception-differences luatex-bin *pinned-exceptions*))
+          (loop for left = (exception-trials) then (- left size)
+                for size = (min left 500)
+                while (plusp left)
+                do (let ((differences
+                           (exception-differences
+                            luatex-bin (loop repeat size
+                                             collect (render-exception (c:generate generator))))))
+                     (when differences
+                       (p:is equal nil (shrink-exception luatex-bin (first (first differences))))
+                       (p:is equal '() differences)
+                       (return)))
+                finally (p:true t))))))
 
 (defun serialization-agreement (luatex-bin batches)
   (let ((lang (lang-new nil (make-language-table)))
