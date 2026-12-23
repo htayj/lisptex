@@ -140,7 +140,7 @@ current mode. Returns the TeX lines and our report."
                  (push level nest))))
     (values (nreverse lines)
             (with-output-to-string (stream)
-              (show-save-groups eqtb (coerce (reverse nest) 'simple-vector) stream)))))
+              (write-save-groups eqtb (coerce (reverse nest) 'simple-vector) stream)))))
 
 (defun luatex-groups (lines)
   (let* ((log (luatex-log
@@ -213,7 +213,7 @@ current mode. Returns the TeX lines and our report."
   (let ((eqtb (make-eqtb :host (make-instance 'error-host) :zero-glue (make-glue))))
     (dolist (mag mags)
       (setf (int-par eqtb +mag-code+) mag)
-      (prepare-mag eqtb))
+      (prepare-magnification eqtb))
     (let* ((log (luatex-log
                  (format nil "~A~%~{\\mag=~D \\dimen0=1truein\\relax~%~}~
                               \\directlua{texio.write_nl('log','P '..tex.mag)}~%\\end~%"
@@ -234,5 +234,159 @@ current mode. Returns the TeX lines and our report."
   :parent show-groups
   (let ((eqtb (fresh-eqtb)))
     (setf (int-par eqtb +mag-code+) 2000)
-    (prepare-mag eqtb)
+    (prepare-magnification eqtb)
     (is = 2368143 (true-inch eqtb))))
+
+;;; Traces replayed with LuaTeX's line breaking, as a printer would, against a transcript
+;;; that keeps the default max_print_line of 79.
+
+(defconstant +max-print-line+ 79)
+
+(defclass transcript-host (recording-host)
+  ((output :initform (make-string-output-stream) :reader output)
+   (column :initform 0 :accessor column)))
+
+(defun end-line (host)
+  (terpri (output host))
+  (setf (column host) 0))
+
+(defun put-char (host char kind)
+  "tprint tests the column before counting a character and print_char after it, so a
+line filled by tprint holds one more."
+  (let ((width (cond ((< (char-code char) #x80) 1)
+                     ((< (char-code char) #x800) 2)
+                     ((< (char-code char) #x10000) 3)
+                     (t 4))))
+    (when (and (> width 1) (>= (+ (column host) width) +max-print-line+))
+      (end-line host))
+    (write-char char (output host))
+    (let ((before (column host)))
+      (incf (column host) width)
+      (when (if (eq kind :tprint)
+                (= (+ before width -1) +max-print-line+)
+                (= (column host) +max-print-line+))
+        (end-line host)))))
+
+(defmethod host-diagnostic-operations ((host transcript-host) operations fresh-line-p)
+  (when (and fresh-line-p (plusp (column host)))
+    (end-line host))
+  (loop for (kind . argument) in operations
+        do (ecase kind
+             ((:print :tprint) (loop for char across argument do (put-char host char kind)))
+             (:code (put-char host (code-char argument) :print))
+             (:newline (end-line host))
+             (:fresh-line (when (plusp (column host)) (end-line host)))))
+  ;; end_diagnostic
+  (when (plusp (column host))
+    (end-line host)))
+
+;; show_token_list sends the arrow through tprint and the body through print.
+(defmethod host-print-token-list ((host transcript-host) (value tokens) limit stream)
+  (declare (ignore limit))
+  (let ((text (tokens-text value)))
+    (tprint-text (subseq text 0 2) stream)
+    (write-string (subseq text 2) stream)))
+
+(defun long-trace-lines (lines)
+  (loop for line in lines
+        collect (if (eql 0 (search "(./t.tex" line)) (subseq line 8) line)))
+
+(defun unwrapped-luatex-log (source)
+  "Like LUATEX-LOG but with the engine's own line length."
+  (let ((directory (uiop:ensure-directory-pathname
+                    (string-trim '(#\Newline)
+                                 (uiop:run-program '("mktemp" "-d") :output :string)))))
+    (unwind-protect
+         (progn
+           (with-open-file (out (merge-pathnames "t.tex" directory)
+                                :direction :output :external-format :utf-8)
+             (write-string source out))
+           (uiop:run-program '("env" "max_print_line=79" "timeout" "60" "luatex" "--ini"
+                               "--interaction=batchmode" "t.tex")
+                             :directory directory :ignore-error-status t)
+           (uiop:read-file-lines (merge-pathnames "t.log" directory) :external-format :utf-8))
+      (uiop:delete-directory-tree directory :validate t))))
+
+(defun long-name (spec)
+  "A control sequence name long enough to push a trace past the line length."
+  (destructuring-bind (length letter) spec
+    (format nil "~v@{~A~:*~}" length (string letter))))
+
+(def-generator long-trace-program ()
+  (generator
+   (list (tuple (or :count :dimen :skip :macro :chardef :umathcode)
+                (tuple (integer 30 90) (or #\a #\b #\é #\€))
+                (integer 0 16000)
+                (or nil t))
+         :min-length 1 :max-length 8)))
+
+(defun run-long (operations eqtb stream)
+  "Assignments to long-named control sequences and to registers, inside one group."
+  (loop for (kind name-spec n global) in operations
+        for name = (long-name name-spec)
+        for globalp = (resolve-global eqtb global)
+        do (when global (write-string "\\global" stream))
+           (flet ((meaning (command value)
+                    (let ((location (lookup-cs eqtb name t)))
+                      (assign eqtb location +relax-cmd+ +too-big-char+ globalp)
+                      (assign eqtb location command value globalp))))
+             (ecase kind
+               (:count
+                (format stream "\\count~D=~D\\relax~%" (mod n 65536) (* n 12345))
+                (assign-word eqtb (+ +count-base+ (mod n 65536)) (* n 12345) globalp))
+               (:dimen
+                (format stream "\\dimen~D=~Dsp\\relax~%" (mod n 65536) (* n 12345))
+                (assign-word eqtb (+ +scaled-base+ (mod n 65536)) (* n 12345) globalp))
+               (:skip
+                (format stream "\\skip~D=~Dpt plus ~Dfil minus ~Dpt\\relax~%" (mod n 65536) n n n)
+                (assign eqtb (+ +skip-base+ (mod n 65536)) +glue-ref-cmd+
+                        (make-glue :width (* n +unity+) :stretch (* n +unity+) :stretch-order :fil
+                                   :shrink (* n +unity+))
+                        globalp))
+               (:macro
+                (format stream "\\def\\~A{~D}~%" name n)
+                (assign eqtb (lookup-cs eqtb name t) +call-cmd+
+                        (make-tokens :text (format nil "->~D" n)) globalp))
+               (:chardef
+                (format stream "\\chardef\\~A=~D\\relax~%" name n)
+                (meaning +char-given-cmd+ n))
+               (:umathcode
+                (format stream "\\Umathcode~D=7 ~D ~D\\relax~%" n (mod n 256) n)
+                (set-math-code eqtb n 7 (mod n 256) n globalp))))))
+
+(defun long-traces-like-luatex-p (program)
+  (let* ((eqtb (make-eqtb :host (make-instance 'transcript-host) :zero-glue (make-glue)))
+         (host (eqtb-host eqtb))
+         (body (with-output-to-string (stream)
+                 (setf (int-par eqtb +tracing-assigns-code+) 2
+                       (int-par eqtb +tracing-restores-code+) 2
+                       (line host) 3)
+                 (dolist (char '(#\é #\€))
+                   (set-cat-code eqtb (char-code char) +letter-cmd+ t))
+                 (new-save-level eqtb +simple-group+)
+                 (eq-word-define eqtb (+ +int-base+ +no-local-whatsits-code+) 0)
+                 (eq-word-define eqtb (+ +int-base+ +no-local-dirs-code+) 0)
+                 (run-long program eqtb stream)
+                 (unsave eqtb)))
+         (theirs (long-trace-lines
+                  (unwrapped-luatex-log
+                   (format nil "~A~%\\catcode`é=11 \\catcode`€=11 \\tracingrestores2 \\tracingassigns2~%{~A}~%\\end~%"
+                           *preamble* body))))
+         (ours (uiop:split-string (string-right-trim '(#\Newline)
+                                                     (get-output-stream-string (output host)))
+                                  :separator '(#\Newline)))
+         (start (position (first ours) theirs :test #'string=))
+         (found (and start (subseq theirs start (min (length theirs) (+ start (length ours)))))))
+    ;; The file's closing parenthesis follows the last trace.
+    (when found
+      (setf found (append (butlast found)
+                          (list (string-right-trim ")" (car (last found)))))))
+    (or (equal ours found)
+        (progn (format *debug-io* "~&~A~%ours:~%~{~A~%~}theirs:~%~{~A~%~}" body ours theirs)
+               nil))))
+
+(define-test "traces longer than a line break as in luatex"
+  :parent show-groups
+  (if (luatex-available-p)
+      (check-property (generator (long-trace-program)) #'long-traces-like-luatex-p :trials 150)
+      (skip "luatex is not on the path" (true nil))))

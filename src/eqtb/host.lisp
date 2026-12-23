@@ -26,6 +26,16 @@ print_nl before the text; a new line always follows it.")
     (declare (ignore text fresh-line-p))
     (values)))
 
+(defgeneric host-diagnostic-operations (host operations fresh-line-p)
+  (:documentation
+   "Like HOST-DIAGNOSTIC, but with the text as print operations so that a printer can
+break lines where LuaTeX does. The default joins them up and calls HOST-DIAGNOSTIC.")
+  (:method ((host host) operations fresh-line-p)
+    (host-diagnostic host
+                     (with-output-to-string (stream)
+                       (write-print-operations operations stream))
+                     fresh-line-p)))
+
 (defgeneric host-line (host)
   (:documentation "The current input line, recorded when a group starts.")
   (:method ((host host)) 0))
@@ -61,7 +71,7 @@ attribute list cache.")
 (defgeneric host-print-glue (host value unit stream)
   (:method ((host host) value unit stream)
     (princ value stream)
-    (write-string unit stream)))
+    (tprint-text unit stream)))
 
 (defgeneric host-print-box (host value stream)
   (:documentation "show_node_list with depth_threshold 0 and breadth_max 1.")

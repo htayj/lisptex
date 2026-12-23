@@ -2,7 +2,7 @@
 
 (defconstant +one-hundred-inch+ 473628672)
 
-(defun prepare-mag (eqtb)
+(defun prepare-magnification (eqtb)
   "Freeze \\mag before it is used: the first value wins for the rest of the job and
 fixes TRUE-INCH."
   (declare (type eqtb eqtb))

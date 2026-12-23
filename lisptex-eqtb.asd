@@ -5,6 +5,7 @@
   :serial t
   :components ((:file "package")
                (:file "codes")
+               (:file "operations")
                (:file "host")
                (:file "sparse")
                (:file "table")
