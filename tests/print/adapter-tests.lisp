@@ -21,3 +21,17 @@
       (true (search "! Text line contains an invalid character." terminal)))
     (is = 2 (printer-error-count p))
     (true (printer-deletions-allowed p))))
+
+(define-test eqtb-trace-operations-keep-their-line-breaking
+  (flet ((lines (kind)
+           (let* ((p (printer-for (make-instance 'test-host)))
+                  (host (make-instance 'printing-host :printer p)))
+             (lisptex.eqtb:host-diagnostic-operations
+              host
+              (list (cons :print (make-string 70 :initial-element #\x))
+                    (cons kind (make-string 20 :initial-element #\y))
+                    (cons :code 122))
+              nil)
+             (mapcar #'length (uiop:split-string (utf8 (log-sink p)) :separator '(#\Newline))))))
+    (is equal '(79 12 0) (lines :print))
+    (is equal '(80 11 0) (lines :tprint))))

@@ -59,4 +59,4 @@
    #:issue-message #:issue-error-message #:set-interaction #:begin-show #:end-show
    #:end-long-show #:write-stream-selector
    ;; adapters
-   #:printing-host #:printing-env #:host-printer))
+   #:printing-host #:printing-env #:host-printer #:replay-print-operations))

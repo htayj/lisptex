@@ -13,6 +13,23 @@
       (when fresh-line-p (print-nlp p))
       (lprint p text))))
 
+(defun replay-print-operations (p operations)
+  "Print OPERATIONS, as recorded by lisptex.eqtb:call-with-print-operations."
+  (loop for (kind . argument) in operations
+        do (ecase kind
+             (:print (lprint p argument))
+             (:tprint (tprint p argument))
+             (:code (print-code p argument))
+             (:newline (print-ln p))
+             (:fresh-line (print-nlp p))))
+  (values))
+
+(defmethod lisptex.eqtb:host-diagnostic-operations ((host printing-host) operations fresh-line-p)
+  (let ((p (host-printer host)))
+    (with-diagnostic (p)
+      (when fresh-line-p (print-nlp p))
+      (replay-print-operations p operations))))
+
 (defclass printing-env ()
   ((printer :initarg :printer :accessor host-printer))
   (:documentation

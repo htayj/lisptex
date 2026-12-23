@@ -1,0 +1,27 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\^=7
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\def\t#1{\message{#1}}
+\ifnum1<2 \t{a}\else\t{b}\fi
+\ifnum 5>3 \t{c}\fi \ifnum-1=-1 \t{d}\fi
+\ifdim1pt<2pt \t{e}\fi \ifdim 1in=72.27pt \t{f}\else\t{g}\fi
+\ifodd3 \t{h}\fi \ifodd-4 \else\t{i}\fi
+\if aa\t{j}\fi \if ab\else\t{k}\fi \ifcat a1\else\t{l}\fi \ifcat ab\t{m}\fi
+\def\x{a}\def\y{a}\def\z{b}\ifx\x\y\t{n}\fi \ifx\x\z\else\t{o}\fi \ifx\relax\relax\t{p}\fi
+\ifx\undefa\undefb\t{q}\fi
+\ifcase 2 \t{0}\or\t{1}\or\t{2}\or\t{3}\else\t{e}\fi
+\ifcase 7 \t{0}\or\t{1}\else\t{else}\fi
+\ifcase -1 \t{0}\or\t{1}\fi \t{r}
+\iftrue\t{s}\else\t{t}\fi \iffalse\t{u}\else\t{v}\fi
+\ifvmode\t{vm}\fi \ifhmode\t{hm}\fi \ifmmode\t{mm}\fi \ifinner\t{in}\fi
+\ifdefined\t \t{w}\fi \ifdefined\nope\else\t{x}\fi
+\ifcsname t\endcsname\t{y}\fi \ifcsname nope\endcsname\else\t{z}\fi
+\unless\ifnum1=2 \t{A}\fi \unless\ifx\x\y\else\t{B}\fi
+\ifnum1=1 \ifnum2=2 \t{C}\else\t{D}\fi\else\ifnum3=3 \t{E}\fi\fi
+\iffalse\ifnum1=1 \t{F}\else\t{G}\fi\else\t{H}\fi
+\ifvoid0 \t{I}\fi \ifhbox0 \else\t{J}\fi \ifvbox0 \else\t{K}\fi \ifeof3 \t{L}\fi
+\if\relax\relax\t{M}\fi \if\noexpand\x\noexpand\y\t{N}\fi \ifcat\noexpand\x\relax\t{O}\fi
+\ifabsnum-3=3 \t{P}\fi \ifabsdim-1pt=1pt \t{Q}\fi
+\ifincsname\else\t{R}\fi \expandafter\ifx\csname\ifincsname y\else n\fi\endcsname\y\t{S}\fi
+\ifprimitive\relax\t{T}\fi \ifprimitive\t\else\t{U}\fi
+\showifs \ifnum1=1 \ifcase1 \or \showifs \fi\fi
+\end
