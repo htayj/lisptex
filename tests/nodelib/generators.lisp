@@ -11,12 +11,13 @@
 
 (defun step-generator (names)
   "A step called by one of NAMES. The numbers mean something in relation to the nodes there are when
-the step runs, so all of them are valid and can shrink on their own."
+the step runs, so all of them are valid and can shrink on their own. They stay below the node numbers
+of case.lua, as some steps store them in tables."
   (check-it:generator
    (check-it:tuple (map (lambda (i) (elt names (mod i (length names)))) (integer 0 1000))
                    (map (lambda (direct) (if direct :direct :node)) (boolean))
-                   (integer 0 1000) (integer 0 1000)
-                   (integer 0 1000) (integer 0 1000))))
+                   (integer 0 999) (integer 0 999)
+                   (integer 0 999) (integer 0 999))))
 
 (defun check-steps (names &key (trials *trials*) (length 30))
   "True if luatex and lisptex agree on random sequences of the steps NAMES."
