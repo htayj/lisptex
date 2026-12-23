@@ -74,11 +74,19 @@ table sets the parameters before packing."
   (fill (packer-total-stretch packer) 0)
   (fill (packer-total-shrink packer) 0))
 
+(defun check-glue-orders (stretch-order shrink-order)
+  "LuaTeX counts such glue in the memory next to its totals."
+  (dolist (order (list stretch-order shrink-order))
+    (unless (<= 0 order 4)
+      (pack-error "glue order ~d is not between 0 and 4" order))))
+
 (declaim (inline add-glue-totals))
 (defun add-glue-totals (packer glue)
   (declare (type spacing glue))
   (let ((stretch (packer-total-stretch packer)) (stretch-order (spacing-stretch-order glue))
         (shrink (packer-total-shrink packer)) (shrink-order (spacing-shrink-order glue)))
+    (unless (and (<= 0 stretch-order 4) (<= 0 shrink-order 4))
+      (check-glue-orders stretch-order shrink-order))
     (setf (aref stretch stretch-order) (int+ (aref stretch stretch-order) (spacing-stretch glue))
           (aref shrink shrink-order) (int+ (aref shrink shrink-order) (spacing-shrink glue)))))
 
