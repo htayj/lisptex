@@ -102,3 +102,31 @@ is set to exactly that width."
 
 (p:define-test no-glyph-is-lost-or-reordered
   (holds #'nothing-lost-p (lambda () (random-case)) :trials (trials 200)))
+
+(defvar *orphaned-seconds* 0 "How many second discretionaries started a line.")
+
+(defun seconds-follow-firsts-p (case)
+  "A second discretionary whose first one took the break is an ordinary one afterwards, which no
+display of the lines shows. One that took the break itself keeps its first one on the line, with
+its own replacement text in between."
+  (multiple-value-bind (result lines) (broken case)
+    (declare (ignore result))
+    (do-nodes (line lines t)
+      (when (= (node-id line) +hlist+)
+        (let ((first-seen nil) (at-start t))
+          (do-nodes (node (box-list line))
+            (when (disc-p node)
+              (case (node-subtype node)
+                (4 (setf first-seen t))
+                (5 (unless first-seen
+                     (setf *counterexample* (list :case case))
+                     (return-from seconds-follow-firsts-p nil))
+                 (setf first-seen nil))
+                (3 (when at-start (incf *orphaned-seconds*)))))
+            (unless (or (local-par-p node) (glue-p node))
+              (setf at-start nil))))))))
+
+(p:define-test a-second-discretionary-needs-its-first
+  (let ((*orphaned-seconds* 0))
+    (holds #'seconds-follow-firsts-p (lambda () (random-pair-case)) :trials (trials 200))
+    (p:true (plusp *orphaned-seconds*))))

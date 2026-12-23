@@ -357,10 +357,10 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
 (defun random-word ()
   (let ((font (pick 1 1 1 2)))
     (loop for i from 0 to (between 0 5)
-          when (and (plusp i) (chance 0.15))
-            collect (list :kern (between -40000 40000) (pick 0 0 2))
+          when (chance (if (plusp i) 0.15 0.08))
+            collect (list :kern (between -40000 40000) (pick 0 0 2)) into items
           when (and (plusp i) (chance 0.25))
-            append (random-discretionary font)
+            append (random-discretionary font) into items
           collect (random-letter font) into items
           finally (return (if (chance 0.12)
                               (append items
@@ -369,6 +369,34 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
                                                   nil
                                                   (and (chance 0.4) (list (list :g font 45))))))
                               items)))))
+
+(defun random-pair-word ()
+  "A word that is mostly first and second discretionaries."
+  (let ((font (pick 1 1 2)))
+    (loop repeat (between 1 3)
+          collect (random-letter font)
+          append (let ((penalty (pick 50 0 100)))
+                   (list (list :disc 4 penalty
+                               (list (random-letter font) (list :g font 45))
+                               (random-text font 2)
+                               (and (chance 0.6) (random-text font 2)))
+                         (list :disc 5 penalty
+                               (list (random-letter font) (random-letter font) (list :g font 45))
+                               (and (chance 0.7) (random-text font 1))
+                               (random-text font 3))))
+          collect (random-letter font))))
+
+(defun random-pair-case (&rest overrides)
+  (list :items (append (list '(:par 0 0 0 nil nil))
+                       (loop with words = (between 2 7)
+                             for i from 1 to words
+                             append (random-pair-word)
+                             when (< i words) collect (random-space))
+                       *paragraph-end*)
+        :params (append overrides
+                        (list :hsize (pt (between 25 90)) :tolerance 10000
+                              :adjust-spacing (pick 0 0 2) :protrude-chars (pick 0 0 2)
+                              :broken-penalty (pick 0 100)))))
 
 (defun random-space ()
   (list :glue (between 150000 300000) (between 0 200000) 0 (between 0 100000) 0 (pick 0 13 14)))

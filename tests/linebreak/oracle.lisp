@@ -217,3 +217,6 @@ reported with its paragraph."
   (check-against-reference
    (lambda () (random-case :tracing 1 :last-line-fit (pick 0 0 1000)))
    :batches (trials 1)))
+
+(p:define-test discretionary-pairs-agree-with-luatex
+  (check-against-reference #'random-pair-case :batches (trials 1)))
