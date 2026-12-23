@@ -56,6 +56,7 @@ that the closing construct was opened outside of."
 (defmethod host-group-ending ((host environment) table)
   (declare (ignorable table))
   (tk:restore-catcodes catcodes (1+ (cur-level)))
+  (nd:invalidate-attribute-cache)
   (let* ((boundary (cur-boundary))
          (outer (tb:saved-value eqtb 0))
          (depths (file-level-depths)))
@@ -175,7 +176,10 @@ that the closing construct was opened outside of."
          (setf b (null (tb:box-register eqtb cur-val))))
         ((#.+if-hbox-code+ #.+if-vbox-code+)
          (scan-register-num)
-         (setf b nil))
+         (let ((box (box-reg cur-val)))
+           (setf b (and box
+                        (= (nd:node-id box)
+                           (if (= this-if +if-hbox-code+) nd:+hlist+ nd:+vlist+))))))
         (#.+if-x-code+
          (let ((save-status scanner-status))
            (setf scanner-status +status-normal+)
@@ -230,8 +234,9 @@ that the closing construct was opened outside of."
         (#.+if-in-csname-code+ (setf b (plusp is-in-csname)))
         (#.+if-font-char-code+
          (scan-font-ident)
-         (scan-char-num)
-         (setf b nil))
+         (let ((f cur-val))
+           (scan-char-num)
+           (setf b (char-exists-p f cur-val))))
         (t (setf b nil)))
       (when is-unless (setf b (not b)))
       (when (> (int-par +tracing-commands-code+) 1)

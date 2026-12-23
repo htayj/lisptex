@@ -34,7 +34,7 @@
    printer
    (tb:call-with-print-operations
     (lambda (stream)
-      (tb:write-save-groups eqtb (vector (tb:make-nest-level :vertical)) stream)))))
+      (tb:write-save-groups eqtb (nest-levels) stream)))))
 
 (defun show-whatever ()
   (let ((key (prim-key +xray-cmd+ cur-chr)))
@@ -55,20 +55,14 @@
        (when (eq key :showbox) (scan-register-num))
        (pr:begin-show printer :diagnostic t)
        (case key
-         (:showlists
-          (tprint-nl "")
-          (print-ln)
-          (tprint-nl "### ")
-          (tprint "vertical mode entered at line 0")
-          (tprint-nl "prevdepth ")
-          (if (<= prev-depth -65536000)
-              (tprint "ignored")
-              (print-scaled prev-depth)))
+         (:showlists (show-activities))
          (:showbox
           (tprint-nl "> \\box")
           (print-int cur-val)
           (print-char 61)
-          (tprint "void"))
+          (if (null (box-reg cur-val))
+              (tprint "void")
+              (show-box (box-reg cur-val))))
          (:showgroups (show-save-groups))
          (:showifs
           (tprint-nl "")

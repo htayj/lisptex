@@ -3,7 +3,8 @@
   (:local-nicknames (#:tk #:lisptex.tokens) (#:ar #:lisptex.arith) (#:tb #:lisptex.eqtb)
                     (#:cm #:lisptex.commands) (#:pr #:lisptex.print)
                     (#:lua #:lisptex.lua) (#:ll #:lisptex.lualibs) (#:lk #:lisptex.luakpse)
-                    (#:kp #:lisptex.kpse) (#:en #:lisptex.engine))
+                    (#:kp #:lisptex.kpse) (#:en #:lisptex.engine)
+                    (#:nd #:lisptex.nodes))
   (:export #:install-libraries))
 (in-package #:lisptex.texlib)
 

@@ -24,6 +24,7 @@
   +if-code+ 1 +fi-code+ 2 +else-code+ 3 +or-code+ 4
 
   +token-backed-up+ 3 +token-inserted+ 4 +token-macro+ 5 +token-output-text+ 6
+  +token-every-par-text+ 7 +token-every-hbox-text+ 10 +token-every-vbox-text+ 11
   +token-every-job-text+ 12 +token-mark-text+ 14 +token-every-eof-text+ 15
   +token-write-text+ 16 +token-local-text+ 17
 
@@ -117,7 +118,6 @@
   (after-token 0 :type fixnum)
   (is-in-csname 0 :type fixnum)
   (expand-depth-count 0 :type fixnum)
-  (mode +vmode+ :type fixnum)
   (terminal-line "")
   (rng nil)
   (random-seed 0)
@@ -133,10 +133,7 @@
   (expr-nesting 0 :type fixnum)
   (ini t)
   (banner "")
-  (prev-depth -65536000)
-  (space-factor 1000)
   (stuck-arith-error nil)
-  (prev-graf 0)
   (last-cs-tested 0 :type fixnum)
   (in-open-names '())
   (catcodes nil)
@@ -144,7 +141,6 @@
   (par-loc 0 :type fixnum)
   (par-token 0 :type fixnum)
   (year 0) (month 0) (day 0) (minutes 0)
-  (nullfont-params (make-array 8 :initial-element 0))
   (lua-state nil)
   (lua-libraries nil)
   (lua-kpse nil)
@@ -165,7 +161,30 @@
   (callback-count 0 :type fixnum)
   (saved-callback-count 0 :type fixnum)
   (direct-callback-count 0 :type fixnum)
-  (function-callback-count 0 :type fixnum))
+  (function-callback-count 0 :type fixnum)
+  (nest (make-array 16 :adjustable t :fill-pointer 0))
+  (cur-list nil)
+  (fonts (make-array 8 :adjustable t :fill-pointer 0))
+  (font-table nil)
+  (packer nil)
+  (shaper nil)
+  (languages nil)
+  (node-printer nil)
+  (cur-box nil)
+  (text-dir-ptr nil)
+  (disc-ptr (make-array 4 :initial-element nil))
+  (last-glue :none)
+  (last-penalty 0)
+  (last-kern 0)
+  (last-node-type -1)
+  (last-line-fill nil)
+  (just-box nil)
+  (touched-lc-codes (make-hash-table))
+  (biggest-used-mark 0 :type fixnum)
+  (node-library nil)
+  (lang-binding nil)
+  (adjust-head nil)
+  (pre-adjust-head nil))
 
 (declaim (type engine *e*))
 

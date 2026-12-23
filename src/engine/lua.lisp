@@ -56,7 +56,8 @@ token, callback, status, texio and node libraries reach the engine's state.")
 
 (defun push-lua-value (state value)
   (let ((name (and (typep value 'structure-object) (lua-userdata-name value))))
-    (cond (name (lua:lua-push-userdata state value name))
+    (cond ((nd:node-p value) (push-node-value state value))
+          (name (lua:lua-push-userdata state value name))
           ((simple-vector-p value)
            (lua:lua-create-table state (length value) 0)
            (loop for element across value
