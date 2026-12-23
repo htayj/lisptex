@@ -66,8 +66,38 @@
   "Width, height and depth of the box or rule NODE as they are."
   (etypecase node
     (box (values (box-width node) (box-height node) (box-depth node)))
-    (rule (values (rule-width node) (rule-height node) (rule-depth node)))
-    (null (values 0 0 0))))
+    (rule (values (rule-width node) (rule-height node) (rule-depth node)))))
+
+(defun leader-extent (leader)
+  "Width, height and depth of the first node of the leader of a glue. LuaTeX reads the words of
+these fields whatever the type of the node: for other nodes than boxes and rules it gets what they
+keep there. References to nodes and tokens, and words past the end of a node, count as zero here."
+  (typecase leader
+    ((or box rule) (plain-extent leader))
+    (ins (values (ins-cost leader) (ins-height leader) (ins-depth leader)))
+    (region (values (region-width leader) (region-height leader) (region-depth leader)))
+    (page-insert (values (spacing-width leader) (page-insert-height leader)
+                         (spacing-stretch leader)))
+    (spacing (values (spacing-width leader) (spacing-shrink-order leader)
+                     (spacing-stretch leader)))
+    (glyph (values (glyph-font leader) (glyph-y-offset leader) 0))
+    (kern (values (kern-width leader) 0 0))
+    (margin-kern (values (margin-kern-width leader) 0 0))
+    (penalty (values (penalty-amount leader) 0 0))
+    (disc (values (disc-penalty leader) 0 0))
+    (dir (values (dir-level leader) (dir-current-v leader) (dir-reference-v leader)))
+    (local-par (values (local-par-broken-penalty leader) 0 0))
+    (fraction (values (fraction-thickness leader) (noad-italic leader) 0))
+    (noad (values 0 (noad-italic leader) 0))
+    (kernel (values (kernel-char leader) 0 0))
+    (delim (values (delim-small-char leader) 0 (delim-large-char leader)))
+    (span (values (span-width leader) 0 0))
+    (user-whatsit (values (user-whatsit-number leader) 0 0))
+    (color-stack (values (color-stack-stack leader) 0 0))
+    (action (let ((target (action-target leader)))
+              (values (action-kind leader) (action-new-window leader)
+                      (if (integerp target) target 0))))
+    (t (values 0 0 0))))
 
 (defun leaders-p (glue)
   (and (glue-p glue) (>= (node-subtype glue) 100)))

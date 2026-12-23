@@ -73,3 +73,23 @@
                                           :direction 0
                                           :list `(("glue" 0 ("width" . 5) ("stretch" . ,amount)
                                                             ("shrink" . ,amount)))))))))
+
+(p:define-test leaders-of-any-type-have-the-size-luatex-reads
+  (p:is eql t
+        (cases-agree-p
+         (loop for (operation . types)
+                 in `((:hpack ,@*measured-leaders*) (:dimensions ,@*measured-leaders*)
+                      (:vpack ,@*measured-leaders* ,@*wide-leaders*))
+               append (loop for type in types
+                            append (loop repeat 5
+                                         collect `(:operation ,operation :hbadness 10000
+                                                   :vbadness 10000 :direction 0
+                                                   :list (("glue" 257 ("width" . 3)
+                                                            ("leader" . (:list ,(random-odd-leader
+                                                                                 type))))))))))))
+
+(p:define-test a-discretionary-as-leader-does-not-stop-packing
+  (let ((glue '("glue" 257 ("width" . 3) ("leader" . (:list ("disc" 3 ("penalty" . 50)))))))
+    (p:is = 50 (box-width (vpack (make-packer) (make-tree-list glue))))
+    (p:is = 3 (box-width (hpack (make-packer) (make-tree-list glue))))
+    (p:is = 3 (natural-sizes (make-packer) (make-tree-list glue) nil))))

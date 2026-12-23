@@ -57,6 +57,58 @@
   `("rule" 0 ("direction" . ,(random 4)) ("width" . ,(random-running))
            ("height" . ,(random-running)) ("depth" . ,(random-running))))
 
+;;; LuaTeX takes the size of leaders from fixed words of their node. The types in *MEASURED-LEADERS*
+;;; keep numbers in all of them. The others keep a reference in the words of the height or the depth,
+;;; or are too short, so only their width can be compared, which is what vertical lists use.
+
+(defparameter *measured-leaders*
+  '("ins" "glue" "kern" "math" "dir" "local_par" "glyph" "noad" "fraction" "radical" "accent"
+    "fence" "annotation" "unset"))
+(defparameter *wide-leaders*
+  '("disc" "penalty" "boundary" "margin_kern" "math_char" "math_text_char" "delim" "sub_box"
+    "sub_mlist" "style" "choice" "user" "color_stack" "save_pos"))
+
+(defun random-odd-leader (type)
+  (flet ((node (type subtype &rest fields)
+           `(,type ,subtype ,@(loop for field in fields collect (cons field (random-size))))))
+    (cond ((string= type "ins") (node type 0 "cost" "height" "depth"))
+          ((member type '("glue" "math") :test #'string=)
+           `(,type 0 ,@(random-spacing)))
+          ((string= type "kern") (node type 1 "kern"))
+          ((string= type "dir") `("dir" 0 ("direction" . ,(random 4)) ("level" . ,(random-size))))
+          ((string= type "local_par") (node type 0 "pen_inter" "pen_broken"))
+          ((string= type "glyph") (random-glyph))
+          ((string= type "fraction") (node type 0 "width"))
+          ((string= type "fence") (node type 1 "italic" "height" "depth"))
+          ((string= type "annotation") (node "whatsit" 19 "width" "height" "depth"))
+          ((string= type "unset") (random-item type 0))
+          ((string= type "disc") `("disc" ,(random 4) ("penalty" . ,(random 65536))))
+          ((string= type "penalty") (node type 0 "penalty"))
+          ((string= type "boundary") (node type 1 "value"))
+          ((string= type "margin_kern") (random-item type 0))
+          ((member type '("math_char" "math_text_char") :test #'string=)
+           `(,type 0 ("fam" . ,(random 16)) ("char" . ,(random 65536))))
+          ((string= type "delim")
+           `("delim" 0 ("small_fam" . 1) ("small_char" . ,(random 256))
+                       ("large_fam" . 2) ("large_char" . ,(random 256))))
+          ((string= type "user")
+           `("whatsit" 9 ("user_id" . ,(random 100000)) ("type" . 100) ("value" . ,(random 1000))))
+          ((string= type "color_stack")
+           `("whatsit" 29 ("stack" . ,(random 256)) ("command" . 1) ("data" . "a")))
+          ((string= type "save_pos") (node "whatsit" 7))
+          (t (node type 0)))))
+
+(defvar *vertical-case* nil "Whether the list to generate is for a vertical box.")
+
+(defun random-leader ()
+  (flet ((one-of (types) (nth (random (length types)) types)))
+    (case (random 4)
+      (0 (random-rule))
+      (1 (random-box "hlist" 0))
+      (t (random-odd-leader (one-of (if *vertical-case*
+                                        (append *measured-leaders* *wide-leaders*)
+                                        *measured-leaders*)))))))
+
 (defun random-items (types length depth)
   (loop repeat length collect (random-item (nth (random (length types)) types) depth)))
 
@@ -70,8 +122,8 @@
       ((string= type "glue") `("glue" ,(pick 0 0 (between 0 20)) ,@(random-spacing)))
       ((string= type "space") `("glue" ,(pick 13 14) ,@(random-spacing)))
       ((string= type "leaders")
-       `("glue" ,(between 100 103) ,@(random-spacing)
-                ("leader" . (:list ,(if (chance 0.5) (random-rule) (random-box "hlist" 0))))))
+       `("glue" ,(pick (between 100 103) (between 100 103) 257) ,@(random-spacing)
+                ("leader" . (:list ,(random-leader)))))
       ((string= type "kern") `("kern" ,(between 1 3) ("kern" . ,(random-size))))
       ((string= type "font_kern")
        `("kern" 0 ("kern" . ,(between (points -2) (points 2)))
@@ -132,6 +184,7 @@
   "SIZE is close to the natural size, as this module sees it, for the packing to be interesting."
   (let* ((*finite* (chance 0.6))
          (vertical (member operation '(:vpack :vbox :vtop)))
+         (*vertical-case* vertical)
          (expanding (and (member operation '(:hpack :range)) (chance 0.4)))
          (list (random-items (cond (vertical *vertical*) (expanding *text*)
                                    (t *horizontal*))

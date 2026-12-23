@@ -46,7 +46,7 @@ glue set as given. Unlike HPACK this ignores direction changes inside the list."
                          (add (spacing-width node) 0 0)
                          (add-flexible node)
                          (when (leaders-p node)
-                           (multiple-value-bind (w h d) (plain-extent (glue-leader node))
+                           (multiple-value-bind (w h d) (leader-extent (glue-leader node))
                              (declare (ignore w))
                              (add 0 h d))))))
                  (#.+margin-kern+ (add (margin-kern-width node) 0 0))

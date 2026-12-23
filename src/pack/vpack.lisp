@@ -21,7 +21,7 @@
                  ((#.+rule+ #.+unset+) (multiple-value-call #'stack (plain-extent node)))
                  (#.+glue+
                   (add-glue-totals packer node)
-                  (stack (if (leaders-p node) (plain-extent (glue-leader node)) 0)
+                  (stack (if (leaders-p node) (leader-extent (glue-leader node)) 0)
                          (spacing-width node) 0))
                  (#.+kern+ (stack 0 (kern-width node) 0)))))
     (values width height depth)))
