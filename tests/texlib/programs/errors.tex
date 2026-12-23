@@ -1,0 +1,20 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{error("boom")}
+\directlua{local x = nil; x.y = 1}
+\directlua{tex.print(}
+\directlua{error({})}
+\directlua{tex.error("my error", {"help one", "help two"})}
+\directlua{tex.error("my error2")}
+\errorcontextlines=5
+\def\a{\directlua{error("in macro")}}
+\def\b{\a}
+\b
+\directlua{lua.name[3]="myname"}
+\directlua 3 {error("named")}
+\directlua name{given}{error("by name")}
+\directlua{local function f() error("deep") end local function g() f() end g()}
+\directlua{tex.show_context()}
+\luafunction 99
+\message{\luaescapestring{a"b\string\c'd}}
+\end

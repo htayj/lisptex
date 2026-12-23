@@ -1,7 +1,7 @@
 (defsystem "lisptex"
   :description "LuaLaTeX-parity TeX engine: umbrella system and command line."
   :version "0.0.1"
-  :depends-on ("lisptex-engine")
+  :depends-on ("lisptex-engine" "lisptex-texlib")
   :pathname "src/main/"
   :serial t
   :components ((:file "package")

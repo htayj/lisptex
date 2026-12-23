@@ -1,0 +1,18 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\countdef\cA=7 \dimendef\dA=7 \toksdef\tA=7
+\directlua{tex.count[300]=5 tex.setcount("global", 301, 7)}\showthe\count300 \showthe\count301
+{\directlua{tex.count[300]=6 tex.setcount("global", 301, 8)}}\showthe\count300 \showthe\count301
+\directlua{tex.dimen[1]="1.5pt" tex.dimen.dA=65536 tex.setdimen("global", 2, "2em")}\showthe\dimen1 \showthe\dA \showthe\dimen2
+\directlua{tex.toks[1]="a \string\\M {x}" tex.toks.tA="t" tex.scantoks(2, 0, "a \string\\M {x}")}\showthe\toks1 \showthe\tA \showthe\toks2
+\directlua{tex.setglue(1, 65536, 2, 3, 1, 2) show(tex.getglue(1)) show(tex.getglue(1, false))}\showthe\skip1
+\directlua{tex.tolerance=77 tex.set("global", "hsize", "3in") tex.parskip=65536 tex.everypar="x"}
+\showthe\tolerance \showthe\hsize \showthe\parskip \showthe\everypar
+\directlua{show(tex.tolerance, tex.hsize, tex.get("parskip", false), tex.everypar, tex.escapechar, tex.jobname, tex.luatexversion)}
+\directlua{show(tex.count[300], tex.getcount(301), tex.count.cA, tex.dimen[1], tex.toks[1], tex.attribute[3])}
+\directlua{tex.count[70000]=1}
+\directlua{tex.count.nosuch=1}
+\directlua{tex.dimen[1]="1xx"}
+\directlua{tex.mykey=5 show(tex.mykey, rawget(tex, "mykey"), tex.nosuchkey)}
+\end

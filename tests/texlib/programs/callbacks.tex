@@ -1,0 +1,29 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\immediate\openout1=side.tex
+\immediate\write1{\noexpand\message{side A}}
+\immediate\closeout1
+\directlua{show(callback.register("process_input_buffer", function(l) return (l:gsub("A", "B")) end))}
+\message{AAA}
+\directlua{callback.register("process_input_buffer", nil)}
+\message{AAA}
+\directlua{callback.register("find_read_file", function(id, name) show("find", id, name) return "side.tex" end)}
+\input nonexistent
+\openin3=other \read3 to\R \show\R \closein3
+\directlua{callback.register("find_read_file", nil)}
+\directlua{local n = 0 callback.register("open_read_file", function(name) show("open", name) return {reader = function(t) n = n + 1 if n < 3 then return "\string\\message{line " .. n .. "}" end end, close = function(t) show("close", n) end} end)}
+\input side
+\directlua{callback.register("open_read_file", nil)}
+\directlua{callback.register("start_file", function(...) show("start", ...) end) callback.register("stop_file", function(...) show("stop", ...) end)}
+\input side
+\directlua{callback.register("start_file", nil) callback.register("stop_file", nil)}
+\directlua{callback.register("show_error_message", function() show("message", status.lasterrorstring) end)}
+\undefinedcs
+\directlua{callback.register("show_error_message", nil) callback.register("show_error_hook", function() show("hook", status.lasterrorcontext) end)}
+\undefinedcs
+\directlua{callback.register("show_error_hook", nil)}
+\directlua{show(callback.register("nosuch", print)) show(callback.find("hpack_filter")) show(callback.register("kerning", false), callback.list().kerning)}
+\directlua{callback.register("process_jobname", function(s) return s .. "-x" end)}\message{\jobname}
+\directlua{callback.register("stop_run", function() texio.write_nl("bye") end)}
+\end

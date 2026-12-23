@@ -1,12 +1,15 @@
 (defsystem "lisptex-engine"
   :description "LuaTeX macro processor: expansion, conditionals, scanning, assignments, main control."
-  :depends-on ("lisptex-arith" "lisptex-tokens" "lisptex-eqtb" "lisptex-commands" "lisptex-print")
+  :depends-on ("lisptex-arith" "lisptex-tokens" "lisptex-eqtb" "lisptex-commands" "lisptex-print"
+               "lisptex-lua" "lisptex-lualibs" "lisptex-kpse" "lisptex-luakpse")
   :pathname "src/engine/"
   :serial t
   :components ((:file "package")
                (:file "state")
                (:file "print")
                (:file "errors")
+               (:static-file "traceback.lua")
+               (:file "lua")
                (:file "input")
                (:file "scan")
                (:file "expand")
@@ -18,7 +21,8 @@
   :in-order-to ((test-op (test-op "lisptex-engine/tests"))))
 
 (defsystem "lisptex-engine/tests"
-  :depends-on ("lisptex-engine" "lisptex-harness" "parachute" "check-it" (:require "sb-posix"))
+  :depends-on ("lisptex-engine" "lisptex-texlib" "lisptex-harness" "parachute" "check-it"
+               (:require "sb-posix"))
   :pathname "tests/engine/"
   :serial t
   :components ((:file "package")
