@@ -59,7 +59,7 @@ name or NIL, its size and its design size.")
 
 (defun put-string (printer string)
   "A string from TeX's pool, printed character by character."
-  (loop for char across string do (put-code printer (char-code char))))
+  (map nil (lambda (char) (put-code printer (char-code char))) string))
 
 (defun put-escape (printer)
   (let ((escape (printer-escape-char printer)))

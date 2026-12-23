@@ -18,7 +18,14 @@
     (put-text printer "]")))
 
 (defun put-hexadecimal (printer integer)
-  (put-string printer (format nil "\"~x" integer)))
+  "TeX's print_qhex. Negative numbers give characters below 0, as in LuaTeX."
+  (let ((digits '()))
+    (loop do (multiple-value-bind (rest digit) (truncate integer 16)
+               (push (code-char (+ digit (if (< digit 10) 48 55))) digits)
+               (setf integer rest))
+          until (zerop integer))
+    (put-string printer "\"")
+    (put-string printer digits)))
 
 (defun show-family-character (printer kernel)
   (put-escaped printer "fam")
