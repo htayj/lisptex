@@ -131,9 +131,26 @@
                      (nodes:flush-node-list (shiftf (gethash register boxes) box))
                      nil))))
 
+(defun install-attribute-registers (state)
+  "Attribute registers that new lists get their attributes from, and a Lua function to set them."
+  (let ((registers '()))
+    (setf nodes:*attribute-source* (lambda () registers))
+    (nodes:invalidate-attribute-cache)
+    (lua:lua-register-function
+     state "set_attribute_register"
+     (lambda (state)
+       (let ((number (lua:lua-to-integer state 1)) (value (lua:lua-to-integer state 2)))
+         (setf registers (remove number registers :key #'car))
+         (unless (= value nodes:+unused-attribute+)
+           (setf registers (merge 'list (list (cons number value)) registers #'< :key #'car)))
+         (nodes:invalidate-attribute-cache)
+         0)))))
+
 (defun stop-subject (bench)
   (when (bench-library bench)
     (close-node-library (bench-library bench))
+    (setf nodes:*attribute-source* nil)
+    (nodes:invalidate-attribute-cache)
     (lua:close-lua-state (bench-state bench))
     (setf (bench-library bench) nil)))
 
@@ -155,6 +172,7 @@
                               :natural-sizes #'empty-sizes
                               :interline-glue #'interline-glue
                               (box-hooks))))
+    (install-attribute-registers state)
     (lua:lua-load-file state (source-file "case.lua"))
     (lua:lua-pcall state 0 1)
     (setf (bench-start bench) (lua:lua-ref state))))

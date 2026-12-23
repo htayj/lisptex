@@ -82,7 +82,10 @@
         (let ((numbers (mapcar (lambda (node) (node-number library node)) live)))
           (true (= (length live) (length (remove-duplicates numbers))))
           (true (every (lambda (node number) (eq node (numbered-node library number))) live numbers))
-          (true (< (reduce #'max numbers) 5000)))
+          (true (< (reduce #'max numbers) 5000))
+          (true (< (hash-table-count (lisptex.nodelib::numbers-by-node
+                                      (lisptex.nodelib::library-numbers library)))
+                   5000)))
         (setf live (remove-if (lambda (node)
                                 (and (< (random 10 random) 6) (progn (nodes:flush-node node) t)))
                               live))))))

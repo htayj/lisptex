@@ -5,7 +5,8 @@
 -- creation. Lists that are not part of another list are in `roots`.
 
 local N, D = node, node.direct
-local write, roots, written, names, count, highest
+local write, roots, written, names, count, highest, registers
+local set_register = set_attribute_register or tex.setattribute
 
 local first, last = 1000, 60000   -- where node numbers are; no test value is in this range
 
@@ -54,7 +55,8 @@ linked.scriptscript = nil
 local kinds = { user_id = false, type = true, value = true, named_id = true, dest_id = true,
   action_id = true, thread_id = true, struct_id = true }
 
-local plain_types = { 'hlist', 'vlist', 'rule', 'ins', 'mark', 'adjust', 'boundary', 'disc',
+local plain_types = { 'whatsit', 'whatsit', 'whatsit', 'whatsit', 'whatsit',
+  'hlist', 'vlist', 'rule', 'ins', 'mark', 'adjust', 'boundary', 'disc',
   'whatsit', 'local_par', 'dir', 'math', 'glue', 'kern', 'penalty', 'unset', 'style', 'choice',
   'noad', 'radical', 'fraction', 'accent', 'fence', 'math_char', 'sub_box', 'sub_mlist',
   'math_text_char', 'delim', 'margin_kern', 'glyph', 'glyph', 'glyph', 'glyph', 'disc', 'glue',
@@ -324,6 +326,56 @@ function steps.new_strange(api, a, b)
   end
 end
 
+-- A list long enough for ranges and positions to matter.
+function steps.build(api, a, b, c)
+  local head, tail
+  for i = 0, 3 + a % 6 do
+    local name = pick({ 'glyph', 'glyph', 'kern', 'glyph', 'disc', 'glue', 'hlist', 'math' }, b + i * c)
+    local h = D.new(name, pick({ 0, 1, 2, 256, 3, 1, 1 }, c + i * b))
+    if name == 'glyph' then D.setfont(h, (a + i) % 3, 65 + i) end
+    if name == 'disc' then
+      local inner = D.new('glyph', b % 3)
+      D.setfont(inner, c % 3, 97)
+      D.setdisc(h, nil, i % 2 == 0 and inner or nil, i % 2 == 1 and inner or nil, 3)
+    end
+    if tail then D.setlink(tail, h) else head = h end
+    tail = h
+  end
+  add_root(head, true)
+  call(api, 'length', H(head))
+end
+
+local numeric = { 'width', 'height', 'depth', 'stretch', 'shrink', 'stretch_order', 'shrink_order',
+  'cost', 'shift', 'glue_order', 'glue_sign', 'xoffset', 'yoffset', 'expansion_factor', 'surround',
+  'kern', 'penalty', 'class', 'level', 'options', 'pen_inter', 'pen_broken', 'box_left_width',
+  'box_right_width', 'small_fam', 'small_char', 'large_fam', 'large_char', 'char', 'data', 'lang',
+  'value', 'objnum', 'mode', 'stream', 'xyz_zoom', 'dest_type', 'stack', 'command', 'index' }
+
+-- Give all numeric fields of a node different values.
+function steps.scramble(api, a, b, c)
+  local _, h = choose(a, b)
+  if kind(h) == 'whatsit' and D.getsubtype(h) == N.subtype('user_defined') then return end
+  for i, field in ipairs(numeric) do
+    if D.has_field(h, field) then
+      pcall(api == 'node' and N.setfield or D.setfield, convert(api, H(h)), field, 100 + (c + i) % 90)
+    end
+  end
+  for _, field in ipairs(own_fields(h)) do
+    if (measurable(h) or not dimensions[field]) and not linked[field] then
+      call(api, 'getfield', H(h), field)
+    end
+  end
+end
+
+-- Set an attribute register of TeX. New nodes of node.new do not get these, written ones do.
+function steps.register(api, a, b)
+  registers[a % 4] = true
+  set_register(a % 4, pick({ 1, 2, 0, -0x7FFFFFFF, 5 }, b))
+  local list = api == 'node' and N.current_attr() or D.current_attr()
+  if type(list) == 'userdata' then list = D.todirect(list) end
+  write('current ' .. (list and attributes(list) or 'nil'))
+end
+
 function steps.setfield(api, a, b, c, d)
   local _, h = choose(a, b)
   local own = own_fields(h)
@@ -336,6 +388,8 @@ function steps.setfield(api, a, b, c, d)
      or t == 'disc' and field == 'subtype' then
     return
   end
+  -- As tokens this is a TeX error, which is not part of the transcript.
+  if value == '\xe9' and not (t == 'whatsit' and D.getsubtype(h) == 0) then return end
   if t == 'glyph' and field == 'font' then value = d % 3 end
   if t == 'style' and type(value) == 'number' then value = d % 8 end
   if field == 'fam' or field == 'small_fam' then value = d % 16 end
@@ -458,6 +512,8 @@ function steps.set(_, a, b, c, d)
     return
   end
   if name == 'setfam' then value = d % 16 end
+  if t == 'style' and name == 'setsubtype' then value = d % 8 end
+  if value == '\xe9' and name == 'setdata' then return end
   if t == 'glyph' and (name == 'setchar' or name == 'setdata') then value = pick(integers, d) end
   if d % 3 == 0 then call('direct', name, H(h), value)
   elseif d % 3 == 1 then call('direct', name, H(h), value, pick(values, d // 3))
@@ -546,15 +602,14 @@ end
 
 function steps.copy(api, a, b, c)
   local root, h = choose(a, b)
-  if c % 3 == 0 then
-    local copy = call(api, 'copy', H(h))
-    if copy and copy ~= 0 then add_root(copy, true) end
-  elseif c % 3 == 1 then
-    local copy = call(api, 'copy_list', H(root))
-    if copy and copy ~= 0 then add_root(copy, true) end
-  else
-    local copy = call(api, 'copy_list', H(root), H(pick(elements(root), b)))
-    if copy and copy ~= 0 then add_root(copy, true) end
+  local copy
+  if c % 3 == 0 then copy = call(api, 'copy', H(h))
+  elseif c % 3 == 1 then copy = call(api, 'copy_list', H(root))
+  else copy = call(api, 'copy_list', H(root), H(pick(elements(root), b))) end
+  if copy and copy ~= 0 then
+    add_root(copy, true)
+    write('is ' .. show(D.tostring(copy)))
+    D.setprev(copy, nil)
   end
 end
 
@@ -563,6 +618,7 @@ function steps.flush(api, a, _, c)
   if c % 3 == 0 or not D.getnext(root) then
     local all = reach(root)
     call(api, c % 2 == 0 and 'flush_list' or 'flush_node', H(root))
+    write('left ' .. show(D.get_properties_table()[root]))
     forget(all)
     drop_root(root)
   else
@@ -671,6 +727,11 @@ function steps.effective(api, a, b, c, d)
   local _, h = choose(a, b)
   local box = D.new(c % 2 == 0 and 'hlist' or 'vlist')
   add_root(box, true)
+  if kind(h) ~= 'glue' then
+    h = D.new('glue')
+    add_root(h, true)
+    D.setglue(h, 655360, 65536 * (a % 9 + 1), 32768 * (b % 9 + 1), a % 2, b % 2)
+  end
   D.setglue(box, pick({ 0.5, 1.25, 0.1, 3 }, c), c // 4 % 2, d % 3)
   call(api, 'effective_glue', H(h))
   call(api, 'effective_glue', H(h), H(box))
@@ -689,6 +750,12 @@ function steps.property(api, a, b, c, d)
     report('indirect', pcall(function() t[key] = { d } return t[key] end))
   elseif how == 3 and d % 4 == 0 then
     local t = call(api, 'flush_properties_table')
+  elseif how == 5 and kind(h) ~= 'attribute' then
+    call(api, 'set_properties_mode', true, d % 2 == 0)
+    call(api, 'setproperty', H(h), { d })
+    local copy = D.copy(h)
+    add_root(copy, true)
+    call(api, 'getproperty', H(copy))
   elseif how == 4 then
     write('table ' .. show(D.get_properties_table()[h]))
   end
@@ -851,9 +918,11 @@ end
 
 return function(writer)
   write, roots, written, names, count, highest = writer, {}, {}, {}, 0, 0
+  registers = {}
   N.set_properties_mode(false, false)
   N.flush_properties_table()
   return function()
+    for n in pairs(registers) do set_register(n, -0x7FFFFFFF) end
     while true do
       local h = D.last_node()
       if not h or h == 0 then break end
