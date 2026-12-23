@@ -1,0 +1,131 @@
+(in-package :lisptex.harness)
+
+(defconstant +print-line-width+ 79)
+
+(defun split-lines (text)
+  (loop with start = 0
+        for end = (position #\Newline text :start start)
+        while (or end (< start (length text)))
+        collect (subseq text start end)
+        while end
+        do (setf start (1+ end))))
+
+(defun join-lines (lines)
+  (format nil "~{~A~%~}" lines))
+
+(defun match-wrapped (needle text start)
+  "Match NEEDLE at START in TEXT, ignoring newlines inside the match.
+Return the end position and the number of newlines skipped, or NIL."
+  (loop with position = start
+        with newlines = 0
+        for character across needle
+        do (loop while (and (> position start) (< position (length text))
+                            (char= #\Newline (char text position)))
+                 do (incf position)
+                    (incf newlines))
+           (unless (and (< position (length text)) (char= character (char text position)))
+             (return nil))
+           (incf position)
+        finally (return (values position newlines))))
+
+(defun mask-directory (text directory)
+  (with-output-to-string (output)
+    (loop with position = 0
+          for candidate = (position #\/ text :start position)
+          while candidate
+          do (write-string text output :start position :end candidate)
+             (multiple-value-bind (end newlines) (match-wrapped directory text candidate)
+               (cond (end
+                      (write-string "<WORKDIR>" output)
+                      (loop repeat newlines do (terpri output))
+                      (setf position end))
+                     (t
+                      (write-char #\/ output)
+                      (setf position (1+ candidate)))))
+          finally (write-string text output :start position))))
+
+(defun address-end (text start)
+  "End of the hexadecimal address whose digits begin at START, following one break at the print width."
+  (let ((line-start (let ((newline (position #\Newline text :end start :from-end t)))
+                      (if newline (1+ newline) 0)))
+        (digits 0)
+        (position start))
+    (loop while (and (< position (length text)) (< digits 12))
+          do (let ((character (char text position)))
+               (cond ((digit-char-p character 16)
+                      (incf digits))
+                     ((and (char= character #\Newline)
+                           (= +print-line-width+ (- position line-start))
+                           (< (1+ position) (length text))
+                           (digit-char-p (char text (1+ position)) 16)))
+                     (t (return)))
+               (incf position)))
+    (and (>= digits 6) position)))
+
+(defun mask-addresses (text)
+  (with-output-to-string (output)
+    (loop with position = 0
+          for candidate = (search ": 0x" text :start2 position)
+          while candidate
+          do (let* ((digits (+ candidate 4))
+                    (end (address-end text digits)))
+               (write-string text output :start position :end digits)
+               (cond (end
+                      (write-string "<ADDRESS>" output)
+                      (when (find #\Newline text :start digits :end end)
+                        (terpri output))
+                      (setf position end))
+                     (t (setf position digits))))
+          finally (write-string text output :start position))))
+
+(defun banner-line-p (line)
+  (and (uiop:string-prefix-p "This is " line) (search ", Version " line)))
+
+(defun mask-banner (lines)
+  (let ((banner (position-if #'banner-line-p lines :end (min 5 (length lines)))))
+    (if banner
+        (append (subseq lines 0 banner)
+                (list (if (search "(INITEX)" (nth banner lines)) "<BANNER> (INITEX)" "<BANNER>"))
+                (nthcdr (1+ banner) lines))
+        lines)))
+
+(defparameter *statistics-blocks*
+  '(("Here is how much of " . "<MEMORY STATISTICS>")
+    ("PDF statistics: " . "<PDF STATISTICS>")))
+
+(defun node-memory-line-p (line)
+  (and (uiop:string-prefix-p " " line)
+       (uiop:string-suffix-p line " words of node memory still in use:")))
+
+(defun drop-block (lines prefix)
+  (member-if-not (lambda (line) (uiop:string-prefix-p prefix line)) lines))
+
+(defun mask-statistics (lines)
+  (loop while lines
+        for line = (pop lines)
+        for block = (assoc-if (lambda (prefix) (uiop:string-prefix-p prefix line)) *statistics-blocks*)
+        collect (cond (block
+                       (setf lines (drop-block lines " "))
+                       (cdr block))
+                      ((node-memory-line-p line)
+                       (setf lines (drop-block lines "   "))
+                       "<NODE MEMORY>")
+                      (t line))))
+
+(defun mask-pdf-size (line)
+  (let ((comma (and (uiop:string-prefix-p "Output written on " line)
+                    (search ".pdf (" line)
+                    (uiop:string-suffix-p line " bytes).")
+                    (position #\, line :from-end t))))
+    (if comma
+        (concatenate 'string (subseq line 0 comma) ", <SIZE> bytes).")
+        line)))
+
+(defun normalize (text &key directory transcript)
+  "Return the lines of TEXT with volatile content masked. TRANSCRIPT enables the rules that only
+apply to terminal and log output."
+  (let* ((masked (mask-addresses (if directory (mask-directory text directory) text)))
+         (lines (split-lines masked)))
+    (if transcript
+        (mapcar #'mask-pdf-size (mask-statistics (mask-banner lines)))
+        lines)))

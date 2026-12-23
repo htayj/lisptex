@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+samples="$here/../../harness/samples"
+documents=("$samples"/{macros,volatile,pages}.tex)
+failed=0
+
+expect() {
+  local label="$1" wanted="$2"
+  shift 2
+  echo "--- $label"
+  "$@"
+  local code=$?
+  if [ "$code" -eq "$wanted" ]; then
+    echo "ok: exit $code"
+  else
+    echo "GATE FAILED: exit $code, wanted $wanted"
+    failed=1
+  fi
+}
+
+"$here/build.sh" >/dev/null 2>&1 || { echo "cannot build lisptex" >&2; exit 2; }
+expect "luatex against itself, level 1" 0 "$here/diff.sh" --self --level=1 "${documents[@]}"
+expect "luatex against itself, level 2" 0 "$here/diff.sh" --self --level=2 "${documents[@]}"
+expect "stub lisptex against luatex" 1 "$here/diff.sh" "${documents[@]:0:1}"
+exit "$failed"

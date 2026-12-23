@@ -1,0 +1,15 @@
+\input plain
+\directlua{tex.enableprimitives("", {"attribute", "latelua"})}
+\tracingstats=1 \tracingoutput=1 \showboxbreadth=1000 \showboxdepth=1000
+\openout4=\jobname.aux
+\def\entry#1{\write4{\string\entry{#1}{\the\pageno}}}
+\attribute5=12
+\entry{one}An office paragraph with ligatures, $a^2+\sqrt b$, a re\discretionary{-}{}{}mark
+and enough words to be broken over more than a single line of the page, stretched
+to the measure by its interword glue.\footnote*{A note.}
+\attribute5=-"7FFFFFFF
+\hbox to 100pt{left\leaders\hbox{.}\hfil\special{color push}right}
+\vfil\eject
+\entry{two}\centerline{\vrule width 3pt height 4pt \kern2pt shifted \raise 3pt\hbox{box}}
+\shipout\copy\strutbox
+\bye

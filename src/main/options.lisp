@@ -1,0 +1,105 @@
+(in-package :lisptex.main)
+
+(deftype interaction-mode ()
+  '(member nil :batchmode :nonstopmode :scrollmode :errorstopmode))
+
+(defstruct options
+  (action :run :type (member :run :help :version))
+  (ini nil :type boolean)
+  (interaction nil :type interaction-mode)
+  (jobname nil :type (or null string))
+  (format nil :type (or null string))
+  (output-directory nil :type (or null string))
+  (output-format nil :type (or null string))
+  (halt-on-error nil :type boolean)
+  (first-line "" :type string)
+  (warnings '() :type list))
+
+(defparameter *option-table*
+  '(("ini" :flag :ini)
+    ("halt-on-error" :flag :halt-on-error)
+    ("interaction" :value :interaction)
+    ("jobname" :value :jobname)
+    ("fmt" :value :format)
+    ("output-directory" :value :output-directory)
+    ("output-format" :value :output-format)
+    ("help" :action :help)
+    ("version" :action :version)))
+
+(defun find-option (name)
+  (or (assoc name *option-table* :test #'string=)
+      (let ((matches (remove-if-not (lambda (entry) (uiop:string-prefix-p name (first entry)))
+                                    *option-table*)))
+        (when (and (plusp (length name)) (= 1 (length matches)))
+          (first matches)))))
+
+(defun option-argument-p (argument)
+  (and (> (length argument) 1) (char= #\- (char argument 0))))
+
+(defun split-option (argument)
+  (let* ((name-start (if (uiop:string-prefix-p "--" argument) 2 1))
+         (equals (position #\= argument :start name-start)))
+    (values (subseq argument name-start equals)
+            (and equals (subseq argument (1+ equals))))))
+
+(defun parse-interaction (value)
+  (find value '(:batchmode :nonstopmode :scrollmode :errorstopmode) :test #'string-equal))
+
+(defun apply-value (options key value)
+  (ecase key
+    (:interaction
+     (let ((mode (parse-interaction value)))
+       (if mode
+           (setf (options-interaction options) mode)
+           (warn-option options "warning: Ignoring unknown argument `~A' to --interaction." value))))
+    (:jobname (setf (options-jobname options) value))
+    (:format (setf (options-format options) value))
+    (:output-directory (setf (options-output-directory options) value))
+    (:output-format (setf (options-output-format options) value))))
+
+(defun apply-flag (options key)
+  (ecase key
+    (:ini (setf (options-ini options) t))
+    (:halt-on-error (setf (options-halt-on-error options) t))))
+
+(defun warn-option (options control &rest arguments)
+  (push (apply #'format nil control arguments) (options-warnings options)))
+
+(defun parse-arguments (arguments)
+  "Parse luatex-style ARGUMENTS. Options may follow the file name, as in getopt_long_only."
+  (let ((options (make-options))
+        (operands '()))
+    (loop while arguments
+          for argument = (pop arguments)
+          do (cond
+               ((string= argument "--")
+                (setf operands (revappend arguments operands)
+                      arguments '()))
+               ((not (option-argument-p argument))
+                (push argument operands))
+               (t
+                (multiple-value-bind (name inline-value) (split-option argument)
+                  (destructuring-bind (&optional full-name kind key) (find-option name)
+                    (ecase kind
+                      ((nil) (warn-option options "unrecognized option '~A'" argument))
+                      (:flag (apply-flag options key))
+                      (:action (setf (options-action options) key))
+                      (:value
+                       (cond (inline-value (apply-value options key inline-value))
+                             (arguments (apply-value options key (pop arguments)))
+                             (t (warn-option options "option '--~A' requires an argument"
+                                             full-name))))))))))
+    (setf (options-first-line options) (format nil "~{~A~^ ~}" (nreverse operands))
+          (options-warnings options) (nreverse (options-warnings options)))
+    options))
+
+(defun effective-jobname (options)
+  (or (options-jobname options)
+      (let* ((line (options-first-line options))
+             (file (subseq line 0 (position #\Space line))))
+        (if (or (string= file "") (find (char file 0) "\\&"))
+            "texput"
+            (let* ((slash (position #\/ file :from-end t))
+                   (name (subseq file (if slash (1+ slash) 0)))
+                   (dot (position #\. name :from-end t)))
+              (if (and dot (plusp dot)) (subseq name 0 dot) name))))))

@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\def\space{ }
+\def\swap#1#2{#2#1}
+\count1=7 \multiply\count1 by 6
+\message{\swap{a}{b} \number\count1 \space \number\year/\number\month/\number\day}
+\immediate\openout3=side.out
+\immediate\write3{\jobname: \meaning\swap}
+\immediate\closeout3
+\showthe\count1
+\undefinedmacro
+\end
