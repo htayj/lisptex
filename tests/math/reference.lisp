@@ -135,31 +135,8 @@ end
 
 (defvar *attributes* nil "Whether the dumps show attribute lists.")
 
-(defparameter *reference-seconds* 120)
-(defparameter *reference-kilobytes* 2000000)
-
 (defun run-reference (tex &rest files)
-  "RUN-LUATEX of the nodes tests, with a time limit and a memory limit on LuaTeX. Return the
-log, the text of out.txt, and whether LuaTeX ran out of time."
-  (lisptex.nodes.tests::with-scratch (directory)
-    (flet ((path (name) (merge-pathnames name directory))
-           (text (name)
-             (let ((path (merge-pathnames name directory)))
-               (and (probe-file path) (lisptex.nodes.tests::read-octet-text path)))))
-      (lisptex.nodes.tests::write-octet-text lisptex.nodes.tests::*prelude* (path "prelude.lua"))
-      (loop for (name content) on files by #'cddr
-            do (lisptex.nodes.tests::write-octet-text content (path name)))
-      (lisptex.nodes.tests::write-octet-text
-       (format nil "~a~a~%\\end~%" lisptex.nodes.tests::*preamble* tex) (path "oracle.tex"))
-      (multiple-value-bind (output error-output status)
-          (uiop:run-program
-           (list "bash" "-c"
-                 (format nil "ulimit -v ~d; exec timeout -s KILL ~d ~a --ini --interaction=batchmode oracle.tex"
-                         *reference-kilobytes* *reference-seconds*
-                         (namestring (lisptex.nodes.tests::luatex-path))))
-           :directory directory :output nil :ignore-error-status t)
-        (declare (ignore output error-output))
-        (values (or (text "oracle.log") "") (text "out.txt") (eql status 137))))))
+  (apply #'run-luatex tex files))
 
 (defun luatex-results (cases &key (setup (plain-setup)) (line #'case-line)
                                (chunk #'case-chunk))
