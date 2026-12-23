@@ -91,9 +91,22 @@ exit status, which is 137 after a timeout: KILL goes to the process group, timeo
                                     \\else\\setbox0\\box255 \\global\\deadcycles=0 \\fi ~a"
                                times vsize (if void-inserts (void-source classes) ""))))))))))
 
+(defparameter *reserve-node-memory*
+  "\\directlua{
+local kept = {}
+for _, kind in ipairs{'hlist', 'rule', 'ins', 'mark', 'glue', 'kern', 'penalty', 'glue_spec',
+                      'temp', 'page_insert'} do
+  for i = 1, 2000 do kept[rawlen(kept) + 1] = node.new(kind) end
+end
+for _, n in ipairs(kept) do node.free(n) end}"
+  "Leaves LuaTeX with free nodes of every size a case needs. It starts with 500 words of node memory
+and moves the block when it grows. If that happens while fire_up prunes the rest of a split
+insertion, the insertion keeps its old list, and LuaTeX goes on with wrong pages or loops.")
+
 (defun case-source (case)
   (with-output-to-string (s)
     (format s "\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6 \\newlinechar=-1~%")
+    (format s "~a~%" *reserve-node-memory*)
     (format s "\\directlua{tex.enableprimitives('',tex.extraprimitives()) ~
                callback.register('start_page_number', function() end) ~
                callback.register('stop_page_number', function() end)}~%")

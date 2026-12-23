@@ -25,8 +25,9 @@
         (format s "~s~%" form)))))
 
 (defun log-report (stage report)
-  (write-form (scratch-file *failure-log*)
-              (list* :stage stage :time (get-universal-time) report) :append))
+  (let ((path (scratch-file *failure-log*)))
+    (write-form path (list* :stage stage :time (get-universal-time) report) :append)
+    (format *error-output* "~&~(~a~) case written to ~a~%" stage (namestring path))))
 
 (defun frame-names (&optional (count 30))
   "The functions on the stack, without their arguments, which may be circular lists."
