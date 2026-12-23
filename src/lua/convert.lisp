@@ -15,7 +15,7 @@
      (lua-push-number state value))
     ((stringp value)
      (lua-push-string state value))
-    ((typep value '(array (unsigned-byte 8) (*)))
+    ((%octet-vector-p value)
      (lua-push-bytes state value))
     ((lua-ref-p value)
      (lua-push-ref state value))
@@ -95,7 +95,7 @@
         (when (lua-state-open-p state)
           (lua-set-top state top))))))
 
-(defun %lua-to-lisp-inner (state idx visited wrap-opaque)
+(defun %lua-to-lisp-inner (state idx visited wrap-opaque strings)
   (declare (type lua-state state)
            (type fixnum idx))
   (let* ((l (%state-ptr state))
@@ -111,16 +111,13 @@
            (%lua-tointegerx l abs-idx (cffi:null-pointer))
            (%lua-tonumberx l abs-idx (cffi:null-pointer))))
       (#.+lua-tstring+
-       (let ((bytes (%read-lua-bytes-raw l abs-idx)))
-         (handler-case
-             (sb-ext:octets-to-string bytes :external-format :utf-8)
-           (error () bytes))))
+       (%convert-octets (%read-lua-bytes-raw l abs-idx) strings))
       (#.+lua-ttable+
        (let* ((ptr-addr (cffi:pointer-address (%lua-topointer l abs-idx)))
               (existing (and visited (gethash ptr-addr visited))))
          (if existing
              existing
-             (let ((ht (make-hash-table :test #'equal))
+             (let ((ht (make-lua-table))
                    (vis (or visited (make-hash-table :test #'eql))))
                (setf (gethash ptr-addr vis) ht)
                (unless (lua-check-stack state 4)
@@ -129,8 +126,8 @@
                (let ((top-before-next (1- (%lua-gettop l))))
                  (unwind-protect
                      (loop while (lua-next state abs-idx)
-                           do (let* ((k (%lua-to-lisp-inner state -2 vis wrap-opaque))
-                                     (v (%lua-to-lisp-inner state -1 vis wrap-opaque)))
+                           do (let* ((k (%lua-to-lisp-inner state -2 vis wrap-opaque strings))
+                                     (v (%lua-to-lisp-inner state -1 vis wrap-opaque strings)))
                                 (setf (gethash k ht) v)
                                 (%lua-pop l 1)))
                    (%lua-settop l top-before-next)))
@@ -154,18 +151,20 @@
              (lua-ref state))
            (%lua-topointer l abs-idx))))))
 
-(defun lua-to-lisp (state idx &key wrap-opaque)
+(defun lua-to-lisp (state idx &key wrap-opaque (strings :octets))
+  "Convert the value at IDX. Lua strings become octet vectors; STRINGS :UTF-8 or :LATIN-1 decodes
+them instead, signalling LUA-ARGUMENT-ERROR on invalid UTF-8."
   (declare (type lua-state state)
            (type fixnum idx))
-  (%lua-to-lisp-inner state idx nil wrap-opaque))
+  (%lua-to-lisp-inner state idx nil wrap-opaque strings))
 
-(defun lua-wrap-lisp-function (fn &key pass-state)
+(defun lua-wrap-lisp-function (fn &key pass-state (strings :octets))
   (declare (type function fn))
   (lambda (state)
     (declare (type lua-state state))
     (let* ((nargs (lua-get-top state))
            (args (loop for i fixnum from 1 to nargs
-                       collect (lua-to-lisp state i)))
+                       collect (lua-to-lisp state i :strings strings)))
            (results (multiple-value-list
                      (if pass-state
                          (apply fn state args)
@@ -179,9 +178,9 @@
           (lua-push-lisp state r)))
       nres)))
 
-(defun lua-push-lisp-function (state fn &key pass-state)
+(defun lua-push-lisp-function (state fn &key pass-state (strings :octets))
   (declare (type lua-state state)
            (type function fn))
-  (lua-push-function state (lua-wrap-lisp-function fn :pass-state pass-state)))
+  (lua-push-function state (lua-wrap-lisp-function fn :pass-state pass-state :strings strings)))
 
 (setf *push-error-object-fn* #'lua-push-lisp)

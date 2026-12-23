@@ -93,20 +93,21 @@
          (or (symbolp form)
              (and (consp form) (eq (first form) 'function))))))
 
-(defun %compile-handler-clause (kind rest)
+(defun %compile-handler-clause (kind rest strings)
   (ecase kind
     ((:method :metamethod)
      (destructuring-bind (lua-key &rest body) rest
        (if (%fn-ref-form-p body)
-           `(cons ,lua-key (lua-wrap-lisp-function ,(first body)))
+           `(cons ,lua-key (lua-wrap-lisp-function ,(first body) :strings ,strings))
            (destructuring-bind (lambda-list &body fn-body) body
              `(cons ,lua-key
-                    (lua-wrap-lisp-function (lambda ,lambda-list ,@fn-body)))))))
+                    (lua-wrap-lisp-function (lambda ,lambda-list ,@fn-body)
+                                            :strings ,strings))))))
     ((:state-method :state-metamethod)
      (destructuring-bind (lua-key lambda-list &body fn-body) rest
        `(cons ,lua-key
               (lua-wrap-lisp-function (lambda ,lambda-list ,@fn-body)
-                                      :pass-state t))))
+                                      :pass-state t :strings ,strings))))
     ((:raw-method :raw-metamethod)
      (destructuring-bind (lua-key &rest body) rest
        (if (%fn-ref-form-p body)
@@ -114,7 +115,7 @@
            (destructuring-bind (lambda-list &body fn-body) body
              `(cons ,lua-key (lambda ,lambda-list ,@fn-body))))))))
 
-(defmacro define-lua-metatable (name (&key lua-name finalizer) &body clauses)
+(defmacro define-lua-metatable (name (&key lua-name finalizer (strings :octets)) &body clauses)
   (let ((mt-str (or lua-name (string-downcase (symbol-name name))))
         (method-forms nil)
         (mm-forms nil)
@@ -122,9 +123,9 @@
     (dolist (clause clauses)
       (ecase (first clause)
         ((:method :state-method :raw-method)
-         (push (%compile-handler-clause (first clause) (rest clause)) method-forms))
+         (push (%compile-handler-clause (first clause) (rest clause) strings) method-forms))
         ((:metamethod :state-metamethod :raw-metamethod)
-         (push (%compile-handler-clause (first clause) (rest clause)) mm-forms))
+         (push (%compile-handler-clause (first clause) (rest clause) strings) mm-forms))
         (:finalizer
          (destructuring-bind (lambda-list &body fn-body) (rest clause)
            (setf fin-form `(lambda ,lambda-list ,@fn-body))))))

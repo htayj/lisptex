@@ -6,6 +6,7 @@
   :serial t
   :components ((:file "package")
                (:file "conditions")
+               (:file "octets")
                (:file "ffi")
                (:file "state")
                (:file "stack")

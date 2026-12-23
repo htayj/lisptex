@@ -24,17 +24,48 @@
             ps.cffi
             ps.alexandria
           ]);
+          # The Lua that LuaTeX embeds: TeX Live's copy of 5.3.6 with its patches (TLpatches), built
+          # with m4/kpse-lua53-flags.m4's defines and the sources of libs/lua53/Makefile.am. lua.c goes into
+          # its own `lua' binary instead of the library.
+          texlua = pkgs.stdenv.mkDerivation {
+            pname = "lisptex-texlua53";
+            version = "5.3.6";
+            src = pkgs.texlive.bin.luatex.src;
+            unpackPhase = "tar -xzf $src --strip-components=1 --wildcards '*/libs/lua53/lua53-src/src'";
+            buildPhase = ''
+              cd libs/lua53/lua53-src/src
+              $CC -shared -fPIC -O2 -o liblua.so.5.3 -Wl,-soname,liblua.so.5.3 \
+                -DLUA_COMPAT_MODULE -DLUA_COMPAT_5_2 -DLUAI_HASHLIMIT=6 \
+                -DLUA_USE_POSIX -DLUA_USE_DLOPEN -DHAVE_UNISTD_H \
+                $(ls *.c | grep -Ev '^(lua|luac)\.c$') -ldl -lm
+              $CC -O2 -o lua -DLUA_COMPAT_MODULE -DLUA_COMPAT_5_2 -DLUA_USE_POSIX lua.c \
+                liblua.so.5.3 -Wl,-rpath,$out/lib
+            '';
+            installPhase = ''
+              install -Dm755 liblua.so.5.3 $out/lib/liblua.so.5.3
+              ln -s liblua.so.5.3 $out/lib/liblua.so
+              install -Dm755 lua $out/bin/lua
+              install -Dm644 -t $out/include lua.h luaconf.h lualib.h lauxlib.h lua.hpp
+              mkdir -p $out/lib/pkgconfig
+              printf '%s\n' "Name: Lua" "Description: LuaTeX's Lua" "Version: 5.3.6" \
+                "Libs: -L$out/lib -llua" "Cflags: -I$out/include" > $out/lib/pkgconfig/lua.pc
+            '';
+          };
           texliveOracle = pkgs.texliveSmall.withPackages (ps: [ ps.collection-fontutils ]);
+          lualibsModules = pkgs.callPackage ./src/lualibs/modules.nix {
+            src = pkgs.texlive.bin.luatex.src;
+            inherit texlua;
+          };
           cLibPath = pkgs.lib.makeLibraryPath [
-            pkgs.lua5_3
+            texlua
             pkgs.zlib
           ];
           cIncludePath = pkgs.lib.concatStringsSep ":" [
-            "${pkgs.lua5_3}/include"
+            "${texlua}/include"
             "${pkgs.zlib.dev}/include"
           ];
           pkgConfigPath = pkgs.lib.concatStringsSep ":" [
-            "${pkgs.lua5_3}/lib/pkgconfig"
+            "${texlua}/lib/pkgconfig"
             "${pkgs.zlib.dev}/lib/pkgconfig"
           ];
         in
@@ -45,7 +76,7 @@
             packages = [
               texliveOracle
               sbclWithPackages
-              pkgs.lua5_3
+              texlua
               pkgs.zlib
               pkgs.zlib.dev
               pkgs.pkg-config
@@ -54,10 +85,11 @@
             ];
 
             LISPTEX_TEXLIVE_ROOT = "${texliveOracle}";
-            LISPTEX_LUA_INCLUDE = "${pkgs.lua5_3}/include";
-            LISPTEX_LUA_LIB = "${pkgs.lua5_3}/lib";
+            LISPTEX_LUA_INCLUDE = "${texlua}/include";
+            LISPTEX_LUA_LIB = "${texlua}/lib";
             LISPTEX_ZLIB_INCLUDE = "${pkgs.zlib.dev}/include";
             LISPTEX_ZLIB_LIB = "${pkgs.zlib}/lib";
+            LISPTEX_LUALIBS = "${lualibsModules}/lib/lisptex/lualibs.so";
 
             shellHook = ''
               _cl_sr="''${CL_SOURCE_REGISTRY:-}"

@@ -1,0 +1,241 @@
+(in-package :lisptex.pack)
+
+(declaim (inline successor))
+(defun successor (node box)
+  "The node after NODE, where BOX itself stands for the place before its list."
+  (if (eq node box) (box-list box) (node-next node)))
+
+(defun set-successor (node box next)
+  (if (eq node box)
+      (setf (box-list box) next)
+      (setf (node-next node) next)))
+
+(defun append-migrated (tail list)
+  (unless tail
+    (pack-error "pre vadjust: adjust_tail or pre_adjust_tail is null"))
+  (setf (node-next tail) list)
+  (tail-of-list tail))
+
+(defun migrate (packer box before node)
+  "Move the insertion, mark or adjustment NODE of BOX to the adjustment lists. BEFORE is some
+place before it. Return the place just before it."
+  (loop until (eq (successor before box) node)
+        do (setf before (or (successor before box)
+                            (pack-error "vertical material inside a discretionary"))))
+  (let ((next (node-next node)))
+    (cond ((/= (node-id node) +adjust+)
+           (setf (packer-adjust-tail packer)
+                 (progn (unless (packer-adjust-tail packer)
+                          (pack-error "adjust_tail is null"))
+                        (setf (node-next (packer-adjust-tail packer)) node))))
+          (t
+           (let ((list (adjust-list node)))
+             (if (zerop (node-subtype node))
+                 (setf (packer-adjust-tail packer)
+                       (append-migrated (packer-adjust-tail packer) list))
+                 (setf (packer-pre-adjust-tail packer)
+                       (append-migrated (packer-pre-adjust-tail packer) list))))
+           (setf (adjust-list node) nil)
+           (flush-node node)))
+    (set-successor before box next))
+  before)
+
+(defun measure-hlist (packer box mode direction)
+  "Add up the list of BOX, setting its height and depth, moving vertical material out and
+expanding fonts as MODE says. Return the natural width, the total stretch and shrink of the
+fonts and the direction at the end."
+  (declare (type packer packer) (type box box) (type halfword direction))
+  (let ((width 0) (height 0) (depth 0) (font-stretch 0) (font-shrink 0)
+        (before box) (node (box-list box)) (suspended '()) (directions (list direction))
+        (measuring (eq mode :cal-expand-ratio))
+        (substituting (eq mode :subst-ex-font))
+        (expand-kerns (and (/= 0 (packer-adjust-spacing packer))
+                           (<= (packer-adjust-spacing packer) 2)))
+        (ratio (packer-expand-ratio packer)))
+    (declare (type halfword width height depth font-stretch font-shrink ratio))
+    (labels ((widen (amount)
+               (declare (type halfword amount))
+               (setf width (int+ width amount)))
+             (enclose (h d)
+               (declare (type halfword h d))
+               (when (> h height) (setf height h))
+               (when (> d depth) (setf depth d)))
+             (add-room (stretch shrink)
+               (setf font-stretch (int+ font-stretch stretch)
+                     font-shrink (int+ font-shrink shrink)))
+             (add-plain (item)
+               (multiple-value-bind (w h d) (plain-extent item)
+                 (widen w)
+                 (enclose h d)))
+             (add-glyph (glyph)
+               (check-char packer glyph)
+               (when (or measuring substituting)
+                 (setf (packer-previous-char packer) glyph)
+                 (if measuring
+                     (add-room (char-stretch packer glyph) (char-shrink packer glyph))
+                     (expand-glyph packer glyph ratio)))
+               (multiple-value-bind (w h d) (glyph-extent packer direction glyph)
+                 (widen w)
+                 (enclose h d)))
+             (add-box (item)
+               (multiple-value-bind (w h d) (box-extent direction item)
+                 (declare (type halfword w h d))
+                 (widen w)
+                 (enclose (int- h (box-shift item)) (int+ d (box-shift item)))))
+             (add-glue (glue)
+               (widen (spacing-width glue))
+               (add-glue-totals packer glue)
+               (when (leaders-p glue)
+                 (multiple-value-bind (w h d) (plain-extent (glue-leader glue))
+                   (declare (ignore w))
+                   (enclose h d))))
+             (add-kern (kern)
+               (widen (kern-width kern))
+               (when (and expand-kerns (zerop (node-subtype kern)))
+                 (cond (measuring
+                        (add-room (kern-stretch packer kern) (kern-shrink packer kern)))
+                       (substituting
+                        (let ((change (cond ((plusp ratio) (kern-stretch packer kern))
+                                            ((minusp ratio) (kern-shrink packer kern))
+                                            (t 0))))
+                          (setf (kern-expansion kern) change)
+                          (widen change))))))
+             (add-margin-kern (kern)
+               (let ((glyph (margin-kern-glyph kern)))
+                 (cond (measuring
+                        (expand-glyphs packer glyph 1000)
+                        (expand-glyphs packer glyph -1000))
+                       (substituting
+                        (expand-glyphs packer glyph ratio)
+                        (setf (margin-kern-width kern)
+                              (- (margin-width packer glyph (margin-side kern))))))
+                 (widen (margin-kern-width kern))))
+             (change-direction (dir)
+               (cond ((zerop (node-subtype dir))
+                      (setf direction (dir-direction dir))
+                      (push direction directions))
+                     (t
+                      (pop directions)
+                      (when directions (setf direction (first directions))))))
+             (step-over (item)
+               "Account for ITEM, which is no glyph, and return the node to continue with."
+               (case (node-id item)
+                 ((#.+hlist+ #.+vlist+) (add-box item))
+                 ((#.+rule+ #.+unset+) (add-plain item))
+                 (#.+glue+ (add-glue item))
+                 (#.+math+
+                  (if (math-as-kern-p packer item)
+                      (widen (math-surround item))
+                      (add-glue item)))
+                 (#.+kern+ (add-kern item))
+                 (#.+margin-kern+ (add-margin-kern item))
+                 (#.+dir+ (change-direction item))
+                 (#.+disc+
+                  (when substituting (expand-glyphs packer item ratio))
+                  (when (and (/= (node-subtype item) 5) (disc-replace item))
+                    (push (node-next item) suspended)
+                    (return-from step-over (disc-replace item))))
+                 ((#.+ins+ #.+mark+ #.+adjust+)
+                  (when (or (packer-adjust-tail packer) (packer-pre-adjust-tail packer))
+                    (setf before (migrate packer box before item))
+                    (return-from step-over (successor before box)))))
+               (node-next item)))
+      (loop
+        (cond ((glyph-p node)
+               (add-glyph node)
+               (setf node (node-next node)))
+              (node (setf node (step-over node)))
+              (suspended (setf node (pop suspended)))
+              (t (return)))))
+    (setf (box-height box) height
+          (box-depth box) depth)
+    (dolist (tail (list (packer-adjust-tail packer) (packer-pre-adjust-tail packer)))
+      (when tail (setf (node-next tail) nil)))
+    (values width font-stretch font-shrink direction)))
+
+(defun expansion-ratio (packer excess font-stretch font-shrink)
+  "How far to expand the fonts to gain EXCESS, NIL if glue has to do it."
+  (flet ((ratio (totals room)
+           (and (zerop (highest-order totals))
+                (plusp room)
+                (arith:divide-scaled-n (coerce excess 'double-float) (coerce room 'double-float)
+                                       1000d0))))
+    (cond ((plusp excess) (ratio (packer-total-stretch packer) font-stretch))
+          ((minusp excess) (ratio (packer-total-shrink packer) font-shrink)))))
+
+(defun append-to-box (box node)
+  (when node
+    (couple-nodes (tail-of-list (box-list box)) node)))
+
+(defun handle-bad-hbox (packer box kind amount)
+  (when (reportable-p kind amount (packer-hbadness packer) (packer-hfuzz packer))
+    (let ((hook (active-hook (packer-hpack-quality packer))))
+      (cond (hook
+             (append-to-box box (call-quality-hook packer hook box kind amount)))
+            (t
+             (when (and (eq kind :overfull) (plusp (packer-overfull-rule packer)))
+               (let ((rule (new-rule)))
+                 (setf (rule-direction rule) (box-direction box)
+                       (rule-width rule) (packer-overfull-rule packer))
+                 (append-to-box box rule)))
+             (unless (and (eq kind :overfull) (packer-hpack-quality packer))
+               (report-hbox packer box kind amount)))))))
+
+(defun hpack (packer head &key (size 0) (mode :additional) (direction -1))
+  "An hlist box around the list HEAD. MODE is :EXACTLY, :ADDITIONAL, :CAL-EXPAND-RATIO or
+:SUBST-EX-FONT; DIRECTION -1 is \\textdirection. The badness is left in PACKER-LAST-BADNESS."
+  (declare (type halfword size direction))
+  (let ((box (new-node +hlist+))
+        (direction (if (= direction -1) (packer-text-direction packer) direction)))
+    (setf (packer-last-badness packer) 0
+          (box-direction box) direction
+          (box-list box) head)
+    (when (eq mode :cal-expand-ratio)
+      (setf (packer-previous-char packer) nil))
+    (clear-totals packer)
+    (multiple-value-bind (natural font-stretch font-shrink final-direction)
+        (measure-hlist packer box mode direction)
+      (declare (type halfword natural))
+      (let* ((width (if (eq mode :additional) (int+ natural size) size))
+             (excess (int- width natural))
+             (ratio (and (eq mode :cal-expand-ratio)
+                         (expansion-ratio packer excess font-stretch font-shrink))))
+        (setf (box-width box) width)
+        (unless ratio
+          (multiple-value-bind (kind amount) (distribute-excess packer box excess)
+            (when kind (handle-bad-hbox packer box kind amount))))
+        (when (and ratio (/= ratio 0))
+          (let ((list (box-list box)))
+            (setf (box-list box) nil)
+            (flush-node box)
+            (setf (packer-expand-ratio packer) (max -1000 (min 1000 ratio))
+                  box (hpack packer list :size width :mode :subst-ex-font
+                                         :direction final-direction))))
+        (setf (packer-expand-ratio packer) 0)
+        box))))
+
+(defun filter-list (hook head size mode group direction attributes &rest more)
+  "Run a list filter: it returns the new list, T to keep the old one or NIL to drop it."
+  (if (and head hook)
+      (progn
+        (setf (node-prev head) nil)
+        (let ((result (apply hook head group size mode
+                             (append more (list (and (>= direction 0) direction) attributes)))))
+          (case result
+            ((t) head)
+            ((nil) (flush-node-list head) nil)
+            (t (fix-node-list result) result))))
+      head))
+
+(defun filtered-hpack (packer head tail &key (size 0) (mode :additional) (direction -1)
+                                          group just-pack attributes)
+  "HEAD is the temp node before the list and TAIL its last node, as in a list under construction."
+  (let ((list
+          (cond ((or just-pack (and (= (node-id head) +temp+) (null (node-next head))))
+                 (node-next head))
+                (t
+                 (dolist (hook (list (packer-hyphenate packer) (packer-ligkern packer)))
+                   (when (active-hook hook) (funcall hook head tail)))
+                 (filter-list (active-hook (packer-hpack-filter packer)) (node-next head)
+                              size mode group direction attributes)))))
+    (hpack packer list :size size :mode mode :direction direction)))
