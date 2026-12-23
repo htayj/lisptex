@@ -22,7 +22,6 @@
     (:hyphenating "node.hyphenating(node.new(29))")
     (:mlist-to-hlist "node.mlist_to_hlist(node.new('noad'), 'text', true)")
     (:family-font "node.family_font(1)") (:family-font "node.new('math_char').font")
-    (:protrusion-skippable "node.protrusion_skippable(node.new(0))")
     (:interline-glue "node.prepend_prevdepth(node.new(0), 0)")
     (:make-extensible "node.make_extensible(1, 2, 3)") (:char-dimensions "node.new('glyph').width")
     (:get-box "node.direct.getbox(1)") (:set-box "node.direct.setbox(1, nil)")
@@ -49,8 +48,7 @@
                                   :hyphenating (note :hyphenating)
                                   :mlist-to-hlist (lambda (list penalties style)
                                                     (push (list penalties style) calls)
-                                                    (nodes:node-next list))
-                                  :protrusion-skippable #'nodes:kern-p))
+                                                    (nodes:node-next list))))
         (is equal "true true true"
             (evaluate "local a, b, p = node.new('glyph'), node.new('glyph'), node.new('kern')
                        a.next, b.prev, p.next, a.prev = b, a, a, p
@@ -68,9 +66,6 @@
             (evaluate "local a, b = node.new('noad'), node.new('noad') a.next, b.prev = b, a
                        local h = node.mlist_to_hlist(a, 'script', 1)
                        return tostring(h == b and b.prev == nil)"))
-        (is equal "true false"
-            (evaluate "return tostring(node.protrusion_skippable(node.new('kern'))) .. ' ' ..
-                              tostring(node.direct.protrusion_skippable(node.direct.new(0)))"))
         (is equal '((t 4) (:hyphenating . 2) (:kerning . 2) (:ligaturing . 2)) calls)))))
 
 (define-test numbers-stay-unique

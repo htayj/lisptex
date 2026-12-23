@@ -2,6 +2,15 @@
 -- calls the functions of case.lua. The reply ends with a line "done" and the highest node number.
 local source = os.getenv('NODELIB_CASE')
 local start = assert(loadfile(source))()
+-- Reports on bad boxes would get into the transcript.
+callback.register('hpack_quality', function() end)
+callback.register('vpack_quality', function() end)
+do
+  local language = lang.new(1)
+  for code = 97, 122 do lang.sethjcode(language, code, code) end
+  lang.patterns(language, 'a1b b1c 1ffi f1f e1a .a2b 2h. d3e o1n e1r n1t s1t 1c')
+  lang.hyphenation(language, 'ab-cd ba-na{n-}{a}{na}n')
+end
 -- Use up all memory below 1000. Only the smallest nodes fill the first area completely; after bigger
 -- ones a gap at its end would be used much later.
 local function exhaust(limit, ...)

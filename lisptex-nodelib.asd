@@ -1,6 +1,7 @@
 (defsystem "lisptex-nodelib"
   :description "LuaTeX's node and node.direct Lua libraries."
-  :depends-on ("cffi" "lisptex-nodes" "lisptex-tokens" "lisptex-lua")
+  :depends-on ("cffi" "lisptex-nodes" "lisptex-tokens" "lisptex-lua" "lisptex-pack"
+               "lisptex-shape" "lisptex-linebreak")
   :pathname "src/nodelib/"
   :serial t
   :components ((:file "package")
@@ -16,6 +17,7 @@
                (:file "attributes")
                (:file "properties")
                (:file "engine")
+               (:file "wiring")
                (:file "install"))
   :in-order-to ((test-op (test-op "lisptex-nodelib/tests"))))
 
@@ -24,6 +26,7 @@
   :pathname "tests/nodelib/"
   :serial t
   :components ((:file "package")
+               (:file "engine")
                (:file "bench")
                (:file "generators")
                (:file "properties")

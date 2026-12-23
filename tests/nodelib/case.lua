@@ -94,6 +94,19 @@ local function attributes(list)
   return '[' .. table.concat(out, ' ') .. ']'
 end
 
+-- Whether a field holds a node, whose number is not to be shown.
+local function holds_node(h, field)
+  if linked[field] then return true end
+  for _, name in ipairs(link_fields[kind(h)] or {}) do
+    if name == field then return true end
+  end
+  return false
+end
+
+-- Functions of node.direct whose integers are no nodes.
+local measuring = { getwhd = true, getwidth = true, getheight = true, getdepth = true, getkern = true,
+  getglue = true, effective_glue = true, dimensions = true, rangedimensions = true }
+
 local function show(v, depth)
   local t = type(v)
   if t == 'number' then
@@ -146,9 +159,16 @@ end
 
 local function fatal(message) error({ fatal = message }, 0) end
 
+local plain = false   -- true if the integers of the next report are no nodes, or the index of one
+
 local function report(text, ok, ...)
   local out = {}
-  for i = 1, select('#', ...) do out[i] = show((select(i, ...))) end
+  for i = 1, select('#', ...) do
+    local v = select(i, ...)
+    local number = math.type(v) == 'integer' and (plain == true or plain == i)
+    out[i] = number and tostring(v) or show(v)
+  end
+  plain = false
   local message = ...
   local reason = not ok and type(message) == 'string' and message:match('FATAL (.*)')
   if reason then fatal(show(reason):sub(2, -2)) end
@@ -171,6 +191,9 @@ local function call(api, name, ...)
   end
   local text = api .. '.' .. name .. '(' .. table.concat(shown, ', ') .. ')'
   io.stdout:flush()
+  local h, field = ...
+  plain = measuring[name] or (name == 'hpack' or name == 'vpack') and 2
+    or name == 'getfield' and type(h) == 'table' and h.handle and not holds_node(h.h, field)
   return report(text, pcall((api == 'node' and N or D)[name], table.unpack(arguments, 1, n)))
 end
 
@@ -265,15 +288,20 @@ local function choose_single(root, c)
   if #others > 0 then return pick(others, c) end
 end
 
+-- LuaTeX copies a pdf_action without counting its references to token lists.
+local function copyable(head)
+  for _, n in ipairs(reach(head)) do
+    if kind(n.h) == 'whatsit' and whatsit_name[D.getsubtype(n.h)] == 'pdf_action' then return false end
+  end
+  return true
+end
+
 local function own_fields(h)
   local id, out = D.getid(h), {}
   for _, name in pairs(N.fields(id, D.getsubtype(h))) do out[#out + 1] = name end
   table.sort(out)
   return out
 end
-
-local function measurable(h) return kind(h) ~= 'glyph' or D.getfont(h) == 0 end
-local dimensions = { width = true, height = true, depth = true }
 
 local steps = {}
 
@@ -361,9 +389,10 @@ function steps.scramble(api, a, b, c)
     end
   end
   for _, field in ipairs(own_fields(h)) do
-    if (measurable(h) or not dimensions[field]) and not linked[field] then
-      call(api, 'getfield', H(h), field)
-    end
+    if not linked[field] then call(api, 'getfield', H(h), field) end
+  end
+  for _, getter in ipairs { 'getwidth', 'getheight', 'getdepth', 'getwhd' } do
+    call('direct', getter, H(h))
   end
 end
 
@@ -395,22 +424,21 @@ function steps.setfield(api, a, b, c, d)
   if field == 'fam' or field == 'small_fam' then value = d % 16 end
   if t == 'glyph' and (field == 'char' or field == 'data') then value = pick(integers, d) end
   call(api, 'setfield', H(h), field, value)
-  if (measurable(h) or not dimensions[field]) then call(api, 'getfield', H(h), field) end
+  call(api, 'getfield', H(h), field)
 end
 
 function steps.getfield(api, a, b, c)
   local _, h = choose(a, b)
   local field = pick(keys, c)
-  if measurable(h) or not dimensions[field] then call(api, 'getfield', H(h), field) end
+  call(api, 'getfield', H(h), field)
   if type(field) ~= 'boolean' then call(api, 'has_field', H(h), field) end
 end
 
 function steps.index(_, a, b, c, d)
   local _, h = choose(a, b)
   local field, u = pick(keys, c), D.tonode(h)
-  if measurable(h) or not dimensions[field] then
-    report('index ' .. show(u) .. ' ' .. show(field), pcall(function() return u[field] end))
-  end
+  plain = not holds_node(h, field)
+  report('index ' .. show(u) .. ' ' .. show(field), pcall(function() return u[field] end))
   local n = pick(numbers, d)
   report('newindex ' .. show(u) .. ' ' .. n, pcall(function() u[n] = 5 end))
   report('newindex ' .. show(u) .. ' zork', pcall(function() u.zork = 5 end))
@@ -489,10 +517,6 @@ local direct_getters = { 'getid', 'getsubtype', 'getfont', 'getchar', 'getnext',
 function steps.get(api, a, b, c, d)
   local _, h = choose(a, b)
   local name = pick(api == 'node' and getters or direct_getters, c)
-  if not measurable(h) and (name == 'getwhd' or name == 'getwidth' or name == 'getheight'
-                            or name == 'getdepth') then
-    return
-  end
   if d % 4 == 0 then call(api, name, H(h), true)
   elseif d % 4 == 1 then call(api, name, H(h), 2)
   else call(api, name, H(h)) end
@@ -520,7 +544,7 @@ function steps.set(_, a, b, c, d)
   else call('direct', name, H(h), value, pick(values, d // 3), pick(values, d // 5)) end
   write('now ' .. show(D.tostring(h)))
   local getter = name:gsub('set', 'get', 1)
-  if D[getter] and measurable(h) then call('direct', getter, H(h), true) end
+  if D[getter] then call('direct', getter, H(h), true) end
 end
 
 function steps.setfont(_, a, b, c, d)
@@ -602,6 +626,7 @@ end
 
 function steps.copy(api, a, b, c)
   local root, h = choose(a, b)
+  if not copyable(root) then return end
   local copy
   if c % 3 == 0 then copy = call(api, 'copy', H(h))
   elseif c % 3 == 1 then copy = call(api, 'copy_list', H(root))
@@ -730,12 +755,147 @@ function steps.effective(api, a, b, c, d)
   if kind(h) ~= 'glue' then
     h = D.new('glue')
     add_root(h, true)
-    D.setglue(h, 655360, 65536 * (a % 9 + 1), 32768 * (b % 9 + 1), a % 2, b % 2)
+    D.setglue(h, 655360, 65536 * (a % 9 + 1), 70000 * (b % 9 + 1), a % 2, b % 2)
   end
   D.setglue(box, pick({ 0.5, 1.25, 0.1, 3 }, c), c // 4 % 2, d % 3)
   call(api, 'effective_glue', H(h))
   call(api, 'effective_glue', H(h), H(box))
   call(api, 'effective_glue', H(h), H(box), true)
+end
+
+local modes = { 'exactly', 'additional', 'cal_expand_ratio', 'subst_ex_font', 0, 1, 2, 3, 7 }
+local sizes = { 0, 6553600, 65536, -655360, 20000000, 70000.5, 2^31 | 0, 655360 }
+
+-- LuaTeX adds up glue in an array of five orders without looking at the order.
+local function measurable(head)
+  for _, n in ipairs(reach(head)) do
+    if D.has_field(n.h, 'stretch_order')
+       and (D.getfield(n.h, 'stretch_order') > 4 or D.getfield(n.h, 'shrink_order') > 4) then
+      return false
+    end
+  end
+  return true
+end
+
+function steps.pack(api, a, b, c, d)
+  local root = choose(a, 0)
+  if not measurable(root) then return end
+  local vertical, mode = b % 2 == 0, pick(modes, d)
+  -- Glyphs in a vertical list and the expansion of margin kerns without a glyph are fatal errors.
+  for _, h in ipairs(elements(root)) do
+    if kind(h) == 'glyph' then vertical = false end
+    if kind(h) == 'margin_kern' then mode = d % 2 end
+  end
+  local arguments, n = { H(root), pick(sizes, c), mode, (c // 8) % 4 }, b // 2 % 4 + 1
+  if (c // 32) % 2 == 0 then arguments[4] = pick({ 'TLT', 'TRT', 'LTL', 'RTT' }, c // 8) end
+  local box = call(api, vertical and 'vpack' or 'hpack', table.unpack(arguments, 1, n))
+  if box then
+    drop_root(root)
+    fresh(box)
+    add_root(box)
+  end
+end
+
+function steps.measure(api, a, b, c, d)
+  local root = choose(a, 0)
+  if not measurable(root) then return end
+  local stop = b % 3 > 0 and pick(elements(root), b // 3) or nil
+  if c % 3 == 0 then
+    call(api, 'dimensions', H(root), H(stop), d % 4)
+  elseif c % 3 == 1 then
+    call(api, 'dimensions', pick({ 0.5, 1, 1.75, 3 }, d), c // 3 % 3, d // 4 % 5, H(root), H(stop),
+         pick({ 'TLT', 'TRT', 'LTL', 'RTT' }, c // 9))
+  else
+    for _, n in ipairs(reach(root)) do
+      local t = kind(n.h)
+      local list = (t == 'hlist' or t == 'vlist') and D.getlist(n.h)
+      if list then
+        call(api, 'rangedimensions', H(n.h), H(list), H(b % 3 > 0 and pick(elements(list), d) or nil))
+      end
+    end
+  end
+end
+
+function steps.prevdepth(api, a, b, c, d)
+  local h = D.new(b % 2 == 0 and 'hlist' or 'vlist')
+  add_root(h, true)
+  D.setwhd(h, 0, 65536 * (c % 14), 65536 * (d % 5))
+  -- node.direct has the test for lists the wrong way round.
+  if api == 'direct' then return call(api, 'prepend_prevdepth', H(h), 0) end
+  local head = call(api, 'prepend_prevdepth', H(h), pick({ -65536000, -65536001, 0, 196608, 655360 }, d))
+  if head ~= h then
+    drop_root(h)
+    fresh(head)
+    add_root(head)
+  end
+end
+
+local words = { 'office', 'difficult', 'abcd', 'banan', 'AVAT', 'a-b', 'fi', 'waffle', 'x--y', 'eaten',
+  'abc-abcd', 'Tee', 'ff', 'stone' }
+
+local function glyphs(text, font, subtype)
+  local head, tail
+  for char in text:gmatch('.') do
+    local h = D.new('glyph', subtype)
+    D.setfont(h, font, char:byte())
+    D.setfield(h, 'lang', 1)
+    D.setfield(h, 'left', 1)
+    D.setfield(h, 'right', 2)
+    D.setfield(h, 'uchyph', 1)
+    if tail then D.setlink(tail, h) else head = h end
+    tail = h
+  end
+  return head, tail
+end
+
+-- Hyphenation, ligatures and kerns on lists of words. What the passes free or create gets names after
+-- each of them, as the engines reuse numbers in a different order.
+function steps.shape(api, a, b, c, d)
+  local head, tail = glyphs(pick(words, a), b % 3 > 0 and b % 3 or 1, 1)
+  local function append(first, last)
+    D.setlink(tail, first)
+    tail = last or D.tail(first)
+  end
+  if c % 2 == 0 then
+    local disc = D.new('disc', pick({ 0, 1, 2, 3 }, c // 2))
+    D.setdisc(disc, (glyphs(pick({ '-', 'f-', '' }, c // 8), 1, 1)), (glyphs(pick({ '', 'f' }, c // 24), 1, 1)),
+              (glyphs(pick({ 'f', '', 'A' }, c // 48), 1, 1)))
+    append(disc)
+  elseif c % 4 == 1 then
+    append(D.new('glue'))
+  elseif c % 4 == 3 then
+    append(D.new('kern', c // 4 % 3))
+  end
+  append(glyphs(pick(words, c // 2 + b), b // 3 % 2 + 1, 1))
+  if b // 6 % 2 == 0 then append(D.new('glue')) end
+  local before
+  if b // 12 % 2 == 0 then
+    before = D.new('kern', 1)
+    D.setlink(before, head)
+  end
+  name_all(before or head)
+  for i, name in ipairs { 'hyphenating', 'ligaturing', 'kerning' } do
+    if (d >> i) % 2 == 0 then
+      local last
+      if d % 3 == 1 then last = D.tail(head) elseif d % 3 == 2 then last = pick(elements(head), d // 16) end
+      local old = reach(before or head)
+      local text = api .. '.' .. name .. ' ' .. show(head) .. ' ' .. show(last)
+      local results = table.pack(pcall((api == 'node' and N or D)[name], convert(api, H(head)),
+                                       convert(api, H(last))))
+      if not results[1] then return report(text, table.unpack(results, 1, results.n)) end
+      head = type(results[2]) == 'userdata' and D.todirect(results[2]) or results[2]
+      forget(old)
+      name_all(before or head)
+      report(text, table.unpack(results, 1, results.n))
+    end
+  end
+  add_root(before or head)
+end
+
+function steps.skippable(api, a, b, _, d)
+  local _, h = choose(a, b)
+  if d % 3 == 0 and D.has_field(h, 'width') then D.setwhd(h, 0, 0, 0) end
+  call(api, 'protrusion_skippable', H(h))
 end
 
 local shared = { { 1 }, { 2, name = 'x' } }
@@ -750,7 +910,7 @@ function steps.property(api, a, b, c, d)
     report('indirect', pcall(function() t[key] = { d } return t[key] end))
   elseif how == 3 and d % 4 == 0 then
     local t = call(api, 'flush_properties_table')
-  elseif how == 5 and kind(h) ~= 'attribute' then
+  elseif how == 5 and kind(h) ~= 'attribute' and copyable(h) then
     call(api, 'set_properties_mode', true, d % 2 == 0)
     call(api, 'setproperty', H(h), { d })
     local copy = D.copy(h)
@@ -822,8 +982,6 @@ function steps.action(api, a)
   call(api, 'getfield', H(h), 'action')
 end
 
-local dumped = { width = true, height = true, depth = true }
-
 local function dump(h)
   local t = kind(h)
   write(show(N.tostring(D.tonode(h))) .. ' ' .. show(D.getfield(h, 'subtype')))
@@ -831,11 +989,10 @@ local function dump(h)
     local fields = own_fields(h)
     local out = {}
     for _, field in ipairs(fields) do
-      if measurable(h) or not dumped[field] then
-        local a, x = pcall(N.getfield, D.tonode(h), field)
-        local b, y = pcall(D.getfield, h, field)
-        out[#out + 1] = field .. '=' .. show(x) .. '/' .. show(y)
-      end
+      local a, x = pcall(N.getfield, D.tonode(h), field)
+      local b, y = pcall(D.getfield, h, field)
+      if holds_node(h, field) or math.type(x) ~= 'integer' then x, y = show(x), show(y) end
+      out[#out + 1] = field .. '=' .. x .. '/' .. y
     end
     write('  ' .. table.concat(out, ' '))
   end
@@ -874,9 +1031,7 @@ function steps.junk(api, a, b, c, d)
   local arguments, n = {}, d % 4
   for i, k in ipairs { b, c, b // 13 } do arguments[i] = junk[k % 13 + 1] end
   local h
-  -- The engine of the tests can pack empty lists only.
-  local packs = name == 'hpack' or name == 'vpack' or name == 'dimensions'
-  if d // 4 % 2 == 0 and n > 0 and not packs then
+  if d // 4 % 2 == 0 and n > 0 then
     h = D.new('kern')
     fresh(h)
     arguments[name == 'count' and n > 1 and 2 or 1] = H(h)

@@ -155,7 +155,7 @@
 (defboth "protrusion_skippable" (api)
   (let ((node (list-argument library state 1 api)))
     (if node
-        (push-boolean state (call-hook library :protrusion-skippable node))
+        (push-boolean state (and (lisptex.linebreak::cp-skipable-p node) t))
         (push-nil state))
     1))
 

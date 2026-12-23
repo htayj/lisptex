@@ -17,9 +17,13 @@
 (define-step-property properties-agree () :property :property :property :copy :flush)
 (define-step-property current-list-agrees () :register :write-list :last-node :join)
 (define-step-property whatsit-data-agrees () :user :target :action :copy :flush)
+(define-step-property packing-agrees () :pack :pack :measure :scramble :setfield :glue)
+(define-step-property shaping-agrees () :shape :shape :shape :pack :copy :flush)
+(define-step-property interline-glue-agrees () :prevdepth)
+(define-step-property skippable-nodes-agree () :skippable :scramble)
 (define-step-property types-agree () :new-strange :new-named :test)
 (define-step-property wrong-arguments-agree (:length 6) :junk)
 (define-step-property everything-agrees (:length 60)
   :scramble :register :setfield :getfield :index :setlink :get :set :setfont :insert :remove :join :split :copy :flush
   :walk :traverse :flatten :attribute :share :glue :effective :property :write-list :last-node
-  :user :target :test)
+  :user :target :pack :measure :shape :prevdepth :skippable :test)

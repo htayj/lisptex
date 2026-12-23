@@ -61,6 +61,8 @@
     "node.setfield(node.new('glyph'), 'prev', node.new('glue_spec'))"
     "node.setfield(node.new('temp'), 'width', 1)" "node.setfield(node.new('glyph'), {}, 1)"
     "node.setfield(node.new('glyph'), 5)" "node.setfield(node.new(8, 6), 'zork', 1)"
+    "node.setfield(node.new(8, 5), 'zork', 1)" "node.setfield(node.new(8, 15), 'zork', 1)"
+    "node.getfield(node.new(8, 15), 'zork')" "node.has_field(node.new(8, 15), 'attr')"
     "node.setfield(node.new(8, 'pdf_literal'), 'zork', 1)"
     "node.setfield(nil, 'width', 1)" "node.getfield(nil, 'width')" "node.getfield(5, 'width')"
     "node.next(5)" "node.next()" "node.prev('x')" "node.tostring(node.new('nested_list')) ~= nil"
@@ -119,7 +121,8 @@
   '("node.copy(3)" "node.tail('x')" "node.setglue({})" "node.traverse(5)" "node.length()"
     "node.flush_node({})" "node.insert_after(node.new(0), 5, node.new(0))"
     "node.setfield(node.new(0), 'head', 5)" "node.setfield(node.new(0), 'head', io.stdout)"
-    "node.setfield(node.new('mark'), 'mark', {5})"
+    "node.setfield(node.new('mark'), 'mark', {5})" "node.vpack(node.new('glyph'))"
+    "node.hpack(node.new('margin_kern'), 0, 'subst_ex_font')"
     "(function() local n = node.new(0) node.flush_node(n) node.flush_node(n) end)()"
     "(function() local n = node.new('glyph') n.char = 65 node.flush_list(n) node.flush_list(n) end)()"
     "(function() local n = node.new('whatsit', 9) n.type = 5 node.copy(n) end)()"))

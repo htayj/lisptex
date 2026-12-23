@@ -47,8 +47,8 @@
   (incf (bench-starts bench))
   (let* ((directory (bench-directory bench)) (file (concatenate 'string directory "case.tex")))
     (with-open-file (out file :direction :output :if-exists :supersede)
-      (format out "\\catcode`\\{=1 \\catcode`\\}=2 \\directlua{dofile('~a')}~%\\end~%"
-              (source-file "server.lua")))
+      (format out "\\catcode`\\{=1 \\catcode`\\}=2~%~a\\directlua{dofile('~a')}~%\\end~%"
+              *engine-setup* (source-file "server.lua")))
     (setf (bench-process bench)
           (sb-ext:run-program "luatex" '("--ini" "--interaction=nonstopmode" "case.tex")
                               :search t :wait nil :input :stream :output :stream :error nil
@@ -66,8 +66,10 @@
     (if (eql 0 (search prefix line))
         (let ((end (position #\) line)))
           (format nil "fatal ~a:~a" (subseq line (length prefix) end) (subseq line (+ end 2))))
-        (when (eql 0 (search "! Unidentified user defined whatsit" line))
-          (format nil "fatal nodes: ~a" (string-right-trim "." (subseq line 2)))))))
+        (loop for (message tag) in '(("! Unidentified user defined whatsit" "nodes")
+                                     ("! This can't happen (vpack)" "pack"))
+              when (eql 0 (search message line))
+                return (format nil "fatal ~a: ~a" tag (string-right-trim "." (subseq line 2)))))))
 
 (defun hide-numbers (line)
   "Fatal errors name nodes by their numbers, which LuaTeX prints after it left Lua."
@@ -100,28 +102,6 @@
     (nreverse lines)))
 
 ;;; The library under test, with an engine that has just what case.lua needs
-
-(defun packed (id list width mode direction)
-  (declare (ignore mode))
-  (let ((box (nodes:new-node (nodes:node-type-id id))))
-    (assert (null list))
-    (if (string= id "hlist")
-        (setf (nodes:box-width box) width)
-        (setf (nodes:box-height box) width))
-    (setf (nodes:box-direction box) (max 0 direction))
-    (values box 0)))
-
-(defun empty-sizes (first &rest rest)
-  (declare (ignore rest))
-  (assert (null first))
-  (values 0 0 0))
-
-(defun interline-glue (prevdepth height)
-  "What LuaTeX does while \\baselineskip, \\lineskip and \\lineskiplimit are 0."
-  (let* ((width (- (+ prevdepth height)))
-         (glue (nodes:new-node nodes:+glue+ (if (minusp width) 1 2))))
-    (unless (minusp width) (setf (nodes:spacing-width glue) width))
-    glue))
 
 (defun box-hooks ()
   (let ((boxes (make-hash-table)))
@@ -164,14 +144,8 @@
                                              (lua:lua-raise (format nil "FATAL ~a: ~a" tag message)))
                               :warning (constantly nil)
                               :family-font (constantly 0)
-                              :char-dimensions (lambda (font char)
-                                                 (declare (ignore font char))
-                                                 (values 0 0 0))
-                              :hpack (lambda (&rest arguments) (apply #'packed "hlist" arguments))
-                              :vpack (lambda (&rest arguments) (apply #'packed "vlist" arguments))
-                              :natural-sizes #'empty-sizes
-                              :interline-glue #'interline-glue
                               (box-hooks))))
+    (wire-engine (bench-library bench))
     (install-attribute-registers state)
     (lua:lua-load-file state (source-file "case.lua"))
     (lua:lua-pcall state 0 1)

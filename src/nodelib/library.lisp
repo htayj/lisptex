@@ -19,7 +19,6 @@ list, TAIL its last node or NIL.")
     (:hyphenating "(first last). LuaTeX's hnj_hyphenation.")
     (:mlist-to-hlist "(mlist penalties-p style) -> first node of the horizontal list.")
     (:family-font "(family size) -> font number. LuaTeX's fam_fnt.")
-    (:protrusion-skippable "(node) -> boolean. LuaTeX's cp_skipable.")
     (:interline-glue "(prevdepth height) -> new glue. \\lineskip or adjusted \\baselineskip for a
 box of HEIGHT.")
     (:make-extensible "(font char size overlap horizontal-p attributes) -> box.")
