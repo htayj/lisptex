@@ -35,7 +35,7 @@ Subclass `shipout-host` and implement:
 
 | Generic function | Meaning |
 |---|---|
-| `parameter host name` | `:output-mode :tracing-output :tracing-stats :h-offset :v-offset :page-width :page-height :page-left-offset :page-right-offset :page-top-offset :page-direction :year :month :day :time :dvi-buffer-size` |
+| `parameter host name` | `:output-mode :tracing-output :tracing-stats :h-offset :v-offset :page-width :page-height :page-left-offset :page-right-offset :page-top-offset :page-direction :glyph-dimensions-mode :year :month :day :time :dvi-buffer-size` |
 | `count-register host n` | `\count0` to `\count9` |
 | `prepare-magnification host` | Call `lisptex.eqtb:prepare-magnification` and return `\mag` |
 | `host-printer host` | A nodes printer that also has pack's `put-fresh-line`, `begin-diagnostic`, `end-diagnostic` |
@@ -85,3 +85,65 @@ A back end is a subclass of `backend`. Methods get the shipper, whose `shipper-h
 
 Other shipper slots a PDF back end needs: `shipper-shipping` (`:page` or `:form`), `shipper-doing-leaders`, `shipper-depth` (`cur_s`), `shipper-page-width`, `shipper-page-height`. `width-to-end-direction` is `calculate_width_to_enddir`.
 
+## LuaTeX behaviour reproduced on purpose
+
+- Rules of subtypes 1 to 4 (box, image, empty and user rules; `\nohrule` makes empty ones) write their two dimensions to the DVI file without an opcode, so the file is damaged. LuaTeX does this.
+- The width up to the end of a text direction uses glyph dimensions as packaging sees them (not negative, moved by the vertical offset according to `\glyphdimensionsmode`), while placing the glyph uses the plain metrics.
+- `\latelua` and `\special` run in every copy of a leader box; `\write`, `\openout` and `\closeout` in none.
+- Leader boxes in a vertical list are placed as if their direction were that of the list.
+- A direction that is never ended reaches to the end of the list. An end without a beginning is ignored.
+- Discretionaries are replaced in the shipped list itself.
+- `movement` never reuses a distance (`:optimization :none` in `lisptex-dvi`).
+
+## Needs from other modules
+
+`dvi.lisp` uses two internals of `lisptex-dvi`, `out-four` and `(setf dvi-writer-h)`, for the rules without an opcode. An exported function for raw octets with an advance would replace them.
+
+## Known gaps
+
+- SyncTeX is not ported.
+- With a PDF back end, `place-whatsit` gets everything `backend_out_whatsit` gets, but links, threads and `process_rule` are left to that module.
+- After a fatal error directly inside an empty group, the push of that group is cancelled where LuaTeX writes push and pop.
+- The writer in `lisptex-dvi` cannot take a preamble comment of more than 255 octets.
+- `\special` in a virtual font is ignored in DVI mode. LuaTeX sends it to its PDF code there; not compared.
+- Ported but not compared with LuaTeX: `\tracingstats`, the page number and stop callbacks, forms, Lua commands and nodes in virtual fonts, late specials, unmatched dir nodes, the end after a fatal error, 65536 pages.
+- Specials in the tests are plain text. Expansion and `show_token_list` belong to the engine, including the cut with `\ETC.` in displays: pages with specials longer than 50 characters are not traced in the random runs.
+- The error text of a huge page is compared up to its message line.
+
+## Tests
+
+```
+TMPDIR=/home/taylor/.cache/lisptex-tmp flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 \
+  agent-job -- nix develop -c make test JOBS=1 SYSTEMS="lisptex-shipout"
+```
+
+`LISPTEX_SHIPOUT_TRIALS` (default 400) sets the cases of the model property, `LISPTEX_SHIPOUT_RUNS` (12) the LuaTeX runs of each of the two oracle properties, `LISPTEX_SHIPOUT_PAGES` (25) the pages of a run. Reference runs have a 60 s timeout, `ulimit -v 2000000` and a pinned `SOURCE_DATE_EPOCH`.
+
+Without the reference: every glyph and rule appears in the DVI file, in order and once per copy, where an independent model puts it. The model computes offsets from prefix sums, and knows TLT and TRT, nested boxes, shifts, glue of all orders, running rules and all leaders. Also: node counts return to what they were after shipping, hooks, fatal errors, and a second back end that records its calls.
+
+Against LuaTeX: random boxes nested up to five deep, packed by `lisptex-pack` and rebuilt node by node through the `node` library, shipped with `\shipout` and `tex.shipout`. They contain glyphs of five fonts and a virtual one, missing characters, offsets, expansion, glue, kerns, math nodes, margin kerns, rules of many subtypes with indents, leaders of all kinds, discretionaries, nested text directions, specials, `\write` and `\latelua`, in all four directions. Offsets, page size, page direction, `\mag`, `\count0` to `\count9`, `\tracingoutput`, `\tracingonline` and `\glyphdimensionsmode` vary. Compared are
+
+- the whole DVI file, octet for octet, nothing masked;
+- terminal and log from the first page to the last, and the `Output written on` line;
+- `pdf.getpos()`, `\lastxpos` and `\lastypos` in every `\latelua`.
+
+Pinned cases add rules of subtypes 0 to 10, empty groups across the DVI buffer boundary, all characters of `ptmr7t`, virtual fonts with random packets, all pairs of nested directions, and a huge page.
+
+Default run:
+
+```
+Passed:   105
+Failed:     0
+Skipped:    0
+PASS      lisptex-shipout             8s
+```
+
+Larger run: 2,500 random runs (62,500 pages) and 20,000 model cases without a difference.
+
+An earlier run of 600 stopped at one difference: glyphs with negative depth or a vertical offset inside a text direction in a vertical box. It was a bug in this module, is fixed, and is pinned in `text-directions-measure-glyphs-as-boxes`.
+
+34 bugs were planted one at a time and checked with up to 40 random runs each. 33 were caught. The other one, expansion of movements in virtual characters, survived; `random-virtual-characters` was added and catches it. One caught bug, expansion of glyphs in text directions, is hit too rarely by the random runs, so `nested-text-directions` now covers it. The unmodified control passed. The random runs check mostly positions; the hooks, errors and forms rest on their examples.
+
+## Environment
+
+The repo flake: LuaTeX 1.22.0, SBCL 2.6.8, parachute, check-it.
