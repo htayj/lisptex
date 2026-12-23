@@ -30,17 +30,24 @@
       (flush-node box))))
 
 (defun break-case (case)
-  "The info line and the display of the lines of CASE as this implementation makes them."
+  "The info line, the display of the lines and the \\tracingparagraphs text of CASE as this
+implementation makes them."
   (let* ((plist (case-params case))
          (builder (make-builder plist))
          (parameters (build-parameters plist))
-         (fill (build-spec (list 0 *fill-stretch* 2 0 0))))
-    (setf (parameters-last-line-fill parameters) fill)
-    (let ((result (handler-bind ((warning #'muffle-warning))
-                    (line-break (build-list (case-items case)) parameters builder))))
-      (list (format nil "~d ~d ~d ~d" (result-demerits result) (result-looseness result)
-                    (builder-prev-depth builder) (result-prev-graf result))
-            (show-lines (builder-list builder))))))
+         (fill (build-spec (list 0 *fill-stretch* 2 0 0)))
+         (result nil)
+         (trace (with-output-to-string (stream)
+                  (setf (parameters-last-line-fill parameters) fill
+                        (parameters-printer parameters)
+                        (make-instance 'test-printer :stream stream))
+                  (setf result (handler-bind ((warning #'muffle-warning))
+                                 (line-break (build-list (case-items case)) parameters
+                                             builder))))))
+    (list (format nil "~d ~d ~d ~d" (result-demerits result) (result-looseness result)
+                  (builder-prev-depth builder) (result-prev-graf result))
+          (show-lines (builder-list builder))
+          trace)))
 
 (defun case-chunk (case)
   (with-output-to-string (s)
@@ -103,7 +110,9 @@ end
             for next = (and start (search "<<CASE" log :start2 (1+ start)))
             collect (and end (or (null next) (< end next)) (gethash i infos)
                          (list (gethash i infos)
-                               (format nil "~a~%" (subseq log (+ box 7) end))))))))
+                               (format nil "~a~%" (subseq log (+ box 7) end))
+                               (subseq log (min box (+ start 1 (length (format nil "<<CASE ~d>>" i))))
+                                       box)))))))
 
 (defvar *difference* nil)
 
@@ -125,7 +134,11 @@ end
           ((not (equal (second theirs) (second ours)))
            (or (first-difference (second theirs) (second ours))
                (list :length :luatex (length (second theirs))
-                             :lisptex (length (second ours))))))))
+                             :lisptex (length (second ours)))))
+          ((and (plusp (parameter (case-params case) :tracing))
+                (not (eql (mismatch (third ours) (third theirs)) (length (third ours)))))
+           (or (first-difference (third theirs) (third ours))
+               (list :trace :luatex (third theirs) :lisptex (third ours)))))))
 
 (defun cases-agree-p (cases)
   (loop for case in cases
@@ -197,4 +210,10 @@ reported with its paragraph."
    (lambda () (random-case :looseness (pick 1 -1 2 -2 3 -3)
                            :pretolerance (pick -1 10000 200)
                            :emergency-stretch (pick 0 0 500000)))
+   :batches (trials 1)))
+
+(p:define-test tracing-agrees-with-luatex
+  ;; The reference writes the reports of its packer after the trace, so ours must be a prefix.
+  (check-against-reference
+   (lambda () (random-case :tracing 1 :last-line-fit (pick 0 0 1000)))
    :batches (trials 1)))

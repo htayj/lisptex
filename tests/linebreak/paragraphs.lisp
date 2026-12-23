@@ -249,7 +249,7 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
     :adjust-spacing 0 :par-shape nil :adj-demerits 0 :protrude-chars 0 :line-penalty 10
     :last-line-fit 0 :double-hyphen-demerits 0 :final-hyphen-demerits 0 :hang-indent 0
     :hsize 6553600 :hang-after 1 :left-skip (0 0 0 0 0) :right-skip (0 0 0 0 0)
-    :inter-line-penalty 0 :club 0 :widow 0 :broken-penalty 0))
+    :inter-line-penalty 0 :club 0 :widow 0 :broken-penalty 0 :tracing 0))
 
 (defun parameter (plist key)
   (getf plist key (getf *default-parameters* key)))
@@ -272,6 +272,7 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
       (make-parameters
        :pardir (value :pardir)
        :pretolerance (value :pretolerance)
+       :tracing-paragraphs (value :tracing)
        :tolerance (value :tolerance)
        :emergency-stretch (value :emergency-stretch)
        :looseness (value :looseness)
@@ -299,14 +300,14 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
   (flet ((value (key) (parameter plist key))
          (penalties (value)
            (if (listp value) (format nil "{~{~d~^,~}}" value) (format nil "~d" value))))
-    (format stream "{pardir='~a',pretolerance=~d,tracingparagraphs=0,tolerance=~d,~
+    (format stream "{pardir='~a',pretolerance=~d,tracingparagraphs=~d,tolerance=~d,~
                     emergencystretch=~d,looseness=~d,adjustspacing=~d,adjdemerits=~d,~
                     protrudechars=~d,linepenalty=~d,lastlinefit=~d,doublehyphendemerits=~d,~
                     finalhyphendemerits=~d,hangindent=~d,hsize=~d,hangafter=~d,~
                     leftskip=SPEC(~{~d~^,~}),rightskip=SPEC(~{~d~^,~}),~
                     interlinepenalty=~a,clubpenalty=~a,widowpenalty=~a,brokenpenalty=~d"
             (if (zerop (value :pardir)) "TLT" "TRT")
-            (value :pretolerance) (value :tolerance) (value :emergency-stretch)
+            (value :pretolerance) (value :tracing) (value :tolerance) (value :emergency-stretch)
             (value :looseness) (value :adjust-spacing) (value :adj-demerits)
             (value :protrude-chars) (value :line-penalty) (value :last-line-fit)
             (value :double-hyphen-demerits) (value :final-hyphen-demerits)
