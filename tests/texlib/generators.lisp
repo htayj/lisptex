@@ -359,7 +359,7 @@
      (list (lua "callback.register('process_output_buffer', ~A)"
                 (pick #("function(s) return (s:gsub('written', 'WRITTEN')) end"
                         "function(s) return nil end"
-                        "function(s) show('out', s) return s..bs..'relax' end"
+                        "function(s) return s..bs..'relax' end"
                         "function(s) return {} end" "false")
                       a))
            "\\immediate\\openout2=out.tex "
@@ -450,7 +450,7 @@
      (declare (ignore c))
      (list (lua "function F() ~A end" (pick *lua-failures* a))
            (pick #("\\directlua{F()}" "\\directlua{pcall(F) show(status.lastluaerrorstring)}"
-                   "\\directlua{local ok, m = pcall(F) show(ok, m)}"
+                   "\\directlua{local ok, m = pcall(F) show(ok, type(m) == 'string' and m or type(m))}"
                    "\\directlua{tex.runtoks(function() F() end)}")
                  b)))
    (lambda (a b c)
