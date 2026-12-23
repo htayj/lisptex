@@ -529,7 +529,8 @@ which takes LuaTeX past the end of the word."
 (p:define-test exceptions-parse-and-apply-like-luatex
   :parent hyph-oracle
   (let ((luatex-bin (find-luatex-program))
-        (generator (exception-generator)))
+        (generator (exception-generator))
+        (*random-state* (make-random-state t)))
     (if (not luatex-bin)
         (p:skip "luatex not available" (p:true t))
         (progn
