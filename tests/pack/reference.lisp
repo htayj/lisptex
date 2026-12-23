@@ -86,7 +86,7 @@ local function dump(n, parts)
   parts[#parts + 1] = '['
   while n do
     local kind = node.type(n.id)
-    parts[#parts + 1] = kind .. ':' .. n.subtype
+    parts[#parts + 1] = kind .. ':' .. (n.subtype or 0)
     for _, field in ipairs(FIELDS[kind] or {}) do
       local value = n[field]
       if type(value) == 'userdata' then dump(value, parts)
@@ -337,12 +337,21 @@ DIRECTIONS = { [0] = 'TLT', 'TRT', 'LTL', 'RTT' }
                          :direction (setting case :direction))))
        (list (packer-last-badness packer) box)))))
 
+(defun print-warning (printer message)
+  "LuaTeX's normal_warning for the tag nodes."
+  (put-line-break printer)
+  (put-text printer (format nil "warning  (nodes): ~a" message))
+  (put-line-break printer))
+
 (defun our-result (case line)
   (let* ((*notes* '()) (*fonts* *font-names*)
          (packer (case-packer case line))
          (printer (packer-printer packer)))
     (setf (log-offset printer) 8)
-    (let ((values (case-values packer case)))
+    (let ((values (handler-bind ((node-warning (lambda (warning)
+                                                 (print-warning printer warning)
+                                                 (muffle-warning warning))))
+                    (case-values packer case))))
       (put-fresh-line printer)
       (list (with-output-to-string (s)
               (format s "~d" line)

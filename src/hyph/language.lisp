@@ -381,6 +381,10 @@
     (values (nreverse codes) (1+ i))))
 
 (defun apply-exception-replacement (lang word-vec replacement hyphen-penalty exception-penalty)
+  "LuaTeX's do_exception for a word that is alone in its list. BREAK-POS counts the characters up to
+the place reached. A replacement of exactly the rest of the word moves LuaTeX to the node after the
+word, where it no longer notices the end: a further break then follows at the length of the word,
+but a hyphen is an error, for which LuaTeX stops with a failed assertion."
   (declare (type tex-language lang)
            (type codepoint-vector word-vec)
            (type string replacement)
@@ -394,69 +398,61 @@
          (default-post (if (> post-char 0) (list post-char) '()))
          (breaks '())
          (i 0)
-         (break-pos 1))
+         (break-pos 1)
+         (past-end nil))
     (declare (type fixnum len word-len pre-char post-char i break-pos))
-    (loop while (< i len) do
-      (let ((next-ch (if (< (1+ i) len) (schar uword (1+ i)) nil)))
-        (cond
-          ((null next-ch)
-           (return))
-          ((char= next-ch #\-)
-           (when (>= break-pos word-len)
-             (return))
-           (push (make-hyphen-break
-                  :position break-pos
-                  :replace-count 0
-                  :pre default-pre
-                  :post default-post
-                  :replace '()
-                  :penalty hyphen-penalty)
-                 breaks))
-          ((char= next-ch #\=)
-           (incf break-pos))
-          ((char= next-ch #\{)
-           (multiple-value-bind (pre-cps i1) (exception-group uword i)
-             (multiple-value-bind (post-cps i2) (exception-group uword i1)
+    (flet ((peek (offset)
+             (let ((at (+ i offset)))
+               (if (< at len) (schar uword at) #\Nul)))
+           (at-end-p ()
+             (and (not past-end) (= break-pos word-len)))
+           (add-break (count pre post penalty)
+             (push (make-hyphen-break
+                    :position break-pos
+                    :replace-count count
+                    :pre pre
+                    :post post
+                    :replace (loop for k of-type fixnum from break-pos below (+ break-pos count)
+                                   collect (aref word-vec k))
+                    :penalty penalty)
+                   breaks)))
+      (loop while (< i len) do
+        (case (peek 1)
+          (#\Nul (return))
+          (#\-
+           (when (at-end-p) (return))
+           (when past-end
+             (signal-hyph-error "hyphen after the end of the word in the exception ~a" uword))
+           (add-break 0 default-pre default-post hyphen-penalty))
+          (#\{
+           (multiple-value-bind (pre i1) (exception-group uword i)
+             (multiple-value-bind (post i2) (exception-group uword i1)
                (multiple-value-bind (replaced i3) (exception-group uword i2)
                  (setf i i3)
-                 (when (>= break-pos word-len)
-                   (return))
-                 (let* ((actual-repl (min (length replaced) (- word-len break-pos)))
-                        (replace-cps
-                          (loop for k of-type fixnum from break-pos
-                                  below (+ break-pos actual-repl)
-                                collect (aref word-vec k)))
-                        (pen hyphen-penalty))
-                   (declare (type fixnum actual-repl pen))
+                 (when (at-end-p) (return))
+                 (let* ((wanted (length replaced))
+                        (left (- word-len break-pos))
+                        (count (min wanted left))
+                        (penalty hyphen-penalty))
+                   (declare (type fixnum wanted left count penalty))
                    (when (and (< (+ i 3) len)
-                              (char= (schar uword (+ i 1)) #\[)
-                              (<= 48 (char-code (schar uword (+ i 2))) 57)
-                              (char= (schar uword (+ i 3)) #\]))
-                     (when (> exception-penalty 0)
-                       (setf pen
-                             (if (> exception-penalty 10000)
-                                 exception-penalty
-                                 (* (- (char-code (schar uword (+ i 2))) 48)
-                                    exception-penalty))))
+                              (char= (peek 1) #\[) (char<= #\0 (peek 2) #\9) (char= (peek 3) #\]))
+                     (cond ((> exception-penalty 10000)
+                            (setf penalty exception-penalty))
+                           ((> exception-penalty 0)
+                            (setf penalty (* (digit-char-p (peek 2)) exception-penalty))))
                      (incf i 3))
-                   (push (make-hyphen-break
-                          :position break-pos
-                          :replace-count actual-repl
-                          :pre pre-cps
-                          :post post-cps
-                          :replace replace-cps
-                          :penalty pen)
-                         breaks)
-                   (if (and (< (1+ i) len) (char= (schar uword (1+ i)) #\{))
-                       (progn
-                         (incf break-pos actual-repl)
-                         (decf i))
-                       (incf break-pos (1+ actual-repl))))))))
+                   (add-break count pre post penalty)
+                   (incf break-pos count)
+                   (cond ((or past-end (> wanted left)) (return))
+                         ((char= (peek 1) #\{) (decf i))
+                         ((= count left) (setf past-end t))
+                         (t (incf break-pos))))))))
           (t
-           (incf break-pos))))
-      (when (>= break-pos word-len)
-        (return))
-      (incf i))
+           (when past-end (return))
+           (incf break-pos)))
+        (when (at-end-p) (return))
+        (incf i)))
     (let* ((ordered-breaks (nreverse breaks))
            (positions '())
            (last-pos -1))

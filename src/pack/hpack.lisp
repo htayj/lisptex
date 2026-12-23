@@ -86,7 +86,7 @@ fonts and the direction at the end."
                (widen (spacing-width glue))
                (add-glue-totals packer glue)
                (when (leaders-p glue)
-                 (multiple-value-bind (w h d) (plain-extent (glue-leader glue))
+                 (multiple-value-bind (w h d) (leader-extent (glue-leader glue))
                    (declare (ignore w))
                    (enclose h d))))
              (add-kern (kern)
