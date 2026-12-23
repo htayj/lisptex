@@ -5,6 +5,99 @@
 
 (defun model-trials () (trials "LISPTEX_PAGE_TRIALS" "300"))
 
+;;; Every case has a deadline. A judge takes a case and returns NIL if it is right, or a report: a
+;;; plist with the :CASE. A report with :INCONCLUSIVE says that there was no answer in time or at
+;;; all, which a busy host can cause too, so such a case gets a second try.
+
+(defparameter *case-seconds* (trials "LISPTEX_PAGE_CASE_SECONDS" "5"))
+(defvar *judge-seconds* *case-seconds* "The deadline of a whole judgement.")
+(defparameter *shrink-seconds* (trials "LISPTEX_PAGE_SHRINK_SECONDS" "120"))
+
+(defparameter *failure-log* "page-failures.log")
+
+(defun scratch-file (name)
+  (merge-pathnames name (uiop:temporary-directory)))
+
+(defun write-form (path form if-exists)
+  (with-open-file (s path :direction :output :if-exists if-exists :if-does-not-exist :create)
+    (with-standard-io-syntax
+      (let ((*print-readably* nil) (*print-circle* t))
+        (format s "~s~%" form)))))
+
+(defun log-report (stage report)
+  (write-form (scratch-file *failure-log*)
+              (list* :stage stage :time (get-universal-time) report) :append))
+
+(defun frame-names (&optional (count 30))
+  "The functions on the stack, without their arguments, which may be circular lists."
+  (let ((names '()))
+    (sb-debug:map-backtrace
+     (lambda (frame)
+       (push (sb-di:debug-fun-name (sb-di:frame-debug-fun frame)) names))
+     :count count)
+    (nreverse names)))
+
+(defmacro with-deadline ((seconds case what) &body body)
+  "The report BODY returns, or an inconclusive one if it takes longer than SECONDS."
+  (let ((frames (gensym)))
+    `(let ((,frames '()))
+       (handler-case
+           (handler-bind ((sb-ext:timeout (lambda (condition)
+                                            (declare (ignore condition))
+                                            (setf ,frames (frame-names)))))
+             (sb-ext:with-timeout ,seconds ,@body))
+         (sb-ext:timeout ()
+           (list :case ,case :inconclusive ,what :seconds ,seconds :frames ,frames))))))
+
+(defparameter *running-case-file*
+  (format nil "page-running-~36r.lisp" (random (ash 1 62) (make-random-state t)))
+  "Holds the case being judged, and stays behind if the process dies of it.")
+
+(defun failure-report (judge case)
+  (flet ((try ()
+           (handler-case (with-deadline (*judge-seconds* case :judge) (funcall judge case))
+             (serious-condition (condition)
+               (list :case case :signaled (princ-to-string condition))))))
+    (write-form (scratch-file *running-case-file*) case :supersede)
+    (let ((report (try)))
+      (when (getf report :inconclusive)
+        (log-report :no-answer report)
+        (setf report (try)))
+      report)))
+
+(defclass judged-batch (batch-generator) ()
+  (:documentation "A batch whose shrinking starts from the one case that failed. Cutting down the
+batch instead runs all of it some two hundred times if the failure does not come back."))
+
+(defmethod c:shrink ((generator judged-batch) test)
+  (let* ((found *difference*)
+         (best (getf found :case))
+         (deadline (+ (get-internal-real-time)
+                      (* *shrink-seconds* internal-time-units-per-second))))
+    (log-report :found found)
+    (flet ((fails-p (case) (not (funcall test (list case)))))
+      (cond ((fails-p best)
+             (loop for simpler = (find-if (lambda (case)
+                                            (and (< (get-internal-real-time) deadline)
+                                                 (fails-p case)))
+                                          (funcall (batch-simplify generator) best))
+                   while simpler do (setf best simpler)))
+            (t (setf *difference* (list* :not-reproduced t found)))))
+    (log-report :shrunk *difference*)
+    (setf (c:cached-value generator) (list best))))
+
+(defun every-case-right-p (judge cases)
+  (unwind-protect
+       (loop for case in cases
+             for report = (failure-report judge case)
+             never (when report (setf *difference* report)))
+    (uiop:delete-file-if-exists (scratch-file *running-case-file*))))
+
+(defmacro all-right (judge make simplify size)
+  "Test that JUDGE finds nothing wrong with SIZE cases from MAKE."
+  `(agrees (lambda (cases) (every-case-right-p ,judge cases))
+           (make-instance 'judged-batch :make ,make :simplify ,simplify :size ,size)))
+
 ;;; The break chosen is the cheapest one, against a model that measures every candidate afresh
 
 (defun random-breakable-items ()
@@ -14,7 +107,7 @@
   (list (random-breakable-items) (random-length 0 80)
         (pick arith:+max-dimen+ (random-length 0 5) (random-length -2 0))))
 
-(defun split-agrees-p (case)
+(defun split-difference (case)
   (destructuring-bind (items height max-depth) case
     (let* ((builder (make-page-builder (make-instance 'simple-host)))
            (nodes (mapcar #'simple-node items))
@@ -22,17 +115,14 @@
            (ours (list (if break (position break nodes) (length nodes))
                        (best-height-plus-depth builder)))
            (theirs (multiple-value-list (best-break items height max-depth))))
-      (or (equal ours (subseq theirs 0 2))
-          (progn (setf *difference* (list :case case :builder ours :model theirs)) nil)))))
+      (unless (equal ours (subseq theirs 0 2))
+        (list :case case :builder ours :model theirs)))))
+
+(defun shorter-first-list (case)
+  (mapcar (lambda (items) (cons items (rest case))) (shorter-lists (first case))))
 
 (p:define-test vert-break-finds-the-cheapest-break
-  (agrees (lambda (cases) (every #'split-agrees-p cases))
-          (make-instance 'batch-generator :make #'random-split-case
-                                          :simplify (lambda (case)
-                                                      (mapcar (lambda (items)
-                                                                (cons items (rest case)))
-                                                              (shorter-lists (first case))))
-                                          :size (model-trials))))
+  (all-right #'split-difference #'random-split-case #'shorter-first-list (model-trials)))
 
 (defun random-page-case ()
   (list (random-breakable-items) (random-length 10 120)
@@ -57,22 +147,16 @@
     (build driver :end)
     (nreverse pages)))
 
-(defun pages-agree-p (case)
+(defun pages-difference (case)
   (destructuring-bind (items vsize max-depth top-skip) case
     (let* ((all (append items '((:penalty -1073741824))))
            (ours (built-pages all vsize max-depth top-skip))
            (theirs (model-pages all vsize max-depth top-skip)))
-      (or (equal ours theirs)
-          (progn (setf *difference* (list :case case :builder ours :model theirs)) nil)))))
+      (unless (equal ours theirs)
+        (list :case case :builder ours :model theirs)))))
 
 (p:define-test page-breaks-are-the-cheapest
-  (agrees (lambda (cases) (every #'pages-agree-p cases))
-          (make-instance 'batch-generator :make #'random-page-case
-                                          :simplify (lambda (case)
-                                                      (mapcar (lambda (items)
-                                                                (cons items (rest case)))
-                                                              (shorter-lists (first case))))
-                                          :size (model-trials))))
+  (all-right #'pages-difference #'random-page-case #'shorter-first-list (model-trials)))
 
 ;;; No node is lost or duplicated
 
@@ -136,6 +220,11 @@ lists the builder keeps, or freed."
                                holds)
                       return (list :lost node item))))))))
 
+(defun reported (failure)
+  (lambda (case)
+    (let ((found (funcall failure case)))
+      (when found (list :case case :failure found)))))
+
 (defun random-conserving-case ()
   (let ((case (random-case)))
     (setf (getf case :output) (pick '(:none) '(:consume t t))
@@ -147,18 +236,14 @@ lists the builder keeps, or freed."
     case))
 
 (p:define-test no-node-is-lost-or-duplicated
-  (agrees (lambda (cases)
-            (loop for case in cases
-                  for failure = (conservation-failure case)
-                  never (when failure (setf *difference* (list :case case :failure failure)))))
-          (make-instance 'batch-generator :make #'random-conserving-case :simplify #'simpler-case
-                                          :size (model-trials))))
+  (all-right (reported #'conservation-failure) #'random-conserving-case #'simpler-case
+             (model-trials)))
 
 (defun split-conservation-failure (case)
-  (destructuring-bind (items height max-depth) case
+  (destructuring-bind (items height max-depth saving-vdiscards) case
     (let* ((host (make-instance 'simple-host
                                 :parameters (list :split-max-depth max-depth
-                                                  :saving-vdiscards (random 2))))
+                                                  :saving-vdiscards saving-vdiscards)))
            (builder (make-page-builder host))
            (nodes (mapcar #'simple-node items)))
       (setf (box-register host 1) (pack:vpack (builder-packer builder) (link nodes)))
@@ -177,9 +262,6 @@ lists the builder keeps, or freed."
                :lost))))))
 
 (p:define-test vsplit-keeps-every-node
-  (agrees (lambda (cases)
-            (loop for case in cases
-                  for failure = (split-conservation-failure case)
-                  never (when failure (setf *difference* (list :case case :failure failure)))))
-          (make-instance 'batch-generator :make #'random-split-case :simplify (constantly '())
-                                          :size (model-trials))))
+  (all-right (reported #'split-conservation-failure)
+             (lambda () (append (random-split-case) (list (random 2))))
+             #'shorter-first-list (model-trials)))
