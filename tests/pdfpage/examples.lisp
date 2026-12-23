@@ -218,3 +218,9 @@ for k,v in pairs(node.subtypes('rule')) do if v=='user' then tex.box[1].head.sub
     (let ((fonts (make-fonts)))
       (agrees (plan-of (spaced-letters (aref fonts 9) 9000000 500 30)))
       (agrees (plan-of (spaced-letters (aref fonts 13) 4230000 500 40))))))
+
+(p:define-test font-sizes-round-through-single-floats
+  :parent pdfpage
+  (with-reference
+    (let ((fonts (make-fonts)))
+      (agrees (plan-of (list (letter (aref fonts 14)) (letter (aref fonts 15))))))))

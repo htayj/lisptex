@@ -62,7 +62,10 @@
     (:name "cmti10" :size 98304000)
     (:name "cmsl10" :slant 250 :extend 1200 :mapped-p t)
     (:name "cmr10" :extend -1100 :squeeze -700)
-    (:name "cmr10" :size 1)))
+    (:name "cmr10" :size 1)
+    (:name "cmr10" :size 51285249)
+    (:name "wideot" :tfm "cmr10" :wide-p t :format :opentype :units-per-em 2048
+     :size 65121821)))
 
 (defun lua-font-definition (spec)
   (destructuring-bind (&key name (tfm name) (size 655360) (slant 0) (extend 1000) (squeeze 1000)
