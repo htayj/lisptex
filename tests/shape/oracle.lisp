@@ -176,7 +176,8 @@
 \\directlua{tex.enableprimitives('',tex.extraprimitives())}
 ~a\\directlua{dofile('driver.lua')}~%\\end~%" (font-definitions (length dense-fonts)))
        (path "oracle.tex"))
-      (uiop:run-program (list "timeout" "5" (namestring (luatex-path))
+      (uiop:run-program (list "bash" "-c" "ulimit -v 2000000; exec timeout 5 \"$@\"" "luatex"
+                              (namestring (luatex-path))
                               "--ini" "--interaction=batchmode" "oracle.tex")
                         :directory directory :output nil :ignore-error-status t)
       (if (probe-file (path "out.txt")) (read-octet-text (path "out.txt")) ""))))

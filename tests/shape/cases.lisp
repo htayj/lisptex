@@ -60,6 +60,11 @@
 (defun default-values (table)
   (loop for (nil nil default) in table collect default))
 
+(defun substitute-default (keyword value)
+  "The default parameters with one other VALUE."
+  (loop for (name nil default) in *parameters*
+        collect (if (eq name keyword) value default)))
+
 (defun random-values (table)
   (if (chance 0.3)
       (default-values table)
