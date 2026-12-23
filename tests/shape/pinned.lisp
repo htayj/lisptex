@@ -192,3 +192,42 @@
     (p:is eq tail (new-ligkern (pinned-shaper) head tail :ligaturing :disabled
                                                          :kerning :disabled))
     (p:is string= "abcab" (nodes-text (node-next head)))))
+
+;;; Ligaturing up to a node inside a word leaves the right boundary character before the rest of
+;;; the word. A second pass then runs the program of that character.
+
+(defparameter *split-word-driver* "
+local d, head, tail, last = node.direct
+for i, char in ipairs{98, 98, 97, 98} do
+  local n = d.new('glyph', 1)
+  d.setfont(n, font.id('dense'), char)
+  if tail then d.setlink(tail, n) else head = n end
+  tail = n
+  if i == 2 then last = n end
+end
+head = d.ligaturing(head, last)
+head = d.ligaturing(head)
+local out = io.open('out.txt', 'w')
+for n in d.traverse(head) do out:write(string.format('%d ', d.getchar(n))) end
+out:close()
+")
+
+(p:define-test the-right-boundary-character-ligatures-with-what-follows
+  (let* ((octets (fonts:write-tfm
+                  (dense-tfm 104 (append (loop for code in *dense-codes*
+                                               collect (and (= code 104) '((97 0 99))))
+                                         '(nil)))))
+         (font (fonts:load-tfm octets))
+         (shaper (make-shaper :find-font (constantly font)))
+         (glyphs (loop for char in '(98 98 97 98) collect (new-glyph 1 char)))
+         (head (link-items glyphs)))
+    (setf head (node-ligaturing shaper head (second glyphs))
+          head (node-ligaturing shaper head))
+    (let ((ours (format nil "~{~d ~}" (loop for node = head then (node-next node)
+                                            while node collect (glyph-char node)))))
+      (p:is equal "98 98 99 98 -2 " ours)
+      (p:is equal ours
+            (nth-value 1 (lisptex.nodes.tests::run-luatex
+                          "\\font\\dense=dense\\relax\\directlua{dofile('driver.lua')}"
+                          "dense.tfm" (map 'string #'code-char octets)
+                          "driver.lua" *split-word-driver*))))))
