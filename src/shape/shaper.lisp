@@ -79,15 +79,6 @@ LISPTEX.FONTS font or NIL, HYPHEN-CHAR maps it to \\hyphenchar."
 (defun font-of (shaper number)
   (funcall (shaper-find-font shaper) number))
 
-;;; LuaTeX's right boundary character has a copy of the program of the character that the TFM file
-;;; names for it. LISPTEX.FONTS leaves that copy empty.
-
-(defun program-code (font glyph)
-  "The character whose lig/kern program applies to GLYPH on the left side."
-  (let ((code (glyph-char glyph)))
-    (or (and (= code fonts:+right-boundary+) (fonts:font-right-boundary-code font))
-        code)))
-
 (declaim (inline simple-character-p))
 (defun simple-character-p (node)
   "Whether NODE is a glyph that is neither a ligature nor a ghost and still marked as character."

@@ -8,7 +8,7 @@
   (when (and (= (glyph-font left) (glyph-font right))
              (not (right-ghost-p right)))
     (let* ((font (font-of shaper (glyph-font left)))
-           (amount (if font (fonts:find-kern font (program-code font left) (glyph-char right)) 0)))
+           (amount (if font (fonts:find-kern font (glyph-char left) (glyph-char right)) 0)))
       (unless (zerop amount)
         (let ((kern (new-kern amount +font-kern+)))
           (assign-attributes kern (node-attr source))

@@ -27,7 +27,7 @@
        (not (ghost-glyph-p left))
        (not (ghost-glyph-p right))
        (let ((font (font-of shaper (glyph-font left))))
-         (and font (fonts:find-ligature font (program-code font left) (glyph-char right))))))
+         (and font (fonts:find-ligature font (glyph-char left) (glyph-char right))))))
 
 (defun ligature-glyph (left right step)
   (let ((glyph (raw-glyph))

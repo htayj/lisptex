@@ -2,6 +2,10 @@
 
 (define-test pdffont-sfnt-suite)
 
+(defun scratch-path (control &rest arguments)
+  "The name, formatted from CONTROL, of a file in the directory TMPDIR names."
+  (format nil "~A~?" (uiop:native-namestring (uiop:temporary-directory)) control arguments))
+
 (defun octets-equal-p (a b)
   (and (= (length a) (length b))
        (every #'= a b)))
@@ -25,9 +29,9 @@
           trimmed)))))
 
 (defun run-qpdf-check (pdf-octets)
-  (let* ((tmp (format nil "/tmp/lisptex-sfnt-qpdf-~D-~D.pdf"
-                      (get-universal-time)
-                      (random 1000000000))))
+  (let* ((tmp (scratch-path "lisptex-sfnt-qpdf-~D-~D.pdf"
+                            (get-universal-time)
+                            (random 1000000000))))
     (unwind-protect
          (progn
            (with-open-file (out tmp :direction :output
@@ -49,7 +53,7 @@
 USED-SPECS is a list of (char-code gid width-sp height-sp depth-sp tounicode-str-or-nil).
 Returns a plist (:subset-tag :font-bytes :tounicode-bytes :cidset-bytes :widths-obj :fd-dict :type0-dict :cidfont-dict)."
   (let* ((seed (random 1000000000))
-         (dir (format nil "/tmp/lisptex-sfnt-oracle-~D-~D" (get-universal-time) seed))
+         (dir (scratch-path "lisptex-sfnt-oracle-~D-~D" (get-universal-time) seed))
          (tex-path (format nil "~A/doc.tex" dir))
          (pdf-path (format nil "~A/doc.pdf" dir)))
     (ensure-directories-exist (format nil "~A/" dir))
@@ -563,7 +567,7 @@ Returns a plist (:subset-tag :font-bytes :tounicode-bytes :cidset-bytes :widths-
                  (list 600 10 (build-composite-glyf-record '((1 0 0) (3 100 0))))
                  (list 650 15 (build-composite-glyf-record '((4 0 0) (2 50 0))))))
          (ttf-bytes (build-synthetic-ttf synth-glyphs :ps-name "SynthComp" :weight-class 700))
-         (tmp-ttf (format nil "/tmp/lisptex-synth-comp-~D.ttf" (random 1000000000))))
+         (tmp-ttf (scratch-path "lisptex-synth-comp-~D.ttf" (random 1000000000))))
     (unwind-protect
          (progn
            (with-open-file (out tmp-ttf :direction :output :element-type '(unsigned-byte 8)

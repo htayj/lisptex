@@ -175,3 +175,17 @@
                 :lig-kerns (vector (make-lk 128 65 3 65))))
          (font (load-tfm (write-tfm file))))
     (p:fail (apply-ligatures font '(65 65)) ligature-loop)))
+
+(p:define-test the-right-boundary-has-the-program-of-its-character
+  (let* ((file (make-tfm-file
+                :bc 65 :ec 65
+                :char-infos (vector (make-char-word :width 1 :tag +lig-tag+ :remainder 1))
+                :widths (vector 0 1048576)
+                :kerns (vector 524288)
+                :lig-kerns (vector (make-lk 255 65 0 0) (make-lk 0 66 128 0)
+                                   (make-lk 128 67 0 65))))
+         (font (load-tfm (write-tfm file)))
+         (kern (find-kern font 65 66)))
+    (p:true (plusp kern))
+    (p:is = kern (find-kern font +right-boundary+ 66))
+    (p:is = 65 (lig-replacement (find-ligature font +right-boundary+ 67)))))

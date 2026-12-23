@@ -36,20 +36,28 @@ function run_chunks(name)
 end
 ")
 
+(defparameter *luatex-seconds* 120 "The wall-clock limit of one run of LuaTeX.")
+(defparameter *luatex-kilobytes* 2000000 "The limit on its address space.")
+
 (defun run-luatex (tex &rest files)
-  "Run TEX after the preamble, with FILES (name text ...) beside it. Return the log and the text of
-out.txt, if there is one. Text is read and written as octets."
+  "Run TEX after the preamble, with FILES (name text ...) beside it. Return the log, the text of
+out.txt, if there is one, and whether LuaTeX ran out of time. Text is read and written as octets."
   (with-scratch (directory)
-    (flet ((path (name) (merge-pathnames name directory)))
+    (labels ((path (name) (merge-pathnames name directory))
+             (text (name) (and (probe-file (path name)) (read-octet-text (path name)))))
       (write-octet-text *prelude* (path "prelude.lua"))
       (loop for (name text) on files by #'cddr
             do (write-octet-text text (path name)))
       (write-octet-text (format nil "~a~a~%\\end~%" *preamble* tex) (path "oracle.tex"))
-      (uiop:run-program (list (namestring (luatex-path))
-                              "--ini" "--interaction=batchmode" "oracle.tex")
-                        :directory directory :output nil :ignore-error-status t)
-      (values (read-octet-text (path "oracle.log"))
-              (and (probe-file (path "out.txt")) (read-octet-text (path "out.txt")))))))
+      (let ((status (nth-value 2 (uiop:run-program
+                                  (list "bash" "-c"
+                                        "ulimit -v \"$1\"; exec timeout -s KILL \"$2\" \"$3\" --ini --interaction=batchmode oracle.tex"
+                                        "run-luatex"
+                                        (princ-to-string *luatex-kilobytes*)
+                                        (princ-to-string *luatex-seconds*)
+                                        (namestring (luatex-path)))
+                                  :directory directory :output nil :ignore-error-status t))))
+        (values (or (text "oracle.log") "") (text "out.txt") (eql status 137))))))
 
 (defun utf-8 (string)
   "The UTF-8 octets of STRING as characters."

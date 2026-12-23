@@ -76,21 +76,19 @@ for line in io.lines('cases') do
     for _, code in ipairs(sorted(t.characters)) do
       local ch = t.characters[code]
       out:write('c ', key(code), ' ', ch.width or 0, ' ', ch.height or 0, ' ', ch.depth or 0, ' ', ch.italic or 0)
-      if key(code) ~= -2 then
-        if ch.next then out:write(' n ', ch.next) end
-        if ch.vert_variants then
-          out:write(' v')
-          for _, v in ipairs(ch.vert_variants) do out:write(' ', v.glyph, ':', v.extender) end
-        end
-        if ch.kerns and next(ch.kerns) then
-          out:write(' k')
-          for _, k in ipairs(sorted(ch.kerns)) do out:write(' ', key(k), ':', ch.kerns[k]) end
-        end
-        if ch.ligatures and next(ch.ligatures) then
-          out:write(' l')
-          for _, k in ipairs(sorted(ch.ligatures)) do
-            out:write(' ', key(k), ':', ch.ligatures[k].type, ':', ch.ligatures[k].char)
-          end
+      if ch.next then out:write(' n ', ch.next) end
+      if ch.vert_variants then
+        out:write(' v')
+        for _, v in ipairs(ch.vert_variants) do out:write(' ', v.glyph, ':', v.extender) end
+      end
+      if ch.kerns and next(ch.kerns) then
+        out:write(' k')
+        for _, k in ipairs(sorted(ch.kerns)) do out:write(' ', key(k), ':', ch.kerns[k]) end
+      end
+      if ch.ligatures and next(ch.ligatures) then
+        out:write(' l')
+        for _, k in ipairs(sorted(ch.ligatures)) do
+          out:write(' ', key(k), ':', ch.ligatures[k].type, ':', ch.ligatures[k].char)
         end
       end
       out:write('\\n')
@@ -123,21 +121,20 @@ under the wrong key, the last one for the right boundary."
   (with-output-to-string (s)
     (format s "c ~d ~d ~d ~d ~d" code (metric-width m) (metric-height m)
             (metric-depth m) (metric-italic m))
-    (unless (= code +right-boundary+)
-      (when (= (metric-tag m) +list-tag+)
-        (format s " n ~d" (metric-remainder m)))
-      (let ((variants (and (metric-extensible m) (recipe-variants (metric-extensible m)))))
-        (when variants
-          (format s " v~:{ ~d:~d~}"
-                  (mapcar (lambda (v) (list (car v) (if (cdr v) 1 0))) variants))))
-      (when (metric-kerns m)
-        (format s " k~:{ ~d:~d~}"
-                (mapcar (lambda (e) (list (car e) (cdr e)))
-                        (kern-view (metric-kerns m)))))
-      (when (metric-ligatures m)
-        (format s " l~:{ ~d:~d:~d~}"
-                (mapcar (lambda (e) (list (car e) (lig-op (cdr e)) (lig-replacement (cdr e))))
-                        (table-view (metric-ligatures m) #'lig-next #'identity :last t)))))))
+    (when (= (metric-tag m) +list-tag+)
+      (format s " n ~d" (metric-remainder m)))
+    (let ((variants (and (metric-extensible m) (recipe-variants (metric-extensible m)))))
+      (when variants
+        (format s " v~:{ ~d:~d~}"
+                (mapcar (lambda (v) (list (car v) (if (cdr v) 1 0))) variants))))
+    (when (metric-kerns m)
+      (format s " k~:{ ~d:~d~}"
+              (mapcar (lambda (e) (list (car e) (cdr e)))
+                      (kern-view (metric-kerns m)))))
+    (when (metric-ligatures m)
+      (format s " l~:{ ~d:~d:~d~}"
+              (mapcar (lambda (e) (list (car e) (lig-op (cdr e)) (lig-replacement (cdr e))))
+                      (table-view (metric-ligatures m) #'lig-next #'identity :last t))))))
 
 (defun dump-font (name font)
   (if (null font)

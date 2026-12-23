@@ -361,3 +361,31 @@ exit code."
   (dialog-program-agrees-p '("?" "x"))
   (dialog-program-agrees-p '("h" "h" "?" "") :help "my help")
   (dialog-program-agrees-p '("?" "?" "") :help "my help"))
+
+(define-oracle-test impossible-control-sequences-agree-with-luatex
+  (let* ((before "\\directlua{local t = token.get_next() token.put_next(t)}\\neverdefined")
+         (buffer (line-octets (concatenate 'string before "\\relax")))
+         (run (lisptex.harness:run-engine
+               (lisptex.harness:reference-engine)
+               (format nil "~A~%~A\\relax~%\\end~%" *prelude* before)
+               :interaction "nonstopmode")))
+    (multiple-value-bind (terminal files code)
+        (run-program '() +nonstop-mode+ '() nil
+                     (lambda (p)
+                       (setf (context-levels (printer-host p))
+                             (list (make-token-context
+                                    :type 4 :loc 1 :end 1
+                                    :tokens (vector (lisptex.tokens:cs-token
+                                                     lisptex.eqtb:+undefined-control-sequence+)))
+                                   (make-line-context :name 22 :line 2 :buffer buffer
+                                                      :loc (length before)
+                                                      :limit (1- (length buffer)))
+                                   (line-level "" "" :name 0)))
+                       (undefined-control-sequence p)))
+      (flet ((lines (text) (lisptex.harness:normalize
+                            text :directory (lisptex.harness:run-directory run) :transcript t))
+             (transcript (files) (cdr (assoc "main.log" files :test #'string=))))
+        (true (search "\\IMPOSSIBLE." (lisptex.harness:run-terminal run)))
+        (is equal (lines (lisptex.harness:run-terminal run)) (lines terminal))
+        (is equal (lines (transcript (lisptex.harness:run-files run))) (lines (transcript files)))
+        (is eql (lisptex.harness:run-code run) code)))))

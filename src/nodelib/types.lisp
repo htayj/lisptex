@@ -461,18 +461,12 @@
         (name (c-text (octets-argument state index))))
     (or (position name names :key #'cdr :test #'string=) -1)))
 
-(defun fresh-node (id subtype)
-  "NEW-NODE, but as in LuaTeX only hlist and vlist nodes start without a direction."
-  (let ((node (new-node id subtype)))
-    (when (= id +unset+) (setf (box-direction node) 0))
-    node))
-
 (defun new-node-argument (state)
   (let ((id (cond ((number-p state 1)
                    (let ((id (to-halfword state 1))) (and (known-type-p id) id)))
                   ((string-p state 1) (type-name-argument state 1 (node-types))))))
     (unless id (raise "invalid node id for creating new node"))
-    (fresh-node id
+    (new-node id
               (cond ((= id +whatsit+)
                      (or (cond ((number-p state 2)
                                 (let ((subtype (to-halfword state 2)))

@@ -4,16 +4,14 @@
   "FUNCTION as a Lua function. Errors and warnings of the node memory go to the hooks."
   (declare (type function function))
   (lambda (state)
-    ;; Messages of LISPTEX.NODES contain nodes, which would be printed with all nodes they link to.
-    (let ((*print-level* 1))
-      (handler-bind ((node-warning
-                       (lambda (condition)
-                         (call-hook library :warning "nodes" (princ-to-string condition))
-                         (muffle-warning condition)))
-                     (node-error
-                       (lambda (condition)
-                         (fatal-error library "nodes" "~a" condition))))
-        (funcall function library state)))))
+    (handler-bind ((node-warning
+                     (lambda (condition)
+                       (call-hook library :warning "nodes" (princ-to-string condition))
+                       (muffle-warning condition)))
+                   (node-error
+                     (lambda (condition)
+                       (fatal-error library "nodes" "~a" condition))))
+      (funcall function library state))))
 
 (defun set-functions (library state functions)
   "Store FUNCTIONS, a hash table from names, in the table on the stack top."

@@ -27,8 +27,7 @@
         (predicate (intern (format nil "~a-P" name))))
     `(progn
        (defstruct (,name (:include ,parent) (:copier nil) (:predicate ,predicate)
-                         (:constructor ,(intern (format nil "%MAKE-~a" name)))
-                         (:print-function nil))
+                         (:constructor ,(intern (format nil "%MAKE-~a" name))))
          ,@(loop for (slot default type) in slots
                  collect `(,slot ,default :type ,(or type 'halfword))))
        (export '(,name ,predicate ,@accessors)))))
