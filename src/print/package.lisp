@@ -11,7 +11,7 @@
    #:new-line-char #:tracing-online #:tracing-lost-chars #:error-context-lines #:show-stream
    #:context-levels #:file-line #:error-help #:internal-token-text
    #:job-date #:output-name-ok-p #:open-output #:close-output #:terminal-eof
-   #:delete-tokens #:insert-line #:edit-file #:finish-output-file #:print-statistics
+   #:drop-finished-insertions #:delete-tokens #:insert-line #:edit-file #:finish-output-file #:print-statistics
    #:callback-defined-p #:run-callback
    ;; printer
    #:printer #:make-printer #:printer-host #:printer-selector #:printer-tally
@@ -39,7 +39,9 @@
    #:print-cs #:sprint-cs #:show-token-list #:token-show
    #:begin-diagnostic #:end-diagnostic #:with-diagnostic
    ;; context
-   #:line-context #:make-line-context #:token-context #:make-token-context
+   #:line-context #:make-line-context #:line-context-p #:line-context-name #:line-context-line
+   #:line-context-buffer #:line-context-loc #:line-context-limit
+   #:token-context #:make-token-context #:token-context-p
    #:set-trick-count #:show-context
    ;; errors
    #:engine-exit #:engine-exit-code #:with-engine-exit

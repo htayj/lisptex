@@ -188,6 +188,7 @@ consistency errors of the table of equivalents become TeX's fatal errors."
   (loop
     (unless (= (printer-interaction p) +error-stop-mode+)
       (return))
+    (drop-finished-insertions (printer-host p))
     (print-ln p)
     (let* ((line (prompt-input p "? "))
            (byte (if (plusp (length line)) (aref line 0) (return)))
