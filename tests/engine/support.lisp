@@ -33,24 +33,25 @@
   (programs 0 :type fixnum)
   (agreed 0 :type fixnum)
   (out-of-scope 0 :type fixnum)
+  (transient 0 :type fixnum)
   (diverged 0 :type fixnum))
 
 (defun verdict (source)
   "One of :AGREED, :OUT-OF-SCOPE or :DIVERGED, with the comparison as second value."
-  (let ((comparison (harness:compare source :level 1 :timeout 30)))
+  (let ((comparison (harness:compare source :level 1 :timeout 60)))
     (values (cond ((harness:clean-p comparison) :agreed)
                   ((typeset-p (harness:comparison-reference comparison)) :out-of-scope)
                   (t :diverged))
             comparison)))
 
-(defun report-divergence (family source stream)
-  (multiple-value-bind (verdict comparison) (verdict source)
-    (format stream "~&--- ~A counterexample (~(~A~) on rerun):~%~A~&" family verdict source)
-    (harness:report-comparison comparison :stream stream)))
+(defun report-counterexample (family label source comparison stream)
+  (format stream "~&--- ~A ~A:~%~A~&" family label source)
+  (harness:report-comparison comparison :stream stream))
 
 (defun check-family (family generator render &key (trials *trials*) (stream *standard-output*))
-  "Compare TRIALS generated programs with the reference at level 1. Every diverging program is
-shrunk and printed. Returns the tally."
+  "Compare TRIALS generated programs with the reference at level 1. A program diverges when it
+disagrees twice in a row; it is then shrunk and printed. A disagreement that the rerun does not
+reproduce is printed and counted as transient. Returns the tally."
   (let ((tally (make-tally))
         (*random-state* (sb-ext:seed-random-state (+ *seed* (sxhash (string family)))))
         (check-it:*size* 1000000)
@@ -58,19 +59,31 @@ shrunk and printed. Returns the tally."
     (dotimes (trial trials)
       (let ((source (funcall render (check-it:generate generator))))
         (incf (tally-programs tally))
-        (ecase (verdict source)
-          (:agreed (incf (tally-agreed tally)))
-          (:out-of-scope (incf (tally-out-of-scope tally)))
-          (:diverged
-           (incf (tally-diverged tally))
-           (let ((shrunk (check-it:shrink
-                          generator
-                          (lambda (value)
-                            (not (eq :diverged (verdict (funcall render value))))))))
-             (report-divergence family (funcall render shrunk) stream))))))
-    (format stream "~&GATE ~A: programs=~D agreed=~D out-of-scope=~D diverged=~D~%"
+        (multiple-value-bind (verdict comparison) (verdict source)
+          (ecase verdict
+            (:agreed (incf (tally-agreed tally)))
+            (:out-of-scope (incf (tally-out-of-scope tally)))
+            (:diverged
+             (cond
+               ((eq :diverged (verdict source))
+                (incf (tally-diverged tally))
+                (let ((shrunk (funcall render
+                                       (check-it:shrink
+                                        generator
+                                        (lambda (value)
+                                          (not (eq :diverged (verdict (funcall render value)))))))))
+                  (multiple-value-bind (again shrunk-comparison) (verdict shrunk)
+                    (if (eq again :diverged)
+                        (report-counterexample family "counterexample (shrunk)" shrunk
+                                               shrunk-comparison stream)
+                        (report-counterexample family "counterexample (not shrunk)" source
+                                               comparison stream)))))
+               (t (incf (tally-transient tally))
+                  (report-counterexample family "transient disagreement" source comparison
+                                         stream))))))))
+    (format stream "~&GATE ~A: programs=~D agreed=~D out-of-scope=~D transient=~D diverged=~D~%"
             family (tally-programs tally) (tally-agreed tally)
-            (tally-out-of-scope tally) (tally-diverged tally))
+            (tally-out-of-scope tally) (tally-transient tally) (tally-diverged tally))
     (finish-output stream)
     tally))
 

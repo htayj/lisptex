@@ -107,10 +107,48 @@
   (print-str (with-output-to-string (stream)
                (tb:print-group eqtb entered stream))))
 
+(defparameter *token-parameter-names*
+  '("output" "everypar" "everymath" "everydisplay" "everyhbox" "everyvbox" "everyjob" "everycr"
+    "everyeof" "errhelp"))
+
+(defun trace-verbatim-start (text)
+  "Index in the trace TEXT from which LuaTeX prints a token list character by character."
+  (let ((equals (position #\= text)))
+    (when equals
+      (let* ((macro (search "macro:" text :start2 equals))
+             (escape (position #\\ text :end equals :from-end t))
+             (name (and escape (subseq text (1+ escape) equals))))
+        (cond (macro (+ macro 5))
+              ((and name (or (member name *token-parameter-names* :test #'string=)
+                             (and (> (length name) 4) (string= "toks" name :end2 4)
+                                  (every #'digit-char-p (subseq name 4)))))
+               (1+ equals)))))))
+
+(defun print-trace-text (text)
+  "Print a trace line built by the table of equivalents. LuaTeX prints the words of such a line
+with tprint and its control sequence names, numbers, punctuation and token lists with print_char,
+which break lines at different columns; the table hands over one string, so the parts are told
+apart by their shape."
+  (let* ((verbatim (or (trace-verbatim-start text) (length text)))
+         (name-start (or (position #\\ text :end verbatim) verbatim))
+         (name-end (or (position #\= text :start name-start :end verbatim) verbatim))
+         (i 0))
+    (loop while (< i verbatim)
+          do (let ((c (char text i)))
+               (cond ((and (alpha-char-p c) (not (<= name-start i name-end)))
+                      (let ((end (or (position-if-not #'alpha-char-p text :start i :end verbatim)
+                                     verbatim)))
+                        (tprint (subseq text i end))
+                        (setf i end)))
+                     (t (print-code (char-code c))
+                        (incf i)))))
+    (when (< verbatim (length text))
+      (print-str (subseq text verbatim)))))
+
 (defmethod host-diagnostic ((host environment) text fresh-line-p)
   (begin-diagnostic)
   (when fresh-line-p (tprint-nl ""))
-  (print-str text)
+  (print-trace-text text)
   (end-diagnostic nil))
 
 (defmethod host-print-token-list ((host environment) value limit stream)

@@ -3,7 +3,8 @@
 ;;; Every family is a setup (lines defining the helpers its statements use), a generator of one
 ;;; statement and a renderer from a statement to lines. Statements only reach main control through
 ;;; \message, \show, \showthe, \write and assignments, so a program stays inside the macro
-;;; processor unless error recovery spills tokens.
+;;; processor unless error recovery spills tokens. An \outer macro expands to a \message, since
+;;; the recovery from its forbidden uses runs it in main control.
 
 ;;; Macro definitions and calls.
 
@@ -27,7 +28,8 @@
                         (destructuring-bind (style index) parameter
                           (if (>= style 2) (pick *delimiters* index) ""))))
            (brace-delimited (= extras 0))
-           (prefixes (if (>= prefix 14)
+           (outer (>= prefix 14))
+           (prefixes (if outer
                          (format nil "~:[~;\\long~]\\outer" (oddp prefix))
                          (format nil "~:[~;\\long~]~:[~;\\global~]~:[~;\\protected~]"
                                  (logbitp 0 prefix) (logbitp 1 prefix) (logbitp 2 prefix))))
@@ -44,7 +46,7 @@
                                           (if (zerop count) "x" (format nil "#~D" (1+ (mod atom count)))))
                                          (t (pick #("y" "z" "{w}" "\\o " "-" " ") (- atom 9)))))))
            (call
-             (format nil "\\m ~{~A~}~:[~;{z}~]"
+             (format nil "\\m ~{~A~}~:[~;{}~]"
                      (loop for parameter in parameters
                            for i from 0
                            for argument = (if (< i (length arguments))
@@ -57,27 +59,38 @@
                                                ""
                                                (funcall delimiter parameter))))
                      brace-delimited)))
-      (list (format nil "~A~A\\m~A{~A}" prefixes (pick #("\\def" "\\gdef" "\\edef" "\\xdef") kind)
-                    parameter-text body-text)
-            "\\show\\m"
-            (if (= fault 2)
-                "\\message{[\\m]}"
-                (format nil "\\message{[~A]}" call))
-            (format nil "\\edef\\r{~A}\\show\\r" call)))))
+      (append
+       (list (format nil "~A~A\\m~A{~:[~A~;\\message{<~A>}~]}" prefixes
+                     (pick #("\\def" "\\gdef" "\\edef" "\\xdef") kind)
+                     parameter-text outer body-text)
+             "\\show\\m")
+       (when outer (list call))
+       (list (if (= fault 2)
+                 "\\message{[\\m]}"
+                 (format nil "\\message{~:[[~A]~;~A~]}" outer call))
+             (format nil "\\edef\\r{~A}\\show\\r" call))))))
 
 ;;; Conditional trees.
 
 (defparameter *condition-setup* '("\\def\\ta{A}\\def\\tb{A}\\def\\tc{C}"))
 (defparameter *condition-tokens* #("\\ta" "\\tb" "\\tc" "\\relax" "a" "b" "\\undefinedx"))
 
-(def-generator condition-tree ()
-  (generator (or (integer 0 25)
-                 (integer 0 29)
-                 (tuple (integer 0 11) (integer 0 5) (integer -3 3) (integer -3 3)
-                        (condition-tree) (condition-tree) (integer 0 3)))))
+(defun condition-tree-generator (depth)
+  "Trees are built to an explicit DEPTH; a leaf is a letter or, rarely, a stray \\else, \\fi or \\or."
+  (if (<= depth 0)
+      (generator (or (integer 0 25) (integer 0 29)))
+      (generator (or (integer 0 25)
+                     (integer 0 29)
+                     (condition-node-generator depth)
+                     (condition-node-generator depth)))))
+
+(defun condition-node-generator (depth)
+  (generator (tuple (integer 0 11) (integer 0 5) (integer -3 3) (integer -3 3)
+                    (condition-tree-generator (1- depth)) (condition-tree-generator (1- depth))
+                    (integer 0 3))))
 
 (def-generator condition-statement ()
-  (generator (tuple (condition-tree) (integer 0 5))))
+  (generator (tuple (condition-node-generator 3) (integer 0 5))))
 
 (defun render-condition-tree (tree)
   (if (integerp tree)
@@ -126,13 +139,20 @@
                  (integer -70000 70000)
                  (integer 2147483640 2147483647))))
 
-(def-generator expression-tree ()
-  (generator (or (expression-leaf)
-                 (expression-leaf)
-                 (tuple (integer 0 3) (expression-tree) (expression-tree) (integer 0 3)))))
+(defun expression-tree-generator (depth)
+  (if (<= depth 0)
+      (generator (expression-leaf))
+      (generator (or (expression-leaf)
+                     (expression-node-generator depth)
+                     (expression-node-generator depth)))))
+
+(defun expression-node-generator (depth)
+  (generator (tuple (integer 0 3)
+                    (expression-tree-generator (1- depth)) (expression-tree-generator (1- depth))
+                    (integer 0 3))))
 
 (def-generator expression-statement ()
-  (generator (tuple (integer 0 3) (expression-tree) (integer 0 2))))
+  (generator (tuple (integer 0 3) (expression-node-generator 4) (integer 0 2))))
 
 (defun render-expression (tree leaf)
   "Render TREE for \\numexpr when LEAF is NIL; otherwise LEAF renders the dimension-like leaves
@@ -265,13 +285,15 @@ and the right operand of a product or quotient is an integer subexpression."
 (defparameter *group-setup*
   '("\\def\\A{\\message{A}}\\def\\B{\\message{B}}\\def\\v{V}\\count1=1 "))
 
-(def-generator group-tree ()
-  (generator (or (integer 0 11)
-                 (integer 0 11)
-                 (tuple (integer 0 9) (list (group-tree) :max-length 4)))))
+(defun group-tree-generator (depth)
+  (if (<= depth 0)
+      (generator (integer 0 11))
+      (generator (or (integer 0 11)
+                     (tuple (integer 0 9)
+                            (list (group-tree-generator (1- depth)) :max-length 4))))))
 
 (def-generator group-statement ()
-  (generator (list (group-tree) :max-length 5)))
+  (generator (list (group-tree-generator 3) :max-length 5)))
 
 (defun render-group-tree (tree depth)
   (if (integerp tree)
@@ -378,18 +400,22 @@ and the right operand of a product or quotient is an integer subexpression."
   (destructuring-bind (setup render) (nth index *families*)
     (program (append setup (loop for statement in statements append (funcall render statement))))))
 
+(defparameter *family-names*
+  '(:macro :condition :expression :register :csname :group :text :file))
+
 (defun mixed-program (statements)
   (program (append (remove-duplicates (loop for (setup) in *families* append setup)
                                       :test #'string= :from-end t)
-                   (loop for (index statement) in statements
-                         append (funcall (second (nth index *families*)) statement)))))
+                   (loop for (name statement) in statements
+                         append (funcall (second (nth (position name *family-names*) *families*))
+                                         statement)))))
 
 (def-generator mixed-statement ()
-  (generator (or (tuple 0 (macro-statement))
-                 (tuple 1 (condition-statement))
-                 (tuple 2 (expression-statement))
-                 (tuple 3 (register-statement))
-                 (tuple 4 (csname-statement))
-                 (tuple 5 (group-statement))
-                 (tuple 6 (text-statement))
-                 (tuple 7 (file-statement)))))
+  (generator (or (tuple :macro (macro-statement))
+                 (tuple :condition (condition-statement))
+                 (tuple :expression (expression-statement))
+                 (tuple :register (register-statement))
+                 (tuple :csname (csname-statement))
+                 (tuple :group (group-statement))
+                 (tuple :text (text-statement))
+                 (tuple :file (file-statement)))))
