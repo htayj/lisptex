@@ -31,5 +31,8 @@
 
 (defun lua-raise (value)
   (error 'lua-raise-error
-         :message (if (stringp value) value (princ-to-string value))
+         :message (typecase value
+                    (string value)
+                    ((array (unsigned-byte 8) (*)) (%report-text (lua-octets value)))
+                    (t (princ-to-string value)))
          :error-object value))

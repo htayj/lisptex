@@ -25,6 +25,9 @@
             ps.alexandria
           ]);
           texliveOracle = pkgs.texliveSmall.withPackages (ps: [ ps.collection-fontutils ]);
+          lualibsModules = pkgs.callPackage ./src/lualibs/modules.nix {
+            src = pkgs.texlive.bin.luatex.src;
+          };
           cLibPath = pkgs.lib.makeLibraryPath [
             pkgs.lua5_3
             pkgs.zlib
@@ -58,6 +61,7 @@
             LISPTEX_LUA_LIB = "${pkgs.lua5_3}/lib";
             LISPTEX_ZLIB_INCLUDE = "${pkgs.zlib.dev}/include";
             LISPTEX_ZLIB_LIB = "${pkgs.zlib}/lib";
+            LISPTEX_LUALIBS = "${lualibsModules}/lib/lisptex/lualibs.so";
 
             shellHook = ''
               _cl_sr="''${CL_SOURCE_REGISTRY:-}"

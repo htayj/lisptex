@@ -9,7 +9,8 @@
     ((and (eq a :false) (eq b :false)) t)
     ((and (integerp a) (integerp b)) (= a b))
     ((and (typep a 'double-float) (typep b 'double-float)) (= a b))
-    ((and (stringp a) (stringp b)) (string= a b))
+    ((and (typep a 'lua-string-designator) (typep b 'lua-string-designator))
+     (lua-key-equal a b))
     ((and (hash-table-p a) (hash-table-p b))
      (and (= (hash-table-count a) (hash-table-count b))
           (block check
@@ -76,7 +77,8 @@
 
 (define-test prop-lisp-value-roundtrip
   :parent lisptex-lua-suite
-  (let ((check-it:*num-trials* 150)
+  (let ((check-it:*size* 1000)
+        (check-it:*num-trials* 150)
         (check-it:*list-size* 6))
     (with-lua-state (state)
       (lua-eval state "function id(x) return x end")
@@ -102,28 +104,78 @@
                           (lua-value-equal-p val via-cb)))))))
         :shrink-failures t)))))
 
+(defun every-string-route-exact-p (state bytes)
+  "BYTES survives each path by which a string can cross the boundary in either direction."
+  (flet ((same (value) (and (typep value 'octets) (equalp bytes value))))
+    (let ((top (lua-get-top state)))
+      (and (progn (lua-push-bytes state bytes)
+                  (prog1 (and (= (lua-raw-len state -1) (length bytes))
+                              (same (lua-to-bytes state -1))
+                              (same (lua-to-lisp state -1))
+                              (equalp bytes (map 'vector #'char-code
+                                                 (lua-to-string state -1 :encoding :latin-1))))
+                    (lua-pop state 1)))
+           (progn (lua-push-string state (map 'string #'code-char bytes) :encoding :latin-1)
+                  (prog1 (same (lua-to-bytes state -1)) (lua-pop state 1)))
+           (same (lua-call-global state "bounce" bytes))
+           (same (gethash bytes (lua-eval state "local s = ...; return { [s] = s }"
+                                          :args (list bytes))))
+           (progn (lua-push-bytes state bytes)
+                  (lua-set-global state bytes)
+                  (lua-get-global state bytes)
+                  (prog1 (same (lua-to-lisp state -1))
+                    (lua-pop state 1)
+                    (lua-push-nil state)
+                    (lua-set-global state bytes)))
+           (multiple-value-bind (ok object) (lua-eval state "return pcall(raise, ...)" :args (list bytes))
+             (and (eq ok :false) (same object)))
+           (handler-case (progn (lua-eval state "error(..., 0)" :args (list bytes)) nil)
+             (lua-runtime-error (condition) (same (lua-condition-error-object condition))))
+           (multiple-value-bind (ok object)
+               (lua-eval state "return pcall(rethrow, ...)" :args (list bytes))
+             (and (eq ok :false) (same object)))
+           (= top (lua-get-top state))))))
+
 (define-test prop-bytes-roundtrip
   :parent lisptex-lua-suite
-  (let ((check-it:*num-trials* 120)
+  (let ((check-it:*size* 1000)
+        (check-it:*num-trials* 300)
         (check-it:*list-size* 32))
     (with-lua-state (state)
+      (lua-register-function state "echo" (lua-wrap-lisp-function #'identity))
+      (lua-register-function state "raise" (lua-wrap-lisp-function #'lua-raise))
+      (lua-register-function
+       state "rethrow"
+       (lua-wrap-lisp-function (lambda (s) (lua-eval state "error(..., 0)" :args (list s)))))
+      (lua-eval state "function bounce(x) return (echo(x)) end")
       (true
        (check-it:check-it
         (gen-byte-vector 32)
+        (lambda (bytes) (every-string-route-exact-p state bytes))
+        :shrink-failures t))
+      (true (every-string-route-exact-p
+             state (coerce (loop for i below 256 collect i) 'octets))))))
+
+(define-test prop-utf8-decoding-is-strict
+  :parent lisptex-lua-suite
+  (let ((check-it:*size* 1000)
+        (check-it:*num-trials* 300))
+    (with-lua-state (state)
+      (true
+       (check-it:check-it
+        (gen-byte-vector 6)
         (lambda (bytes)
-          (let ((top-before (lua-get-top state)))
-            (lua-push-bytes state bytes)
-            (let ((lua-len (lua-raw-len state -1))
-                  (roundtripped (lua-to-bytes state -1)))
-              (lua-pop state 1)
-              (and (= (lua-get-top state) top-before)
-                   (= lua-len (length bytes))
-                   (equalp bytes roundtripped)))))
+          (lua-push-bytes state bytes)
+          (let ((text (handler-case (lua-to-string state -1)
+                        (lua-argument-error () nil))))
+            (lua-pop state 1)
+            (or (null text) (equalp bytes (lua-octets text)))))
         :shrink-failures t)))))
 
 (define-test prop-error-injection-stack-depth
   :parent lisptex-lua-suite
-  (let ((check-it:*num-trials* 150)
+  (let ((check-it:*size* 1000)
+        (check-it:*num-trials* 150)
         (check-it:*list-size* 6))
     (with-lua-state (state)
       (lua-register-function
@@ -171,7 +223,8 @@
 
 (define-test prop-gc-stress
   :parent lisptex-lua-suite
-  (let ((check-it:*num-trials* 60)
+  (let ((check-it:*size* 1000)
+        (check-it:*num-trials* 60)
         (check-it:*list-size* 35))
     (true
      (check-it:check-it

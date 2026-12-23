@@ -17,3 +17,4 @@
 - If your working directory is a git worktree under /home/taylor/worktrees/, the "do not commit" rule is replaced: commit your work on your own branch in small logical commits as you go, plain messages, no AI attribution. Never merge, rebase onto, push, or touch other branches or the main checkout; the lead merges.
 - LuaTeX study source is not in your worktree; read it at /home/taylor/projects/lisptex/reference/luatex/.
 - Test entry points: `agent-job -- nix develop -c make test SYSTEMS="lisptex-<mod>"`, differential harness API in docs/reports/m0-harness.md. Reports of finished modules in docs/reports/ document the APIs you may depend on.
+- A guard on this machine stops and asks a human whenever a shell command contains `rm` it cannot verify (loops, subshells, `bash -c`, variables). Nobody answers those prompts. Never use `rm` in compound commands: write scratch output to fresh `mktemp -d` directories, overwrite files with `>`, or use `mv`.
