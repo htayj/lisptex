@@ -82,22 +82,6 @@ an empty table: the frozen control sequences are only set up while the table is 
 
 (defconstant +marks-code+ 5)
 
-(defun print-umathchar (eqtb chr stream)
-  "LuaTeX decodes the packed value as a signed 32-bit int with C's truncating division,
-so from family 128 upwards the class it prints can be one more than the class defined."
-  (declare (type (signed-byte 33) chr))
-  (let* ((value (if (>= chr #x80000000) (- chr #x100000000) chr))
-         (packed (logand (truncate value #x200000) #x7FF)))
-    (print-esc eqtb "Umathchar" stream)
-    (print-math-code (mod packed 8) (floor packed 8) (ldb (byte 21 0) value) stream)))
-
-(defun print-cmd-chr (eqtb command chr stream)
-  "Symbolic form of a command code and its modifier."
-  (declare (type eqtb eqtb) (type (integer 0) command))
-  (if (= command +xmath-given-cmd+)
-      (print-umathchar eqtb chr stream)
-      (lisptex.eqtb:print-cmd-chr eqtb command chr stream)))
-
 (defgeneric host-print-mark (host mark stream)
   (:documentation
    "Print the token list of the current MARK: 0 top, 1 first, 2 bot, 3 split first,

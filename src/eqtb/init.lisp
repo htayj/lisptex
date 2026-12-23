@@ -1,7 +1,6 @@
 (in-package #:lisptex.eqtb)
 
 (defconstant +unused-attribute+ (- #x7FFFFFFF))
-(defconstant +one-inch+ 4736286)
 (defconstant +one-bp+ 65781)
 
 (defun fill-equivalents (eqtb start end command value)
@@ -83,7 +82,7 @@
     (setf (cs-text eqtb +frozen-protection+) "inaccessible")))
 
 (defun make-eqtb (&key (host (make-instance 'host)) (zero-glue 0) (hash-extra 600000)
-                    (save-size 200000) (primitives *luatex-primitives*))
+                    (save-size 200000) (primitives *primitive-rows*))
   "The table as INITEX leaves it. ZERO-GLUE is the initial value of every glue location.
 HASH-EXTRA and SAVE-SIZE are the texmf.cnf capacities. PRIMITIVES lists
 (name command chr offset origin) in installation order, which fixes hash table ids."

@@ -1,0 +1,141 @@
+(in-package #:lisptex.engine)
+
+(defun help (&rest lines)
+  (apply #'pr:set-help printer lines))
+
+(defun tex-error ()
+  "LuaTeX's error(): finish an error message begun with PRINT-ERR."
+  (pr:report-error printer))
+
+(defun error-with (message &rest help-lines)
+  "tex_error: print MESSAGE as an error with the given help lines."
+  (apply #'pr:tex-error printer message help-lines))
+
+(defun level-file-p (level)
+  (/= (tk:level-state level) tk:+state-token-list+))
+
+(defun level-iname (level)
+  "LuaTeX's name field of a file level: 0 terminal, 1-17 \\read, 18-20 pseudo files, 22 a real file."
+  (let ((name (tk:level-name level)))
+    (if (integerp name) name 22)))
+
+(defun input-level (index)
+  (tk:input-level in index))
+
+(defun input-ptr ()
+  (tk:input-depth in))
+
+(defun top-level ()
+  (tk:current-level in))
+
+(defun current-file-level ()
+  "The innermost level that reads lines and has a line number of its own."
+  (loop for i from (1- (tk:input-depth in)) downto 0
+        for level = (input-level i)
+        when (and (level-file-p level) (not (<= 1 (level-iname level) 17)))
+          return level))
+
+(defun current-line ()
+  (let ((level (current-file-level)))
+    (if level (tk:level-line level) 0)))
+
+(defmethod host-line ((host environment))
+  (current-line))
+
+;;; What the printer asks of the engine.
+
+(defmethod pr:new-line-char ((host environment)) (int-par +new-line-char-code+))
+(defmethod pr:tracing-online ((host environment)) (int-par +tracing-online-code+))
+(defmethod pr:tracing-lost-chars ((host environment)) (int-par +tracing-lost-chars-code+))
+(defmethod pr:error-context-lines ((host environment)) (int-par +error-context-lines-code+))
+(defmethod pr:show-stream ((host environment)) (int-par +show-stream-code+))
+(defmethod pr:error-help ((host environment)) (equiv +err-help-loc+))
+(defmethod pr:job-date ((host environment)) (values year month day minutes))
+
+(defmethod pr:context-levels ((host environment))
+  (let ((levels '()))
+    (tk:map-input-levels
+     (lambda (level)
+       (push (if (level-file-p level)
+                 (let ((name (tk:level-name level)))
+                   (pr:make-line-context :name (level-iname level)
+                                         :file-name (and (stringp name) name)
+                                         :line (tk:level-line level)
+                                         :buffer (tk:input-buffer in)
+                                         :start (tk:level-start level)
+                                         :loc (tk:level-loc level)
+                                         :limit (tk:level-limit level)))
+                 (let ((name (tk:level-name level)))
+                   (pr:make-token-context :type (tk:level-token-type level)
+                                          :cs (if (integerp name) name 0)
+                                          :tokens (tk:level-tokens level)
+                                          :start 0
+                                          :loc (tk:level-loc level)
+                                          :end (tk:level-tend level))))
+             levels))
+     in)
+    (nreverse levels)))
+
+(defmethod pr:open-output ((host environment) name stream-number)
+  (declare (ignore stream-number))
+  (open-output-stream name))
+
+(defmethod pr:delete-tokens ((host environment) count)
+  (let ((saved-tok cur-tok) (saved-cmd cur-cmd) (saved-chr cur-chr)
+        (saved-align (tk:input-align-state in)))
+    (setf (tk:input-align-state in) 1000000)
+    (loop repeat count do (get-token))
+    (setf cur-tok saved-tok cur-cmd saved-cmd cur-chr saved-chr
+          (tk:input-align-state in) saved-align)))
+
+(defmethod pr:insert-line ((host environment) octets)
+  (begin-inserted-line octets))
+
+(defmethod pr:drop-finished-insertions ((host environment))
+  (loop for level = (top-level)
+        while (and level (> (tk:input-depth in) 1) (level-file-p level)
+                   (eql (tk:level-name level) 0)
+                   (> (tk:level-loc level) (tk:level-limit level)))
+        do (tk:end-file-reading in)))
+
+(defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
+  (when fatal-p
+    (print-err " ==> Fatal error occurred, bad output DVI file produced!"))
+  (tprint-nl "No pages of output.")
+  (print-ln))
+
+(defmethod pr:print-statistics ((host environment) (p pr:printer) log)
+  (when (plusp (int-par +tracing-stats-code+))
+    (write-sequence
+     (string-octets
+      (format nil "~%~%Here is how much of LuaTeX's memory you used:~% ~D multiletter control sequences out of 65536+600000~%"
+              (tb:cs-count eqtb)))
+     log)))
+
+(defun back-error ()
+  (back-input)
+  (tex-error))
+
+(defun ins-error ()
+  (back-input)
+  (setf (tk:level-token-type (top-level)) +token-inserted+)
+  (tex-error))
+
+(defun runaway ()
+  (when (> scanner-status +status-skipping+)
+    (let ((tokens nil))
+      (cond ((= scanner-status +status-defining+)
+             (tprint-nl "Runaway definition")
+             (setf tokens def-ref))
+            ((= scanner-status +status-matching+)
+             (tprint-nl "Runaway argument")
+             (setf tokens match-ref))
+            ((= scanner-status +status-aligning+)
+             (tprint-nl "Runaway preamble"))
+            ((= scanner-status +status-absorbing+)
+             (tprint-nl "Runaway text")
+             (setf tokens def-ref)))
+      (print-char 63)
+      (print-ln)
+      (when tokens
+        (show-token-list tokens 0 (length tokens) :limit (- +error-line+ 10))))))

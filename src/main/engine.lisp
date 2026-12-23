@@ -2,25 +2,41 @@
 
 (defparameter +version+ "0.0.1")
 
-(defun log-pathname (options)
-  (let ((directory (options-output-directory options))
-        (name (concatenate 'string (effective-jobname options) ".log")))
-    (uiop:parse-native-namestring
-     (if directory
-         (concatenate 'string (string-right-trim "/" directory) "/" name)
-         name))))
-
 (defun banner (options)
   (format nil "This is lisptex, Version ~A~:[~;  (INITEX)~]" +version+ (options-ini options)))
 
+(defclass octet-relay (sb-gray:fundamental-binary-output-stream)
+  ((target :initarg :target :reader relay-target))
+  (:documentation "Binary output stream that forwards each octet to a character stream."))
+
+(defmethod sb-gray:stream-write-byte ((stream octet-relay) byte)
+  (write-char (code-char byte) (relay-target stream))
+  byte)
+
+(defmethod sb-gray:stream-finish-output ((stream octet-relay))
+  (finish-output (relay-target stream)))
+
+(defmethod sb-gray:stream-force-output ((stream octet-relay))
+  (force-output (relay-target stream)))
+
+(defmethod stream-element-type ((stream octet-relay))
+  '(unsigned-byte 8))
+
+(defun process-output-p (stream)
+  (and (typep stream 'synonym-stream)
+       (eq (synonym-stream-symbol stream) 'sb-sys:*stdout*)))
+
 (defun run-engine (options terminal)
   "Run one job described by OPTIONS, writing terminal output to TERMINAL; return the exit code."
-  (let ((unimplemented "! lisptex: the engine is not implemented yet."))
-    (with-open-file (log (log-pathname options)
-                         :direction :output :if-exists :supersede :external-format :utf-8)
-      (format log "~A~%**~A~%~A~%" (banner options) (options-first-line options) unimplemented))
-    (format terminal "~A~%" (banner options))
-    (unless (eq :batchmode (options-interaction options))
-      (format terminal "~A~%Transcript written on ~A.log.~%"
-              unimplemented (effective-jobname options)))
-    1))
+  (finish-output terminal)
+  (lisptex.engine:run-job
+   (lisptex.engine:make-job
+    :first-line (options-first-line options)
+    :ini (options-ini options)
+    :interaction (options-interaction options)
+    :jobname (options-jobname options)
+    :output-directory (options-output-directory options)
+    :halt-on-error (options-halt-on-error options)
+    :banner (format nil "This is lisptex, Version ~A " +version+)
+    :terminal (unless (process-output-p terminal)
+                (make-instance 'octet-relay :target terminal)))))

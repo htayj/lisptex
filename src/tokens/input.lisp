@@ -145,13 +145,27 @@ With EAGER, as for \\input, the first line is read at once under the current \\e
           (level-param-start level) (fill-pointer (input-params in)))
     level))
 
-(defun push-macro (in tokens parameters &key (start 0) (end (length tokens)))
-  "Begin a macro body whose out_param tokens select from PARAMETERS, a sequence of token lists."
+(defun push-macro (in tokens parameters &key (start 0) (end (length tokens)) name)
+  "Begin a macro body whose out_param tokens select from PARAMETERS, a sequence of token lists.
+NAME, the control sequence being expanded, becomes the name of the level."
   (let ((param-start (fill-pointer (input-params in))))
     (map nil (lambda (p) (vector-push-extend p (input-params in))) parameters)
     (let ((level (push-token-list in tokens +token-type-macro+ :start start :end end)))
-      (setf (level-param-start level) param-start)
+      (setf (level-param-start level) param-start
+            (level-name level) name)
       level)))
+
+(defun input-level (in index)
+  "The input level at INDEX, counted from the outermost level 0."
+  (declare (type input in))
+  (the level (aref (input-levels in) index)))
+
+(defun map-input-levels (function in)
+  "Call FUNCTION on every open input level, innermost first."
+  (declare (type input in))
+  (loop for index from (1- (input-depth in)) downto 0
+        do (funcall function (aref (input-levels in) index)))
+  (values))
 
 (defun end-token-list (in)
   (declare (type input in))

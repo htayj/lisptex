@@ -18,7 +18,7 @@
     (is = 0 code)
     (true (search "Usage: lisptex" output))))
 
-(define-test stub-run-fails-and-writes-a-log
+(define-test first-line-commands-run-and-write-a-log
   :parent command-line
   (let ((directory (uiop:ensure-directory-pathname
                     (sb-posix:mkdtemp (uiop:native-namestring
@@ -28,10 +28,11 @@
          (multiple-value-bind (code output)
              (run-captured "--ini" "--interaction=nonstopmode" "--jobname=job"
                            (format nil "--output-directory=~A" (uiop:native-namestring directory))
-                           "a.tex")
+                           "\\message{hello}\\undefined\\end")
            (is = 1 code)
            (true (search "(INITEX)" output))
-           (true (search "not implemented" output))
-           (true (search "**a.tex"
+           (true (search "hello" output))
+           (true (search "! Undefined control sequence." output))
+           (true (search "**\\message{hello}"
                          (uiop:read-file-string (merge-pathnames "job.log" directory)))))
       (uiop:delete-directory-tree directory :validate t))))
