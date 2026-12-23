@@ -38,11 +38,17 @@
                (setf a (truncate (+ a (* digit +two+)) 10))))
     (values (truncate (1+ a) 2))))
 
-(declaim (ftype (function (scaled &optional stream) (values &optional)) print-scaled))
+(declaim (inline wrap32))
+(defun wrap32 (u)
+  (- (mod (+ u #x80000000) #x100000000) #x80000000))
+
+(deftype printable-scaled () '(integer -2147483648 2147483647))
+
+(declaim (ftype (function (printable-scaled &optional stream) (values &optional)) print-scaled))
 (defun print-scaled (s &optional (stream *standard-output*))
   (when (minusp s)
     (write-char #\- stream)
-    (setf s (- s)))
+    (setf s (wrap32 (- s))))
   (multiple-value-bind (integer fraction) (truncate s +unity+)
     (format stream "~D." integer)
     (let ((s (+ (* 10 fraction) 5))
@@ -60,7 +66,7 @@
           (return)))))
   (values))
 
-(declaim (ftype (function (scaled) (values string &optional)) format-scaled))
+(declaim (ftype (function (printable-scaled) (values string &optional)) format-scaled))
 (defun format-scaled (s)
   (with-output-to-string (stream)
     (print-scaled s stream)))
@@ -89,10 +95,6 @@
   (if (zerop n)
       (values (arith-failure) x)
       (truncate x n)))
-
-(declaim (inline wrap32))
-(defun wrap32 (u)
-  (- (mod (+ u #x80000000) #x100000000) #x80000000))
 
 (declaim (ftype (function (scaled (integer 0 65536) (integer 1 65536))
                           (values scaled scaled &optional))

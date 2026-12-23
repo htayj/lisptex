@@ -114,6 +114,10 @@
                            (float ratio 1d0)
                            (- excess (scale-glue ratio total))))))))
 
+(defun minimum-integer-case ()
+  (written "\\directlua{tex.dimen[0]=-2147483648}\\W{\\the\\dimen0}"
+           (format nil "~Apt" (format-scaled -2147483648))))
+
 (defparameter *preamble*
   "\\catcode123=1 \\catcode125=2 \\catcode35=6
 \\directlua{tex.enableprimitives('',tex.extraprimitives())}
@@ -174,6 +178,8 @@ node.dimensions(b.glue_set,b.glue_sign,b.glue_order,b.head)))}}}
           (let ((wrong (disagreements (batch generator))))
             (true (null wrong) "~(~a~): ~d disagreements, first ~s"
                   generator (length wrong) (subseq wrong 0 (min 5 (length wrong))))))
+        (let ((wrong (disagreements (list (minimum-integer-case)))))
+          (true (null wrong) "-2^31: ~s" wrong))
         (dolist (magnification '(1440 2000 833))
           (let ((wrong (disagreements (batch #'dimension-case magnification)
                                       (format nil "\\mag=~D " magnification))))

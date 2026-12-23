@@ -16,7 +16,9 @@
   (is string= "0.00002" (format-scaled 1))
   (is string= "1.0" (format-scaled 65536))
   (is string= "-0.5" (format-scaled -32768))
-  (is string= "16383.99998" (format-scaled 1073741823)))
+  (is string= "16383.99998" (format-scaled 1073741823))
+  (is string= "--32768.0" (format-scaled -2147483648))
+  (is string= "-32767.99998" (format-scaled -2147483647)))
 
 (define-test fraction-can-round-up-to-unity
   (is = 65536 (round-decimals '(9 9 9 9 9 9 9))))
