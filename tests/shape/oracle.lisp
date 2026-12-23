@@ -239,8 +239,14 @@ known to be undefined are kept from LuaTeX, whose allocator they can upset."
                                    (funcall make (+ (length *real-fonts*) 6)))))
     skipped))
 
-(p:define-test passes-agree-with-luatex
-  (let ((skipped (loop repeat (trials) sum (check-cases #'random-case)))
+(defun check-batches (make)
+  (let ((skipped (loop repeat (trials) sum (or (check-cases make) 0)))
         (total (* *batch-size* (trials))))
     (format *error-output* "~&~d of ~d cases had no defined result~%" skipped total)
-    (p:true (< skipped (/ total 20)))))
+    (p:true (< skipped (/ total 100)))))
+
+(p:define-test passes-agree-with-luatex
+  (check-batches #'random-case))
+
+(p:define-test hyphenation-agrees-with-luatex
+  (check-batches #'random-hyphenation-case))

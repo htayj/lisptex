@@ -52,16 +52,29 @@
           (disc-replace disc) replace)
     disc))
 
+(defun style-of (node)
+  "The font and language data that LuaTeX reads from NODE. Exceptions such as a-- and characters
+that count for several put a break before a node that is no glyph; LuaTeX then finds other fields
+at that place. What it finds behind a penalty or in a discretionary is an address; this is 0."
+  (typecase node
+    (glyph (values (glyph-font node) (glyph-language-data node)))
+    (disc (values (disc-penalty node) 0))
+    (penalty (values (penalty-amount node) 0))
+    (spacing (values 0 (spacing-shrink node)))
+    (kern (values 0 (kern-expansion node)))
+    (box (values 0 (box-depth node)))
+    (rule (values 0 (rule-depth node)))
+    (dir (values (dir-level node) (dir-reference-h node)))
+    (t (values 0 0))))
+
 (defun hyphen-glyph (code like)
-  "A character CODE in the style of the node LIKE. Exceptions such as a-- put a break behind
-another one; LuaTeX then takes the penalty of that discretionary for the font."
+  "A character CODE in the style of the node LIKE."
   (let ((glyph (raw-glyph)))
     (setf (node-subtype glyph) +character-bit+
           (glyph-char glyph) code)
-    (etypecase like
-      (glyph (setf (glyph-font glyph) (glyph-font like)
-                   (glyph-language-data glyph) (glyph-language-data like)))
-      (disc (setf (glyph-font glyph) (disc-penalty like))))
+    (multiple-value-bind (font language-data) (style-of like)
+      (setf (glyph-font glyph) font
+            (glyph-language-data glyph) (ldb (byte 32 0) language-data)))
     (assign-attributes glyph (node-attr like))
     glyph))
 

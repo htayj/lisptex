@@ -9,7 +9,7 @@
 (in-package :lisptex.shape.tests)
 
 (defun trials ()
-  (parse-integer (or (uiop:getenv "LISPTEX_SHAPE_TRIALS") "4")))
+  (parse-integer (or (uiop:getenv "LISPTEX_SHAPE_TRIALS") "20")))
 
 (defun pick-from (sequence)
   (elt sequence (random (length sequence))))

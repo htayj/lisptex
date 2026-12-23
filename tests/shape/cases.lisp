@@ -169,6 +169,36 @@
                      :tail (if (chance 0.8) nil (between 0 (1- (max 1 (length items)))))
                      :final-only (chance 0.5))))
 
+(defparameter *hyphenation-words*
+  '("abc" "abcd" "abcde" "ffi" "dabc" "ebc" "abcdefg" "fifi" "aa" "abghi" "ghbagl" "llg" "Abcd"
+    "bAgh" "abd" "ab" "difficult" "a" "gh"))
+
+(defun random-hyphenation-items ()
+  "Words with exceptions and patterns, explicit hyphens and all kinds of neighbours."
+  (loop with style = (make-style :font (between 1 5) :language 1 :left 1 :right 1 :uc-hyph 1
+                                 :subtype 1)
+        repeat (between 1 5)
+        do (when (chance 0.6)
+             (setf style (copy-list style)
+                   (style-language style) (pick 1 1 2 2 2 3 3 4 0)
+                   (style-left style) (pick 1 1 1 2 3)
+                   (style-right style) (pick 1 1 1 2 3)
+                   (style-uc-hyph style) (pick 1 1 0)
+                   (style-attribute style) (random-attribute)
+                   (style-font style) (pick 1 1 2 3 *unhyphenated-font*)))
+        append (word-items (if (chance 0.8) (pick-from *hyphenation-words*) (random-word t)) style)
+        append (case (random 10)
+                 ((0 1 2 3) (word-items "-" style))
+                 (4 (word-items "--" style))
+                 ((5 6) (list (random-other)))
+                 ((7 8) (list (list 'other "glue" 0 nil))))))
+
+(defun random-hyphenation-case (font-count)
+  (let ((case (random-case font-count)))
+    (setf (case-items case) (random-hyphenation-items)
+          (case-tail case) nil)
+    case))
+
 (defun simpler-items (item)
   (ecase (first item)
     (glyph (remove item (list (glyph-item (code-char (nth 1 item))
