@@ -19,9 +19,14 @@
              ("noad" 1 ("nucleus" :list ("math_char" 0 ("fam" . 2) ("char" . 45)))
               ("sub" :list ("math_char" 0 ("fam" . 0) ("char" . 108)))))
      :style 3 :penalties nil :integers nil
-     :parameters ((:rel-op-spacing 3 :med)) :families nil))
+     :parameters ((:rel-op-spacing 3 :med)) :families nil)
+    (:mlist (("noad" 0 ("nucleus" :list ("math_char" 0)))
+             ("noad" 1 ("nucleus" :list ("sub_mlist" 0))))
+     :style 3 :penalties nil :integers nil
+     :parameters ((:ord-op-spacing 3 (16 4 5 2 3))) :families nil))
   "An undefined limit gap that LuaTeX reports once per read; an accent from a font without math
-data; a spacing parameter set to a named muskip.")
+data; a spacing parameter set to a named muskip; one set to glue that ends in fill, after
+which TeX looks ahead for another l.")
 
 (defparameter *stale-character-cases*
   '((:mlist (("noad" 0 ("nucleus" :list ("math_char" 0 ("fam" . 3) ("char" . 88)))))

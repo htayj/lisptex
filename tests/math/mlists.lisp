@@ -246,12 +246,22 @@
          (let ((nucleus (second (cdr (assoc "nucleus" fields :test #'string=)))))
            (and nucleus (string= (first nucleus) "sub_mlist") (cddr nucleus) t)))))
 
+(defun widened-null-delimiter-p (tree)
+  (destructuring-bind (type subtype &rest fields) tree
+    (flet ((field (name) (cdr (assoc name fields :test #'string=))))
+      (and (string= type "radical") (>= subtype 3)
+           (/= 0 (or (field "width") 0))
+           (every (lambda (entry) (eql 0 (cdr entry))) (cddr (second (field "left"))))))))
+
 (defun depends-on-freed-memory-p (case)
   "Whether LuaTeX's result for CASE is not determined by CASE. Placing limits with an OpenType
 font, make_op looks for fences in the list of the nucleus after freeing that list, and follows
-the links of whatever nodes were freed before."
-  (and (some (lambda (assignment) (>= (third assignment) 11)) (getf case :families))
-       (some-tree-p #'limits-on-a-list-p (getf case :mlist))))
+the links of whatever nodes were freed before. And do_delimiter does not say whether it stacked
+a delimiter that is all zeros, which the delimiters over and under a nucleus go on to ask when
+they are given a width."
+  (or (and (some (lambda (assignment) (>= (third assignment) 11)) (getf case :families))
+           (some-tree-p #'limits-on-a-list-p (getf case :mlist)))
+      (some-tree-p #'widened-null-delimiter-p (getf case :mlist))))
 
 (defun random-case ()
   (loop for case = (random-case-1)

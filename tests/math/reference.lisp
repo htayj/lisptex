@@ -90,8 +90,8 @@ end
                     (flet ((amount (n order)
                              (format nil "~d~a" n
                                      (svref #("mu" "fi" "fil" "fill" "filll") order))))
-                      (format nil "~dmu plus ~a minus ~a" width (amount stretch stretch-order)
-                              (amount shrink shrink-order))))))))
+                      (format nil "~dmu plus ~a minus ~a\\relax" width
+                              (amount stretch stretch-order) (amount shrink shrink-order))))))))
 
 (defun case-assignments (case)
   "TeX source for the settings of CASE."
