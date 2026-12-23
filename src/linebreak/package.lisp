@@ -25,7 +25,7 @@
    #:vlist-builder #:builder-list #:builder-prev-depth #:builder-baseline-skip
    #:builder-line-skip #:builder-line-skip-limit
 
-   #:find-protchar-left #:find-protchar-right
+   #:find-protchar-left #:find-protchar-right #:cp-skipable-p
 
    #:line-break #:add-paragraph-end
    #:result #:result-demerits #:result-looseness #:result-prev-graf #:result-directions

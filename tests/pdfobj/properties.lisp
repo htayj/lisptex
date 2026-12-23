@@ -2,10 +2,14 @@
 
 (define-test pdfobj-suite)
 
+(defun scratch-path (control &rest arguments)
+  "The name, formatted from CONTROL, of a file in the directory TMPDIR names."
+  (format nil "~A~?" (uiop:native-namestring (uiop:temporary-directory)) control arguments))
+
 (defun run-qpdf-check (pdf-octets)
-  (let* ((tmp (format nil "/tmp/lisptex-pdfobj-test-~D-~D.pdf"
-                      (get-universal-time)
-                      (random 1000000000))))
+  (let* ((tmp (scratch-path "lisptex-pdfobj-test-~D-~D.pdf"
+                            (get-universal-time)
+                            (random 1000000000))))
     (unwind-protect
          (progn
            (with-open-file (out tmp :direction :output
@@ -22,8 +26,8 @@
 
 (defun run-qpdf-reencode (pdf-octets extra-args)
   (let* ((seed (random 1000000000))
-         (in-path (format nil "/tmp/lisptex-pdfobj-in-~D.pdf" seed))
-         (out-path (format nil "/tmp/lisptex-pdfobj-out-~D.pdf" seed)))
+         (in-path (scratch-path "lisptex-pdfobj-in-~D.pdf" seed))
+         (out-path (scratch-path "lisptex-pdfobj-out-~D.pdf" seed)))
     (unwind-protect
          (progn
            (with-open-file (out in-path :direction :output
@@ -457,7 +461,7 @@
 
 (define-test (pdfobj-suite luatex-oracle-pdf-parsing)
   (let* ((seed (random 1000000000))
-         (dir (format nil "/tmp/lisptex-pdfobj-luatex-~D" seed)))
+         (dir (scratch-path "lisptex-pdfobj-luatex-~D" seed)))
     (ensure-directories-exist (format nil "~A/" dir))
     (unwind-protect
          (dolist (case-spec '(("classic" 0 0 7) ("objstm" 9 1 5)))

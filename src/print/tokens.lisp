@@ -19,22 +19,29 @@
                 (active (print-code p active))
                 (t (print-esc p name)))))))
 
+(defun impossible-cs-p (cs)
+  "Whether CS is a location outside the hash table, such as that of all undefined names."
+  (or (< cs lisptex.eqtb:+null-cs+)
+      (<= lisptex.eqtb:+undefined-control-sequence+ cs lisptex.eqtb:+eqtb-size+)))
+
 (defun print-cs (p cs)
   "The name of control sequence CS, followed by a space unless it is active or a single nonletter."
-  (let* ((host (printer-host p))
-         (null-cs-p (= cs (null-cs host)))
-         (name (and (not null-cs-p) (cs-name host cs))))
-    (sprint-cs p cs)
-    (when (or null-cs-p
-              (and name
-                   (not (lisptex.tokens:active-cs-name-char name))
-                   (or (not (single-letter-name-p name))
-                       (= lisptex.tokens:+cat-letter+
-                          (lisptex.tokens:catcode
-                           (env-catcodes host) (current-catcode-table host)
-                           (first (lisptex.tokens:octets-to-codes name)))))))
-      (print-char p 32))
-    (values)))
+  (if (impossible-cs-p cs)
+      (tprint-esc p "IMPOSSIBLE.")
+      (let* ((host (printer-host p))
+             (null-cs-p (= cs (null-cs host)))
+             (name (and (not null-cs-p) (cs-name host cs))))
+        (sprint-cs p cs)
+        (when (or null-cs-p
+                  (and name
+                       (not (lisptex.tokens:active-cs-name-char name))
+                       (or (not (single-letter-name-p name))
+                           (= lisptex.tokens:+cat-letter+
+                              (lisptex.tokens:catcode
+                               (env-catcodes host) (current-catcode-table host)
+                               (first (lisptex.tokens:octets-to-codes name)))))))
+          (print-char p 32))))
+  (values))
 
 (defun set-trick-count (p)
   "Mark the current pseudoprinting position as the split between the two context lines."

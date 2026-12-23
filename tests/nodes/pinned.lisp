@@ -174,3 +174,37 @@ out:close()
     (let ((copy (copy-node disc)))
       (p:isnt eq (disc-replace-head disc) (disc-replace-head copy))
       (p:is eq (tail-of-list (disc-replace copy)) (nesting-tail (disc-replace-head copy))))))
+
+(p:define-test a-linked-node-prints-without-its-neighbours
+  (let ((first (new-kern 1)) (second (new-kern 2)) (box (new-null-box 0)))
+    (setf (node-next first) second (node-prev second) first (box-list box) first)
+    (let ((*print-level* nil) (*print-length* nil) (*print-circle* nil))
+      (dolist (node (list first second box))
+        (let ((text (prin1-to-string node)))
+          (p:is = 1 (count #\< text))
+          (p:true (search (format nil " ~a/~d" (node-type-name (node-id node)) (node-subtype node))
+                          text)))))))
+
+(p:define-test only-hlist-and-vlist-nodes-start-without-a-direction
+  (let ((ids (list +hlist+ +vlist+ +unset+)))
+    (p:is equal '(-1 -1 0) (mapcar (lambda (id) (box-direction (new-node id))) ids))
+    (p:is equal (format nil "~{~d ~}" (mapcar (lambda (id) (box-direction (new-node id))) ids))
+          (nth-value 1 (run-luatex (format nil "\\directlua{local out = io.open('out.txt', 'w')
+for _, id in ipairs{~{~d~^, ~}} do
+out:write(node.direct.getfield(node.direct.new(id), 'direction') or -1, ' ') end
+out:close()}" ids))))))
+
+;;; The limits on the reference
+
+(p:define-test a-looping-luatex-is-stopped
+  (let ((*luatex-seconds* 2))
+    (p:true (nth-value 2 (run-luatex "\\directlua{while true do end}"))))
+  (p:false (nth-value 2 (run-luatex "\\relax"))))
+
+(p:define-test luatex-has-a-memory-limit
+  (flet ((allocate ()
+           (nth-value 1 (run-luatex "\\directlua{local text = string.rep('x', 600000000)
+local out = io.open('out.txt', 'w') out:write(text:len()) out:close()}"))))
+    (p:is equal "600000000" (allocate))
+    (let ((*luatex-kilobytes* 500000))
+      (p:is equal nil (allocate)))))
