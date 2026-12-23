@@ -1,0 +1,23 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\^=7
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\def\t#1{\message{#1}}
+\immediate\openout1=out1.txt \immediate\write1{line one \t} \immediate\write1{a^^Jb}\newlinechar=`\^^J \immediate\write1{a^^Jb}
+\immediate\closeout1
+\openin2=out1.txt \ifeof2 \t{eof}\else\t{open}\fi
+\read2 to\x \show\x \readline2 to\y \show\y \read2 to\x\show\x \read2 to\x\show\x \read2 to\x\show\x \ifeof2 \t{eof}\fi
+\read2 to\x \closein2
+\openin3=nonexistent \ifeof3 \t{noexist}\fi
+\immediate\write-1{to log only} \immediate\write16{to both} \immediate\write17{also both} \immediate\write5{closed stream}
+\write3{deferred}
+\message{a long message that goes on and on and on and on and on and on and on and on and on and on and on}
+\message{short}\message{another fairly long message to see where the line gets broken okay}\message{x}
+\immediate\write16{\romannumeral 1000000 x}
+\errhelp{This is help.}\errmessage{My error}
+\errhelp{}\errmessage{Second}\errmessage{Third}
+\immediate\openout2=out2.tex \immediate\write2{\noexpand\t{from out2}\noexpand\endinput ignored}\immediate\write2{never} \immediate\closeout2
+\input out2 \t{back}
+\input out2.tex
+\input nonexistentfile
+\t{after}
+\showbox0 \showlists \showtokens{a\b#} \showthe\everypar
+\end

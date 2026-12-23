@@ -31,6 +31,9 @@
    #:make-line-reader #:make-chunked-source #:make-octets-source #:make-string-source
    #:make-stream-source #:make-file-source #:make-pseudo-file
    ;; input stack and tokenizer
+   #:level #:input-level #:current-level #:map-input-levels #:input-buffer
+   #:level-state #:level-start #:level-loc #:level-limit #:level-source #:level-kind
+   #:level-name #:level-line #:level-tokens #:level-tend #:level-token-type
    #:input #:make-input #:input-env #:input-cur-cmd #:input-cur-chr #:input-cur-cs
    #:input-cur-tok #:input-align-state #:input-depth #:input-state #:input-no-new-cs
    #:+state-token-list+ #:+state-mid-line+ #:+state-skip-blanks+ #:+state-new-line+

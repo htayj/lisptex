@@ -1,0 +1,219 @@
+(in-package #:lisptex.luakpse.tests)
+
+(defparameter *tree*
+  (format nil "~{write(~A, ~A)~%~}"
+          (loop for (name . contents) in
+                '(("mod.lua" . "return 'mod'") ("pkg/sub.lua" . "return 'sub'")
+                  ("dot.name.lua" . "return 'dotted'") ("broken.lua" . "return (")
+                  ("fail.lua" . "error('inside')") ("fake.so" . "not a library")
+                  ("plain.tex" . "local") ("pkg/deep.tex" . "x") ("data" . "d")
+                  ("font.tfm" . "f") ("x.map" . "m"))
+                append (list (lua-literal name) (lua-literal contents)))))
+
+(defparameter *tree-setup*
+  (concatenate 'string "lfs.mkdir('pkg')" (string #\Newline) *tree*))
+
+(defun gen-name ()
+  (literals "plain.tex" "plain" "article.cls" "mod" "mod.lua" "pkg/sub" "pkg.sub" "data"
+            "./data" "pkg/deep.tex" "deep" "cmr10" "cmr10.tfm" "cmr10.pfb" "texmf.cnf"
+            "pdftex.map" "ls-R" "luaotfload-main.lua" "lualibs" "no-such-file" "" "font.tfm"
+            "x.map" "plain.fmt" "../x" "/etc/hostname" ".hidden" "a b" "é.tex" "article.cls "))
+
+(defun gen-format ()
+  (one-of (gen-plain-format) (gen-glyph-format)))
+
+(defun gen-plain-format ()
+  (literals "tex" "lua" "tfm" "type1 fonts" "map" "cnf" "ls-R" "fmt" "clua" "bib"
+            "other text files" "opentype fonts" "truetype fonts" "web2c files" "enc files"
+            "vf" "texmfscripts" "nonsense" "TEX" "bltxml"))
+
+(defun gen-glyph-format ()
+  (literals "bitmap font" "pk" "gf"))
+
+(defun gen-variable-text ()
+  (literals "$TEXMF" "$TEXMFLOCAL:x" "{a,b}c" "a{b,c{d,e}}f" "$SELFAUTOLOC" "~" "~/x"
+            "$undefined_x" "${TEXMFDIST}/tex" ".:$TEXMF//" "progname" "TEXINPUTS" "openin_any"
+            "openout_any" "shell_escape" "shell_escape_commands" "no_such_variable" "" "{,x}y"
+            "$TEXINPUTS" ":a:" "!!$TEXMFHOME" "pkg//" "./pkg:."))
+
+(defun gen-junk ()
+  (pick "nil" "true" "false" "3" "-1" "2.5" "600" "{}" "print" "'7'" "'tex\\0x'"))
+
+(defun gen-argument (&rest generators)
+  (apply #'one-of (append generators generators generators (list (gen-junk)))))
+
+(defun gen-options ()
+  (one-of
+   (pick "" ", nil" ", 1" ", 'x'" ", {}")
+   (formatted ", {~{~A~^, ~}}"
+              (generator
+               (list (one-of (formatted "format = ~A" (gen-argument (gen-format)))
+                             (pick "dpi = 300" "dpi = 'x'" "all = true" "all = 1"
+                                   "mustexist = true" "mustexist = 'x'" "debug = 0"
+                                   "mktexpk = false" "mktextfm = false"
+                                   "path = '.'" "path = './/'" "path = './pkg;.'"
+                                   "path = '$TEXMFDIST/tex//'" "path = 3"
+                                   "subdir = {}" "subdir = 3"))
+                     :max-length 4)))))
+
+(defun gen-procedural-step (prefix separator)
+  "PREFIX is `kpse.' or `kp:'; SEPARATOR is unused arguments before the first one."
+  (flet ((call (name control &rest generators)
+           (apply #'formatted (concatenate 'string prefix name "(" separator control ")")
+                  generators)))
+    (one-of
+     (call "find_file" "~A" (gen-argument (gen-name)))
+     (call "find_file" "~A, ~A" (gen-name) (gen-argument (gen-format)))
+     ;; A negative resolution becomes a huge unsigned one, over which kpathsea's tolerance
+     ;; search runs for minutes, so glyph formats only get the resolutions below.
+     (call "find_file" "~A, ~A, ~A" (gen-name) (gen-argument (gen-plain-format))
+           (gen-argument (gen-plain-format) (pick "true" "false" "0" "1" "-5")))
+     (call "find_file" "~A, ~A, ~A" (gen-name) (gen-glyph-format) (pick "600" "300" "true"))
+     (call "lookup" "~A~A" (gen-argument (gen-name)) (gen-options))
+     (call "expand_path" "~A" (gen-argument (gen-variable-text)))
+     (call "expand_braces" "~A" (gen-argument (gen-variable-text)))
+     (call "expand_var" "~A" (gen-argument (gen-variable-text)))
+     (call "var_value" "~A" (gen-argument (gen-variable-text)))
+     (call "readable_file" "~A" (gen-argument (gen-name)))
+     (call "in_name_ok" "~A" (gen-argument (gen-name)))
+     (call "out_name_ok" "~A" (gen-argument (gen-name)))
+     (call "in_name_ok_silent_extended" "~A" (gen-argument (gen-name)))
+     (call "out_name_ok_silent_extended" "~A" (gen-argument (gen-name)))
+     (call "version" "")
+     (call "default_texmfcnf" "")
+     (call "record_input_file" "~A" (gen-argument (gen-name)))
+     (call "record_output_file" "~A" (gen-argument (gen-name)))
+     (call "init_prog" "~A, ~A, ~A" (gen-argument (literals "TEX" "PDFTEX"))
+           (gen-argument (pick "600")) (gen-argument (literals "ljfour" "/"))))))
+
+(defun gen-show-path (prefix)
+  (one-of
+   (formatted (concatenate 'string prefix "show_path(~A)") (gen-argument (gen-format)))
+   (pick (concatenate 'string prefix "show_path()"))))
+
+(defun gen-program ()
+  (literals "luatex" "lualatex" "pdftex" "texlua" "kpsewhich" "dvips" "nonesuch" "context"))
+
+;;; kpathsea exits when it cannot find the executable, so the first name is always on PATH.
+(defun gen-executable ()
+  (literals "luatex" "texlua" "lualatex" "pdftex" "kpsewhich"))
+
+;;; kpathsea keeps $progname in the process environment, which every instance shares, so one case
+;;; either drives the default instance or one made by kpse.new.
+(defun gen-renaming-step ()
+  (one-of
+   (formatted "kpse.set_program_name(~A)"
+              (one-of (gen-executable) (pick "nil" "{}" "true")))
+   (formatted "kpse.set_program_name(~A, ~A)" (gen-executable) (gen-argument (gen-program)))))
+
+;;; A change of program name leaves kpathsea's show_path returning nil, which lisptex-kpse does
+;;; not copy, so one case either renames or shows paths.
+(defun gen-kpse-step (extra)
+  (one-of
+   (gen-procedural-step "kpse." "")
+   (gen-procedural-step "kpse." "")
+   (gen-procedural-step "kpse." "")
+   extra
+   (formatted "kpse.new(~A)" (pick "nil" "{}" "true"))
+   (formatted "kpse.check_permission(~A)" (gen-argument (literals "ls" "kpsewhich x" "")))
+   (pick "pcall(kpse.find_file, 'plain.tex')" "pcall(kpse.show_path, 'x')")))
+
+(defun gen-instance-step ()
+  (one-of
+   (gen-show-path "kp:")
+   (gen-procedural-step "kp:" "")
+   (gen-procedural-step "kp:" "")
+   (formatted "kp.~A(~A)"
+              (pick "find_file" "lookup" "show_path" "var_value" "init_prog" "expand_var")
+              (pick "" "1" "'a'" "{}" "io.stdout, 'a'"))
+   (pick "pcall(kp.var_value, kp)")))
+
+;;; LuaTeX's first search stops after one element of an explicit `path', which lisptex-kpse does
+;;; not copy, so a search runs first on both sides.
+(defun warm-up (call)
+  (format nil "pcall(~A'plain.tex')~%" call))
+
+(define-test prop-kpse
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (true (check-cases :texlua
+                       (pair-of (pick "kpse.set_program_name('luatex')"
+                                      "kpse.set_program_name('lualatex')"
+                                      "")
+                                (one-of (generator (list (gen-kpse-step (gen-renaming-step))))
+                                        (generator (list (gen-kpse-step
+                                                          (gen-show-path "kpse."))))))
+                       (lambda (case)
+                         (destructuring-bind (start calls) case
+                           (steps calls :setup (format nil "~A~A~%~A" *tree-setup* start
+                                                      (warm-up "kpse.find_file, ")))))))))
+
+(define-test prop-kpse-instances
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (true (check-cases :texlua
+                       (pair-of (formatted "local kp = kpse.new(~A, ~A)"
+                                           (gen-executable) (gen-program))
+                                (generator (list (gen-instance-step))))
+                       (lambda (case)
+                         (destructuring-bind (start calls) case
+                           (steps calls :setup (format nil "~A~A~%~A" *tree-setup* start
+                                                      (warm-up "kp.find_file, kp, ")))))))))
+
+(defun gen-module ()
+  (literals "mod" "pkg.sub" "pkg/sub" "dot.name" "broken" "fail" "fake" "missing" "no.such.mod"
+            "lualibs-nothing" "" "é"))
+
+(defun gen-require-step ()
+  (one-of
+   (formatted "require(~A)" (gen-module))
+   (formatted "package.searchers[2](~A)" (gen-argument (gen-module)))
+   (formatted "package.searchers[3](~A)" (gen-argument (gen-module)))
+   (formatted "(function() package.loaded[~A] = nil end)()" (gen-module))
+   (pick "#package.searchers" "package.path == nil")))
+
+(defun gen-require-case ()
+  (pair-of (pick "kpse.set_program_name('luatex')" "")
+           (generator (list (gen-require-step)))))
+
+(define-test prop-searchers
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (true (check-cases :texlua (gen-require-case)
+                       (lambda (case)
+                         (destructuring-bind (start calls) case
+                           (steps calls :setup (format nil "~A~A" *tree-setup* start))))
+                       :trials (ceiling *trials* 2)))))
+
+(define-test prop-searchers-initex
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (true (check-cases :luatex (gen-require-case)
+                       (lambda (case)
+                         (destructuring-bind (start calls) case
+                           (declare (ignore start))
+                           (steps calls :setup *tree-setup*)))
+                       :trials (ceiling *trials* 4)))))
+
+(define-test lookup-subdir
+  :parent lisptex-luakpse-suite
+  ;; lkpselib.c frees each subdirectory while its list still points at it, so LuaTeX is no oracle.
+  (with-scratch
+    (is string= "ok \"latex/base/article.cls\"
+ok \"nil\""
+        (subject-transcript
+         :texlua
+         (steps (list "(kpse.lookup('article.cls', {subdir = 'latex/base'})):match('latex/.*')"
+                      "tostring(kpse.lookup('article.cls', {subdir = 'nope'}))")
+                :setup "kpse.set_program_name('lualatex')")))))
+
+(define-test kpse-key-sets
+  :parent lisptex-luakpse-suite
+  (with-scratch
+    (let ((source (steps (list "keys(kpse)"
+                               "keys(debug.getmetatable(kpse.new('luatex')))"
+                               "package.loaded.kpse == kpse")
+                         :setup *key-listing*)))
+      (multiple-value-bind (same reference subject) (agree :texlua source)
+        (declare (ignore same))
+        (is string= reference subject)))))
