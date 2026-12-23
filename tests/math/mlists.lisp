@@ -16,6 +16,11 @@
     (t (between 0 2500000))))
 
 (defun random-math-char ()
+  (if (chance 0.15)
+      (list (random 4) (between 65 68))
+      (ordinary-math-char)))
+
+(defun ordinary-math-char ()
   (let ((family (pick 0 0 1 1 1 2 2 3 3 (random 4))))
     (list family
           (case family
@@ -174,7 +179,22 @@
              ,@(when (chance 0.5) `(("shrink" . ,(abs (random-size)))))
              ,@(when (chance 0.3) `(("shrink_order" . ,(between 0 4)))))))
 
+(defun hot-run (&optional (subtypes '(0 0 0 8)))
+  "Neighbouring ords of one family with the characters that kern and ligature in the table
+fonts, or with letters of the Computer Modern fonts."
+  (let ((family (random 4))
+        (chars (pick '(65 66 67 68) '(65 66 67 68) '(102 105 108 102) '(65 86 87 84))))
+    (loop repeat (between 2 4)
+          collect `("noad" ,(apply #'pick subtypes)
+                           ("nucleus" . (:list ("math_char" 0 ("fam" . ,family)
+                                                              ("char" . ,(apply #'pick chars)))))))))
+
 (defun mlist-item (depth)
+  (if (chance 0.06)
+      `("noad" 0 ("nucleus" . (:list ("sub_mlist" 0 ("head" . (:list ,@(hot-run)))))))
+      (ordinary-item depth)))
+
+(defun ordinary-item (depth)
   (case (random 30)
     ((0 1) (radical-tree depth))
     ((2 3) (fraction-tree depth))

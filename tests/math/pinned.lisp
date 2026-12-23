@@ -84,6 +84,24 @@ character LuaTeX fetched, here in the formula before.")
 (p:define-test the-last-character-outlives-a-formula
   (p:true (cases-agree-p *stale-character-cases*)))
 
+(defun stuck-font ()
+  "A font whose character 1 is built of an extender that adds no length."
+  (make-table-font
+   :name "stuck" :size 655360
+   :characters '((1 :width 300000 :height 400000
+                    :vert-variants ((:glyph 2 :advance 200000) (:glyph 3 :extender 1)))
+                 (2 :width 300000 :height 200000)
+                 (3 :width 300000))))
+
+(p:define-test an-extender-without-length-is-an-error
+  (let ((fonts (fresh-font-set)))
+    (add-font fonts 30 (stuck-font))
+    (let ((state (plain-state :fonts fonts)))
+      (p:fail (make-extensible state 30 1 1000000 0 nil nil) 'math-fatal-error)
+      (let ((box (make-extensible state 30 1 100000 0 nil nil)))
+        (p:is = 200000 (box-height box))
+        (flush-node-list box)))))
+
 (p:define-test styles
   (p:is equal '(1 1 3 3 5 5 7 7) (loop for style below 8 collect (cramped-style style)))
   (p:is equal '(5 5 5 5 7 7 7 7) (loop for style below 8 collect (sub-style style)))

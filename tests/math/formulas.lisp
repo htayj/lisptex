@@ -8,7 +8,7 @@
 (defun hex (n) (format nil "\"~x" n))
 
 (defun formula-char ()
-  (destructuring-bind (family char) (random-math-char)
+  (destructuring-bind (family char) (ordinary-math-char)
     (values family char)))
 
 (defun char-kernel ()
@@ -218,7 +218,20 @@ replaced its braces may, goes to a new empty noad after TeX's complaint."
         (values source (reverse (cons current done))))
       (values tex trees)))
 
+(defun run-item ()
+  (let ((trees (hot-run '(0))))
+    (values (format nil "~{~a~}"
+                    (loop for (nil subtype (nil nil (nil nil (nil . family) (nil . char)))) in trees
+                          collect (format nil "\\Umathchar~a~a~a " (hex (if (= subtype 8) 6 0))
+                                          (hex family) (hex char))))
+            trees)))
+
 (defun item (depth)
+  (if (chance 0.06)
+      (run-item)
+      (plain-or-built-item depth)))
+
+(defun plain-or-built-item (depth)
   (multiple-value-bind (tex trees)
       (if (<= depth 0)
           (if (chance 0.8) (atom-item) (plain-item))
@@ -289,7 +302,7 @@ replaced its braces may, goes to a new empty noad after TeX's complaint."
                                      (multiple-value-bind (tex trees) (group-content *depth*)
                                        (when trees (return (values tex trees)))))
     (list :tex tex :mlist trees
-          :integers (append (random-integers)
+          :integers (append (remove "noligs" (random-integers) :key #'car :test #'string=)
                             (when (chance 0.3)
                               (list (cons "mathsurround" (random-size))))
                             (when (chance 0.3)
@@ -344,13 +357,17 @@ formula gets :GAVE-UP, and those after it come from a new run."
           displays))))
 
 (defun kern-glyphs (state list)
-  "LuaTeX's kerning pass over the list of a finished box. It does not go into boxes, and unlike
-the ligature pass it takes the protected glyphs of a formula too."
-  (let ((left nil))
-    (do-nodes (node list list)
+  "LuaTeX's kerning pass over the list of a finished box. It does not go into boxes, and it
+takes the glyphs of a formula although mlist.c protects them. So does the ligature pass before
+it, which is not done here: the second value says whether it would have found a ligature."
+  (let ((left nil) (ligature nil))
+    (do-nodes (node list (values list ligature))
       (cond ((= (node-id node) +glyph+)
              (when (and left (= (glyph-font left) (glyph-font node)))
                (let ((font (find-font (math-state-fonts state) (glyph-font left))))
+                 (when (and font (char-has-ligatures-p font (glyph-char left))
+                            (char-ligature font (glyph-char left) (glyph-char node)))
+                   (setf ligature t))
                  (when (and font (char-has-kerns-p font (glyph-char left)))
                    (let ((amount (char-kern font (glyph-char left) (glyph-char node))))
                      (when (/= amount 0)
@@ -371,12 +388,18 @@ the ligature pass it takes the protected glyphs of a formula too."
       (let* ((list (unwind-protect
                         (inline-math state (build-value (cons :list (getf formula :mlist))))
                      (note-last-character state)))
-             (box (pack:hpack (math-state-packer state) (kern-glyphs state list)))
+             (ligature (nth-value 1 (kern-glyphs state list)))
+             (box (pack:hpack (math-state-packer state) list))
              (*fonts* (shown-fonts)))
         (multiple-value-prog1
-            (values (lisptex.nodes.tests::logged-box box :depth 100 :breadth 10000)
+            (values (if ligature
+                        :ligature
+                        (lisptex.nodes.tests::logged-box box :depth 100 :breadth 10000))
                     (length errors))
           (flush-node-list box))))))
+
+(defvar *ligatured* 0
+  "How many formulas were not compared because the engine's ligature pass would change them.")
 
 (defun formulas-agree-p (formulas)
   (with-fresh-fonts
@@ -388,17 +411,21 @@ the ligature pass it takes the protected glyphs of a formula too."
         always (multiple-value-bind (ours errors)
                    (handler-case (our-formula formula)
                      (error (e) (values (format nil "~a" e) 0)))
-                 (or (if (eq theirs :gave-up)
-                         (when (>= errors 90)
-                           (start-new-run)
-                           t)
-                         (equal ours theirs))
+                 (or (cond ((eq theirs :gave-up)
+                            (when (>= errors 90)
+                              (start-new-run)
+                              t))
+                           ((eq ours :ligature) (incf *ligatured*))
+                           (t (equal ours theirs)))
                      (progn (setf *difference* (list :formula formula :luatex theirs
                                                      :lisptex ours :errors errors))
                             nil)))))
 
 (p:define-test formulas-typeset-as-in-luatex
-  (agrees #'formulas-agree-p
-          (make-instance 'batch-generator :make #'random-formula :simplify #'simpler-formulas
-                                          :size *batch-size*)
-          :trials (trials)))
+  (let ((*ligatured* 0))
+    (agrees #'formulas-agree-p
+            (make-instance 'batch-generator :make #'random-formula :simplify #'simpler-formulas
+                                            :size *batch-size*)
+            :trials (trials))
+    (p:true (< *ligatured* (* 0.02 (trials) *batch-size*))
+            "too many formulas were left out for their ligatures")))

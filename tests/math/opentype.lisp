@@ -35,6 +35,16 @@ we would ever reach a size by repeating it."
                              append (list height (scaled-part size (between -150 150)))
                              do (incf height (scaled-part size (between 0 300)))))))
 
+(defun hot-pairs (code size)
+  "Kerns and ligatures of every type among the characters 65 to 68, which the generators pick
+often, so that neighbours meet them. A ligature gives one of the characters 120 to 127, which
+have no ligatures and are in none: a font may not send the ligature mechanism in circles."
+  (let ((others (remove code '(65 66 67 68))))
+    (list :kerns (list (cons (first others) (scaled-part size (pick -100 -50 50 100))))
+          :ligatures (list (list* (second others) (pick 0 1 2 3) (between 120 127))
+                           (list* (third others) (pick 5 6 7 11) (between 120 127))
+                           (list* code (pick 0 1 2 5 6) (between 120 127))))))
+
 (defun random-table-char (code size kind)
   (flet ((some-of (probability value) (if (chance probability) value 0)))
     (append
@@ -58,13 +68,19 @@ we would ever reach a size by repeating it."
              (when (chance 0.25) (list :vert-variants (random-parts size)))
              (when (chance 0.2) (list :horiz-variants (random-parts size)))
              (when (chance 0.3) (list :mathkern (random-math-kern size)))))))
-     (when (chance 0.1)
+     (when (<= 65 code 68)
+       (hot-pairs code size))
+     (when (and (not (<= 65 code 68)) (chance 0.1))
        (list :kerns (remove-duplicates
                      (loop repeat (between 1 3)
                            collect (cons (between 0 127) (scaled-part size (between -100 100))))
                      :key #'car)))
-     (when (chance 0.05)
-       (list :ligatures (list (list* (between 0 127) 0 (between 0 127))))))))
+     (when (and (not (<= 65 code 68)) (< code 120) (chance 0.12))
+       (list :ligatures (remove-duplicates
+                         (loop repeat (between 1 2)
+                               collect (list* (between 0 119) (pick 0 0 1 2 3 5 6 7 11)
+                                              (between 120 127)))
+                         :key #'car))))))
 
 (defun random-constants (size kind)
   (loop for name in (rest (math-constant-names))
