@@ -98,7 +98,7 @@ end
   (with-output-to-string (s)
     (loop for (family size font) in (getf case :families)
           do (format s "\\~a~d=\\~a " (svref *size-commands* size) family
-                     (if (zerop font) "nullfont" (third (assoc font *font-files*)))))
+                     (font-command font)))
     (loop for (key style value) in (getf case :parameters)
           do (write-string (parameter-assignment key style value) s))
     (loop for (name . value) in (getf case :integers)
@@ -144,6 +144,7 @@ end
                     ~{~a~%~}"
                (loop for case in cases for i from 1 collect (funcall line case i)))
        "setup.tex" setup
+       "fonts.lua" (table-fonts-lua)
        "fields.lua" (format nil "ATTRIBUTES = ~:[false~;true~]~%FIELDS = {~:{~(~a~) = {~@{'~a'~^, ~}},~%~}}"
                             *attributes* *dumped-fields*)
        "driver.lua" *driver*

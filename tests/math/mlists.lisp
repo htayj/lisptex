@@ -6,6 +6,7 @@
 ;;; :FAMILIES ((family size font)...).
 
 (defparameter *depth* 3)
+(defparameter *table-font-rate* 0.4)
 
 (defun random-size ()
   (case (random 8)
@@ -235,8 +236,22 @@
         :integers (random-integers)
         :parameters (loop repeat (if (chance 0.25) (between 1 4) 0)
                           collect (random-parameter))
-        :families (when (chance 0.05)
-                    (list (list (pick 0 1 2 3 4) (random 3) (pick 0 1 4 7 10))))))
+        :families (random-families)))
+
+(defun random-families ()
+  (cond ((chance 0.05) (list (list (pick 0 1 2 3 4) (random 3) (between 0 17))))
+        ((chance (- 1 *table-font-rate*)) '())
+        (t
+         (loop for family in '(0 1 2 3)
+               when (chance 0.6)
+                 append (if (chance 0.7)
+                            (pick '(11 12 13) '(14 12 13) '(15 15 13) '(16 16 16) '(11 11 11))
+                            (list (between 11 17) (between 11 17) (between 11 17)))
+                   into fonts
+                 and collect family into families
+               finally (return (loop for family in families
+                                     append (loop for size from 0 below 3
+                                                  collect (list family size (pop fonts)))))))))
 
 ;;; Simplification
 

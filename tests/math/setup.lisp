@@ -42,7 +42,14 @@
     (loop for (number name nil skew) in *font-files*
           do (add-font set number (fonts:load-tfm (read-octets (tfm-path name)) :name name)
                        :skew-char skew))
+    (loop for (number skew description) in *table-fonts*
+          do (add-font set number (table-font-object description) :skew-char skew))
     set))
+
+(defun font-command (number)
+  (cond ((zerop number) "nullfont")
+        ((third (assoc number *font-files*)))
+        (t (getf (third (assoc number *table-fonts*)) :name))))
 
 (defun font-set ()
   (or *font-set* (setf *font-set* (load-font-set))))
@@ -119,6 +126,10 @@
                    do (format s "\\~a~d=\\~a " (svref *size-commands* size) family
                               (third (assoc font *font-files*))))
              (terpri s))
+    (format s "\\directlua{dofile('fonts.lua')}~%")
+    (loop for (nil skew description) in *table-fonts*
+          do (format s "\\skewchar\\~a=~d " (getf description :name) skew))
+    (terpri s)
     (format s "\\thinmuskip=3mu \\medmuskip=4mu plus 2mu minus 4mu \\thickmuskip=5mu plus 5mu~%")
     (loop for (name . value) in *integer-defaults* do (format s "\\~a=~d " name value))
     (loop for (name . value) in *dimension-defaults* do (format s "\\~a=~dsp " name value))

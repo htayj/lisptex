@@ -27,12 +27,12 @@
   :pathname "tests/math/"
   :serial t
   :components ((:file "package")
-               (:file "setup")
+               (:file "opentype") (:file "setup")
                (:file "mlists")
                (:file "reference")
                (:file "properties")
                (:file "formulas")
-               (:file "opentype")
+              
                (:file "pinned"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
