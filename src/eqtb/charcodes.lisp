@@ -90,9 +90,13 @@
   (setf (gethash language (%hj-codes eqtb)) (copy-tree-values (%lc-codes eqtb)))
   (values))
 
-(defmacro trace-code ((stream eqtb action) &body body)
+(defmacro trace-code ((stream eqtb action &key brace-in-text) &body body)
   `(with-diagnostic (,stream ,eqtb)
-     (format ,stream "{~A " ,action)
+     ,@(if brace-in-text
+           `((tprint-text (concatenate 'string "{" ,action) ,stream))
+           `((write-char #\{ ,stream)
+             (tprint-text ,action ,stream)))
+     (write-char #\Space ,stream)
      ,@body
      (write-char #\} ,stream)))
 
@@ -126,7 +130,7 @@
 
 (defun trace-math-code (eqtb code action)
   (trace-code (stream eqtb action)
-    (print-esc eqtb "Umathcode" stream)
+    (tprint-esc eqtb "Umathcode" stream)
     (format stream "~D=" code)
     (multiple-value-bind (class family character) (math-code eqtb code)
       (print-math-code class family character stream))))
@@ -165,7 +169,7 @@ The small family is -1 when there is none."
 
 (defun trace-del-code (eqtb code action)
   (trace-code (stream eqtb action)
-    (print-esc eqtb "Udelcode" stream)
+    (tprint-esc eqtb "Udelcode" stream)
     (format stream "~D=" code)
     (multiple-value-bind (family character) (del-code eqtb code)
       (cond ((minusp family) (write-string "-1" stream))
@@ -198,7 +202,7 @@ The small family is -1 when there is none."
 
 (defun trace-family-font (eqtb code action)
   (multiple-value-bind (size family) (floor code 256)
-    (trace-code (stream eqtb action)
+    (trace-code (stream eqtb action :brace-in-text t)
       (print-cmd-chr eqtb +def-family-cmd+ size stream)
       (format stream "~D=" family)
       (host-print-font-identifier (eqtb-host eqtb) eqtb (family-font eqtb family size) stream))))
@@ -221,7 +225,7 @@ for the current value of that glue parameter."
 
 (defun trace-math-param (eqtb code action)
   (multiple-value-bind (style parameter) (floor code 256)
-    (trace-code (stream eqtb action)
+    (trace-code (stream eqtb action :brace-in-text t)
       (print-cmd-chr eqtb +set-math-param-cmd+ parameter stream)
       (print-cmd-chr eqtb +math-style-cmd+ style stream)
       (format stream "=~A" (math-param eqtb parameter style)))))

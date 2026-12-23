@@ -1,4 +1,4 @@
-{ lib, stdenv, lua5_3, zlib, src }:
+{ lib, stdenv, texlua, zlib, src }:
 
 stdenv.mkDerivation {
   pname = "lisptex-lualibs-modules";
@@ -16,7 +16,7 @@ stdenv.mkDerivation {
       '*/texk/web2c/luatexdir/slnunicode'
   '';
 
-  buildInputs = [ lua5_3 zlib ];
+  buildInputs = [ texlua zlib ];
 
   # gzclose frees the file even when it reports an error, so a kept handle is freed again by __gc;
   # gzread returns -1 on error, which lgzip adds to a buffer length.
@@ -28,8 +28,8 @@ stdenv.mkDerivation {
         '{ int got = gzread(f, p, rlen); nr = got < 0 ? 0 : got; }'
   '';
 
-  # LuaTeX's own Lua defines (m4/kpse-lua53-flags.m4). lauxlib.c supplies luaL_openlib, which
-  # nixpkgs' liblua leaves out; -Bsymbolic keeps every reference to these copies inside the module.
+  # LuaTeX's own Lua defines (m4/kpse-lua53-flags.m4). -Bsymbolic keeps every reference to the
+  # module's own copies of the Lua sources inside the module.
   buildPhase = ''
     lua=libs/lua53/lua53-src/src
     lt=texk/web2c/luatexdir
