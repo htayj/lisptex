@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:lisptex.eqtb
    #:eqtb #:eqtb-host #:make-eqtb #:install-primitive #:enable-primitive
-   #:print-esc #:print-math-code #:+xmath-given-cmd+
+   #:*primitive-rows* #:print-cmd-chr
    #:host #:host-print-token-list #:eq-type #:equiv
    #:+call-cmd+ #:+top-bot-mark-cmd+)
   (:export

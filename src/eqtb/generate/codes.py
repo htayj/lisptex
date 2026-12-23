@@ -162,7 +162,7 @@ with open(os.path.join(output, "codes.lisp"), "w", encoding="utf-8") as f:
         f.write("\n".join(f"  ({lisp(n)} {values[n]})" for n in names))
         f.write(")\n")
     f.write(
-        "\n(defparameter *luatex-primitives*\n"
+        "\n(defparameter *primitive-rows*\n"
         "  '(;; name command chr offset origin\n"
     )
     f.write(

@@ -1,5 +1,6 @@
 (in-package #:lisptex.eqtb)
 
+(defconstant +one-inch+ 4736286)
 (defconstant +word-count+ (- (1+ +eqtb-size+) +int-base+))
 (defconstant +max-level+ 65535)
 (defconstant +cat-code-table-max+ 32767)
@@ -28,6 +29,8 @@
   (hash-used +frozen-control-sequence+ :type location)
   (hash-high 0 :type location)
   (hash-extra 0 :type location)
+  (mag-set 0 :type word)
+  (true-inch +one-inch+ :type word)
   (cs-count 0 :type location)
   (no-new-control-sequence t :type boolean)
   (last-cs-name +null-cs+ :type location)
@@ -72,7 +75,7 @@
 (define-readers
   (eqtb-host %host) (cs-count %cs-count)
   (cur-level %cur-level) (cur-group %cur-group) (cur-boundary %cur-boundary)
-  (max-save-stack %max-save-stack))
+  (max-save-stack %max-save-stack) (true-inch %true-inch))
 
 (defmacro define-accessors (&rest rows)
   `(progn

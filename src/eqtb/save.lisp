@@ -157,7 +157,7 @@
     (flet ((overridden (text result)
              (when (> (int-par eqtb +tracing-commands-code+) 1)
                (with-diagnostic (stream eqtb :fresh-line t)
-                 (write-string text stream)))
+                 (tprint-text text stream)))
              result))
       (cond ((and (minusp global-defs) globalp) (overridden "{\\global canceled}" nil))
             ((and (plusp global-defs) (not globalp)) (overridden "{\\global enforced}" t))
