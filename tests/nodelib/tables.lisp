@@ -53,6 +53,8 @@
     "node.new('whatsit', 'zork')" "node.new(8, 12)" "node.new({})" "node.direct.new(-1)"
     "node.getglue(node.new('kern'))" "node.is_zero_glue(node.new('kern'))"
     "node.setglue(node.new('kern'), 1)" "node.first_glyph()" "node.direct.first_glyph()"
+    "(function() local d = node.direct local a, b = d.new('kern'), d.new('glyph', 1) d.setlink(a, b)
+      return d.first_glyph(a, a), d.first_glyph(a, b) == b, d.first_glyph(a) == b end)()"
     "node.direct.setdir(node.direct.new(0), 'zork')" "node.direct.setdir(node.direct.new(0), 1)"
     "node.direct.setdirection(node.direct.new(0), 'TLT')"
     "node.direct.setdirection(node.direct.new(0), 9)"

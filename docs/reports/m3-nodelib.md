@@ -55,5 +55,33 @@ A call that needs a missing hook signals `not-wired`, which reaches Lua as `node
 - `length` and `count` with an end node that is not in the list raise an error; LuaTeX runs off the list. `getproperty` on something that is no node raises an error; LuaTeX crashes.
 - Invalid UTF-8 in a string for a token field gives no TeX error.
 - `node.direct.prepend_prevdepth` has its test for lists the wrong way round in LuaTeX and then reads fields that other nodes do not have. Here that raises an error.
-- Not reproduced, as they are accidents of LuaTeX's memory: glue orders above 4 in packed lists (an error here), infinite `glue_set` in `rangedimensions` (a floating-point error here), references to token lists missing after a `pdf_action` is copied, attribute 0 in lists that have only negative attributes, uninitialised words of `pseudo_line` and `shape`, `setglue` on a box with fewer than three values, and `node.direct.insert_before` with too few arguments.
-- The gap of `lisptex-pack` for an excess of exactly -2^31 shows here too.
+- Not reproduced, as they are accidents of LuaTeX's memory: glue orders outside 0 to 4 in packed lists (an error here), infinite `glue_set` in `rangedimensions` (a floating-point error here), references to token lists missing after a `pdf_action` is copied, attribute 0 in lists that have only negative attributes, uninitialised words of `pseudo_line` and `shape`, `setglue` on a box with fewer than three values, and `node.direct.insert_before` with too few arguments.
+- The gap of `lisptex-pack` for an excess of exactly -2^31 shows here too. `natural-sizes` also signals a type error if set glue adds up to -2^31, where LuaTeX saturates.
+- `node.direct.insert_before` and `insert_after` without a new node return their first two arguments.
+
+## Tests
+
+`make test SYSTEMS="lisptex-nodelib"` takes about 35 s. `NODELIB_TRIALS` sets the cases per property (default 400). Scratch files honour `TMPDIR`; a luatex that does not answer within 20 s is stopped and counts as a failure.
+
+- A case is a random sequence of steps over both APIs. `tests/nodelib/case.lua` interprets it in the reference luatex and in a Lua state with this library. Compared as text: every returned value, every error message, and all fields of all nodes left at the end, read through both APIs. Nodes are named in the order of their creation, as the two engines number them differently.
+- 15 properties, one for each area (fields, accessors, lists, attributes, glue, packing, shaping, interline glue, protrusion, properties, the current list, whatsit data, types, wrong arguments) and one with everything mixed. Fonts are cmr10, cmti10 and `\nullfont`; language 1 has patterns and exceptions.
+- Key sets, type and field tables, about 150 fixed expressions for argument handling, and fatal errors, all against luatex.
+- Without the reference: unwired hooks, handle reuse, double frees, the lifetime of Lua data, static nodes.
+
+Output of the test command:
+
+```
+PASS      lisptex-nodelib            31s
+```
+
+Larger runs, all without a difference on the last version of the generators or one that differs only in what it leaves out: packing 10,000 cases, shaping, list operations and the mixed property 8,000 each, the others 5,000 each.
+
+The generators avoid what LuaTeX leaves undefined, and the values of the known gaps above.
+
+Planted bugs: 28, one at a time, 400 cases each. 27 were caught, the one in the range of `first_glyph` only after a fixed case was added. The survivor gives the library its own node 0 instead of the shaper's. LuaTeX has one such node for both, but no test found a call where that shows.
+
+`mlist_to_hlist`, `make_extensible`, `family_font` with real families, and font expansion (all fonts here have none) are not compared with luatex.
+
+## Environment
+
+The repo flake: LuaTeX 1.22.0, SBCL, parachute, check-it.
