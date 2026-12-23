@@ -1,0 +1,57 @@
+(in-package #:lisptex.texlib)
+
+(defun texio-selector (target)
+  "get_selector_value: the selector a string or a \\write stream number stands for."
+  (cond ((integerp target)
+         (if (pr::file-can-be-written-p printer target) target pr:+term-and-log+))
+        ((null target) nil)
+        (t (let ((name (octets-string target)))
+             (cond ((string= name "log") pr:+log-only+)
+                   ((string= name "term") pr:+term-only+)
+                   (t pr:+term-and-log+))))))
+
+(defun text-of (value)
+  (if (numberp value)
+      (string-octets (lua-number-string value))
+      value))
+
+(defun lua-number-string (value)
+  "lua_tostring of a number."
+  (cond ((integerp value) (format nil "~D" value))
+        ((and (= value (ffloor value)) (< (abs value) 1d16)) (format nil "~,1F" value))
+        (t (string-downcase (format nil "~,14,,,,,'eG" value)))))
+
+(defun close-input-level ()
+  "texio.closeinput: drop what is being read at the top and the file under it."
+  (let ((depth (tk:input-depth in)))
+    (when (> depth 1)
+      (let ((top (top-level)))
+        (cond ((level-file-p top) (tk::pop-level in))
+              (t (tk:end-token-list in))))
+      (when (and (> (tk:input-depth in) 1) (level-file-p (top-level)))
+        (tk::end-file-reading in)))))
+
+(define-primitives texio-primitives
+  ("early" () (flag (null (pr:printer-job-name printer))))
+  ("write" (newline early target &rest strings)
+   (let ((strings (mapcar #'text-of strings)))
+     (cond ((truth early)
+            (apply (if (truth newline) #'pr:texio-write-nl #'pr:texio-write)
+                   printer (texio-selector target) strings))
+           ((truth newline) (dolist (string strings) (tprint-nl string)))
+           (t (dolist (string strings) (tprint string)))))
+   (values))
+  ("begin" (target)
+   (let ((old selector)
+         (new (texio-selector target)))
+     (when new (setf selector new))
+     (unless (or (= selector pr:+term-and-log+) (= selector pr:+log-only+)
+                 (= selector pr:+term-only+) (pr::file-can-be-written-p printer selector))
+       (pr:normalize-selector printer))
+     old))
+  ("finish" (old) (setf selector old) (values))
+  ("setescape" (on) (setf (pr:printer-escape-controls printer) (truth on)) (values))
+  ("closeinput" () (close-input-level) (values)))
+
+(defun install-texio-library (state libraries)
+  (run-library state libraries "texio" (texio-primitives)))
