@@ -345,7 +345,7 @@
          (tprint "alignment tab character ") (print-code chr))
         ((= cmd +undefined-cs-cmd+) (tprint "undefined"))
         (t (print-str (with-output-to-string (stream)
-                        (tb:print-cmd-chr eqtb cmd (if (integerp chr) chr 0) stream))))))
+                        (cm:print-cmd-chr eqtb cmd (if (integerp chr) chr 0) stream))))))
 
 (defun show-token-list (tokens start end &key (limit 10000000) mark)
   "LuaTeX's show_token_list over TOKENS[START,END). MARK is the index at which the

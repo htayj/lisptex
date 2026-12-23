@@ -1,6 +1,6 @@
 (defsystem "lisptex-engine"
   :description "LuaTeX macro processor: expansion, conditionals, scanning, assignments, main control."
-  :depends-on ("lisptex-arith" "lisptex-tokens" "lisptex-eqtb")
+  :depends-on ("lisptex-arith" "lisptex-tokens" "lisptex-eqtb" "lisptex-commands")
   :pathname "src/engine/"
   :serial t
   :components ((:file "package")

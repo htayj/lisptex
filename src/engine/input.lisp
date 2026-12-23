@@ -308,7 +308,7 @@
 
 (defun native-path (name)
   (merge-pathnames (sb-ext:parse-native-namestring name)
-                   (or directory *default-pathname-defaults*)))
+                   (or work-directory *default-pathname-defaults*)))
 
 (defun find-input-file (name)
   "The name LuaTeX would report for the input file NAME, or NIL when there is none."
@@ -369,9 +369,7 @@
 (defun scan-file-name-toks ()
   (let ((save-status scanner-status)
         (save-def-ref def-ref))
-    (let* ((tokens (scan-toks nil t))
-           (inhibit-par-tokens t))
-      (split-file-name (octets-string (tokens-to-octets tokens))))
+    (split-file-name (octets-string (tokens-to-octets (scan-toks nil t))))
     (setf scanner-status save-status
           def-ref save-def-ref)))
 
@@ -425,7 +423,8 @@
         (let* ((slash (position #\/ found :from-end t))
                (base (subseq found (if slash (1+ slash) 0)))
                (dot (position #\. base :from-end t)))
-          (setf job-name (if (and dot (plusp dot)) (subseq base 0 dot) base)))
+          (setf job-name (or requested-job-name
+                             (if (and dot (plusp dot)) (subseq base 0 dot) base))))
         (open-log-file))
       (cond ((> (+ term-offset (length found)) (- +max-print-line+ 2)) (print-ln))
             ((or (plusp term-offset) (plusp file-offset)) (print-char 32)))
@@ -476,13 +475,13 @@
 (defun open-output-stream (name)
   (handler-case
       (open (merge-pathnames (sb-ext:parse-native-namestring name)
-                             (or output-directory directory *default-pathname-defaults*))
+                             (or output-directory work-directory *default-pathname-defaults*))
             :direction :output :if-exists :supersede :element-type 'octet)
     (error () nil)))
 
 (defun open-log-file ()
   (let ((old-setting selector))
-    (unless job-name (setf job-name "texput"))
+    (unless job-name (setf job-name (or requested-job-name "texput")))
     (setf log-name (concatenate 'string job-name ".log"))
     (setf log-file (or (open-output-stream log-name)
                        (progn (setf selector +term-only+)

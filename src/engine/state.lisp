@@ -138,6 +138,7 @@
   (long-help-seen nil)
   (halt-on-error nil)
   (job-name nil)
+  (requested-job-name nil)
   (open-parens 0 :type fixnum)
   (name-in-progress nil)
   (cur-name "")
@@ -159,11 +160,11 @@
   (pseudo-files '())
   (set-box-allowed t)
   (stdin nil)
-  (directory nil)
+  (work-directory nil)
   (output-directory nil)
   (expr-nesting 0 :type fixnum)
   (ini t)
-  (banner "This is LuaTeX, Version 1.22.0 (TeX Live 2025/nixos.org) ")
+  (banner "")
   (prev-depth -65536000)
   (space-factor 0)
   (prev-graf 0)
@@ -198,7 +199,7 @@
   (values (gethash (+ (ash cmd 32) chr) prim-keys)))
 
 (defun initialize-prim-keys ()
-  (loop for (name command chr) in tb::*luatex-primitives*
+  (loop for (name command chr) in cm:*primitive-rows*
         when (integerp chr)
           do (setf (gethash (+ (ash command 32) chr) prim-keys)
                    (intern (string-upcase name) :keyword))))
