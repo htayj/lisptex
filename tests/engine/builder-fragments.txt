@@ -1,0 +1,671 @@
+== spec
+
+ to @d
+ spread @e
+ to @e
+ dir TRT
+ to 100pt
+ spread -@e
+ attr 3 = @s
+ dir TRT to @e
+== hbox
+ab
+x y
+\kern@d
+\hskip @e plus @d minus 2pt
+\penalty@n
+\vrule
+\char@c
+fi ffl AV
+\hfil
+\tenit f\/ g
+\tentt a b
+\tenrm
+\big Q
+\sevenrm s t
+\twit W\/
+\hfill
+\hss
+\hfilneg
+\hskip 0pt plus @s fil minus @t fill
+\vrule width @e height @d depth @s pt
+\leaders\hrule\hskip @e plus 1fil
+\leaders\hbox to 5pt{.\hss}\hskip @e
+\cleaders\hbox{-}\hskip 20pt
+\xleaders\copy1\hfil
+\discretionary{a}{b}{c}
+\-
+\accent@c e
+\accent 18 \tenit a
+\/
+\spacefactor @a@s .
+\sfcode`a=@a a b
+\spaceskip=@e plus 1pt
+\xspaceskip=@s pt minus 1pt
+\hbox{in\kern@d}
+\hbox to @e{c\hfil}
+\vbox{\hbox{u}\hbox{v}}
+\vtop{\hbox{p}\kern@d\hbox{q}}
+\raise@d\hbox{r}
+\lower@d\copy1
+\copy1
+\box1
+\mark{m@s}
+\vadjust{\kern@d}
+\insert100{\hbox{i}}
+\indent
+\noindent
+T. A! b? c: d; e, f
+\textdir TRT x\textdir TLT
+\attribute1=@s z
+\boundary @s
+\noboundary f\noboundary i
+\protrusionboundary @t
+\wordboundary
+\leftghost`( \rightghost`)
+\showlists
+\wd1=@d
+\ht1=@e \dp1=@s pt
+{\tenit grouped} g
+\begingroup\tentt gr\endgroup
+\char`\{ \char`\}
+\hrule
+\vskip @d
+\par
+\unskip
+\unkern
+\unpenalty
+\vrule height @d
+\hbox spread @e{s \hfil t}
+\discretionary{-}{}{\kern@d}
+\discretionary{\vrule}{\hbox{b}}{fi}
+\exhyphenchar=`- a-b
+\exhyphenchar=-1 c-d
+\char 300
+\nullfont x\tenrm
+\fontdimen2\tenrm=@s pt a b
+\tracinglostchars=@t \char 200
+\localleftbox{L}
+\hbox{}
+\penalty-@n
+\boxmaxdepth=@s pt \vbox{\hbox{g}\hbox{y}}
+\hbox attr 5=@s{t}
+\quitvmode
+\leftskip=@e
+\hskip-@e minus -@d
+\kern-@e
+== vbox
+\hbox{a}
+\hbox{gy}
+\kern@d
+\vskip @e plus @d minus 1pt
+\penalty@n
+\hrule
+\hrule height @s pt depth @t pt width @e
+\vfil
+\vfill
+\vss
+\vfilneg
+\moveleft@d\hbox{l}
+\moveright@e\copy1
+\prevdepth=@d
+\prevdepth=-1000pt
+\baselineskip=@e plus 1pt
+\lineskip=@s pt
+\lineskiplimit=@d
+\copy1
+\box1
+\leaders\vrule\vskip @e
+\leaders\hrule\vfil
+\cleaders\vbox{\hbox{.}}\vskip 30pt
+\xleaders\copy1\vskip 40pt
+\mark{v@s}
+\insert@a{\hbox{ins}\penalty@n}
+\vbox{\hbox{n}\kern@d}
+\vtop{\hbox{t}\hbox{u}}
+\vbox to @e{\hbox{w}\vss}
+\showthe\prevdepth
+\showlists
+\boxmaxdepth=@s pt
+\splittopskip=@e
+\hbox to @e{\big Xy\hfil}
+\hbox{\sevenrm small}
+\hbox{\vrule height @e depth @d}
+\vrule
+\vadjust{\kern1pt}
+\unskip
+\unkern
+\unpenalty
+\setbox3\lastbox
+\vskip 0pt plus @s fil minus @t fil
+\hskip @d
+x
+\indent
+\noindent\par
+\vbox spread @e{\hbox{s}\vfil}
+\vtop to @e{\kern@d\hbox{t}\vss}
+\hrule height @d
+\topskip=@e
+\interlinepenalty=@n
+\raise@d\hbox{r}
+\moveleft@d\vbox{\hbox{m}}
+{\baselineskip=@e \hbox{in}}
+\begingroup\lineskip=5pt\hbox{g}\endgroup
+\hbox dir TRT{rtl}
+\bodydir TRT
+\attribute2=@s \hbox{a}
+\mark{}
+\marks@s{cls}
+\kern-@e
+\vskip-@e
+\penalty-@n
+\parskip=@s pt plus 1pt
+\discretionary{a}{b}{c}
+\char@c
+\end
+== para-params
+\hsize=@e0pt
+\hsize=1@a pt
+\parindent=@d
+\tolerance=@n
+\pretolerance=@n
+\pretolerance=-1
+\hyphenpenalty=@n
+\linepenalty=@a
+\leftskip=@s pt
+\rightskip=@s pt plus @e
+\parfillskip=@d
+\parfillskip=0pt plus 1fil
+\emergencystretch=@e
+\looseness=1
+\looseness=-1
+\hangindent=@d \hangafter=@t
+\hangindent=-@e \hangafter=-@t
+\parshape 2 @s pt 1@a pt @t pt 9@s pt
+\parshape 3 0pt 80pt 10pt 100pt 20pt 1@a pt
+\interlinepenalty=@n
+\clubpenalty=@n
+\widowpenalty=@n
+\adjdemerits=@n
+\doublehyphendemerits=@n
+\finalhyphendemerits=@n
+\baselineskip=@e plus 1pt
+\lineskip=@s pt \lineskiplimit=@d
+\parskip=@s pt plus 1pt
+\everypar{E}
+\everypar{\kern@d}
+\tracingparagraphs=1
+\tenit
+\tentt
+\big
+\sevenrm
+\twit
+\spaceskip=@s pt plus 2pt minus 1pt
+\xspaceskip=@e
+\interlinepenalties 3 @a @n 7
+\clubpenalties 2 @n @a
+\widowpenalties 2 @a @n
+\lastlinefit=@a
+\exhyphenpenalty=@n
+\hbadness=@n
+\hfuzz=@e
+\vbadness=@n
+\brokenpenalty=@n
+\linepenalty=@n
+\tolerance=10000
+\tolerance=@a
+\overfullrule=@s pt
+\pardir TRT
+\textdir TRT
+\localinterlinepenalty=@n
+\localbrokenpenalty=@a
+\localleftbox{\tentt>}
+\localrightbox{\tentt<}
+\localleftbox{fi AV>}\localrightbox{<ff}
+\protrudechars=@t \rpcode\tenrm`,=@a \lpcode\tenrm`a=@n
+\adjustspacing=@t
+\hyphenchar\tenrm=-1
+\hyphenchar\tenrm=`-
+\boxmaxdepth=@s pt
+\rightskip=0pt plus 1fil
+\leftskip=0pt plus @s fil
+\prevgraf=@t
+\parshapelength 2 \parshapeindent 1
+\tracingonline=0 \tracingparagraphs=1
+\hsize=@s pt
+\hsize=-@e
+== para-text
+@w
+@w, @w
+@w. @w
+\par @w
+\noindent @w
+\indent @w
+@w\penalty@n
+@w\penalty-10000
+@w\hfil\penalty-10000
+@w\kern@d
+@w \hbox{box} @w
+@w \vrule @w
+@w\vadjust{\kern@d} @w
+@w\vadjust pre {\hbox{pre}} @w
+@w \tenit @w\/ \tenrm @w
+@w \tentt @w \tenrm
+@w\-@w
+@w-@w
+@w \discretionary{a}{b}{c}@w
+@w\hskip @e plus @d @w
+@w \mark{p} @w
+@w \insert200{\hbox{f}} @w
+@w\par\showthe\prevgraf @w
+@w \showlists
+@w \hfill\penalty-@n
+@w \spacefactor @a @w
+@w \vskip @d @w
+@w \hrule @w
+@w \par\vskip @e \noindent @w
+@w \char@c @w
+@w {\big @w} @w
+@w \textdir TRT @w \textdir TLT @w
+@w \penalty 10000 @w
+@w \accent 19 e@w
+@w \hbox to @e{\hfil} @w
+@w \vbox{\hsize=50pt @w} @w
+@w \vtop{\hbox{@w}} @w
+@w \leaders\hrule\hfil @w
+@w \unskip\unskip @w
+@w \setbox3\lastbox @w
+@w \par\prevdepth=@d @w
+@w\hfil\break @w
+@w\par\parshape 0 \hangindent 0pt @w
+@w \looseness=@t @w
+@w fi ffi fl -- --- `` '' @w
+@w \sevenrm @w \tenrm
+@w \unpenalty\unkern @w
+@w\nobreak\ @w
+@w \boundary 1 @w
+@w\noboundary @w
+@w \lastlinefit=500 @w
+@w\par\everypar{} @w
+@w \hsize=9@s pt @w
+== hyph-params
+\hsize=@e pt
+\hsize=5@s pt
+\hsize=1@a pt
+\lefthyphenmin=@t \righthyphenmin=@s
+\hyphenpenalty=@n
+\exhyphenpenalty=@n
+\uchyph=@t
+\uchyph=-1
+\hyphenchar\tenrm=-1
+\hyphenchar\tenrm=`+
+\hyphenchar\tenrm=`-
+\language=@t
+\language=1@a \patterns{1a 1o 2b1c}
+\language=2 \hyphenation{su-per-cal-if-rag-il-is-tic}
+\hyphenation{con-sti-tu-tion ma-nu-script}
+\hyphenation{in-ter-na-tion-al-i-za-tion ta-ble}
+\language=2@a \patterns{1k 1t 4x1y 1a 1e 1o}
+\lccode`A=0 \lccode`B=`b
+\lccode`e=0
+\lccode`-=`- \lccode`'=`'
+\prehyphenchar=`=
+\posthyphenchar=`+
+\preexhyphenchar=`<
+\postexhyphenchar=`>
+\prehyphenchar=0
+\hyphenationmin=@s
+\hjcode`e=`a
+\hjcode`x=0
+\savinghyphcodes=1 \language=3@a \patterns{1e 1i}
+\exhyphenchar=`=
+\exhyphenchar=-1
+\hyphenationbounds=@t
+\compoundhyphenmode=1
+\hyphenpenaltymode=@s
+\automatichyphenpenalty=@n
+\explicithyphenpenalty=@n
+\automatichyphenmode=@t
+\tolerance=@n
+\pretolerance=@n
+\pretolerance=-1 \tolerance=200
+\tracingparagraphs=1
+\tenit
+\tentt
+\big
+\parindent=0pt
+\emergencystretch=@e
+\doublehyphendemerits=@n \finalhyphendemerits=@a
+\setlanguage 1
+\rightskip=0pt plus @s pt
+\discretionaryligaturemode=@t
+\exceptionpenalty=@n
+\showthe\prehyphenchar \showthe\hyphenationmin \showthe\hjcode`e
+\hyphenchar\tentt=`-
+\hyphenation{a-b-c-d-e-f}
+\language=4@a \patterns{.un1 1ing. a1b 1e 1i}
+== hyph-text
+@w
+@w, @w
+supercalifragilistic @w
+internationalization @w
+constitution manuscript @w
+table tables manu-script @w
+@w mother-in-law @w
+@w Capital Table @w
+@w \tenit @w \tenrm
+@w ABC BANANA @w
+@w undoing unable abba @w
+@w ex=ample @w
+@w \language=1 @w \language=0
+@w \hbox{banana} @w
+@w ba\kern0pt nana @w
+@w ba{}nana ef{}fi @w
+@w office affiliation @w
+@w ex\discretionary{x-}{y}{z}plicit @w
+@w a--b---c @w
+@w\par @w
+@w kayak tyxyl oxygen @w
+@w don't o'clock @w
+@w \char`b\char`a\char`n\char`a @w
+@w e\accent 19 e banana @w
+@w banana\penalty@n\ banana @w
+@w \uchyph=0 Banana \uchyph=1 Banana @w
+@w \setlanguage 2 banana @w
+@w \lefthyphenmin=1 abe \righthyphenmin=1 abe @w
+@w 123banana456 (banana) @w
+@w \tentt banana \tenrm banana @w
+@w banana\-banana @w
+@w \noboundary banana\boundary 1 @w
+@w \hyphenchar\tenrm=-1 banana @w
+== words
+banana
+manuscript
+editor
+the
+of
+table
+demonstration
+reiteration
+nominative
+bandicoot
+a
+I
+office
+difficult
+waffle
+typesetting
+paragraph
+hyphenation
+to
+is
+AVATAR
+Tomato
+quixotic
+xylophone
+elementary
+unbelievable
+it
+do
+anatomical
+operation
+== unbox-h
+ab
+\kern@d
+\hskip @e plus 1pt
+\penalty@n
+\hbox{in}
+\vrule
+x y
+\hfil
+\discretionary{a}{b}{c}
+\mark{u}
+\vbox{\hbox{v}}
+\tenit it\/
+\raise@d\hbox{r}
+\vadjust{\kern1pt}
+\insert100{\hbox{i}}
+\char@c
+\accent 19 e
+\textdir TRT r\textdir TLT
+== unbox-v
+\hbox{a}
+\kern@d
+\vskip @e plus 1pt
+\penalty@n
+\hrule
+\hbox{gy}
+\moveleft@d\hbox{m}
+\vfil
+\mark{w}
+\vbox{\hbox{n}}
+\insert100{\hbox{j}}
+\hbox to @e{q\hfil}
+== unbox-ops-h
+\unhbox1
+\unhcopy1
+\unhcopy1 \unskip
+\unhcopy1 \unkern
+\unhcopy1 \unpenalty
+\unhcopy1 \setbox5\lastbox
+\showthe\lastpenalty
+\showthe\lastkern
+\showthe\lastskip
+\showthe\lastnodetype
+\unskip
+\unkern
+\unpenalty
+\setbox5\lastbox \showbox5
+\unhcopy3
+\unvcopy1
+\unhbox@r
+\unhcopy@r
+\box@r
+\copy@r
+\global\setbox5\hbox{g}
+{\setbox1\hbox{local}\unhcopy1}
+\kern@d \showthe\lastkern \unkern \showthe\lastkern
+\penalty@n \showthe\lastpenalty \unpenalty
+\hskip @e minus @d \showthe\lastskip \unskip \showthe\lastskip
+x\showthe\lastnodetype
+\hbox{b}\showthe\lastnodetype \setbox5\lastbox
+\unhcopy1 \unhcopy1
+\unhbox 9
+\lastbox
+\unvbox3
+\vrule\showthe\lastnodetype
+\unhcopy1 \unskip\unkern\unpenalty\unskip\unkern\unpenalty
+\wd1=@e \unhcopy1
+\setbox1\hbox{\unhbox1 z}
+\setbox1\copy3
+\showbox1
+\ifhbox1 H\fi \ifvbox1 V\fi \ifvoid1 E\fi \ifhbox3 h\fi \ifvbox3 v\fi \ifvoid3 e\fi
+\message{\the\wd1,\the\ht3,\the\dp3,\the\wd9}
+\discretionary{a}{}{} \showthe\lastnodetype
+\unhcopy1 \showthe\lastpenalty \showthe\lastkern \showthe\lastskip
+\mark{k}\showthe\lastnodetype \unskip
+\setbox5\hbox{\unhcopy1 \unskip \global\setbox6\lastbox}
+\box6
+\unhcopy 256
+\copy 300
+== unbox-ops-v
+\unvbox3
+\unvcopy3
+\unvcopy3 \unskip
+\unvcopy3 \unkern
+\unvcopy3 \unpenalty
+\unvcopy3 \setbox5\lastbox
+\showthe\lastpenalty
+\showthe\lastkern
+\showthe\lastskip
+\showthe\lastnodetype
+\unskip
+\unkern
+\unpenalty
+\setbox5\lastbox \showbox5
+\unvcopy1
+\unhcopy3
+\unvbox@r
+\unvcopy@r
+\box@r
+\copy@r
+\kern@d \showthe\lastkern \unkern
+\penalty@n \showthe\lastpenalty \unpenalty
+\vskip @e \showthe\lastskip \unskip
+\hbox{b}\showthe\lastnodetype \setbox5\lastbox
+\hrule \showthe\lastnodetype
+\unvcopy3 \unvcopy3
+\unvbox 9
+\lastbox
+\unvcopy3 \showthe\prevdepth
+\unvcopy3 \unskip\unkern\unpenalty\unskip\setbox5\lastbox\unskip
+\setbox3\vbox{\unvbox3 \hbox{z}}
+\showbox3
+\ht3=@e \dp3=@d \unvcopy3
+\message{\the\ht3,\the\dp3,\the\wd3}
+\setbox3\vtop{\unvcopy3}
+\splittopskip=@e \vbox{\unvcopy3}
+== lua
+dump(tex.box[1])
+dump(tex.box[3].head)
+dump(tex.getbox(2))
+local b = tex.box[1] texio.write_nl(b.width..' '..b.height..' '..b.depth..' '..b.shift..' '..b.dir)
+local b = tex.box[3] texio.write_nl(node.type(b.id)..' '..node.length(b.head)..' '..node.count(node.id('hlist'), b.head))
+texio.write_nl(tex.wd[1]..' '..tex.ht[1]..' '..tex.dp[1]..' '..tex.getboxwd(3))
+tex.box[2] = node.copy(tex.box[1])
+tex.setbox(2, node.copy_list(tex.box[3]))
+tex.box[1] = nil
+tex.box[@r] = nil
+local b = tex.box[1] if b then b.width = @a*1000 b.shift = @s*65536 end
+local b = tex.box[1] if b and b.head then b.head = node.remove(b.head, b.head) end
+local b = tex.box[1] if b then local k = node.new('kern') k.kern = @a*100 b.head = node.insert_before(b.head, b.head, k) end
+local b = tex.box[1] if b then local p = node.new('penalty') p.penalty = @n b.head = node.insert_after(b.head, node.tail(b.head), p) end
+local b = tex.box[1] if b then local w, h, d = node.dimensions(b.head) texio.write_nl(w..' '..h..' '..d) end
+local b = tex.box[1] if b then local w, h, d = node.dimensions(b.glue_set, b.glue_sign, b.glue_order, b.head) texio.write_nl(w..' '..h..' '..d) end
+local b = tex.box[1] if b then local h = node.copy_list(b.head) local n, bad = node.hpack(h, @a*5000, 'exactly') texio.write_nl(n.width..' '..bad..' '..n.glue_sign..' '..n.glue_order) tex.box[2] = n end
+local b = tex.box[1] if b then local h = node.copy_list(b.head) local n = node.hpack(h, @s*65536, 'additional') texio.write_nl(n.width..' '..n.height..' '..n.depth) tex.box[2] = n end
+local b = tex.box[3] if b then local n, bad = node.vpack(node.copy_list(b.head), @a*9000, 'exactly') texio.write_nl(n.height..' '..n.depth..' '..bad) tex.box[2] = n end
+local b = tex.box[3] if b then local n = node.vpack(node.copy_list(b.head)) texio.write_nl(n.height..' '..n.depth..' '..n.width) node.flush_list(n) end
+local b = tex.box[1] if b then for n in node.traverse_id(node.id('glyph'), b.head) do n.char = n.char + @t end end
+local b = tex.box[1] if b then for n in node.traverse_id(node.id('glue'), b.head) do n.width = @a*100 n.stretch = @s*65536 n.stretch_order = @t end end
+local b = tex.box[3] if b then for n in node.traverse_id(node.id('hlist'), b.head) do n.shift = @s*65536 end end
+local b = tex.box[1] if b then texio.write_nl(tostring(node.has_glyph(b.head) and true)..' '..node.type(node.tail(b.head).id)) end
+local b = tex.box[1] if b then local g = node.first_glyph(b.head) if g then texio.write_nl(g.char..' '..g.font..' '..g.width..' '..g.height..' '..g.depth) end end
+local b = tex.box[1] if b then local l = node.last_node and node.slide(b.head) texio.write_nl(node.type(l.id)..' '..l.subtype) end
+local g = node.new('glyph') g.font = 1 + @t g.char = @c local n = node.hpack(g) texio.write_nl(n.width..' '..n.height..' '..n.depth) tex.box[2] = n
+local r = node.new('rule') r.width = @a*1000 r.height = @s*65536 r.depth = @t*65536 tex.box[2] = node.hpack(r)
+local g = node.new('glue') g.width = @a*500 g.stretch = 65536 g.stretch_order = @t local k = node.new('kern', 1) k.kern = -@a*10 g.next = k tex.box[2] = node.hpack(g, 655360, 'exactly')
+local n = tex.nest[tex.nest.ptr] texio.write_nl(tex.nest.ptr..' '..n.mode..' '..n.modeline..' '..n.prevdepth..' '..n.prevgraf)
+texio.write_nl(tostring(tex.isbox(1))..' '..tostring(tex.box[9])..' '..tostring(tex.isbox(70000)))
+local b = tex.box[3] if b then local t = {} for n, id, sub in node.traverse(b.head) do t[1+(#t)] = id..':'..sub end texio.write_nl(table.concat(t, ' ')) end
+local b = tex.box[1] if b then local t = {} for n in node.traverse_char(b.head) do t[1+(#t)] = n.char end texio.write_nl(table.concat(t, ' ')) end
+local b = tex.box[1] if b then b.head = node.kerning(node.ligaturing(b.head)) dump(b.head) end
+local b = tex.box[1] if b and b.head then local h = node.copy_list(b.head) lang.hyphenate(h) dump(h) node.flush_list(h) end
+local b = tex.box[1] if b then b.dir = 'TRT' texio.write_nl(b.dir) end
+if @a < 60 then node.hpack(@s) end
+if @a < 60 then tex.linebreak(@s) end
+if @a < 60 then lang.hyphenate(nil) end
+local b = tex.box[1] if b and b.head then local h = node.copy_list(b.head) local lp = node.new('local_par') lp.next = h h.prev = lp local t = node.tail(h) local p = node.new('penalty') p.penalty = 10000 t.next = p p.prev = t local g = node.new('glue', 15) g.stretch = 65536 g.stretch_order = 2 p.next = g g.prev = p local l, i = tex.linebreak(lp, {hsize = (20+@a)*65536, tolerance = 10000}) texio.write_nl(i.demerits..' '..i.looseness..' '..i.prevdepth..' '..i.prevgraf) tex.box[2] = node.vpack(l) end
+local b = tex.box[1] if b and b.head then local h = node.copy_list(b.head) local lp = node.new('local_par') lp.next = h h.prev = lp local t = node.tail(h) local p = node.new('penalty') p.penalty = 10000 t.next = p p.prev = t local g = node.new('glue', 15) g.stretch = 65536 g.stretch_order = 2 p.next = g g.prev = p local l, i = tex.linebreak(lp, {hsize = (40+@s)*65536, tolerance = @n, pretolerance = -1, emergencystretch = @a*1000, looseness = @t-2, linepenalty = @a, parshape = {{0, 3000000}, {@a*100, 4000000}}, pardir = 'TLT'}) texio.write_nl(i.demerits..' '..i.looseness..' '..i.prevdepth..' '..i.prevgraf) tex.box[2] = node.vpack(l) end
+local b = tex.box[1] if b and b.head then local h = node.copy_list(b.head) local lp = node.new('local_par') lp.next = h h.prev = lp local t = node.tail(h) local p = node.new('penalty') p.penalty = 10000 t.next = p p.prev = t local g = node.new('glue', 15) g.stretch = 65536 g.stretch_order = 2 p.next = g g.prev = p local l, i = tex.linebreak(lp, {hsize = (30+@s)*65536, tolerance = 10000, hangindent = @a*1000, hangafter = @t-3, clubpenalty = @n, widowpenalty = {@a, @n}, interlinepenalty = @a, brokenpenalty = @n, leftskip = node.new('glue_spec'), tracingparagraphs = @t-3}) texio.write_nl(i.demerits..' '..i.looseness..' '..i.prevdepth..' '..i.prevgraf) tex.box[2] = node.vpack(l) end
+local b = tex.box[1] if b and b.head then local h = node.copy_list(b.head) local lp = node.new('local_par') lp.next = h h.prev = lp local t = node.tail(h) local p = node.new('penalty') p.penalty = 10000 t.next = p p.prev = t local g = node.new('glue', 15) g.stretch = 65536 g.stretch_order = 2 p.next = g g.prev = p local l, i = tex.linebreak(lp) texio.write_nl(i.demerits..' '..i.looseness..' '..i.prevdepth..' '..i.prevgraf) tex.box[2] = node.vpack(l) end
+local b = tex.box[1] if b then b.glue_set = 0.5 b.glue_sign = 1 b.glue_order = @t end
+local b = tex.box[3] if b and b.head then texio.write_nl(node.type(b.head.id)..' '..tostring(b.head.prev)..' '..tostring(b.head.next and node.type(b.head.next.id))) end
+local b = tex.box[1] if b then node.set_attribute(b, 7, @a) texio.write_nl(tostring(node.has_attribute(b, 7))..' '..tostring(node.has_attribute(b, 8))) end
+local b = tex.box[3] if b then local x = node.copy_list(b) node.unset_attribute(x, 1) tex.setbox('global', 2, x) end
+local b = tex.box[1] if b then local w = node.rangedimensions and node.rangedimensions(b, b.head) texio.write_nl(tostring(w)) end
+local b = tex.box[1] if b and b.head then local h, t = node.protect_glyphs(b.head) node.unprotect_glyphs(b.head) for n in node.traverse_glyph(b.head) do texio.write_nl(n.subtype..' '..n.char) end end
+local b = tex.box[3] if b and b.head then b.head = node.reverse and b.head or b.head local l = node.tail(b.head) texio.write_nl(node.type(l.id)..' '..tostring(node.prev(l) and node.type(node.prev(l).id))) end
+local d = node.direct local b = tex.box[1] if b then local n = d.todirect(b) texio.write_nl(d.getwidth(n)..' '..d.getheight(n)..' '..d.getdepth(n)..' '..tostring(d.getlist(n) and d.getid(d.getlist(n)))) end
+local d = node.direct local b = tex.getbox(3) if b then local n = d.todirect(b) local c = 0 for x in d.traverse(d.getlist(n)) do c = c + d.getid(x) end texio.write_nl(c) end
+local b = tex.box[1] if b then tex.box[2] = node.hpack(node.copy_list(b.head), 0, 'additional', 'TRT') end
+local b = tex.box[1] if b and b.head then local n = b.head texio.write_nl(table.concat(node.fields(n.id, n.subtype), ' ')) end
+local b = tex.box[1] if b and b.head then texio.write_nl(tostring(node.is_node(b.head) and true)..' '..tostring(node.is_node(5))..' '..node.type(b.id)..' '..tostring(node.subtype)) end
+== lua-tex
+\wd1=@e
+\setbox2\hbox{\unhcopy1}
+\setbox2\vbox{\unvcopy3}
+\setbox1\hbox{\copy1\copy1}
+\setbox3\vbox{\box1\box3}
+\setbox4\hbox{x\directlua{local k = node.new('kern') k.kern = @a*100 node.write(k)}y} \showbox4
+\setbox4\hbox{x\directlua{tex.print(node.copy(tex.box[1]))}y} \showbox4
+\setbox4\hbox{a\directlua{local n = tex.nest[tex.nest.ptr] texio.write_nl(n.mode..' '..node.type(n.head.id)..' '..node.type(n.tail.id)..' '..n.spacefactor)}b}
+\setbox4\vbox{\hbox{a}\directlua{local n = tex.nest.top texio.write_nl(n.mode..' '..n.prevdepth..' '..node.type(n.tail.id)) n.prevdepth = @a*1000}\hbox{b}} \showbox4
+\setbox4\hbox{a\kern@d\directlua{local n = node.last_node() texio.write_nl(node.type(n.id)..' '..n.subtype) node.flush_node(n)}b} \showbox4
+\setbox4\hbox{\directlua{node.write(node.copy_list(tex.box[3]))}\directlua{tex.sprint('z', node.new('penalty'), 'w')}} \showbox4
+\setbox4\vbox{\directlua{tex.box[2] = node.hpack(node.new('rule'))}\box2 \directlua{node.write(node.new('kern'))}} \showbox4
+\showbox2
+\showbox4
+== callbacks
+callback.register('hpack_filter', function(h, g, s, t, d, a) texio.write_nl('HP '..g..' '..s..' '..t..' '..tostring(d)) return h end)
+callback.register('hpack_filter', function(h, g) local k = node.new('kern') k.kern = @a*100 return node.insert_before(h, h, k) end)
+callback.register('hpack_filter', function(h, g) if g == 'hbox' then return true end return h end)
+callback.register('hpack_filter', function(h, g) if g == 'adjusted_hbox' then return false end return true end)
+callback.register('hpack_filter', function(h) local r = node.new('rule') r.width = @a*100 node.insert_after(h, node.tail(h), r) return h end)
+callback.register('hpack_filter', function(h, g) for n in node.traverse_id(node.id('glyph'), h) do n.char = n.char + @t end return h end)
+callback.register('hpack_filter', function(h) return node.remove(h, h) end)
+callback.register('hpack_filter', nil)
+callback.register('hpack_filter', false)
+callback.register('vpack_filter', function(h, g, s, t, m, d) texio.write_nl('VP '..g..' '..s..' '..t..' '..m..' '..tostring(d)) return h end)
+callback.register('vpack_filter', function(h, g) local k = node.new('kern') k.kern = @a*100 return node.insert_before(h, h, k) end)
+callback.register('vpack_filter', function(h, g) if g == 'vtop' then return false end return true end)
+callback.register('vpack_filter', function(h) for n in node.traverse_id(node.id('hlist'), h) do n.shift = @s*65536 end return h end)
+callback.register('vpack_filter', function(h) local p = node.new('penalty') p.penalty = @n node.insert_after(h, node.tail(h), p) return h end)
+callback.register('pre_linebreak_filter', function(h, g) texio.write_nl('PRE '..g..' '..node.length(h)) return h end)
+callback.register('pre_linebreak_filter', function(h) for n in node.traverse_id(node.id('glue'), h) do if n.subtype == 13 then n.width = n.width + @a*10 end end return h end)
+callback.register('pre_linebreak_filter', function(h) for n in node.traverse_id(node.id('glyph'), h) do if n.char == 97 then n.char = 65 end end return true end)
+callback.register('pre_linebreak_filter', function(h) local p = node.new('penalty') p.penalty = -10000 local m = h for i = 1, 4+@s do if m.next then m = m.next end end node.insert_after(h, m, p) return h end)
+callback.register('pre_linebreak_filter', function(h) return false end)
+callback.register('pre_linebreak_filter', function(h) local k = node.new('kern') k.kern = @a*200 return node.insert_before(h, h, k) end)
+callback.register('post_linebreak_filter', function(h, g) texio.write_nl('POST '..g..' '..node.length(h)) return h end)
+callback.register('post_linebreak_filter', function(h) for n in node.traverse_id(node.id('hlist'), h) do n.shift = @s*65536 end return h end)
+callback.register('post_linebreak_filter', function(h) local r = node.new('rule') r.height = @a*100 r.depth = 0 return node.insert_before(h, h, r) end)
+callback.register('post_linebreak_filter', function(h) for n in node.traverse_id(node.id('hlist'), h) do local k = node.new('kern') k.kern = @a*50 n.head = node.insert_before(n.head, n.head, k) end return h end)
+callback.register('post_linebreak_filter', function(h) return false end)
+callback.register('post_linebreak_filter', function(h) return node.remove(h, node.tail(h)) end)
+callback.register('hyphenate', function(h, t) texio.write_nl('HY '..node.length(h)) lang.hyphenate(h, t) end)
+callback.register('hyphenate', function(h, t) end)
+callback.register('hyphenate', false)
+callback.register('hyphenate', function(h, t) for n in node.traverse_id(node.id('glyph'), h) do if n.char == 110 then local d = node.new('disc') node.insert_after(h, n, d) end end end)
+callback.register('ligaturing', function(h, t) texio.write_nl('LIG '..node.type(h.id)..' '..tostring(t and node.type(t.id))) node.ligaturing(h, t) end)
+callback.register('ligaturing', function(h, t) end)
+callback.register('ligaturing', false)
+callback.register('kerning', function(h, t) texio.write_nl('KERN '..node.type(h.id)) node.kerning(h, t) end)
+callback.register('kerning', function(h, t) end)
+callback.register('kerning', false)
+callback.register('kerning', function(h, t) node.kerning(h, t) for n in node.traverse_id(node.id('kern'), h) do n.kern = n.kern * 2 end end)
+callback.register('append_to_vlist_filter', function(b, loc, pd, mirrored) texio.write_nl('AV '..loc..' '..pd..' '..tostring(mirrored)..' '..node.type(b.id)) return b end)
+callback.register('append_to_vlist_filter', function(b, loc, pd) local k = node.new('kern') k.kern = @a*100 k.next = b return k, @s*65536 end)
+callback.register('append_to_vlist_filter', function(b, loc, pd) if loc == 'post_linebreak' then return b, 0 end return b end)
+callback.register('append_to_vlist_filter', function(b, loc, pd) return nil end)
+callback.register('insert_local_par', function(n, w) texio.write_nl('LP '..w..' '..node.type(n.id)..' '..tostring(n.dir)) end)
+callback.register('insert_local_par', function(n, w) n.interlinepenalty = @n end)
+callback.register('contribute_filter', function(w) texio.write_nl('CF '..w) end)
+callback.register('buildpage_filter', function(w) texio.write_nl('BP '..w) end)
+callback.register('new_graf', function(m, i) texio.write_nl('NG '..m..' '..tostring(i)) return i end)
+callback.register('new_graf', function(m, i) return not i end)
+callback.register('new_graf', function(m, i) return false end)
+callback.register('hpack_quality', function(what, amount, box, first, last) texio.write_nl('HQ '..what..' '..amount..' '..first..' '..last) end)
+callback.register('hpack_quality', function(what, amount, box, first, last) local r = node.new('rule') r.width = @a*100 return r end)
+callback.register('vpack_quality', function(what, amount, box, first, last) texio.write_nl('VQ '..what..' '..amount..' '..first..' '..last) end)
+callback.register('linebreak_filter', function(h, display) texio.write_nl('LB '..tostring(display)..' '..node.length(h)) local b = node.hpack(h) return node.vpack(b) end)
+callback.register('linebreak_filter', function(h, display) return false end)
+callback.register('linebreak_filter', function(h, display) local t = node.tail(h) local b = node.hpack(h) b.next = node.new('penalty') return b end)
+callback.register('pre_linebreak_filter', nil) callback.register('post_linebreak_filter', nil) callback.register('linebreak_filter', nil)
+callback.register('hyphenate', nil) callback.register('ligaturing', nil) callback.register('kerning', nil)
+callback.register('append_to_vlist_filter', nil) callback.register('vpack_filter', nil)
+== callback-tex
+\setbox1\hbox{ab fi\kern@d c}\showbox1
+\setbox1\hbox to @e{office AV\hfil}\showbox1
+\setbox3\vbox{\hsize=1@a pt @w @w @w banana manuscript\par}\showbox3
+\setbox3\vbox{\hsize=@e0pt \noindent @w office @w\par @w\par}\showbox3
+\setbox3\vtop{\hbox{a}\hbox{gy}\kern@d}\showbox3
+\setbox3\vbox to @e{\hbox{x}\vskip 0pt plus 1fil\hbox{y}}\showbox3
+\setbox3\vbox{\hsize=6@s pt \tolerance=@n @w @w\vadjust{\kern1pt} @w @w\par}\showbox3
+\setbox1\hbox{x\vadjust{\kern@d}\hbox{y}}\setbox3\vbox{\copy1\hbox{\unhcopy1}}\showbox3
+\setbox3\vbox{\hsize=80pt \pretolerance=-1 \tolerance=@n supercalifragilistic manuscript banana\par}\showbox3
+\setbox1\hbox to @s pt{overfull box}\showbox1
+\setbox3\vbox to @s pt{\hbox{o}\hbox{v}}\showbox3
+\setbox3\vbox{\hsize=100pt \localleftbox{>}@w @w\par}\showbox3
+\setbox3\vbox{\hsize=100pt \tenit @w \tentt @w \tenrm ffi fl\par\showlists}\showbox3
+\setbox1\hbox{\vbox{\hsize=70pt @w @w\par}}\showbox1

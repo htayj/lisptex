@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline1
+\font\tenrm=cmr10 \font\tenit=cmti10 \font\tt=cmtt10 at 12pt \tenrm
+\hsize=120pt \parindent=10pt \baselineskip=12pt \tolerance=10000 \parfillskip=0pt plus 1fil
+\patterns{1a 1e 1i 1o 1u} \hyphenation{man-u-script}
+\lccode`a=`a \lccode`b=`b \lccode`c=`c \lccode`d=`d \lccode`e=`e \lccode`i=`i \lccode`m=`m \lccode`n=`n \lccode`o=`o \lccode`p=`p \lccode`r=`r \lccode`s=`s \lccode`t=`t \lccode`u=`u
+\tracingparagraphs1
+\setbox1\vbox{\everypar{E}\hangindent 5pt \hangafter-1 banana manuscript bandicoot nominative reiteration demonstration manuscript editor banana\par\parshape 2 1pt 80pt 2pt 90pt \noindent second paragraph of text to be broken into some lines\looseness1\par\showthe\prevgraf}
+\showbox1
+\end

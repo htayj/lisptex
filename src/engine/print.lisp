@@ -142,9 +142,5 @@
                             (floor (length values) 2)
                             (length values)))))
 
-(defmethod host-print-font-selector ((host environment) font stream)
-  (declare (ignore font))
-  (write-string "nullfont" stream))
-
 (defmethod host-protected-macro-p ((host environment) value)
   (and (macro-p value) (macro-protected value)))

@@ -3,7 +3,10 @@
   (:local-nicknames (#:tk #:lisptex.tokens) (#:ar #:lisptex.arith) (#:tb #:lisptex.eqtb)
                     (#:cm #:lisptex.commands) (#:pr #:lisptex.print)
                     (#:lua #:lisptex.lua) (#:ll #:lisptex.lualibs) (#:lk #:lisptex.luakpse)
-                    (#:kp #:lisptex.kpse))
+                    (#:kp #:lisptex.kpse)
+                    (#:nd #:lisptex.nodes) (#:pk #:lisptex.pack) (#:sh #:lisptex.shape)
+                    (#:lb #:lisptex.linebreak) (#:fn #:lisptex.fonts) (#:hy #:lisptex.hyph)
+                    (#:nl #:lisptex.nodelib))
   (:import-from #:lisptex.print
                 #:+no-print+ #:+term-only+ #:+log-only+ #:+term-and-log+ #:+pseudo+ #:+new-string+
                 #:+batch-mode+ #:+nonstop-mode+ #:+scroll-mode+ #:+error-stop-mode+
