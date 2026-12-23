@@ -14,12 +14,17 @@
   (round (* size thousandths) 1000))
 
 (defun random-parts (size)
+  "Parts of a recipe. An extender advances by more than it can overlap, or neither LuaTeX nor
+we would ever reach a size by repeating it."
   (loop repeat (between 1 4)
-        collect (list :glyph (between 0 129)
-                      :start (scaled-part size (pick 0 0 50 150 -20))
-                      :end (scaled-part size (pick 0 0 50 150 300))
-                      :advance (scaled-part size (pick 0 300 500 800 1200))
-                      :extender (pick 0 0 1))))
+        collect (let ((extender (pick 0 0 1)))
+                  (list :glyph (between 0 129)
+                        :start (scaled-part size (pick 0 0 50 150 -20))
+                        :end (scaled-part size (pick 0 0 50 150 300))
+                        :advance (scaled-part size (if (zerop extender)
+                                                       (pick 0 300 500 800 1200)
+                                                       (pick 300 500 800 1200)))
+                        :extender extender))))
 
 (defun random-math-kern (size)
   (loop for corner in '(:top-right :top-left :bottom-right :bottom-left)
@@ -34,7 +39,9 @@
   (flet ((some-of (probability value) (if (chance probability) value 0)))
     (append
      (list :width (scaled-part size (pick 0 278 500 500 722 1000 (between 100 1200)))
-           :height (scaled-part size (pick 0 431 683 750 (between 0 900)))
+           :height (scaled-part size (if (eq kind :symbols)
+                                         (pick 431 683 750 (between 100 900))
+                                         (pick 0 431 683 750 (between 0 900))))
            :depth (scaled-part size (pick 0 0 194 250 (between 0 400)))
            :italic (some-of 0.35 (scaled-part size (between -50 250))))
      (when (chance 0.15) (list :vert-italic (scaled-part size (between -50 200))))

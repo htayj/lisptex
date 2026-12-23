@@ -13,14 +13,28 @@
       (if (< delta shortfall) shortfall delta))))
 
 (defun effective-advance (state font part horizontal)
+  "The advance of PART, or the size of its glyph if it has none. Only that can be negative."
   (let ((advance (part-advance part)))
-    (when (zerop advance)
-      (setf advance (if horizontal
-                        (char-width state font (part-glyph part))
-                        (height-plus-depth state font (part-glyph part))))
-      (when (minusp advance)
-        (fatal "bad extensible character in font ~d" font)))
-    advance))
+    (if (zerop advance)
+        (if horizontal
+            (char-width state font (part-glyph part))
+            (height-plus-depth state font (part-glyph part)))
+        advance)))
+
+(defun stack-length (measures copies font)
+  "The natural length of a stack with COPIES of each extender. MEASURES holds for each part its
+advance, the most it may overlap the part before, its end overlap and whether it is an extender.
+A copy overlaps what precedes it by no more than the end overlap of that."
+  (let ((length 0) (previous-overlap 0))
+    (loop for (advance overlap end extender) in measures
+          for count = (if extender copies 1)
+          when (plusp count)
+            do (when (minusp advance)
+                 (fatal "bad extensible character in font ~d" font))
+               (incf length (+ (- advance (min overlap previous-overlap))
+                               (* (1- count) (- advance (min overlap end)))))
+               (setf previous-overlap end))
+    (int32 length)))
 
 (defun make-extensible (state font char size min-overlap horizontal attributes)
   "A box of the parts of extensible CHAR, at least SIZE long if the recipe can repeat parts."
@@ -61,18 +75,19 @@
       (when parts (setf (part-extender (first parts)) 0))
       (setf fixed 1)
       (decf extenders))
-    (let ((natural 0))
+    (let ((measures (loop for part in parts
+                          collect (list (effective-advance state font part horizontal)
+                                        (min (part-start part) min-overlap)
+                                        (part-end part)
+                                        (plusp (part-extender part)))))
+          (natural 0))
       (loop while (and (< natural size) (plusp extenders))
-            do (setf natural 0)
-               (incf with-extenders)
-               (let ((previous-overlap 0))
-                 (dolist (part parts)
-                   (loop repeat (if (zerop (part-extender part)) 1 (max with-extenders 0))
-                         do (let ((overlap (min (part-start part) min-overlap previous-overlap)))
-                              (setf natural (i+ natural
-                                                (i- (effective-advance state font part horizontal)
-                                                    overlap))
-                                    previous-overlap (part-end part))))))))
+            do (incf with-extenders)
+               (let ((longer (stack-length measures with-extenders font)))
+                 (when (and (plusp with-extenders) (<= longer natural))
+                   (fatal "extensible character ~d in font ~d does not grow with its extenders"
+                          char font))
+                 (setf natural longer))))
     (let ((natural 0) (stretch 0) (previous-overlap 0))
       (dolist (part parts)
         (loop repeat (if (zerop (part-extender part)) 1 (max with-extenders 0))

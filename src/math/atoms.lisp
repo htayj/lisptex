@@ -39,14 +39,16 @@
   (values fallback fallback-family))
 
 (defun make-over (state noad style size family)
+  "The arguments of overbar are evaluated last to first, as LuaTeX's compiler has it, which
+shows in the order of error messages."
   (let* ((nucleus (noad-nucleus noad)))
     (multiple-value-bind (thickness used-family)
         (let ((default (required state :overbar-rule style)))
           (rule-thickness-of-family state (noad-fam noad) size
                                     (constant-code overbar-rule-thickness) default family))
-      (let* ((box (clean-box state nucleus (cramped-style style) style +math-nucleus-list+))
+      (let* ((kern (required state :overbar-kern style))
              (gap (required state :overbar-vgap style))
-             (kern (required state :overbar-kern style))
+             (box (clean-box state nucleus (cramped-style style) style +math-nucleus-list+))
              (over (overbar state box gap thickness kern (node-attr nucleus) +math-over-rule+
                             size used-family)))
         (setf (node-subtype over) +math-over-list+)

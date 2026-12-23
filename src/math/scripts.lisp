@@ -148,8 +148,11 @@ first character of a list. NIL if there is none."
                                #'sub-style +math-sub-list+))
          (if (<= 1 mode 5)
              (setf shift-down (fixed-sub-shift))
-             (setf shift-down (max shift-down (sub-down)
-                                   (i- (box-height box) (required state :sub-top-max style)))))
+             (progn
+               (when (< shift-down (sub-down))
+                 (setf shift-down (sub-down)))
+               (setf shift-down (max shift-down
+                                     (i- (box-height box) (required state :sub-top-max style))))))
          (setf (box-shift box) shift-down)
          (multiple-value-bind (amount subtype) (sub-kern shift-down)
            (setf delta2 amount)
@@ -181,7 +184,8 @@ first character of a list. NIL if there is none."
               (if (<= 1 mode 5)
                   (setf shift-down (fixed-sub-shift))
                   (progn
-                    (setf shift-down (max shift-down (sub-sup-down)))
+                    (when (< shift-down (sub-sup-down))
+                      (setf shift-down (sub-sup-down)))
                     (let ((gap (i- (required state :subsup-vgap style)
                                    (i- (i- shift-up (box-depth box))
                                        (i- (box-height lower) shift-down)))))
