@@ -324,12 +324,13 @@ exit code."
     (is equal '() (differences program +scroll-mode+ '()
                                (run-reference program +scroll-mode+ '())))))
 
-(defun dialog-program-agrees-p (typed &key inserted)
-  "Compare an error whose line ends in \\relax tokens, answered with the TYPED lines."
+(defun dialog-program-agrees-p (typed &key inserted help)
+  "Compare an error whose line ends in \\relax tokens, answered with the TYPED lines. HELP is the
+\\errhelp text."
   (let* ((source "\\errmessage{x}\\relax\\relax\\relax\\relax")
          (run (lisptex.harness:run-engine
                (lisptex.harness:reference-engine)
-               (format nil "~A~%~A~%\\end~%" *prelude* source)
+               (format nil "~A~@[\\errhelp{~A}~]~%~A~%\\end~%" *prelude* help source)
                :interaction "errorstopmode" :stdin (format nil "~{~A~%~}" typed)))
          (buffer (line-octets source)))
     (multiple-value-bind (terminal files code)
@@ -341,6 +342,8 @@ exit code."
                                                       :loc (length "\\errmessage{x}")
                                                       :limit (1- (length buffer)))
                                    (line-level "" "" :name 0)))
+                       (when help
+                         (setf (error-help (printer-host p)) (tokens-of (printer-host p) help)))
                        (issue-error-message p "x")
                        (when inserted (issue-message p inserted))))
       (flet ((lines (text) (lisptex.harness:normalize
@@ -355,4 +358,6 @@ exit code."
   (dialog-program-agrees-p '("h" "h" "1" "h" "q"))
   (dialog-program-agrees-p '("i\\message{y}") :inserted "y")
   (dialog-program-agrees-p '("I" "\\message{y}") :inserted "y")
-  (dialog-program-agrees-p '("?" "x")))
+  (dialog-program-agrees-p '("?" "x"))
+  (dialog-program-agrees-p '("h" "h" "?" "") :help "my help")
+  (dialog-program-agrees-p '("?" "?" "") :help "my help"))
