@@ -777,10 +777,45 @@ end
 local modes = { 'exactly', 'additional', 'cal_expand_ratio', 'subst_ex_font', 0, 1, 2, 3, 7 }
 local sizes = { 0, 6553600, 65536, -655360, 20000000, 70000.5, 2^30 | 0, 655360 }
 
+-- LuaTeX reads the size of leaders from the same words of any node. Those are references in some
+-- types, and lie past the end of others. Each entry is the field that has to be empty, if any, for the
+-- width alone, which is all that vertical lists use, or for all three dimensions.
+local measured_leaders = {
+  hlist = {}, vlist = {}, unset = {}, rule = {}, ins = {}, glue = {}, glue_spec = {}, math = {},
+  dir = {}, kern = {}, noad = { 'sup' }, radical = { 'sup' }, accent = { 'sup' }, fence = {},
+  fraction = { 'num' }, glyph = { 'components' }, local_par = { 'box_left', 'box_right' },
+  pdf_annot = {}, pdf_start_link = {}, pdf_dest = {}, pdf_thread = {}, pdf_start_thread = {},
+}
+local wide_leaders = {
+  disc = {}, penalty = {}, boundary = {}, margin_kern = {}, math_char = {}, math_text_char = {},
+  delim = {}, style = {}, choice = { 'text' }, sub_box = { 'head' }, sub_mlist = { 'head' },
+  adjust = { 'head' }, noad = {}, radical = {}, accent = {}, fraction = {}, glyph = {}, local_par = {},
+  close = {}, save_pos = {}, user_defined = {}, pdf_refobj = {}, pdf_end_link = {},
+  pdf_end_thread = {}, pdf_action = {}, pdf_colorstack = {}, pdf_save = {}, pdf_restore = {},
+  pdf_link_state = {},
+}
+
+local function measurable_leader(leader, vertical)
+  local name = kind(leader)
+  if name == 'whatsit' then name = whatsit_name[D.getsubtype(leader)] end
+  local empty = vertical and wide_leaders[name] or measured_leaders[name]
+  if not empty then return false end
+  for _, field in ipairs(empty) do
+    if D.getfield(leader, field) then return false end
+  end
+  if name == 'kern' and not vertical then
+    local _, line = D.get_synctex_fields(leader)
+    return line == 0
+  end
+  return true
+end
+
 -- LuaTeX adds up glue in an array of five orders without looking at the order. Amounts of -2^31 are
 -- a known gap of lisptex-pack.
-local function measurable(head)
+local function measurable(head, vertical)
   for _, n in ipairs(reach(head)) do
+    local leader = kind(n.h) == 'glue' and D.getsubtype(n.h) >= 100 and D.getleader(n.h)
+    if leader and not measurable_leader(leader, vertical) then return false end
     local set = D.has_field(n.h, 'glue_set') and D.getfield(n.h, 'glue_set') or 0
     if set ~= set or set == 1/0 or set == -1/0 then return false end
     for _, field in ipairs { 'width', 'height', 'depth', 'kern', 'surround', 'shift', 'stretch',
@@ -797,13 +832,13 @@ end
 
 function steps.pack(api, a, b, c, d)
   local root = choose(a, 0)
-  if not measurable(root) then return end
   local vertical, mode = b % 2 == 0, pick(modes, d)
   -- Glyphs in a vertical list and the expansion of margin kerns without a glyph are fatal errors.
   for _, h in ipairs(elements(root)) do
     if kind(h) == 'glyph' then vertical = false end
     if kind(h) == 'margin_kern' then mode = d % 2 end
   end
+  if not measurable(root, vertical) then return end
   local arguments, n = { H(root), pick(sizes, c), mode, (c // 8) % 4 }, b // 2 % 4 + 1
   if (c // 32) % 2 == 0 then arguments[4] = pick({ 'TLT', 'TRT', 'LTL', 'RTT' }, c // 8) end
   local box = call(api, vertical and 'vpack' or 'hpack', table.unpack(arguments, 1, n))
@@ -836,6 +871,20 @@ function steps.measure(api, a, b, c, d)
       end
     end
   end
+end
+
+-- Glue with any other list as its leader, measured at once.
+function steps.leader(api, a, b, c, d)
+  local leader = choose_other(nil, b // 2)
+  if not leader then return end
+  drop_root(leader)
+  local h = D.new('glue', pick({ 100, 101, 102, 103, 256, 257 }, a))
+  fresh(h)
+  D.setglue(h, 65536 * (a % 5), 65536, 32768)
+  call(api, 'setfield', H(h), 'leader', H(leader))
+  add_root(h)
+  if d % 3 > 0 then steps.pack(api, #roots - 1, b, c, d // 3)
+  else steps.measure(api, #roots - 1, b, c, d // 3) end
 end
 
 function steps.prevdepth(api, a, b, c, d)

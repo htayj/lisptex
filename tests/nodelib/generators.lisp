@@ -19,6 +19,16 @@ of case.lua, as some steps store them in tables."
                    (integer 0 999) (integer 0 999)
                    (integer 0 999) (integer 0 999))))
 
+(defun log-divergence (reference subject source &optional failure)
+  "Append a counterexample to nodelib-divergences.log in the temporary directory, with both whole
+transcripts: the output of a test run may be cut, and a case may not fail again."
+  (let ((path (merge-pathnames "nodelib-divergences.log" (uiop:temporary-directory))))
+    (with-open-file (out path :direction :output :if-exists :append :if-does-not-exist :create
+                              :external-format :utf-8)
+      (format out "=== ~d, ~d hangs~@[, ~a~]~%~a~%--- luatex~%~{~a~%~}--- lisptex~%~{~a~%~}"
+              (get-universal-time) (bench-hangs *bench*) failure source reference subject))
+    (format t "~&logged to ~a~%" (uiop:native-namestring path))))
+
 (defun check-steps (names &key (trials *trials*) (length 30))
   "True if luatex and lisptex agree on random sequences of the steps NAMES."
   (let ((check-it:*num-trials* trials) (check-it:*size* 1000) (check-it:*list-size* length)
@@ -29,13 +39,22 @@ of case.lua, as some steps store them in tables."
               (check-it:check-it (check-it:generator (list step))
                                  (lambda (steps)
                                    (multiple-value-bind (same reference subject)
-                                       (handler-bind ((error (lambda (condition)
-                                                               (setf failure condition))))
+                                       (handler-bind
+                                           ((error (lambda (condition)
+                                                     (unless failure
+                                                       (log-divergence nil nil (case-source steps)
+                                                                       condition))
+                                                     (setf failure condition))))
                                          (transcripts-agree-p (case-source steps)))
-                                     (unless same (setf last (list reference subject (case-source steps))))
+                                     (unless same
+                                       (unless last
+                                         (log-divergence reference subject (case-source steps)))
+                                       (setf last (list reference subject (case-source steps))))
                                      same))))))
       (when failure (format t "~&~a~%" failure))
-      (when (and (not passed) last) (apply #'report-divergence last))
+      (when (and (not passed) last)
+        (apply #'report-divergence last)
+        (apply #'log-divergence last))
       (format t "~&~d cases, ~d lines of transcript, ~d starts of luatex, ~d hangs~%"
               (bench-cases *bench*) (bench-lines *bench*) (bench-starts *bench*)
               (bench-hangs *bench*))
