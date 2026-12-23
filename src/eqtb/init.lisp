@@ -1,7 +1,6 @@
 (in-package #:lisptex.eqtb)
 
 (defconstant +unused-attribute+ (- #x7FFFFFFF))
-(defconstant +one-inch+ 4736286)
 (defconstant +one-bp+ 65781)
 
 (defun fill-equivalents (eqtb start end command value)

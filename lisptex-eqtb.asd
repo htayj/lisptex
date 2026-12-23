@@ -11,6 +11,8 @@
                (:file "hash")
                (:file "primitives")
                (:file "show")
+               (:file "groups")
+               (:file "mag")
                (:file "save")
                (:file "charcodes")
                (:file "init"))
@@ -24,7 +26,8 @@
                (:file "model")
                (:file "properties")
                (:file "pinned")
-               (:file "oracle"))
+               (:file "oracle")
+               (:file "groups"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call :parachute :status
                                                    (uiop:symbol-call :parachute :test :lisptex.eqtb.tests)))

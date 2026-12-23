@@ -94,3 +94,10 @@ attribute list cache.")
   (:method ((host host) eqtb family size font level)
     (declare (ignore eqtb family size font level))
     (values)))
+
+(defgeneric host-error (host message help)
+  (:documentation
+   "A recoverable TeX error: print_err of MESSAGE, the HELP lines, then error().")
+  (:method ((host host) message help)
+    (declare (ignore help))
+    (warn "~A" message)))

@@ -1,11 +1,11 @@
 (defpackage #:lisptex.eqtb
   (:use #:cl)
-  (:import-from #:lisptex.arith #:print-scaled #:print-glue #:+unity+)
+  (:import-from #:lisptex.arith #:print-scaled #:print-glue #:xn-over-d #:+unity+)
   (:export
    #:host #:host-diagnostic #:host-line #:host-destroy #:host-reinsert-token
    #:host-group-ending #:host-print-token-list #:host-print-glue #:host-print-box
    #:host-print-shape #:host-print-font-selector #:host-print-font-identifier
-   #:host-protected-macro-p #:host-math-family-changed
+   #:host-protected-macro-p #:host-math-family-changed #:host-error
    #:capacity-exceeded #:capacity-exceeded-name #:capacity-exceeded-size
    #:confusion #:confusion-place
    #:eqtb #:make-eqtb #:eqtb-host #:*primitive-rows*
@@ -18,6 +18,8 @@
    #:primitive #:primitive-name #:primitive-command #:primitive-chr #:primitive-origin
    #:print-esc #:print-cs #:sprint-cs #:print-cmd-chr #:print-spec #:show-eqtb #:show-eqtb-meaning
    #:print-group #:print-math-code
+   #:show-save-groups #:nest-level #:make-nest-level #:nest-level-mode #:nest-level-left-p
+   #:prepare-mag #:true-inch
    #:cur-level #:cur-group #:cur-boundary #:save-ptr #:max-save-stack
    #:current-group-level #:current-group-type
    #:saved-type #:saved-level #:saved-value #:set-saved-record
