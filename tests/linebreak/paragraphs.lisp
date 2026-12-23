@@ -372,7 +372,14 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
             collect (list :kern (between -40000 40000) (pick 0 0 2))
           when (and (plusp i) (chance 0.25))
             append (random-discretionary font)
-          collect (random-letter font))))
+          collect (random-letter font) into items
+          finally (return (if (chance 0.12)
+                              (append items
+                                      (list (list :disc (pick 0 1 2 3) (pick 50 0 200)
+                                                  (and (chance 0.7) (list (list :g font 45)))
+                                                  nil
+                                                  (and (chance 0.4) (list (list :g font 45))))))
+                              items)))))
 
 (defun random-space ()
   (list :glue (between 150000 300000) (between 0 200000) 0 (between 0 100000) 0 (pick 0 13 14)))
