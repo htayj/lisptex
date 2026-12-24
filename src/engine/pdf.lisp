@@ -173,7 +173,7 @@ this is the banner of the pinned TeX Live binary and not our own."
   (let ((dictionary (im:image-dict-of (pb::image-of backend number))))
     (cond ((eq (im:image-dict-state dictionary) :written)
            (funcall function backend number))
-          (t (pr:report-start-file printer :image (or (im:image-dict-filepath dictionary) ""))
+          (t (pr:report-start-file printer :image (or (im:image-dict-filepath dictionary) "(null)"))
              (multiple-value-prog1 (funcall function backend number)
                (pr:report-stop-file printer :image))))))
 
@@ -231,16 +231,22 @@ a file that got no content does not stay."
   "normal_error, which names the image file being read."
   (let ((outer (pr:printer-current-file-name printer)))
     (setf (pr:printer-current-file-name printer) (or file outer))
-    (unwind-protect (normal-error tag message)
+    (unwind-protect
+         (if (eql 0 (search "unknown image type" message))
+             (normal-error "pdf backend" "internal error: unknown image type")
+             (normal-error tag message))
       (setf (pr:printer-current-file-name printer) outer))))
 
 (defun image-error-parts (text)
   "The tag and the message of an error of lisptex-pdfimage, which has them in one text."
   (let ((colon (search ": " text)))
-    (if (and colon (every (lambda (char) (or (lower-case-p char) (char= char #\Space)))
-                          (subseq text 0 colon)))
-        (values (subseq text 0 colon) (subseq text (+ colon 2)))
-        (values "pdf backend" text))))
+    (cond ((eql 0 (search "unknown image type" text))
+           (values "pdf backend" "internal error: unknown image type"))
+          ((and colon (every (lambda (char)
+                               (or (lower-case-p char) (digit-char-p char) (char= char #\Space)))
+                             (subseq text 0 colon)))
+           (values (subseq text 0 colon) (subseq text (+ colon 2))))
+          (t (values "pdf backend" text)))))
 
 (defun call-with-backend-errors (function)
   (let ((file nil))

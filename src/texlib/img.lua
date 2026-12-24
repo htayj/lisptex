@@ -230,7 +230,7 @@ local function new(n, t, level)
   local a = prim.new()
   if n > 0 then
     for key, v in next, t do
-      set(a, key, v, level)
+      set(a, key, v, level + 1)
     end
   end
   return a
@@ -264,14 +264,15 @@ function img.copy(...)
   return result
 end
 
--- The image an argument stands for: itself, or a new one made from a table.
-local function argument(what, n, v, level)
+-- The image an argument stands for: itself, or a new one made from a table. DEPTH counts the
+-- functions from the caller up to the function of the library.
+local function argument(n, v, depth)
   if type(v) == "table" then
-    local a = new(1, v, level + 1)
+    local a = new(1, v, depth + 3)
     return a
   end
   if not isimage(v) then
-    C.userdata(level - 1, 1, v, "image.meta", n >= 1)
+    C.userdata(depth + 1, 1, v, "image.meta", n >= 1)
   end
   return v
 end
@@ -280,7 +281,7 @@ function img.scan(...)
   if select("#", ...) ~= 1 then
     error("img.scan needs exactly 1 argument", 2)
   end
-  local a = argument("img.scan", 1, (...), 2)
+  local a = argument(1, (...), 1)
   prim.scan(a)
   return a
 end
@@ -289,7 +290,7 @@ local function writeornode(what, kind, n, v)
   if n ~= 1 then
     error(what .. " expects an argument", 3)
   end
-  local a = argument(what, n, v, 3)
+  local a = argument(n, v, 2)
   local result, message = prim.write(a, kind, what)
   if message then
     error(message, 3)

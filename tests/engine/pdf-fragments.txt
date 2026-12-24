@@ -347,35 +347,35 @@
 \pdfextension trailerid
 \outputmode=0
 \outputmode=@s
-\directlua{print(pcall(pdf.print))}\directlua{print(pcall(pdf.print, 'bad', 'x'))}\directlua{print(pcall(pdf.print, {}))}
-\directlua{print(pcall(pdf.immediateobj))}\directlua{print(pcall(pdf.immediateobj, 'foo', 'x'))}\directlua{print(pcall(pdf.immediateobj, 1, 'x'))}
-\directlua{print(pcall(pdf.immediateobj, 'a', 'b', 'c', 'd'))}\directlua{print(pcall(pdf.immediateobj, 'file', 'x', 'y'))}\directlua{print(pcall(pdf.immediateobj, {}))}
-\directlua{print(pcall(pdf.immediateobj, 'file', 'nonexistent.xyz'))}\directlua{print(pcall(pdf.immediateobj, 'stream', {}))}
-\directlua{print(pcall(pdf.obj))}\directlua{print(pcall(pdf.obj, {}))}\directlua{print(pcall(pdf.obj, {type = 'x'}))}\directlua{print(pcall(pdf.obj, {type = 1}))}
-\directlua{print(pcall(pdf.obj, {type = 'raw'}))}\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', attr = 'b'}))}\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', file = 'b'}))}
-\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', compresslevel = 3}))}\directlua{print(pcall(pdf.obj, {type = 'stream', string = 'a', compresslevel = 1@s}))}
-\directlua{print(pcall(pdf.obj, {type = 'stream', string = 'a', objcompression = true}))}\directlua{print(pcall(pdf.obj, {type = 'raw', string = {}, immediate = 1}))}
-\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', objnum = 'x'}))}\directlua{print(pcall(pdf.obj, 'a', 'b', 'c', 'd'))}\directlua{print(pcall(pdf.obj, 'foo', 'x'))}
-\directlua{print(pcall(pdf.refobj))}\directlua{print(pcall(pdf.refobj, 'a'))}\directlua{print(pcall(pdf.refobj, 1, 2))}
-\directlua{print(pcall(pdf.reserveobj, 'x'))}\directlua{print(pcall(pdf.reserveobj, 1))}\directlua{print(pcall(pdf.reserveobj, 'annot', 2))}
-\directlua{print(pcall(pdf.registerannot))}\directlua{print(pcall(pdf.registerannot, 3))}
-\directlua{print(pcall(pdf.newcolorstack, 3))}\directlua{print(pcall(pdf.newcolorstack, 'a', 'b'))}\directlua{print(pcall(pdf.newcolorstack))}
-\directlua{print(pcall(pdf.includechar, font.id('f0'), 65))}\directlua{print(pcall(pdf.includefont, 0))}\directlua{print(pcall(pdf.setfontattributes))}
-\directlua{print(pdf.getfontname(@a), pdf.getfontobjnum(0), pdf.getfontsize(@a), pdf.getpageref(@s), pdf.getxformname('x'), pdf.objtype('x'))}
-\directlua{print(pcall(pdf.getxformname, @a))}\directlua{print(pdf.setcompresslevel('x'), pdf.setmajorversion(@s), pdf.getmajorversion())}
-\directlua{print(pcall(img.new, 3))}\directlua{print(pcall(img.scan))}\directlua{print(pcall(img.scan, 3))}\directlua{print(pcall(img.copy))}\directlua{print(pcall(img.copy, 'x'))}
-\directlua{print(pcall(img.new, {width = {}}))}\directlua{print(pcall(img.new, {transform = 'x'}))}\directlua{print(pcall(img.new, {filename = 3}))}\directlua{print(pcall(img.new, {page = {}}))}
-\directlua{print(pcall(img.new, {bbox = 1}))}\directlua{print(pcall(img.new, {bbox = {1, 2}}))}\directlua{print(pcall(img.new, {bbox = {1, 2, 3, {}}}))}\directlua{print(pcall(img.new, {keepopen = 1}))}
-\directlua{print(pcall(img.new, {filename = 'a', stream = 'b'}))}\directlua{print(pcall(img.new, {pagebox = {}}))}\directlua{print(pcall(img.new, {colorspace = 'x'}))}\directlua{print(pcall(img.new, {attr = 1}))}
-\directlua{local a = img.scan{filename = 'rgb.png'} print(pcall(function() a.filename = 'x' end)) print(pcall(function() a.page = 2 end)) print(pcall(function() a.attr = 'x' end)) a.width = 5 print(a.width, a.unknown)}
-\directlua{print(pcall(img.write))}\directlua{print(pcall(img.node, 1))}\directlua{print(pcall(img.immediatewrite))}\directlua{print(pcall(img.immediatewriteobject, 1))}
-\directlua{print(pcall(img.scan, {filename = 'nonexistent@s.png'}))}
-\directlua{print(pcall(img.scan, {filename = 'main.tex'}))}
-\directlua{local a = img.new() print(pcall(img.write, a))}
-\directlua{local a = img.new() print(tostring(a):gsub('%d+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('%d+', 'N'), pcall(function() return a * 'x' end))}
-\directlua{local a = img.new{filename = 'rgb.png'} print(pcall(img.copy, a)) local b = 2 * a print(b.filename, a.ref_count == nil)}
-\line{\latelua{print(pcall(pdf.immediateobj, 'x'))}\latelua{print(pcall(img.immediatewrite, {filename = 'rgb.png'}))}\latelua{print(pcall(pdf.registerannot, 0))}x}
-\line{\latelua{print(pcall(pdf.refobj, @a))}x}
+\directlua{show(pcall(pdf.print))}\directlua{show(pcall(pdf.print, 'bad', 'x'))}\directlua{show(pcall(pdf.print, {}))}
+\directlua{show(pcall(pdf.immediateobj))}\directlua{show(pcall(pdf.immediateobj, 'foo', 'x'))}\directlua{show(pcall(pdf.immediateobj, 1, 'x'))}
+\directlua{show(pcall(pdf.immediateobj, 'a', 'b', 'c', 'd'))}\directlua{show(pcall(pdf.immediateobj, 'file', 'x', 'y'))}\directlua{show(pcall(pdf.immediateobj, {}))}
+\directlua{show(pcall(pdf.immediateobj, 'file', 'nonexistent.xyz'))}\directlua{show(pcall(pdf.immediateobj, 'stream', {}))}
+\directlua{show(pcall(pdf.obj))}\directlua{show(pcall(pdf.obj, {}))}\directlua{show(pcall(pdf.obj, {type = 'x'}))}\directlua{show(pcall(pdf.obj, {type = 1}))}
+\directlua{show(pcall(pdf.obj, {type = 'raw'}))}\directlua{show(pcall(pdf.obj, {type = 'raw', string = 'a', attr = 'b'}))}\directlua{show(pcall(pdf.obj, {type = 'raw', string = 'a', file = 'b'}))}
+\directlua{show(pcall(pdf.obj, {type = 'raw', string = 'a', compresslevel = 3}))}\directlua{show(pcall(pdf.obj, {type = 'stream', string = 'a', compresslevel = 1@s}))}
+\directlua{show(pcall(pdf.obj, {type = 'stream', string = 'a', objcompression = true}))}\directlua{show(pcall(pdf.obj, {type = 'raw', string = {}, immediate = 1}))}
+\directlua{show(pcall(pdf.obj, {type = 'raw', string = 'a', objnum = 'x'}))}\directlua{show(pcall(pdf.obj, 'a', 'b', 'c', 'd'))}\directlua{show(pcall(pdf.obj, 'foo', 'x'))}
+\directlua{show(pcall(pdf.refobj))}\directlua{show(pcall(pdf.refobj, 'a'))}\directlua{show(pcall(pdf.refobj, 1, 2))}
+\directlua{show(pcall(pdf.reserveobj, 'x'))}\directlua{show(pcall(pdf.reserveobj, 1))}\directlua{show(pcall(pdf.reserveobj, 'annot', 2))}
+\directlua{show(pcall(pdf.registerannot))}\directlua{show(pcall(pdf.registerannot, 3))}
+\directlua{show(pcall(pdf.newcolorstack, 3))}\directlua{show(pcall(pdf.newcolorstack, 'a', 'b'))}\directlua{show(pcall(pdf.newcolorstack))}
+\directlua{show(pcall(pdf.includechar, font.id('f0'), 65))}\directlua{show(pcall(pdf.includefont, 0))}\directlua{show(pcall(pdf.setfontattributes))}
+\directlua{show(pdf.getfontname(@a), pdf.getfontobjnum(0), pdf.getfontsize(@a), pdf.getpageref(@s), pdf.getxformname('x'), pdf.objtype('x'))}
+\directlua{show(pcall(pdf.getxformname, @a))}\directlua{show(pdf.setcompresslevel('x'), pdf.setmajorversion(@s), pdf.getmajorversion())}
+\directlua{show(pcall(img.new, 3))}\directlua{show(pcall(img.scan))}\directlua{show(pcall(img.scan, 3))}\directlua{show(pcall(img.copy))}\directlua{show(pcall(img.copy, 'x'))}
+\directlua{show(pcall(img.new, {width = {}}))}\directlua{show(pcall(img.new, {transform = 'x'}))}\directlua{show(pcall(img.new, {filename = 3}))}\directlua{show(pcall(img.new, {page = {}}))}
+\directlua{show(pcall(img.new, {bbox = 1}))}\directlua{show(pcall(img.new, {bbox = {1, 2}}))}\directlua{show(pcall(img.new, {bbox = {1, 2, 3, {}}}))}\directlua{show(pcall(img.new, {keepopen = 1}))}
+\directlua{show(pcall(img.new, {filename = 'a', stream = 'b'}))}\directlua{show(pcall(img.new, {pagebox = {}}))}\directlua{show(pcall(img.new, {colorspace = 'x'}))}\directlua{show(pcall(img.new, {attr = 1}))}
+\directlua{local a = img.scan{filename = 'rgb.png'} show(pcall(function() a.filename = 'x' end)) show(pcall(function() a.page = 2 end)) show(pcall(function() a.attr = 'x' end)) a.width = 5 show(a.width, a.unknown)}
+\directlua{show(pcall(img.write))}\directlua{show(pcall(img.node, 1))}\directlua{show(pcall(img.immediatewrite))}\directlua{show(pcall(img.immediatewriteobject, 1))}
+\directlua{show(pcall(img.scan, {filename = 'nonexistent@s.png'}))}
+\directlua{show(pcall(img.scan, {filename = 'main.tex'}))}
+\directlua{local a = img.new() show(pcall(img.write, a))}
+\directlua{local a = img.new() show(tostring(a):gsub('%d+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('%d+', 'N'), pcall(function() return a * 'x' end))}
+\directlua{local a = img.new{filename = 'rgb.png'} show(pcall(img.copy, a)) local b = 2 * a show(b.filename, a.ref_count == nil)}
+\line{\latelua{show(pcall(pdf.immediateobj, 'x'))}\latelua{show(pcall(img.immediatewrite, {filename = 'rgb.png'}))}\latelua{show(pcall(pdf.registerannot, 0))}x}
+\line{\latelua{show(pcall(pdf.refobj, @a))}x}
 == pdf-virtual
 \directlua{def('f0', vmini('v@s', 655360, function(c) return { { 'char', c } } end))}
 \directlua{def('f1', vmini('w@s', 524288, function(c) return { { 'font', 2 }, { 'char', c } } end))}
@@ -387,7 +387,7 @@
 \directlua{def('f2', vmini('s@s', 655360, function(c) return { { 'special', 'pdf: 0.@s G' }, { 'char', c } } end))}
 \directlua{def('f3', vmini('l@s', 655360, function(c) return { { 'lua', 'texio.write_nl("vf lua ' .. c .. '")' }, { 'char', c } } end))}
 \directlua{def('f4', vmini('c@s', 655360, function(c) return { { 'comment', 'ignored' }, { 'slot', 1, c }, { 'nop' }, { 'slot', 2, c } } end))}
-\directlua{def('f0', vmini('n@s', 655360, function(c) return { { 'node', node.new('rule') }, { 'char', c } } end))}
+\directlua{def('f0', vmini('n@s', 655360, function(c) local r = node.new('rule') r.width = 100000 r.height = 100000 r.depth = 0 return { { 'node', node.hpack(r) }, { 'char', c } } end))}
 \directlua{def('f1', vmini('x@s', 655360, function(c) return { { 'scale', 0.@s + 0.5, { { 'char', c } } }, { 'right', 100000 } } end))}
 \directlua{def('f2', vmini('i@s', 655360, function(c) return { { 'image', img.scan{filename = 'rgb.png', width = 300000} } } end))}
 \line{\f0 @w \f1 @w}

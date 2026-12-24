@@ -46,9 +46,11 @@ local function objectnumber(what, n, first, level)
   return prim.newobject(), 1
 end
 
-local function readfile(what, name, level)
+-- ABANDON begins the object, which LuaTeX has done by the time it looks for the file.
+local function readfile(what, name, level, abandon)
   local data, problem = prim.readfile(name)
   if not data then
+    abandon()
     error(what .. " cannot " .. problem .. " input file", level)
   end
   return data
@@ -84,7 +86,7 @@ function pdf.immediateobj(...)
       if count == 3 then
         error("pdf.immediateobj() 3rd argument forbidden in file mode", 2)
       end
-      prim.writeraw(k, readfile(what, data, 3), true)
+      prim.writeraw(k, readfile(what, data, 3, function() prim.writeraw(k, nil, true) end), true)
     else
       local attr
       if count == 3 then
@@ -97,7 +99,7 @@ function pdf.immediateobj(...)
         end
       end
       if kind == "streamfile" then
-        data = readfile(what, data, 3)
+        data = readfile(what, data, 3, function() prim.writestream(k, attr, nil) end)
       elseif kind ~= "stream" then
         prim.writestream(k, attr, nil)
         error("pdf.immediateobj() invalid argument", 2)
@@ -184,16 +186,26 @@ local function tableobj(t)
   if string == nil and file == nil then
     error("pdf.obj(): no \"string\" or \"file\" given", 3)
   end
+  local function abandon()
+    if not immediate then
+    elseif kind == "raw" then
+      prim.writeraw(k, nil, compression ~= false)
+    else
+      prim.writestream(k, attr, nil, level, nolength and attr ~= nil, true)
+    end
+  end
   if string ~= nil then
     if not isstring(string) then
+      abandon()
       error(("pdf.obj(): \"string\" must be string for %s object"):format(kind), 3)
     end
     string = tostring(string)
   elseif type(file) ~= "string" then
+    abandon()
     error(("pdf.obj(): \"file\" name must be string for %s object"):format(kind), 3)
   end
   if immediate then
-    local data = string or readfile("pdf.immediateobj()", file, 4)
+    local data = string or readfile("pdf.immediateobj()", file, 4, abandon)
     if kind == "raw" then
       prim.writeraw(k, data, compression ~= false)
     else

@@ -35,8 +35,10 @@
 
 (defun write-raw-object (number data compressible)
   (let ((document (pdf-document)))
-    (pb::with-object (document number (if compressible 1 pb::+never-in-stream+))
-      (pb::out document data))))
+    (pb::begin-object document number (if compressible 1 pb::+never-in-stream+))
+    (when data
+      (pb::out document data)
+      (pb::end-object document))))
 
 (defun write-stream-object (number attributes data level bare spaced)
   "The stream objects pdf.immediateobj and pdf.obj write at once. ATTRIBUTES go into the
@@ -52,9 +54,10 @@ cannot write it: begun, with the stream open."
            (pb::add-raw document ">>")
            (setf (pb::document-stream-begun-p document) t)
            (pb::out document (format nil "~%stream~%"))
-           (pb::out document data)
-           (pb::out document (format nil "~%endstream"))
-           (pb::end-object document))
+           (when data
+             (pb::out document data)
+             (pb::out document (format nil "~%endstream"))
+             (pb::end-object document)))
           (t
            (when attributes
              (if spaced (pb::add-raw document attributes) (pb::out document attributes)))

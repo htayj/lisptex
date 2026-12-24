@@ -37,6 +37,8 @@
     " return def(cs, t) end"
     " wide('f8', 'lmroman10-regular.otf', 'opentype', 'LMRoman10-Regular', 200)"
     " wide('f9', 'mpchessfont.ttf', 'truetype', 'MPChess', 12)"
+    " function show(...) local t = table.pack(...) for i = 1, t.n do t[i] = tostring(t[i]) end"
+    " texio.write_nl(table.concat(t, ' ')) end"
     " function vmini(name, size, cmds) local t = font.read_tfm('cmr10', size) t.name = name"
     " t.type = 'virtual' t.fonts = { { name = 'cmr10', size = size }, { name = 'cmti10', size = size } }"
     " for c, ch in pairs(t.characters) do ch.commands = cmds(c) end return t end}"
