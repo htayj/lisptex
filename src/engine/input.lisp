@@ -212,7 +212,11 @@
                          (t (setf cur-chr (equiv cur-cs))))))
                 ((and (<= cmd +end-template-cmd+)
                       (zerop (the fixnum (int-par +suppress-outer-error-code+))))
-                 (check-outer-validity))))))))
+                 (check-outer-validity))))))
+    (when (and (<= +tab-mark-cmd+ cur-cmd +car-ret-cmd+)
+               (zerop (tk:input-align-state input)))
+      (insert-vj-template)
+      (get-next))))
 
 (defun get-token ()
   (declare (optimize speed))
