@@ -121,7 +121,7 @@
 
 (defun text-at (state index)
   "The string or number at INDEX as text, or NIL."
-  (let ((octets (nodelib::octets-argument state index)))
+  (let ((octets (nodelib:octets-argument state index)))
     (and octets (decode-text octets))))
 
 (defmacro text-field (state name &optional default)

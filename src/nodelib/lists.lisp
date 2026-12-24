@@ -419,7 +419,7 @@ nodes of the list from HEAD on."
   "Push the function that MAKE returns, reusing the one made for KEY before."
   (let ((reference (gethash key (library-iterator-refs library))))
     (cond (reference (lua:lua-push-raw-ref state reference))
-          (t (lua:lua-push-function state (funcall make))
+          (t (push-library-function state (library-wrapper-ref library) (funcall make))
              (lua:lua-push-value state -1)
              (setf (gethash key (library-iterator-refs library)) (lua:lua-raw-ref state))))))
 

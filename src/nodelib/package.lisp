@@ -11,5 +11,6 @@
    #:library-properties-enabled-p #:library-properties-use-metatable-p
    #:node-number #:numbered-node #:register-static-node
    #:push-node #:push-direct #:node-argument #:check-node
-   #:type-error-name #:octets-argument #:raise #:argument-error #:check-integer
+   #:type-error-name #:octets-argument #:raise #:argument-error #:check-integer #:check-number
+   #:truncate-to-int #:wrap-halfword
    #:library-function-names))

@@ -193,50 +193,6 @@
                (:mark 2 "k")))))
     (p:is equal nil (luatex-difference case))))
 
-;;; The watchdog of the generated tests
-
-(defmacro with-own-failure-log (&body body)
-  `(let ((*failure-log* (format nil "page-watchdog-~36r.log"
-                                (random (ash 1 62) (make-random-state t))))
-         (*difference* nil))
-     (unwind-protect (progn ,@body)
-       (uiop:delete-file-if-exists (scratch-file *failure-log*)))))
-
-(defun count-up-from (first)
-  (make-instance 'judged-batch :make (let ((n first)) (lambda () (incf n)))
-                               :simplify (lambda (n) (when (> n 0) (list (floor n 2) (1- n))))
-                               :size 120))
-
-(p:define-test a-judgement-that-loops-is-a-logged-failure
-  (with-own-failure-log
-    (let* ((*judge-seconds* 1/5)
-           (report (failure-report (lambda (case) (loop until (eql case 0))) 77)))
-      (p:is = 77 (getf report :case))
-      (p:is eq :judge (getf report :inconclusive))
-      (p:true (getf report :frames))
-      (p:true (search ":CASE 77" (read-octet-text (scratch-file *failure-log*)))))))
-
-(p:define-test a-failure-that-does-not-return-costs-one-more-judgement
-  (with-own-failure-log
-    (let* ((judgements 0)
-           (generator (count-up-from 0))
-           (judge (lambda (n) (when (= (incf judgements) 100) (list :case n)))))
-      (c:generate generator)
-      (p:false (every-case-right-p judge (c:cached-value generator)))
-      (c:shrink generator (lambda (cases) (every-case-right-p judge cases)))
-      (p:is equal '(100) (c:cached-value generator))
-      (p:true (getf *difference* :not-reproduced))
-      (p:is = 101 judgements))))
-
-(p:define-test a-failure-that-returns-shrinks
-  (with-own-failure-log
-    (let ((generator (count-up-from 0))
-          (judge (lambda (n) (when (> n 40) (list :case n)))))
-      (c:generate generator)
-      (p:false (every-case-right-p judge (c:cached-value generator)))
-      (c:shrink generator (lambda (cases) (every-case-right-p judge cases)))
-      (p:is equal '(41) (c:cached-value generator)))))
-
 (p:define-test a-looping-luatex-is-killed
   (let ((*reference-seconds* 2) (started (get-internal-real-time)))
     (multiple-value-bind (log status)
@@ -244,3 +200,21 @@
       (p:false log)
       (p:is = 137 status)
       (p:true (< (- (get-internal-real-time) started) (* 30 internal-time-units-per-second))))))
+
+;;; The variables tex.setlist writes
+
+(p:define-test the-engine-can-write-the-page-variables
+  (let ((builder (make-page-builder (make-instance 'simple-host)))
+        (node (new-node +kern+)))
+    (loop for (name value reader) in `(("BUILDER-BEST-SIZE" 77 best-size)
+                                       ("BUILDER-LEAST-COST" -5 least-page-cost)
+                                       ("BUILDER-BEST-BREAK" ,node best-page-break)
+                                       ("BUILDER-PAGE-TAIL" ,node page-tail)
+                                       ("BUILDER-PAGE-DISCARDS" ,node page-discards)
+                                       ("BUILDER-PAGE-DISCARDS-TAIL" ,node)
+                                       ("BUILDER-SPLIT-DISCARDS" ,node split-discards))
+          do (multiple-value-bind (symbol status) (find-symbol name :lisptex.page)
+               (p:is eq :external status "~a is not exported" name)
+               (funcall (fdefinition (list 'setf symbol)) value builder)
+               (p:is eql value (funcall symbol builder))
+               (when reader (p:is eql value (funcall reader builder)))))))

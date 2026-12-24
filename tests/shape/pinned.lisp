@@ -334,3 +334,86 @@ function report() out:write(items(tex.box[0].head), '\\n') out:flush() end
                               for reference = (pop theirs)
                               unless (equal mine reference)
                                 return (list case :lisptex mine :luatex reference)))))))
+
+;;; Ligaturing removes boundaries and the kern pass removes glyphs that nobody sees. If that leaves
+;;; nothing, LuaTeX stops with a failed assertion: \hbox{\boundary 0} is enough.
+
+(defparameter *vanishing-kinds* '(:boundary :boundary :word-boundary :ghost :ghost :dirs :kern)
+  "Nodes that a pass removes, and some that stay.")
+
+(defun vanishing-nodes (kind)
+  (ecase kind
+    (:boundary (list (new-node +boundary+ +cancel-boundary+)))
+    (:word-boundary (list (new-node +boundary+ +word-boundary+)))
+    (:ghost (let ((glyph (new-node +glyph+ 4)))
+              (setf (glyph-char glyph) 97)
+              (list glyph)))
+    (:dirs (list (new-node +dir+ 0) (new-node +dir+ 1)))
+    (:kern (list (new-node +kern+ 1)))))
+
+(defun vanishing-lua (kind)
+  (ecase kind
+    (:boundary "n('boundary',0)")
+    (:word-boundary "n('boundary',3)")
+    (:ghost "n('glyph',4,'char',97)")
+    (:dirs "n('dir',0,'dir','+TRT') n('dir',1,'dir','-TRT')")
+    (:kern "n('kern',1)")))
+
+(defun our-remains (kinds)
+  "The types of the nodes left of KINDS, or :STOPPED."
+  (let ((head (headed (mapcan #'vanishing-nodes kinds)))
+        (shaper (pinned-shaper)))
+    (handler-case
+        (progn (new-hyphenation shaper head (tail-of-list head))
+               (new-ligkern shaper head (tail-of-list head))
+               (loop for node = (node-next head) then (node-next node)
+                     while node collect (node-id node)))
+      (shape-error () :stopped))))
+
+(defun luatex-remains (kinds direction)
+  (with-scratch (directory)
+    (flet ((path (name) (merge-pathnames name directory)))
+      (write-octet-text
+       (format nil "\\catcode`\\{=1 \\catcode`\\}=2
+\\directlua{tex.enableprimitives('',tex.extraprimitives())
+function n(id,subtype,field,value)
+  local new = node.new(id,subtype) if field then new[field] = value end node.write(new) end}
+\\setbox2\\hbox dir ~a{\\directlua{~{~a ~}}}
+\\directlua{local out = io.open('out.txt','w') out:write('(')
+for item in node.traverse(tex.box[2].list) do out:write(item.id,' ') end
+out:write(')') out:close()}\\end~%" direction (mapcar #'vanishing-lua kinds))
+       (path "oracle.tex"))
+      (let ((status (nth-value 2 (uiop:run-program
+                                  (list "bash" "-c"
+                                        "ulimit -v 2000000; ulimit -c 0; exec timeout 20 \"$@\""
+                                        "luatex" (namestring (luatex-path)) "--ini"
+                                        "--interaction=batchmode" "oracle.tex")
+                                  :directory directory :output nil :ignore-error-status t))))
+        (cond ((probe-file (path "out.txt"))
+               (values (read-from-string (read-octet-text (path "out.txt")))))
+              ((= status 134) :stopped)
+              (t (list :status status)))))))
+
+(defun remains-difference (case)
+  (destructuring-bind (direction . kinds) case
+    (let ((theirs (luatex-remains kinds direction))
+          (ours (our-remains kinds)))
+      (unless (equal ours theirs)
+        (list :case case :luatex theirs :lisptex ours)))))
+
+(p:define-test lists-that-vanish-stop-the-run-as-in-luatex
+  (p:is eq :stopped (our-remains '(:boundary)))
+  (p:is eq :stopped (our-remains '(:ghost)))
+  (p:is equal '() (our-remains '()))
+  (p:is equal nil (remains-difference '("TRT" :boundary)))
+  (p:is equal nil (remains-difference '("TLT" :ghost)))
+  (agrees (lambda (cases) (every-case-right-p #'remains-difference cases :seconds 60))
+          (make-instance 'batch-generator
+                         :size (trials)
+                         :make (lambda ()
+                                 (cons (pick "TLT" "TRT" "LTL" "RTT")
+                                       (loop repeat (between 0 4)
+                                             collect (pick-from *vanishing-kinds*))))
+                         :simplify (lambda (case)
+                                     (mapcar (lambda (kinds) (cons (first case) kinds))
+                                             (shorter-lists (rest case)))))))

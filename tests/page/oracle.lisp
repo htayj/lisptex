@@ -169,15 +169,15 @@ line. The message itself stays, except for the OK of \\showbox."
   (multiple-value-bind (theirs status) (reference-log case)
     (if (null theirs)
         (list :case case :inconclusive :luatex :status status)
-        (let ((ours (with-deadline (*case-seconds* case :lisptex) (run-case case))))
+        (let ((ours (with-deadline (*case-seconds* case) (run-case case))))
           (cond ((listp ours) ours)
                 ((string/= ours theirs) (list :case case :luatex theirs :lisptex ours)))))))
 
 (defun oracle-trials () (trials "LISPTEX_PAGE_ORACLE_TRIALS" "120"))
 
 (defun check-against-luatex (make)
-  (let ((*judge-seconds* (+ *case-seconds* *reference-seconds* 10)))
-    (all-right #'luatex-difference make #'simpler-case (oracle-trials))))
+  (all-right #'luatex-difference make #'simpler-case (oracle-trials)
+             :seconds (+ *case-seconds* *reference-seconds* 10)))
 
 (defun random-case-with-output (&rest outputs)
   (let ((case (random-case)))
