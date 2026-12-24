@@ -80,6 +80,8 @@
 \scriptscriptfont1@s=\g@s \message{\expandafter\string\the\scriptscriptfont1@s}
 \tracingfonts=@s
 \message{\the\fontcharwd\font`A,\the\fontdimen6\font}
+\directlua{texio.write_nl(tostring(font.frozen(font.id('f@t'))) .. tostring(font.frozen(font.id('g@s'))))}
+\directlua{local id = def('h@t', mini('fz', 500000)) texio.write_nl(tostring(font.frozen(id)))}\message{\fontname\csname h@t\endcsname}\directlua{texio.write_nl(tostring(font.frozen(font.id('h@t'))))}
 == font-text
 \setbox@r\hbox{\f@t @w}\showbox@r
 \setbox@r\hbox{\f@t\char@c\/\char1@a}\showbox@r
@@ -139,6 +141,9 @@
 \directlua{local f = font.getfont(font.id('f@t')) if f then f.marker = @a end local g = font.getfont(font.id('f@t')) texio.write_nl(tostring(g and g.marker)) local c = font.getcopy(font.id('f@t')) texio.write_nl(tostring(c and c.marker))}
 \setbox@r\hbox{\f@t abc aab cab ab-c}\showbox@r
 \setbox@r\vbox{\hsize=1@s0pt \f@t abc aab cab abba cabbage dab bad\par}\showbox@r
+\directlua{texio.write_nl(tostring(font.frozen(font.id('f@t'))) .. tostring(font.frozen(font.id('g@s'))))}
+\directlua{local id = def('h@t', mini('fz', 500000)) texio.write_nl(tostring(font.frozen(id)))}\message{\fontname\csname h@t\endcsname}\directlua{texio.write_nl(tostring(font.frozen(font.id('h@t'))))}
+\directlua{local id = def('h@t', mini('fy', 500000)) texio.write_nl(tostring(font.frozen(id)))}\textfont@s=\csname h@t\endcsname \message{\fontname\textfont@s}\directlua{texio.write_nl(tostring(font.frozen(font.id('h@t'))))}
 == copy-items
 \defcopy{f@t}=\g@s
 \defcopy{f@t}=\tenit
