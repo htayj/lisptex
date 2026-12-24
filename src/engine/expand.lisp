@@ -104,7 +104,7 @@
            (let ((cmd cur-cmd))
              (cond
                ((= cmd +top-bot-mark-cmd+)
-                (when (>= cur-chr 5) (scan-mark-num)))
+                (insert-mark-text cur-chr))
                ((= cmd +expand-after-cmd+)
                 (cond ((eql cur-chr 0)
                        (get-token)

@@ -609,7 +609,7 @@ the \\displayindent of an alignment in a display."
                (nd:couple-nodes cur-tail list)
                (setf cur-tail tail))
              (when (= mode +vmode+)
-               (page-filter "alignment")
+               (checked-page-filter "alignment")
                (build-page)))))))
 
 (defun do-endv ()

@@ -469,6 +469,7 @@ inside, as LuaTeX leaves them."
   (sb-sys:make-fd-stream 0 :input t :element-type '(unsigned-byte 8) :buffering :full))
 
 (defun initialize-engine (job)
+  (setf (job-first-line job) (string-right-trim " " (job-first-line job)))
   (let* ((environment (make-instance 'environment))
          (engine (make-engine :env environment :job job)))
     (setf *e* engine)

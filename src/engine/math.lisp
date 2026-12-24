@@ -406,7 +406,7 @@
     (when (equiv +every-display-loc+)
       (begin-token-list (equiv +every-display-loc+) +token-every-display-text+))
     (when (= (nest-ptr) 1)
-      (page-filter "before_display")
+      (checked-page-filter "before_display")
       (build-page))))
 
 ;;; Math characters
@@ -1098,7 +1098,7 @@
   (unless (= cur-cmd +spacer-cmd+)
     (back-input))
   (when (= (nest-ptr) 1)
-    (page-filter "after_display")
+    (checked-page-filter "after_display")
     (build-page)))
 
 (defun inject-display-skip (code)

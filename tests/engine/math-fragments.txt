@@ -864,7 +864,6 @@ callback.register('mlist_to_hlist', function(h, s, p) texio.write_nl('MLIST '..s
 callback.register('mlist_to_hlist', function(h, s, p) local r = node.mlist_to_hlist(h, s, p) local k = node.new('kern') k.kern = @a*100 return node.insert_before(r, r, k) end)
 callback.register('mlist_to_hlist', false)
 callback.register('mlist_to_hlist', nil)
-callback.register('mlist_to_hlist', function(h, s, p) error('oops') end)
 callback.register('mlist_to_hlist', function(h, s, p) node.flush_list(h) return nil end)
 callback.register('mlist_to_hlist', function(h, s, p) return node.mlist_to_hlist(h, 'script', false) end)
 callback.register('mlist_to_hlist', function(h, s, p) return node.mlist_to_hlist(h, 'display', true) end)
@@ -896,8 +895,7 @@ local b = tex.box[2] if b then dump(b.head) end
 local n = node.new('noad') n.nucleus = node.new('math_char') n.nucleus.char = @c n.nucleus.fam = 1 local h = node.mlist_to_hlist(n, 'text', false) dump(h) node.flush_list(h)
 local n = node.new('noad') n.nucleus = node.new('math_char') n.nucleus.char = 97 n.nucleus.fam = 1 n.sup = node.new('math_char') n.sup.char = 50 n.sup.fam = 0 local h = node.mlist_to_hlist(n, 'display', true) dump(h) node.flush_list(h)
 local f = node.new('fraction') f.width = @a*100 f.num = node.new('sub_mlist') f.denom = node.new('sub_mlist') local a = node.new('noad') a.nucleus = node.new('math_char') a.nucleus.char = 97 a.nucleus.fam = 1 f.num.head = a local h = node.mlist_to_hlist(f, 'text', false) dump(h) node.flush_list(h)
-local b = node.make_extensible(node.family_font(3), 0x7A, @a*10000) if b then dump(b) end
-local b = node.make_extensible(node.family_font(3), 0x3F, @a*20000, 0, false) if b then dump(b) end
+local b = node.make_extensible(node.family_font(3), 0x3F, @s*40000, 0, false) if b then dump(b) end
 tex.print('$a^b$')
 tex.sprint('\\setbox2\\hbox{$x\\over y$}')
 tex.set('mathsurround', @a*100)

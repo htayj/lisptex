@@ -381,7 +381,8 @@ function tex.getmark(...)
   end
   local class = ...
   if type(class) == "string" then
-    C.optinteger(1, 2, (select(2, ...)), 0)
+    local num = C.optinteger(1, 2, (select(2, ...)), 0)
+    return prim.get_mark(class, num)
   end
   return nil
 end

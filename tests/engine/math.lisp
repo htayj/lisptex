@@ -166,7 +166,7 @@
 (defun math-formula (atoms)
   (math-list (number-source atoms) 0))
 
-(defun split-atoms (atoms)
+(defun math-atoms (atoms)
   "The first two atoms, for settings and context, and the rest (at least one) for the formula."
   (values (first atoms)
           (or (second atoms) (first atoms))
@@ -175,7 +175,7 @@
 ;;; Families
 
 (defun render-math-inline (atoms)
-  (multiple-value-bind (first second rest) (split-atoms atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
     (declare (ignore second))
     (math-program
      (list (format nil "\\setbox2\\hbox~A{~A$~A$~A}"
@@ -186,7 +186,7 @@
            "\\showbox2" *box-report*))))
 
 (defun render-math-parameters (atoms)
-  (multiple-value-bind (first second rest) (split-atoms atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
     (math-program
      (append (math-fragments "params" (list first second))
              (math-fragments "params" (subseq atoms 0 (min 3 (length atoms))) 1)
@@ -197,7 +197,7 @@
                    *box-report*)))))
 
 (defun render-math-displays (atoms)
-  (multiple-value-bind (first second rest) (split-atoms atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
     (math-program
      (append (list "\\setbox2\\vbox{%")
              (joined (math-fragments "display-params" (list first second)))
@@ -210,7 +210,7 @@
                    "\\showlists}" "\\showbox2" *box-report*)))))
 
 (defun render-math-alignments (atoms)
-  (multiple-value-bind (first second rest) (split-atoms atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
     (math-program
      (append (list "\\catcode`\\&=4 \\setbox2\\vbox{%")
              (joined (math-fragments "display-params" (list first)))
