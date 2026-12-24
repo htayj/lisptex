@@ -29,6 +29,8 @@
    #:best-page-break #:least-page-cost #:best-size #:best-height-plus-depth
    #:dead-cycles #:insert-penalties #:output-active-p
    #:last-glue #:last-penalty #:last-kern #:last-node-type
+   #:builder-best-size #:builder-least-cost #:builder-best-break #:builder-page-tail
+   #:builder-page-discards #:builder-page-discards-tail #:builder-split-discards
    #:print-totals #:start-new-page
 
    #:prune-page-top #:vert-break #:vsplit
