@@ -1,0 +1,16 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\tenrm=cmr10 \tenrm \baselineskip=12pt
+\tracingmacros=2 \everypar{x}\everyhbox{h}\everyvbox{\relax}\everycr{\noalign{\kern1pt}}
+\setbox2\vbox{a\hbox{b}\par\halign{#\cr a\cr}}
+\showbox2
+\tracingmacros=0
+\directlua{callback.register('hpack_filter', function(h, g) error('boom '..g) end)
+callback.register('vpack_filter', function(h, g) error('vboom '..g) end)}
+\setbox2\vbox{\halign{#\cr a\cr}}
+\setbox2\hbox{\valign{#\cr \hbox{a}\cr}}
+\directlua{callback.register('hpack_filter', function(h, g) return false end)}
+\setbox2\vbox{\hbox{b}\halign{#\cr a\cr}}
+\showbox2
+\end

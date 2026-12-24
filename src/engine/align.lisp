@@ -490,7 +490,7 @@
           (nd:box-glue-sign row) sign
           (nd:box-glue-set row) set
           (nd:box-shift row) 0)
-    (let ((r (nd:node-next (nd:box-list row)))
+    (let ((r (and (nd:box-list row) (nd:node-next (nd:box-list row))))
           (s (nd:node-next (nd:box-list prototype))))
       (unless (and r (= (nd:node-id r) nd:+unset+))
         (normal-error "alignment" "bad box"))

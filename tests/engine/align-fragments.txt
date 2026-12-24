@@ -33,6 +33,12 @@
 \tabskip=1pt plus 1fill minus 1fil
 \tabskip=@d plus -@e
 \boxmaxdepth=@e
+\tracingcommands=@t
+\tracingmacros=2
+\tracinggroups=1
+\tracingrestores=1
+\tracingassigns=1
+\tracingcommands=2 \tracingmacros=2
 == h-preamble
 #
 #\hfil
@@ -643,3 +649,45 @@ a\ampomit b\cr
 \spacer\na
 \expandafter\na\spacer
 a\cr\spacer\spacer\na
+== cb
+callback.register('hpack_filter', function(h, g, s, t, d, a) texio.write_nl('HP '..g..' '..s..' '..t..' '..tostring(d)..' '..node.length(h)) return h end)
+callback.register('vpack_filter', function(h, g, s, t, m, d) texio.write_nl('VP '..g..' '..s..' '..t..' '..m..' '..tostring(d)..' '..node.length(h)) return h end)
+callback.register('hpack_filter', function(h, g) if g == 'align_set' then local k = node.new('kern') k.kern = @a*100 return node.insert_before(h, h, k) end return true end)
+callback.register('hpack_filter', function(h, g) if g == 'fin_row' then for n in node.traverse_id(node.id('unset'), h) do texio.write_nl('U '..n.width..' '..n.span..' '..n.stretch..' '..n.shrink..' '..n.glue_order..' '..n.glue_sign) end end return h end)
+callback.register('hpack_filter', function(h, g) if g == 'align_set' then return false end return true end)
+callback.register('hpack_filter', function(h, g) if g == 'fin_row' then for n in node.traverse_id(node.id('glue'), h) do n.width = n.width + @a*10 end end return h end)
+callback.register('vpack_filter', function(h, g) if g == 'preamble' then for n in node.traverse(h) do texio.write_nl('PR '..node.type(n.id)..' '..n.subtype..' '..n.width) end end return h end)
+callback.register('vpack_filter', function(h, g) if g == 'align_set' then local k = node.new('kern') k.kern = @a*100 return node.insert_before(h, h, k) end return true end)
+callback.register('vpack_filter', function(h, g) if g == 'fin_row' then for n in node.traverse_id(node.id('unset'), h) do texio.write_nl('U '..n.height..' '..n.span..' '..n.stretch..' '..n.shrink) end end return h end)
+callback.register('append_to_vlist_filter', function(b, loc, pd, mirrored) texio.write_nl('AV '..loc..' '..pd..' '..node.type(b.id)..' '..tostring(mirrored)) return b, pd end)
+callback.register('append_to_vlist_filter', function(b, loc, pd) texio.write_nl('AW '..loc) return b end)
+callback.register('hpack_quality', function(kind, amount, box, first, last) texio.write_nl('HQ '..kind..' '..amount..' '..first..' '..last) end)
+callback.register('vpack_quality', function(kind, amount, box, first, last) texio.write_nl('VQ '..kind..' '..amount..' '..first..' '..last) end)
+callback.register('hyphenate', function(h, t) texio.write_nl('HY '..node.length(h)) lang.hyphenate(h, t) end)
+callback.register('ligaturing', function(h, t) texio.write_nl('LI '..node.length(h)) node.ligaturing(h, t) end)
+callback.register('kerning', false)
+callback.register('hpack_filter', nil)
+callback.register('vpack_filter', nil)
+callback.register('append_to_vlist_filter', nil)
+callback.register('contribute_filter', function(w) texio.write_nl('CF '..w) end)
+callback.register('pre_linebreak_filter', function(h, g) texio.write_nl('PL '..g..' '..node.length(h)) return h end)
+callback.register('post_linebreak_filter', function(h, g) texio.write_nl('PO '..g..' '..node.length(h)) return h end)
+callback.register('insert_local_par', function(n, w) texio.write_nl('LP '..w) end)
+== cb-tex
+\setbox3\vbox{\halign{#\hfil&\hfil#\cr a@s&b\cr \omit c\span d\cr\noalign{\kern@d}office&\vrule\cr}}\showbox3
+\setbox3\vbox{\tabskip=@e\halign to 100pt{#\tabskip=0pt plus 1fil&#\cr a&b\cr}}\showbox3
+\setbox3\vbox{\halign to @e{#&#\cr wide text&more\cr}}\showbox3
+\setbox1\hbox{\valign{#\vfil&\hbox{x}#\cr \hbox{a}\hbox{b}&\hbox{c@s}\cr\noalign{\kern@d}\hbox{d}\span\hbox{e}\cr}}\showbox1
+\setbox1\hbox{\valign to @e{#\cr \hbox{a}\hbox{b}\cr}}\showbox1
+\setbox3\vbox{\hsize=100pt text \valign{#\cr\hbox{v}\cr} @w\par\halign{#\cr \vadjust{\kern@d}a\cr}}\showbox3
+\setbox3\vbox{\halign{\vtop{\hsize=50pt #}\cr @w @w\cr}}\showbox3
+\setbox3\vbox{\halign{#\cr \directlua{texio.write_nl('N '..tex.nest.ptr..' '..tex.nest[tex.nest.ptr].mode..' '..tex.nest[tex.nest.ptr-1].mode)}a\cr}}\showbox3
+\setbox3\vbox{\halign{#&&#\cr a&b&c&d\cr\directlua{dump(tex.nest[tex.nest.ptr-2].head)}\cr}}\showbox3
+\setbox3\vbox{\halign{#\cr\directlua{tex.sprint('a&b\\cr')}}}\showbox3
+\setbox3\vbox{\halign{#&#\cr\directlua{tex.sprint('a&b\\cr\\noalign{\\kern@d}')}c\span d\cr}}\showbox3
+\setbox1\hbox{\valign{#\cr @w\par\cr\noalign{\directlua{texio.write_nl('M '..tex.nest[tex.nest.ptr].mode)}}}}\showbox1
+\setbox3\vbox{\halign spread @e{#\tabskip=0pt plus 1pt minus 1pt&#\cr \mark{a}x&\insert100{\hbox{i}}y\cr}}\showbox3
+\setbox3\vbox{\halign{#\cr\noalign{\directlua{dump(tex.nest[tex.nest.ptr].head)}}a\cr\noalign{\directlua{dump(tex.nest[tex.nest.ptr].head)}}}}\showbox3
+\setbox3\vbox{\halign{#\cr a\cr b\cr}\directlua{dump(tex.nest[tex.nest.ptr].head)}}\showbox3
+\setbox3\vbox{\halign{#\span\directlua{tex.sprint('&\string##')}\cr a&b\cr}}\showbox3
+\setbox3\vbox{\halign{#&#\cr a\directlua{tex.sprint(token.create('span'))}b\cr}}\showbox3

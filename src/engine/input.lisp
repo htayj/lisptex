@@ -236,7 +236,6 @@
 
 (defun trace-token-list (tokens type)
   (begin-diagnostic)
-  (print-ln)
   (cond ((= type +token-mark-text+) (tprint-esc "mark"))
         ((= type +token-write-text+) (tprint-esc "write"))
         (t (print-cmd-chr +assign-toks-cmd+ (+ (- type +token-output-text+) +output-routine-loc+))))

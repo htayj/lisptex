@@ -144,9 +144,18 @@
            (loop for atom in atoms collect (format nil "~A%" (align-fragment "m-row" atom)))
            (list "}}" "\\showbox2" *box-report*))))
 
+(defun render-align-callbacks (atoms)
+  (align-program
+   (append *lua-setup*
+           (loop for atom in atoms
+                 collect (format nil "\\directlua{~A}" (align-fragment "cb" atom))
+                 collect (align-fragment "cb-tex" atom 1))
+           (list *box-report*))))
+
 (define-family-test halign (generator (builder-atoms)) #'render-halign)
 (define-family-test valign (generator (builder-atoms)) #'render-valign)
 (define-family-test periodic-preambles (generator (builder-atoms)) #'render-periodic)
 (define-family-test align-errors (generator (builder-atoms)) #'render-align-errors)
 (define-family-test align-cells (generator (builder-atoms)) #'render-align-cells)
 (define-family-test align-macros (generator (builder-atoms)) #'render-align-macros)
+(define-family-test align-callbacks (generator (builder-atoms)) #'render-align-callbacks)
