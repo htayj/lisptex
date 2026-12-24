@@ -42,7 +42,6 @@
     (check-outer-validity)))
 
 (defmethod tk:tokenizer-error ((env environment) kind &rest arguments)
-  (declare (ignore arguments))
   (ecase kind
     (:invalid-character
      (setf deletions-allowed nil)
@@ -60,6 +59,7 @@
     (:six-hex-digits-end-of-input (error-with "^^^^^^ needs six hex digits, end of input"))
     (:four-hex-digits (error-with "^^^^ needs four hex digits"))
     (:four-hex-digits-end-of-input (error-with "^^^^ needs four hex digits, end of input"))
+    (:input-stack-full (overflow "input stack size" (first arguments)))
     (:interwoven-alignment-preambles
      (fatal-error "(interwoven alignment preambles are not allowed)"))))
 

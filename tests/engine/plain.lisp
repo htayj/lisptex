@@ -408,6 +408,26 @@ Returns the two runs, or NIL if an engine wrote no format."
           (fail "no format was dumped"))
       (skip "luatex or build/lisptex is not available")))
 
+;;; push_input stops at stack_size levels.
+
+(defparameter *input-stack-programs*
+  '(("\\catcode123=1 \\catcode125=2 \\everypar={\\advance\\count1 1 \\message{\\the\\count1}a\\par $ }"
+     "x" "\\end")
+    ("\\catcode123=1 \\catcode125=2 \\def\\a{\\advance\\count1 1 \\message{\\the\\count1}\\a x}"
+     "\\a" "\\end")
+    ("\\catcode123=1 \\catcode125=2 \\def\\a{\\advance\\count1 1 \\message{\\the\\count1}\\expandafter\\a\\romannumeral 1 }"
+     "\\a" "\\end")))
+
+(define-test input-stack-size
+  (if (engines-available-p)
+      (dolist (lines *input-stack-programs*)
+        (let ((comparison (harness:compare lines :level 1 :timeout 60)))
+          (unless (harness:clean-p comparison)
+            (format t "~&--- input-stack-size~%")
+            (harness:report-comparison comparison))
+          (true (harness:clean-p comparison))))
+      (skip "luatex or build/lisptex is not available")))
+
 ;;; --recorder: the files the engine itself opens, in the order it opens them.
 
 (defparameter *recorded-programs*

@@ -81,6 +81,15 @@
     (collect-tokens in)
     (is equal '((:interwoven-alignment-preambles)) (standalone-errors env))))
 
+(define-test input-stack-is-full-past-its-size
+  :parent tokens
+  (let* ((env (plain-env))
+         (in (make-input env)))
+    (dotimes (i 10001) (push-token-list in (letters "u") +token-type-inserted+))
+    (is equal '() (standalone-errors env))
+    (push-token-list in (letters "u") +token-type-inserted+)
+    (is equal '((:input-stack-full 10000)) (standalone-errors env))))
+
 (define-test back-input-keeps-v-template-level
   :parent tokens
   (let* ((env (plain-env))
