@@ -42,3 +42,7 @@ counterexample if not."
 (define-font-property wide-fonts-agree :wide)
 (define-font-property math-fonts-agree :math)
 (define-font-property virtual-fonts-agree :virtual)
+
+(define-test changing-fonts-agree
+  :parent lisptex-fontlib-suite
+  (with-bench (true (check-programs #'changing-program))))

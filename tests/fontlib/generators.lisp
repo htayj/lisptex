@@ -254,6 +254,17 @@ empty strings, and {'font', 0} before a character."
           (loop repeat (between 1 5) collect (later-step))
           (list (list "for i = 1, #F do call('font', font.getcopy, F[i]) end"))))
 
+(defun changing-program ()
+  "Define one font and give it other characters again and again, so that some leave and enter the range
+from the first to the last."
+  (append (list (list "define(" (font-tree) ")"))
+          (loop repeat (between 2 6)
+                collect (pick (list "call('setfont', font.setfont, F[1], " (font-tree) ")")
+                              (list "call('addcharacters', font.addcharacters, F[1], " (addition) ")")
+                              (list "run(F[1], " (codes-run) ", 0, 'additional')")
+                              (list "call('font', font.getcopy, F[1])")))
+          (list (list "call('font', font.getcopy, F[1])"))))
+
 ;;; Shrinking
 
 (defun without-one (list)

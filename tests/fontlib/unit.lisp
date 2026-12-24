@@ -66,6 +66,22 @@ call('add', font.addcharacters, F[1], { characters = { [65] = { width = 4 } } })
 call('two', font.getcopy, F[1])
 call('add', font.addcharacters, F[1], { characters = { [80] = { width = 5 }, [70] = { width = 6 } } })
 call('three', font.getcopy, F[1])"
+    "define { name = 'a', characters = { [69] = {} } }
+call('hide', font.setfont, F[1], { name = 'a', characters = { [68] = {} } })
+call('add', font.addcharacters, F[1], { characters = { [69] = { commands = { { 'pop' } } } } })
+call('widen', font.setfont, F[1], { name = 'a', characters = { [65] = {}, [69] = {}, [70] = {} } })
+call('font', font.getcopy, F[1])"
+    "define { name = 'a', characters = { [69] = { width = 1, kerns = { [69] = 2 }, commands = { { 'push' } } } } }
+call('hide', font.setfont, F[1], { name = 'a', characters = { [68] = {} } })
+call('add', font.addcharacters, F[1], { characters = { [69] = { width = 3, commands = { { 'pop' } } } } })
+call('widen', font.setfont, F[1], { name = 'a', characters = { [65] = {}, [70] = {} } })
+call('font', font.getcopy, F[1]) run(F[1], { 69, 67 }, 0, 'additional')"
+    "define { name = 'a', characters = { [69] = { commands = { { 'push' } } } } }
+call('again', font.setfont, F[1], { name = 'a', characters = { [69] = {} } })
+call('font', font.getcopy, F[1])
+call('add', font.addcharacters, F[1], { characters = { [69] = {} } })
+call('font', font.getcopy, F[1])"
+    "run(1, {}, 0, 'additional')"
     "for i = 1, font.max() do call('font', font.getcopy, i) call('p', font.getparameters, i) end
 call('null', font.getcopy, 0)"
     "local codes = {} for code = 32, 126 do codes[#codes + 1] = code end

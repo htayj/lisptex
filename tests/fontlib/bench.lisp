@@ -134,14 +134,19 @@ stay, so both start anew together."
   (cdr (assoc (octets-text name) (table-names table) :test #'string=)))
 (defmethod font-warning ((table test-table) tag message)
   (note-line (format nil "warning ~a: ~a" tag (latin-1 message))))
-(defmethod font-fatal-error ((table test-table) tag message)
+(defun stop-case (tag message)
+  "End the program as a fatal error ends luatex."
   (note-line (format nil "fatal ~a: ~a" tag (latin-1 message)))
   (setf (bench-dead *bench*) t)
   (lua:lua-raise "stop"))
 
+(defmethod font-fatal-error ((table test-table) tag message) (stop-case tag message))
+
 (defun start-subject (bench)
   (let* ((state (lua:make-lua-state))
-         (library (nodelib:open-node-library state :first-number 1000 :hooks (list :fatal-error (constantly nil) :warning (constantly nil))))
+         (library (nodelib:open-node-library state :first-number 1000
+                                             :hooks (list :fatal-error #'stop-case
+                                                          :warning (constantly nil))))
          (table (make-instance 'test-table :node-library library)))
     (setf (bench-state bench) state
           (bench-library bench) library
