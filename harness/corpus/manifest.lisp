@@ -1,4 +1,4 @@
-;;; (PATH :format :output :passes :level :grade :tags :inputs :environment :timeout), see
+;;; (PATH :format :output :passes :level :grade :tags :inputs :environment :seed :timeout), see
 ;;; docs/CONVENTIONS.md. PASSES counts the pass that finds the auxiliary files stable.
 
 ("plain/story.tex" :format "luatex" :output :pdf :passes 1 :grade 1 :tags (:plain))

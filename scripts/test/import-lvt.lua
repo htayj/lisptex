@@ -73,7 +73,7 @@ local function import_tests(collection, module, directory, values)
   end
   for _, name in ipairs(tests) do
     entries[#entries + 1] = string.format(
-      "(%s :name %s :format %q :passes %d :tags (:lvt :%s :%s%s)\n :environment (%s))\n",
+      "(%s :name %s :format %q :seed 1 :passes %d :tags (:lvt :%s :%s%s)\n :environment (%s))\n",
       quote(directory .. "/" .. name), quote(directory:sub(#root + 2) .. "/" .. name), format, tonumber(values.checkruns) or 1, collection:lower(),
       module:match("[^/]*$"):lower(), name:match("%.pvt$") and " :pvt" or "",
       quote(inputs .. ":" .. directory .. ":"))

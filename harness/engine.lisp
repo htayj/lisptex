@@ -193,22 +193,23 @@ write more than fits into the heap.")
 (defun format-prelude (format)
   (if (document-format-p format) (document-format-prelude format) ""))
 
-(defun first-line (level format)
-  "What the engine reads first: the name of the document, or commands that end by reading it."
-  (let ((prelude (format-prelude format))
+(defun first-line (level format seed)
+  "What the engine reads first: the name of the document, or commands that end by reading it. SEED
+is for formats that have \\setrandomseed."
+  (let ((prelude (format nil "~A~@[\\setrandomseed ~D ~]" (format-prelude format) seed))
         (load "\\directlua{dofile(\"nodedump.lua\")}"))
     (cond ((and (/= level 2) (string= prelude "")) "main.tex")
           ((/= level 2) (format nil "~A\\input main.tex " prelude))
-          ((or (eq format :ini) (string/= prelude ""))
+          ((or (eq format :ini) (string/= (format-prelude format) ""))
            (format nil "\\catcode123=1 \\catcode125=2 ~A\\catcode123=12 \\catcode125=12 ~A\\input main.tex "
                    load prelude))
-          (t (format nil "~A\\input main.tex " load)))))
+          (t (format nil "~A~A\\input main.tex " load prelude)))))
 
-(defun engine-arguments (level format interaction output arguments)
+(defun engine-arguments (level format interaction output seed arguments)
   (append (list (format nil "--interaction=~(~A~)" interaction) "--jobname=main")
           (when output (list (format nil "--output-format=~(~A~)" output)))
           arguments
-          (list (first-line level format))))
+          (list (first-line level format seed))))
 
 (defparameter *reference-memory-limit-kib* 8388608
   "Address space of the reference engine. lisptex reserves its heap and has no such limit.")
@@ -243,7 +244,7 @@ write more than fits into the heap.")
 
 (defun start-job (engine source directory
                   &key (level 1) (format :ini) (interaction :nonstopmode) output
-                    arguments inputs stdin environment (timeout 30) (passes 1))
+                    arguments inputs stdin environment seed (timeout 30) (passes 1))
   (let* ((engine (format-engine engine format))
          (program (executable-path engine))
          (inputs (engine-inputs level source inputs))
@@ -261,7 +262,7 @@ write more than fits into the heap.")
       :output (uiop:parse-native-namestring (concatenate 'string directory ".terminal"))
       :command (append (list program)
                        (rest (engine-command engine))
-                       (engine-arguments level format interaction output arguments))
+                       (engine-arguments level format interaction output seed arguments))
       :environment environment :timeout timeout :passes passes
       :inputs texts :state (input-state texts)))))
 

@@ -141,6 +141,7 @@ SOURCE is a string, a list of lines or a pathname. Remaining OPTIONS:
   :INTERACTION :NONSTOPMODE (default), :BATCHMODE, :SCROLLMODE or :ERRORSTOPMODE
   :STDIN       text supplied on standard input
   :INPUTS      alist of extra file names to contents, in the forms SOURCE accepts
+  :SEED        a number to give to \\setrandomseed before the document, which is not otherwise pinned
   :ENVIRONMENT extra \"NAME=value\" entries for the environment
   :ARGUMENTS   extra command line options
   :TIMEOUT     seconds before an engine is killed

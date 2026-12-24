@@ -48,6 +48,15 @@
           (true (assoc "main.dvi" (run-files run) :test #'string=)))))
     (is eq (find-document-format "none") nil)))
 
+(define-test a-seed-pins-the-random-numbers
+  :parent gate
+  (flet ((number-with (&rest options)
+           (apply #'run-engine (reference-engine) '("\\message{<\\the\\randomseed>}" "\\bye")
+                  :format (find-document-format "luatex") options)))
+    (dolist (level '(1 2))
+      (true (search "<42>" (run-terminal (number-with :seed 42 :level level)))))
+    (false (search "<42>" (run-terminal (number-with))))))
+
 (define-test stub-gives-a-red-diff
   :parent gate
   (call-with-stub

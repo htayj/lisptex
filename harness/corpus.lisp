@@ -11,6 +11,7 @@
   (tags '() :type list)
   (inputs '() :type list)
   (environment '() :type list)
+  (seed nil :type (or null integer))
   (timeout 60 :type fixnum))
 
 (defparameter *corpus-directory* (merge-pathnames "corpus/" *harness-directory*))
@@ -23,7 +24,7 @@
 
 (defun read-document (entry directory)
   (destructuring-bind (path &key (name path) (format "lualatex") output (passes 1) (level 3) (grade 0) tags inputs
-                              environment (timeout 60))
+                              environment seed (timeout 60))
       entry
     (flet ((absolute (name) (merge-pathnames (parse-native name) directory)))
       (make-document
@@ -32,7 +33,7 @@
                              (and (member format '("ini-plain" "lualatex-dev") :test #'string=)
                                   (list format))))
        :path (absolute path) :format format :output output :passes passes :level level :grade grade
-       :tags (mapcar #'string-downcase tags) :environment environment :timeout timeout
+       :tags (mapcar #'string-downcase tags) :environment environment :seed seed :timeout timeout
        :inputs (loop for input in inputs
                      collect (destructuring-bind (name from)
                                  (if (consp input)
@@ -66,7 +67,7 @@
         :output (document-output document) :passes (if (test-file-p document)
                                                             (document-passes document)
                                                             (max 6 (document-passes document)))
-        :inputs (document-inputs document) :environment (document-environment document)
+        :inputs (document-inputs document) :environment (document-environment document) :seed (document-seed document)
         :timeout (document-timeout document)))
 
 (defstruct outcome

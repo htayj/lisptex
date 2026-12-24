@@ -34,7 +34,7 @@
   "The name of the entry for the run START-JOB would make. The length of DIRECTORY is part of it
 because it moves the line breaks in the log."
   (destructuring-bind (&key (level 1) (format :ini) (interaction :nonstopmode) output arguments
-                         inputs stdin environment timeout (passes 1))
+                         inputs stdin environment seed timeout (passes 1))
       options
     (declare (ignore timeout))
     (let ((engine (format-engine engine format)))
@@ -47,7 +47,7 @@ because it moves the line breaks in the log."
                  (uiop:native-namestring (truename (uiop:parse-native-namestring
                                                     (executable-path engine))))
                  (rest (engine-command engine))
-                 (engine-arguments level format interaction output arguments)
+                 (engine-arguments level format interaction output seed arguments)
                  passes (or stdin "") (length directory) *read-limit*
                  *pinned-environment* environment (relevant-environment)
                  (loop for (name . content) in (engine-inputs level source inputs)
