@@ -142,7 +142,9 @@ Lua add to the commands of VF files (:PDF mode octets), (:PDF-MODE mode), (:NODE
     (and vf (find-char font code) (values (gethash code (vf-packets vf))))))
 
 (defun (setf char-packet) (packet font code)
-  (cond (packet
+  "Characters FONT lacks, among them those outside bc to ec, keep the packet they have."
+  (cond ((null (find-char font code)))
+        (packet
          (unless (font-vf font) (setf (font-vf font) (make-vf)))
          (setf (gethash code (vf-packets (font-vf font))) packet))
         ((font-vf font) (remhash code (vf-packets (font-vf font)))))
