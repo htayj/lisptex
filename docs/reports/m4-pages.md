@@ -64,14 +64,14 @@ and the same with `LISPTEX_TEXLIB_TRIALS=300 LISPTEX_TEXLIB_LOOKUPS=200` and `li
 
 | Family | Body fragments | `\output` |
 |---|---|---|
-| `page-breaking` | 77 kinds of vertical material, page dimensions read and set, `\lastskip` family, `\showlists`, `\shipout` | one program in three |
+| `page-breaking` | 70 kinds of vertical material, page dimensions read and set, `\lastskip` family, `\showlists`, `\shipout` | one program in three |
 | `insertions` | 34 insertion fragments mixed with material | one in two |
 | `marks` | 26 mark fragments (`\marks`, `\clearmarks`, `\vsplit` marks, `tex.getmark`) mixed with material | one in two |
-| `output-routines` | material, insertions and marks | always, one of 32 shapes |
-| `whatsits` | 44 fragments: `\write` in all forms, `\openout`, `\closeout`, `\special`, `\latelua`, `\lateluafunction`, `\savepos` | one in three |
+| `output-routines` | material, insertions and marks | always, one of 31 shapes or none |
+| `whatsits` | 43 fragments: `\write` in all forms, `\openout`, `\closeout`, `\special`, `\latelua`, `\lateluafunction`, `\savepos` | one in three |
 | `page-tracing` | all of the above and 22 Lua fragments (callbacks, `tex.lists`, `tex.splitbox`, `tex.shipout`), `\tracingpages=1 \tracingoutput=1` always | one in two |
 
-  The other five families turn both tracing parameters on in half of the programs. The 39 parameter fragments include `\vsize`, `\maxdepth`, `\topskip`, `\holdinginserts`, `\savingvdiscards`, `\maxdeadcycles`, `\mag`, the offsets and the page size.
+  The other five families turn both tracing parameters on in half of the programs. The 38 parameter fragments include `\vsize`, `\maxdepth`, `\topskip`, `\holdinginserts`, `\savingvdiscards`, `\maxdeadcycles`, `\mag`, the offsets and the page size.
 - **Pinned**: `tests/engine/programs/pages-*.tex` (three programs) and `builder-second-patterns-load.tex`, which was a divergence before master's fix. Pinned programs now also compare DVI octets.
 - **Level 2**: `harness/samples/multipage.tex`, two pages with marks in a headline, footnotes as insertions, `\write` to an `.aux` file, `\special`, `\latelua`, `\savepos`, leaders, hyphenation.
 
