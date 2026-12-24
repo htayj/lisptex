@@ -441,9 +441,8 @@ stops with a failed assertion."
          (cond ((par-first 0) (insert-par-token))
                (t (end-graf +vcenter-group+)
                   (finish-vcenter))))
-        ((or (= group +math-choice-group+) (= group +math-group+))
-         (tb:unsave eqtb)
-         (unimplemented "math mode"))
+        ((= group +math-choice-group+) (build-choices))
+        ((= group +math-group+) (close-math-group))
         (t (confusion "rightbrace"))))))
 
 (defun finish-vcenter ()
@@ -453,7 +452,7 @@ stops with a failed assertion."
                      :size (tb:saved-value eqtb 0)
                      :mode (if (= (tb:saved-level eqtb 0) 0) :exactly :additional))))
     (pop-nest)
-    (tail-append p)))
+    (tail-append (math-vcenter-group p))))
 
 ;;; Boxes
 
@@ -663,8 +662,9 @@ stops with a failed assertion."
             (checked-page-filter "box")
             (build-page)))
          (t
-          (when (= (abs mode) +hmode+)
-            (setf space-factor 1000))
+          (if (= (abs mode) +hmode+)
+              (setf space-factor 1000)
+              (setf cur-box (new-sub-box cur-box)))
           (tail-append cur-box)))))
     ((< context +ship-out-flag+)
      (if (< context +global-box-flag+)
@@ -876,8 +876,9 @@ stops with a failed assertion."
   (when (> cur-chr 0)
     (let ((p (nd:new-null-box (int-par +text-direction-code+))))
       (setf (nd:box-width p) (dimen-par +par-indent-code+))
-      (when (= (abs mode) +hmode+)
-        (setf space-factor 1000))
+      (if (= (abs mode) +hmode+)
+          (setf space-factor 1000)
+          (setf p (new-sub-box p)))
       (tail-append p))))
 
 (defun run-start-par-vmode ()
@@ -1281,12 +1282,3 @@ stops with a failed assertion."
   (help "I'm ignoring this, since I wasn't doing a \\csname.")
   (tex-error))
 
-(defun init-math ()
-  (unimplemented "math mode"))
-
-(defun math-command ()
-  (unimplemented "math mode"))
-
-(defun run-non-math-math ()
-  (back-input)
-  (new-graf t))

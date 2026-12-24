@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2
+\directlua{tex.enableprimitives('',tex.extraprimitives())
+function g(n,s) local v = tex.getmath(n,s) texio.write_nl(n..' '..s..' '..(v and (v.width..' '..v.stretch..' '..v.shrink) or 'nil')) end
+g('ordbinspacing','script') g('ordbinspacing','text') g('ordordspacing','text') g('ordopspacing','script')}
+\lineskip=5pt plus 1pt \baselineskip=7pt \parskip=9pt
+\directlua{g('ordbinspacing','script') g('ordordspacing','text')}
+\Umathordbinspacing\scriptstyle=0mu
+\Umathordordspacing\textstyle=2mu plus 1mu
+\directlua{g('ordbinspacing','script') g('ordordspacing','text')}
+\showthe\Umathordbinspacing\scriptscriptstyle
+\end
