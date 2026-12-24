@@ -28,6 +28,7 @@
   (table-strings (make-hash-table) :type hash-table)
   (font-attributes (make-hash-table) :type hash-table)
   (included-characters (make-hash-table) :type hash-table)
+  (after-stream nil)
   (major-version nil)
   (minor-version nil)
   (start-time nil))

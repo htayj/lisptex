@@ -360,7 +360,7 @@
 \directlua{show(pcall(pdf.reserveobj, 'x'))}\directlua{show(pcall(pdf.reserveobj, 1))}\directlua{show(pcall(pdf.reserveobj, 'annot', 2))}
 \directlua{show(pcall(pdf.registerannot))}\directlua{show(pcall(pdf.registerannot, 3))}
 \directlua{show(pcall(pdf.newcolorstack, 3))}\directlua{show(pcall(pdf.newcolorstack, 'a', 'b'))}\directlua{show(pcall(pdf.newcolorstack))}
-\directlua{show(pcall(pdf.includechar, font.id('f0'), 65))}\directlua{show(pcall(pdf.includefont, 0))}\directlua{show(pcall(pdf.setfontattributes))}
+\directlua{show(pcall(pdf.includechar, font.id('f0'), 65))}\directlua{show(pcall(pdf.includefont, 0))}\directlua{show(pcall(pdf.setfontattributes, 'x', 'y'))}
 \directlua{show(pdf.getfontname(@a), pdf.getfontobjnum(0), pdf.getfontsize(@a), pdf.getpageref(@s), pdf.getxformname('x'), pdf.objtype('x'))}
 \directlua{show(pcall(pdf.getxformname, @a))}\directlua{show(pdf.setcompresslevel('x'), pdf.setmajorversion(@s), pdf.getmajorversion())}
 \directlua{show(pcall(img.new, 3))}\directlua{show(pcall(img.scan))}\directlua{show(pcall(img.scan, 3))}\directlua{show(pcall(img.copy))}\directlua{show(pcall(img.copy, 'x'))}

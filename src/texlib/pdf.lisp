@@ -105,8 +105,10 @@ cannot write it: begun, with the stream open."
   ("print" (mode data)
    (check-output-mode "pdf.print()")
    (guarded
-     (pb:print-to-page (backend) shipper data
-                       (intern (string-upcase (octets-string mode)) :keyword)))
+     (if (pdf-after-stream pdf-state)
+         (pb::out (pdf-document) data)
+         (pb:print-to-page (backend) shipper data
+                           (intern (string-upcase (octets-string mode)) :keyword))))
    (values))
   ("checkmode" (what) (check-output-mode (octets-string what)) (values))
   ("header" () (guarded (so:ensure-header-written shipper)) (values))

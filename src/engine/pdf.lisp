@@ -198,7 +198,11 @@ this is the banner of the pinned TeX Live binary and not our own."
     (when (callback-function-p name)
       (if (eq event :file-finished)
           (run-callback name '())
-          (run-callback name (list (eq event :page-finished)) "b")))))
+          (let ((outer (pdf-after-stream pdf-state)))
+            (setf (pdf-after-stream pdf-state) t)
+            (unwind-protect
+                 (run-callback name (list (if (eq event :page-finished) t :false)))
+              (setf (pdf-after-stream pdf-state) outer)))))))
 
 (defmethod pb:page-list-of ((host engine-ship-host) page)
   (if (callback-function-p "page_order_index")
