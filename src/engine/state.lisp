@@ -169,6 +169,7 @@
   (node-printer nil)
   (cur-box nil)
   (cur-alignment nil)
+  (math-state nil)
   (text-dir-ptr nil)
   (disc-ptr (make-array 4 :initial-element nil))
   (page-builder nil)

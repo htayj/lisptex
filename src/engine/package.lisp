@@ -7,6 +7,7 @@
                     (#:nd #:lisptex.nodes) (#:pk #:lisptex.pack) (#:sh #:lisptex.shape)
                     (#:lb #:lisptex.linebreak) (#:fn #:lisptex.fonts) (#:hy #:lisptex.hyph)
                     (#:nl #:lisptex.nodelib)
+                    (#:mt #:lisptex.math)
                     (#:pg #:lisptex.page) (#:so #:lisptex.shipout))
   (:import-from #:lisptex.print
                 #:+no-print+ #:+term-only+ #:+log-only+ #:+term-and-log+ #:+pseudo+ #:+new-string+

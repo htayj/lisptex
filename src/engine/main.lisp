@@ -134,9 +134,10 @@
   (do-extension nil))
 
 (defun run-option ()
-  (if (scan-keyword "old")
-      (scan-int)
-      (normal-warning "mathoption" "unknown key")))
+  (cond ((scan-keyword "old")
+         (scan-int)
+         (tb:eq-word-define eqtb (+ +int-base+ +mathoption-int-base-code+) cur-val))
+        (t (normal-warning "mathoption" "unknown key"))))
 
 (defun run-lua-function-call ()
   (scan-int)
@@ -220,6 +221,7 @@
       (dolist (cmd (list +endv-cmd+ +par-end-cmd+ +stop-cmd+ +vskip-cmd+ +un-vbox-cmd+
                          +valign-cmd+ +hrule-cmd+ +no-hrule-cmd+))
         (put +mmode+ cmd 'insert-dollar-sign))
+      (put +mmode+ +par-end-cmd+ 'insert-dollar-sign-par-end)
       (put +vmode+ +hrule-cmd+ 'run-rule)
       (put +vmode+ +no-hrule-cmd+ 'run-rule)
       (put +hmode+ +vrule-cmd+ 'run-rule)
