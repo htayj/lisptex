@@ -1,7 +1,7 @@
 (defsystem "lisptex-fontlib"
   :description "LuaTeX's font table and the Lua library font."
   :depends-on ("cffi" "lisptex-fonts" "lisptex-lua" "lisptex-nodes" "lisptex-nodelib" "lisptex-pack"
-               "lisptex-math" "lisptex-pdfbackend")
+               "lisptex-math" "lisptex-pdfbackend" "lisptex-pdfpage" "lisptex-shipout")
   :pathname "src/fontlib/"
   :serial t
   :components ((:file "package")
@@ -14,6 +14,7 @@
                (:file "write")
                (:file "vf-table")
                (:file "library")
+               (:file "vf-library")
                (:file "uses"))
   :in-order-to ((test-op (test-op "lisptex-fontlib/tests"))))
 
@@ -27,7 +28,8 @@
                (:file "bench")
                (:file "properties")
                (:file "real")
-               (:file "unit"))
+               (:file "unit")
+               (:file "virtual"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

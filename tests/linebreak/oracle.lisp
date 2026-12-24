@@ -9,7 +9,8 @@
   (case font
     (0 (values "nullfont" "nullfont" 0 0))
     (1 (values "cmr10" "ten" 655360 655360))
-    (2 (values "cmr10" "twelve" 786432 655360))))
+    (2 (values "cmr10" "twelve" 786432 655360))
+    (3 (values "luafont" "three" 655360 655360))))
 
 (defparameter *baseline-skip* (pt 12))
 (defparameter *line-skip* (pt 1))
@@ -18,7 +19,9 @@
 (defun make-builder (plist &optional (fonts (test-fonts)))
   (make-instance 'vlist-builder
                  :packer (pack:make-packer :fonts fonts
-                                           :adjust-spacing (parameter plist :adjust-spacing))
+                                           :adjust-spacing (parameter plist :adjust-spacing)
+                                           :tracing-lost-chars
+                                           (parameter plist :tracing-lost-chars))
                  :baseline-skip (build-spec (list *baseline-skip* 0 0 0 0))
                  :line-skip (build-spec (list *line-skip* 0 0 0 0))))
 
@@ -29,16 +32,22 @@
     (prog1 (show-box-to-string box :class 'test-printer :depth 10000 :breadth 100000)
       (flush-node box))))
 
+(defun as-latin-1 (text)
+  "TEXT as READ-TEXT gives it back once it is in a log."
+  (map 'string #'code-char (sb-ext:string-to-octets text :external-format :utf-8)))
+
 (defun break-case (case)
-  "The info line, the display of the lines and the \\tracingparagraphs text of CASE as this
-implementation makes them."
+  "The info line, the display of the lines, the \\tracingparagraphs text and the missing
+characters of CASE as this implementation makes them."
   (let* ((plist (case-params case))
          (builder (make-builder plist))
          (parameters (build-parameters plist))
          (fill (build-spec (list 0 *fill-stretch* 2 0 0)))
          (result nil)
+         (fonts (pack:packer-fonts (builder-packer builder)))
          (trace (with-output-to-string (stream)
-                  (setf (parameters-last-line-fill parameters) fill
+                  (setf (lost fonts) '()
+                        (parameters-last-line-fill parameters) fill
                         (parameters-printer parameters)
                         (make-instance 'test-printer :stream stream))
                   (setf result (handler-bind ((warning #'muffle-warning))
@@ -46,8 +55,9 @@ implementation makes them."
                                              builder))))))
     (list (format nil "~d ~d ~d ~d" (result-demerits result) (result-looseness result)
                   (builder-prev-depth builder) (result-prev-graf result))
-          (show-lines (builder-list builder))
-          trace)))
+          (as-latin-1 (show-lines (builder-list builder)))
+          (as-latin-1 trace)
+          (reverse (lost fonts)))))
 
 (defun case-chunk (case)
   (with-output-to-string (s)
@@ -55,7 +65,8 @@ implementation makes them."
     (lua-list (case-items case) s)
     (write-string "," s)
     (lua-parameters (case-params case) s)
-    (format s ",~d" (parameter (case-params case) :adjust-spacing))))
+    (format s ",~d,~d" (parameter (case-params case) :adjust-spacing)
+            (parameter (case-params case) :tracing-lost-chars))))
 
 (defparameter *driver* "
 local chunks = {}
@@ -63,9 +74,11 @@ for line in io.lines('chunks') do chunks[#chunks + 1] = line end
 local out = io.open('out.txt', 'w')
 function run(i)
   texio.write_nl('log', '<<CASE ' .. i .. '>>')
-  local head, params, adjust = assert(load(chunks[i]))()
+  local head, params, adjust, lost = assert(load(chunks[i]))()
   tex.adjustspacing = adjust
+  tex.tracinglostchars = lost
   local list, info = tex.linebreak(head, params)
+  tex.tracinglostchars = 0
   out:write(string.format('%d %d %d %d %d\\n', i, info.demerits, info.looseness,
                           info.prevdepth, info.prevgraf))
   out:flush()
@@ -87,8 +100,20 @@ end
 (defun split-lines (text)
   (uiop:split-string text :separator '(#\Newline)))
 
+(defun lost-chars-in (text)
+  "The font name and the code of every missing character reported in TEXT."
+  (loop with message = "Missing character: There is no "
+        for start = (search message text) then (search message text :start2 (1+ start))
+        while start
+        collect (let* ((code (+ 4 (search " (U+" text :start2 start)))
+                       (close (position #\) text :start code))
+                       (font (+ close (length ") in font "))))
+                  (list (subseq text font (position #\! text :start font))
+                        (parse-integer text :start code :end close :radix 16)))))
+
 (defun reference-outcomes (cases)
-  "For each case the info line and the display from the reference, NIL where it failed."
+  "For each case the info line, the display, the trace and the missing characters from the
+reference, NIL where it failed."
   (multiple-value-bind (log out)
       (run-luatex (format nil "~a~{\\setbox3\\vbox{\\hsize=100pt \\parfillskip=0pt plus ~dfil ~
                                  \\noindent\\hbox{}\\par}\\directlua{run(~d)}\\showbox100~%~}"
@@ -112,9 +137,11 @@ end
                          (list (gethash i infos)
                                (format nil "~a~%" (subseq log (+ box 7) end))
                                (subseq log (min box (+ start 1 (length (format nil "<<CASE ~d>>" i))))
-                                       box)))))))
+                                       box)
+                               (lost-chars-in (subseq log start box))))))))
 
 (defvar *difference* nil)
+(defvar *lost-in-reference* 0 "How many missing characters the reference reported.")
 
 (defun first-difference (theirs ours)
   (loop for a in (split-lines theirs)
@@ -124,10 +151,10 @@ end
 
 (defun outcome-difference (case theirs)
   (let ((ours (handler-case (sb-ext:with-timeout 10 (break-case case))
-                (sb-ext:timeout () (list "timeout" ""))
+                (sb-ext:timeout () (list "timeout" "" "" '()))
                 (error (condition)
                   (let ((*print-level* 3) (*print-length* 8))
-                    (list (format nil "error: ~a" condition) ""))))))
+                    (list (format nil "error: ~a" condition) "" "" '()))))))
     (cond ((null theirs) (list :reference-failed case))
           ((not (equal (first theirs) (first ours)))
            (list :info :luatex (first theirs) :lisptex (first ours)))
@@ -135,6 +162,8 @@ end
            (or (first-difference (second theirs) (second ours))
                (list :length :luatex (length (second theirs))
                              :lisptex (length (second ours)))))
+          ((not (equal (fourth theirs) (fourth ours)))
+           (list :missing-characters :luatex (fourth theirs) :lisptex (fourth ours)))
           ((and (plusp (parameter (case-params case) :tracing))
                 (not (eql (mismatch (third ours) (third theirs)) (length (third ours)))))
            (or (first-difference (third theirs) (third ours))
@@ -164,6 +193,7 @@ reported with its paragraph."
                    (loop for case in cases
                          for theirs in (reference-outcomes cases)
                          do (incf compared)
+                            (incf *lost-in-reference* (length (fourth theirs)))
                             (when (outcome-difference case theirs)
                               (let ((small (shrink-case case #'differs-from-reference-p)))
                                 (setf report (list (differs-from-reference-p small) small)))
@@ -220,3 +250,31 @@ reported with its paragraph."
 
 (p:define-test discretionary-pairs-agree-with-luatex
   (check-against-reference #'random-pair-case :batches (trials 1)))
+
+(defun random-lossy-case (&rest overrides)
+  "A paragraph with characters its fonts lack. Where each of them is an error there are fewer than
+100, after which LuaTeX ends its run."
+  (loop for case = (apply #'random-case :tracing-lost-chars (pick 0 1 2 3 4 4 5 6 7 8) overrides)
+        for lossy = (list :items (without-some-chars (case-items case)) :params (case-params case))
+        when (or (<= (parameter (case-params case) :tracing-lost-chars) 4)
+                 (< (length (fourth (ignore-errors (break-case lossy)))) 90))
+          return lossy))
+
+(p:define-test missing-characters-agree-with-luatex
+  (let ((*lost-in-reference* 0))
+    (check-against-reference #'random-lossy-case :size 200 :batches (trials 1))
+    (p:true (or (not (oracle-available-p)) (> *lost-in-reference* 200)))))
+
+(p:define-test missing-characters-agree-with-luatex-when-fonts-expand
+  (check-against-reference
+   (lambda ()
+     (random-lossy-case :adjust-spacing (pick 2 2 3) :protrude-chars (pick 0 1 2)
+                        :pretolerance (pick -1 100) :tolerance (pick 200 1000 10000)))
+   :batches (trials 1)))
+
+(p:define-test missing-characters-in-discretionaries-agree-with-luatex
+  (check-against-reference
+   (lambda ()
+     (let ((case (random-pair-case :tracing-lost-chars 4)))
+       (list :items (without-some-chars (case-items case)) :params (case-params case))))
+   :batches (trials 1)))

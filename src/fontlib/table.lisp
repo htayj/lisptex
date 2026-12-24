@@ -10,6 +10,7 @@
    (vf-level :initform 0 :accessor vf-level)
    (state :initform nil :accessor font-table-state)
    (key-refs :initform nil :accessor key-refs)
+   (function-wrapper :initform #'identity :accessor function-wrapper)
    (node-library :initarg :node-library :initform nil :accessor font-table-node-library
                  :documentation "The node library of the Lua state, for node commands in virtual
 characters."))

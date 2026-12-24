@@ -3,7 +3,7 @@
   (:local-nicknames (:arith :lisptex.arith) (:fonts :lisptex.fonts))
   (:export
    #:char-dimensions #:char-known-p #:char-expansion #:char-protrusion
-   #:font-expansion #:font-quad #:note-lost-char
+   #:font-expansion #:font-quad #:note-lost-char #:check-char
    #:font-table #:add-font #:set-font-expansion #:set-char-expansion #:set-char-protrusion
 
    #:packer #:make-packer

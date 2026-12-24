@@ -84,7 +84,7 @@ number."
           (t (lua:lua-push-nil state) 1))))
 
 (define-lua "each" (table state)
-  (lua:lua-push-function state (lambda (state) (next-font table state)))
+  (push-library-function state (function-wrapper table) (lambda (state) (next-font table state)))
   (lua:lua-push-integer state (max-font-id table))
   (lua:lua-push-integer state 0)
   3)
@@ -166,14 +166,31 @@ number."
 
 (defun library-function-names () (sort (cons "fonts" (mapcar #'car *functions*)) #'string<))
 
-(defun open-font-library (table state)
-  "Install the table font in the Lua STATE, working on the font TABLE."
+(defun push-library-function (state wrapper function)
+  (declare (type function wrapper))
+  (lua:lua-push-function state (funcall wrapper function)))
+
+(defun finish-library (state name)
+  "luaL_openlib: the table on the stack top becomes the global NAME and a loaded package."
+  (lua:lua-get-field state lua:+lua-registryindex+ "_LOADED")
+  (when (lua:lua-table-p state -1)
+    (lua:lua-push-value state -2)
+    (lua:lua-set-field state -2 name))
+  (lua:lua-pop state 1)
+  (lua:lua-set-global state name))
+
+(defun open-font-library (table state &key (wrapper #'identity))
+  "Install the table font in the Lua STATE, working on the font TABLE. WRAPPER gets every function of
+the library, which takes the Lua state and returns the number of its results, and returns the one to
+install instead: the place for what must surround calls from Lua."
   (setf (font-table-state table) state
+        (function-wrapper table) wrapper
         (key-refs table) (make-key-references state))
   (lua:lua-new-table state)
   (loop for (name . function) in *functions*
         do (let ((function function))
-             (lua:lua-push-function state (lambda (state) (funcall function table state)))
+             (push-library-function state wrapper
+                                    (lambda (state) (funcall function table state)))
              (lua:lua-set-field state -2 name)))
   (lua:lua-new-table state)
   (lua:lua-new-table state)
@@ -184,12 +201,7 @@ number."
   (lua:lua-set-field state lua:+lua-registryindex+ "tex.fonts")
   (lua:lua-set-metatable state -2)
   (lua:lua-set-field state -2 "fonts")
-  (lua:lua-get-field state lua:+lua-registryindex+ "_LOADED")
-  (when (lua:lua-table-p state -1)
-    (lua:lua-push-value state -2)
-    (lua:lua-set-field state -2 "font"))
-  (lua:lua-pop state 1)
-  (lua:lua-set-global state "font")
+  (finish-library state "font")
   table)
 
 (defun close-font-library (table)
@@ -201,19 +213,44 @@ number."
         when (and font (plusp (fonts:texfont-cache font)))
           do (setf (fonts:texfont-cache font) 0)))
 
+(defun push-packet-function (table reference font char)
+  "Prepare what luacall_vf runs for a (:LUA REFERENCE) command. For a function, push it with the font
+number and the character, and return the number of these arguments. For a string of Lua code, push
+nothing and return NIL and the octets."
+  (let ((state (font-table-state table)))
+    (lua:lua-push-raw-ref state reference)
+    (cond ((lua:lua-function-p state -1)
+           (lua:lua-push-integer state font)
+           (lua:lua-push-integer state char)
+           2)
+          (t (multiple-value-prog1
+                 (values nil (or (nodelib:octets-argument state -1)
+                                 (make-array 0 :element-type '(unsigned-byte 8))))
+               (lua:lua-pop state 1))))))
+
 (defun call-packet-function (table reference font char)
   "luacall_vf: run the value of a (:LUA REFERENCE) command, a function of the font number and the
 character or a string of Lua code. Errors come out as conditions of lisptex-lua."
   (let ((state (font-table-state table)))
     (lua:with-lua-stack-guard (state 0)
-      (lua:lua-push-raw-ref state reference)
-      (cond ((lua:lua-function-p state -1)
-             (lua:lua-push-integer state font)
-             (lua:lua-push-integer state char)
-             (lua:lua-pcall state 2 0))
-            (t
-             (let ((code (nodelib:octets-argument state -1)))
-               (lua:lua-pop state 1)
-               (when (plusp (length code))
-                 (lua:lua-load-bytes state code :chunk-name "=[vf command]")
-                 (lua:lua-pcall state 0 0))))))))
+      (multiple-value-bind (arguments code) (push-packet-function table reference font char)
+        (cond (arguments (lua:lua-pcall state arguments 0))
+              ((plusp (length code))
+               (lua:lua-load-bytes state code :chunk-name "=[vf command]")
+               (lua:lua-pcall state 0 0)))))))
+
+(defun call-glyph-not-found (table font char)
+  "lua_glyph_not_found_callback: call the function on the top of the Lua stack, the callback, with FONT
+and CHAR, and pop it. Return NIL, or after an error, which is reported as a warning, :ERROR or :FATAL:
+LuaTeX then calls luatex_error without a message."
+  (let* ((state (font-table-state table)) (base (1- (lua:lua-get-top state))))
+    (lua:lua-push-integer state font)
+    (lua:lua-push-integer state char)
+    (let ((status (lua:lua-raw-pcall state 2 1)))
+      (unwind-protect
+           (unless (= status lua:+lua-ok+)
+             (let ((octets (nodelib:octets-argument state -1)))
+               (font-warning table "glyph not found"
+                             (format nil "error: ~a" (if octets (decode-text octets) "(null)"))))
+             (if (= status lua:+lua-errrun+) :error :fatal))
+        (lua:lua-set-top state base)))))

@@ -90,7 +90,8 @@ left corner of the page upwards; INCH-H and INCH-V are the origin in page coordi
                        (dvi:make-dvi-font :number (1- font) :checksum (ldb (byte 32 0) checksum)
                                           :scale size :design-size design-size
                                           :name (octet-string name))))
-    (setf (gethash font (defined-fonts backend)) t)))
+    (setf (gethash font (defined-fonts backend)) t)
+    (font-used (shipper-host shipper) font)))
 
 (defmethod place-glyph ((backend dvi-backend) shipper font char expansion)
   (declare (ignore expansion))

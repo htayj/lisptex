@@ -1,13 +1,14 @@
 (defsystem "lisptex-lua"
   :description "CFFI binding to Lua 5.3 for lisptex"
   :version "0.1.0"
-  :depends-on ("cffi")
+  :depends-on ("cffi" (:require "sb-posix"))
   :pathname "src/lua"
   :serial t
   :components ((:file "package")
                (:file "conditions")
                (:file "octets")
                (:file "ffi")
+               (:file "trampoline")
                (:file "state")
                (:file "stack")
                (:file "registry")

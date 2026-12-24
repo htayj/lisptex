@@ -170,7 +170,7 @@
    #:make-lua-table
 
    ;; Callbacks / Lisp functions in Lua
-   #:lua-push-function
+   #:lua-push-function #:+library-function-level+
    #:lua-push-lisp-function
    #:lua-register-function
    #:lua-wrap-lisp-function
@@ -189,7 +189,7 @@
    #:lua-load-string
    #:lua-load-bytes
    #:lua-load-file
-   #:lua-pcall
+   #:lua-pcall #:lua-raw-pcall
    #:lua-call
    #:lua-eval
    #:lua-do-string

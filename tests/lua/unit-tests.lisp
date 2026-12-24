@@ -499,3 +499,20 @@ return text" :strings :utf-8)))
       (is = 0 (search (format nil "chunk:1: no~%") traceback))
       (true (search "in function 'boom'" traceback)))
     (is = 3 (lua-eval state "return select('#', three())"))))
+
+(define-test tail-calls-of-library-functions
+  :parent lisptex-lua-suite
+  (with-lua-state (state)
+    (lua-register-function state "boom" (lambda (state) (declare (ignore state)) (lua-raise "no")))
+    (lua-register-function state "raise_table"
+                           (lambda (state) (declare (ignore state)) (lua-raise '(1 2))))
+    (lua-eval state "function message(source)
+  local _, e = pcall(load(source, '=chunk')) return e end")
+    (is string= "chunk:2: no"
+        (lua-eval state "return message('local function f()\\n return boom() end\\nlocal x = f()')"
+                  :strings :utf-8))
+    (is string= "chunk:1: no" (lua-eval state "return message('return boom()')" :strings :utf-8))
+    (is string= "no" (lua-eval state "local _, e = pcall(boom) return e" :strings :utf-8)
+        "a C function has no position")
+    (is string= "table" (lua-eval state "local _, e = pcall(raise_table) return type(e)"
+                                  :strings :utf-8))))

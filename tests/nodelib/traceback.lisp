@@ -54,6 +54,21 @@ the run of LuaTeX. Errors of the library's own stand where LuaTeX crashes."
       (true (> (length calls) 50))
       (dolist (call calls) (true (agrees (traced-source call)) "~a" call)))))
 
+(defun in-tail-position (call)
+  "CALL as the last thing a Lua function does, which leaves the frame of that function if CALL runs
+a C function."
+  (format nil "(function() local function caller() return ~a end local r = caller() end)()"
+          call))
+
+(define-test tail-calls-keep-the-frame-of-their-function
+  :parent lisptex-nodelib-suite
+  (with-bench
+    (install-engine-traceback *bench*)
+    (dolist (call (append (remove-if (lambda (call) (search "(function" call)) *failing-calls*)
+                          (failing-calls)))
+      (let ((call (in-tail-position call)))
+        (true (agrees (traced-source call)) "~a" call)))))
+
 (define-test results-pass-through-unchanged
   :parent lisptex-nodelib-suite
   (with-bench
