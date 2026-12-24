@@ -66,6 +66,14 @@ argument of this module.")
 NIL.")
   (:method (host) (declare (ignore host)) nil))
 
+(defgeneric packet-image (host reference)
+  (:documentation "The image of lisptex-pdfimage that REFERENCE stands for, the operand of an image
+command of a virtual character: for Lua fonts the registry reference of what img.new returned.")
+  (:method (host (reference image:image)) (declare (ignore host)) reference)
+  (:method (host reference)
+    (declare (ignore host))
+    (fail "vf" "no image for the reference ~a" reference)))
+
 (defgeneric notify (host event)
   (:documentation "The finish_pdfpage (:PAGE-FINISHED, :FORM-FINISHED) and finish_pdffile
 (:FILE-FINISHED) callbacks.")
@@ -73,8 +81,14 @@ NIL.")
 
 (defgeneric note-file (host kind path)
   (:documentation "Report on the terminal that a file is used; KIND is :FONT, :FONT-SUBSET, :MAP,
-:ENCODING or :DATA.")
+:ENCODING, :DATA or :IMAGE. For an image, which is noted right before it is written, the end of the
+note comes with NOTE-FILE-END, as there can be warnings between them.")
   (:method (host kind path) (declare (ignore host kind path)) nil))
+
+(defgeneric note-file-end (host kind)
+  (:documentation "report_stop_file: called when the image that NOTE-FILE reported, of KIND :IMAGE,
+is written. For the other kinds NOTE-FILE is the whole report.")
+  (:method (host kind) (declare (ignore host kind)) nil))
 
 (defgeneric write-log (host text)
   (:documentation "Write TEXT, some lines with their ends, to the log but not to the terminal.")
