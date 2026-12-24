@@ -12,7 +12,7 @@
 
 ### lisptex-pdfobj
 
-- `object-sink`: the slot of the writer that receives each finished object. `pdfbackend/foreign.lisp` uses it and has no second writer.
+- `object-sink`: a class whose instance, given to the writer, receives each finished object. `pdfbackend/foreign.lisp` uses it and has no second writer.
 - `write-tokens-object`, `finish-tokens-stream` and the `add-…-token` functions: objects written with LuaTeX's token spacing, keeping repeated keys.
 - The pplib port: `pp-load-file`, `pp-load-octets`, `pp-unlock`, `pp-trailer`, `pp-catalog`, `pp-page`, `pp-box`, `pp-stream-octets` and so on.
 
@@ -55,12 +55,18 @@ Last pdfbackend run, 100 random documents asked for, before the merge of master 
     PASS      lisptex-pdfimage            5s
     PASS      lisptex-shipout             7s
 
-After merging master 160346d, with `LISPTEX_ENGINE_TRIALS=5`:
+After merging master 160346d (engine with `LISPTEX_ENGINE_TRIALS=5`):
 
     PASS      lisptex-shipout             8s
     PASS      lisptex-engine              7s
+    PASS      lisptex-pdfobj              2s
+    PASS      lisptex-pdfimage            5s
+    PASS      lisptex-pdfe                7s
+    PASS      lisptex-nodelib            30s
+    PASS      lisptex-math                8s
+    PASS      lisptex-fontlib            19s
 
-pdfobj, pdfe, nodelib, math and fontlib passed before the merge and have not been run since. pdfe passed with 1,500 cases per property. In an earlier run LuaTeX itself died in 4 of 227 programs on damaged files; such programs are skipped.
+pdfbackend has not been run since the merge. Before it, pdfe also passed with 1,500 cases per property. In an earlier run LuaTeX itself died in 4 of 227 programs on damaged files; such programs are skipped.
 
 ## Open
 
