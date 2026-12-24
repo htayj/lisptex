@@ -621,6 +621,104 @@
             (incf spos)))))
     (values color-out smask-out)))
 
+(defun transform-png-pixels (context bytes info major minor hicolor)
+  "The pixels as libpng gives them after the transformations write_png asks for, and the row size,
+color type, depth and palette they have then."
+  (multiple-value-bind (pixels rowbytes) (decode-png-raw-pixels bytes info)
+    (let ((ct (png-info-color-type info))
+          (bd (png-info-bit-depth info))
+          (w (png-info-width info))
+          (h (png-info-height info))
+          (palette (png-info-palette info)))
+      (when (png-info-has-trns info)
+        (multiple-value-setq (pixels rowbytes ct bd)
+          (apply-png-trns-to-alpha pixels rowbytes info)))
+      (when (and (= major 1) (< minor 4))
+        (multiple-value-setq (pixels rowbytes ct bd)
+          (strip-png-alpha pixels rowbytes w h ct bd)))
+      (when (and (= bd 16) (zerop hicolor))
+        (multiple-value-setq (pixels rowbytes bd)
+          (strip-png-16 pixels rowbytes w h ct)))
+      (when (plusp (image-context-image-apply-gamma context))
+        (multiple-value-setq (pixels palette)
+          (apply-png-gamma pixels palette rowbytes w h ct bd
+                           (/ (image-context-gamma context) 1000d0)
+                           (cond ((png-info-has-gama info)
+                                  (/ (png-info-gama-int info) 100000d0))
+                                 ((plusp (image-context-image-gamma context))
+                                  (/ 1000d0 (image-context-image-gamma context)))
+                                 (t 0d0)))))
+      (values pixels rowbytes ct bd palette))))
+
+(defun add-png-header (tokens idict info depth)
+  (add-attributes tokens (image-dict-attr idict))
+  (add-entry-tokens tokens "Width" :integer (png-info-width info)
+                           "Height" :integer (png-info-height info)
+                           "BitsPerComponent" :integer depth))
+
+(defun copy-png (writer idict info bytes)
+  "Take over the compressed data of the file."
+  (unless (png-info-idat-contiguous-p info)
+    (error 'image-write-error :message "writepng: IDAT chunk sequence broken"))
+  (let ((data (png-collect-idat bytes info)) (depth (png-info-bit-depth info))
+        (rgb-p (= (png-info-color-type info) +png-color-rgb+)))
+    (with-image-tokens (tokens writer idict)
+      (add-png-header tokens idict info depth)
+      (add-color-space tokens idict (if rgb-p "DeviceRGB" "DeviceGray"))
+      (add-entry-tokens tokens "Length" :integer (length data) "Filter" :name "FlateDecode")
+      (add-name-token tokens "DecodeParms")
+      (open-dictionary tokens)
+      (add-entry-tokens tokens "Colors" :integer (if rgb-p 3 1)
+                               "Columns" :integer (png-info-width info)
+                               "BitsPerComponent" :integer depth
+                               "Predictor" :integer 10)
+      (close-dictionary tokens)
+      (finish-tokens-stream tokens data))))
+
+(defun write-png-palette (writer number palette)
+  (write-tokens-object writer number nil
+                       (lambda (tokens)
+                         (open-dictionary tokens)
+                         (finish-tokens-stream tokens palette :deflate t))))
+
+(defun write-png-mask (writer number info depth mask)
+  (write-tokens-object writer number nil
+                       (lambda (tokens)
+                         (open-dictionary tokens)
+                         (add-entry-tokens tokens "Type" :name "XObject"
+                                                  "Subtype" :name "Image"
+                                                  "Width" :integer (png-info-width info)
+                                                  "Height" :integer (png-info-height info)
+                                                  "BitsPerComponent" :integer (min depth 8)
+                                                  "ColorSpace" :name "DeviceGray")
+                         (finish-tokens-stream tokens mask :deflate t))))
+
+(defun write-png-pixels (writer idict info pixels rowbytes color-type depth palette alpha-p)
+  "Compress PIXELS again. With ALPHA-P their alpha channel goes into a mask."
+  (let ((mask-number nil) (palette-number nil) (mask nil))
+    (when alpha-p
+      (multiple-value-setq (pixels mask)
+        (split-png-color-and-smask pixels rowbytes (png-info-width info) (png-info-height info)
+                                   color-type depth)))
+    (with-image-tokens (tokens writer idict)
+      (add-png-header tokens idict info depth)
+      (cond ((or (/= color-type +png-color-palette+) (/= 0 (image-dict-colorspace idict)))
+             (add-color-space tokens idict (if (member color-type '(2 6)) "DeviceRGB" "DeviceGray")))
+            (t (setf palette-number (pdf-new-objnum writer))
+               (add-name-token tokens "ColorSpace")
+               (open-array tokens)
+               (add-name-token tokens "Indexed")
+               (add-name-token tokens "DeviceRGB")
+               (add-integer-token tokens (1- (png-info-num-palette info)))
+               (add-reference-token tokens palette-number)
+               (close-array tokens)))
+      (when alpha-p
+        (setf mask-number (pdf-new-objnum writer))
+        (add-entry-tokens tokens "SMask" :reference mask-number))
+      (finish-tokens-stream tokens pixels :deflate t))
+    (when mask-number (write-png-mask writer mask-number info depth mask))
+    (when palette-number (write-png-palette writer palette-number palette))))
+
 (defun write-png (context writer idict)
   (declare (type image-context context)
            (type pdf-writer writer)
@@ -630,114 +728,18 @@
          (info (or (image-dict-format-data idict) (parse-png-bytes bytes)))
          (major (pdf-writer-major-version writer))
          (minor (pdf-writer-minor-version writer))
-         (eff-hicolor (if (and (= major 1) (< minor 5))
-                          0
-                          (image-context-image-hicolor context)))
-         (apply-gamma (image-context-image-apply-gamma context))
-         (direct-copy (png-can-direct-copy-p info
-                                             :major-version major
-                                             :minor-version minor
-                                             :image-hicolor eff-hicolor
-                                             :image-apply-gamma apply-gamma)))
+         (hicolor (if (and (= major 1) (< minor 5)) 0 (image-context-image-hicolor context))))
     (when (or (/= (image-dict-xsize idict) (png-info-width info))
               (/= (image-dict-ysize idict) (png-info-height info)))
       (error 'image-write-error :message "PNG image dimensions changed since scan"))
-    (let ((dict (make-pdf-dict (list (cons "Type" (pdf-name "XObject"))
-                                     (cons "Subtype" (pdf-name "Image"))))))
-      (maybe-add-img-filename dict context idict)
-      (parse-attr-into-dict dict (image-dict-attr idict))
-      (pdf-dict-set dict "Width" (pdf-int (png-info-width info)))
-      (pdf-dict-set dict "Height" (pdf-int (png-info-height info)))
-      (if direct-copy
-          (progn
-            (unless (png-info-idat-contiguous-p info)
-              (error 'image-write-error :message "writepng: IDAT chunk sequence broken"))
-            (pdf-dict-set dict "BitsPerComponent" (pdf-int (png-info-bit-depth info)))
-            (if (/= (image-dict-colorspace idict) 0)
-                (pdf-dict-set dict "ColorSpace" (pdf-ref (image-dict-colorspace idict) 0))
-                (pdf-dict-set dict "ColorSpace"
-                              (pdf-name (if (= (png-info-color-type info) +png-color-rgb+)
-                                            "DeviceRGB"
-                                            "DeviceGray"))))
-            (pdf-dict-set dict "Filter" (pdf-name "FlateDecode"))
-            (pdf-dict-set dict "DecodeParms"
-                          (make-pdf-dict
-                           (list (cons "Colors" (pdf-int (if (= (png-info-color-type info) +png-color-rgb+) 3 1)))
-                                 (cons "Columns" (pdf-int (png-info-width info)))
-                                 (cons "BitsPerComponent" (pdf-int (png-info-bit-depth info)))
-                                 (cons "Predictor" (pdf-int 10)))))
-            (let ((idat-bytes (png-collect-idat bytes info)))
-              (pdf-write-stream-object writer
-                                       (pdf-stream dict idat-bytes :compress :never)
-                                       :objnum (image-dict-objnum idict))))
-          ;; Re-encode path
-          (multiple-value-bind (pixels rowbytes) (decode-png-raw-pixels bytes info)
-            (let ((ct (png-info-color-type info))
-                  (bd (png-info-bit-depth info))
-                  (w (png-info-width info))
-                  (h (png-info-height info))
-                  (palette (png-info-palette info))
-                  (palette-objnum 0)
-                  (smask-objnum 0))
-              (when (png-info-has-trns info)
-                (multiple-value-setq (pixels rowbytes ct bd)
-                  (apply-png-trns-to-alpha pixels rowbytes info)))
-              (when (and (= major 1) (< minor 4))
-                (multiple-value-setq (pixels rowbytes ct bd)
-                  (strip-png-alpha pixels rowbytes w h ct bd)))
-              (when (and (= bd 16) (zerop eff-hicolor))
-                (multiple-value-setq (pixels rowbytes bd)
-                  (strip-png-16 pixels rowbytes w h ct)))
-              (when (not (zerop apply-gamma))
-                (let ((screen-g (/ (coerce (image-context-gamma context) 'double-float) 1000.0d0))
-                      (file-g (if (png-info-has-gama info)
-                                  (/ (coerce (png-info-gama-int info) 'double-float) 100000.0d0)
-                                  (if (> (image-context-image-gamma context) 0)
-                                      (/ 1000.0d0 (coerce (image-context-image-gamma context) 'double-float))
-                                      0.0d0))))
-                  (multiple-value-setq (pixels palette)
-                    (apply-png-gamma pixels palette rowbytes w h ct bd screen-g file-g))))
-              (pdf-dict-set dict "BitsPerComponent" (pdf-int bd))
-              (if (/= (image-dict-colorspace idict) 0)
-                  (pdf-dict-set dict "ColorSpace" (pdf-ref (image-dict-colorspace idict) 0))
-                  (ecase ct
-                    (3
-                     (setf palette-objnum (pdf-new-objnum writer))
-                     (pdf-dict-set dict "ColorSpace"
-                                   (pdf-array (pdf-name "Indexed")
-                                              (pdf-name "DeviceRGB")
-                                              (pdf-int (1- (png-info-num-palette info)))
-                                              (pdf-ref palette-objnum 0))))
-                    ((0 4)
-                     (pdf-dict-set dict "ColorSpace" (pdf-name "DeviceGray")))
-                    ((2 6)
-                     (pdf-dict-set dict "ColorSpace" (pdf-name "DeviceRGB")))))
-              (if (and (or (= ct +png-color-gray-alpha+) (= ct +png-color-rgb-alpha+))
-                       (or (> major 1) (>= minor 4)))
-                  (multiple-value-bind (color-bytes smask-bytes)
-                      (split-png-color-and-smask pixels rowbytes w h ct bd)
-                    (setf smask-objnum (pdf-new-objnum writer))
-                    (pdf-dict-set dict "SMask" (pdf-ref smask-objnum 0))
-                    (pdf-write-stream-object writer
-                                             (pdf-stream dict color-bytes :compress :auto)
-                                             :objnum (image-dict-objnum idict))
-                    (let ((smask-dict (make-pdf-dict
-                                       (list (cons "Type" (pdf-name "XObject"))
-                                             (cons "Subtype" (pdf-name "Image"))
-                                             (cons "Width" (pdf-int w))
-                                             (cons "Height" (pdf-int h))
-                                             (cons "BitsPerComponent" (pdf-int (if (= bd 16) 8 bd)))
-                                             (cons "ColorSpace" (pdf-name "DeviceGray"))))))
-                      (maybe-add-img-filename smask-dict context idict)
-                      (pdf-write-stream-object writer
-                                               (pdf-stream smask-dict smask-bytes :compress :auto)
-                                               :objnum smask-objnum)))
-                  (pdf-write-stream-object writer
-                                           (pdf-stream dict pixels :compress :auto)
-                                           :objnum (image-dict-objnum idict)))
-              (when (/= palette-objnum 0)
-                (pdf-write-stream-object writer
-                                         (pdf-stream (make-pdf-dict nil) palette :compress :auto)
-                                         :objnum palette-objnum)))))
-      (setf (image-dict-raw-bytes idict) nil)
-      (image-dict-objnum idict))))
+    (if (png-can-direct-copy-p info :major-version major
+                                    :minor-version minor
+                                    :image-hicolor hicolor
+                                    :image-apply-gamma (image-context-image-apply-gamma context))
+        (copy-png writer idict info bytes)
+        (multiple-value-bind (pixels rowbytes color-type depth palette)
+            (transform-png-pixels context bytes info major minor hicolor)
+          (write-png-pixels writer idict info pixels rowbytes color-type depth palette
+                            (and (member color-type '(4 6)) (or (> major 1) (>= minor 4)) t))))
+    (setf (image-dict-raw-bytes idict) nil)
+    (image-dict-objnum idict)))

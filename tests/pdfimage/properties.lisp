@@ -724,6 +724,9 @@
 
 ;;; 7. PDF Page Inclusion (EPDF) & Object Graph Renumbering + Oracle
 
+(defun form-of (resources)
+  (pdf-dict-get (pdf-dict-get resources "XObject") "Fm0"))
+
 (define-test (pdfimage-suite epdf-inclusion-and-oracle)
   (let* ((src-spec (list :major 1 :minor 5 :compress-level 6
                          :inherit-resources t
@@ -765,9 +768,9 @@
                (let* ((doc (parse-pdf out-bytes))
                       (f1 (parsed-pdf-get-object doc (first objnums) :decode-stream t))
                       (f2 (parsed-pdf-get-object doc (second objnums) :decode-stream t))
-                      (r1 (pdf-dict-get (pdf-stream-dict f1) "Resources"))
-                      (r2 (pdf-dict-get (pdf-stream-dict f2) "Resources")))
-                 ;; Both pages inherited the same Resources indirect object -> renumbered to SAME target ref!
+                      (r1 (form-of (pdf-dict-get (pdf-stream-dict f1) "Resources")))
+                      (r2 (form-of (pdf-dict-get (pdf-stream-dict f2) "Resources"))))
+                 ;; The resources are copied into each page, the form in them once.
                  (true (pdf-ref-p r1))
                  (true (pdf-ref-p r2))
                  (is = (pdf-ref-num r1) (pdf-ref-num r2))

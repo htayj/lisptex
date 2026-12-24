@@ -40,5 +40,5 @@
    #:math-state-error-hook #:math-state-char-warning #:math-state-letter-p
    #:math-state-make-extensible-hook #:math-state-mlist-to-hlist-hook
 
-   #:mlist-to-hlist #:run-mlist-to-hlist #:make-extensible #:inline-math #:surround-node
+   #:mlist-to-hlist #:run-mlist-to-hlist #:make-extensible #:extensible-parts #:inline-math #:surround-node
    #:flattened-kernel-p))

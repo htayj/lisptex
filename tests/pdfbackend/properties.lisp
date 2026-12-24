@@ -10,8 +10,10 @@
           (loop for name in '(:link-margin :destination-margin :thread-margin :form-margin)
                 when (chance 0.3) append (list name (st::random-length -2 9)))
           (loop for name in '(:linking :omit-charset :omit-infodict :omit-mediabox :omit-procset
-                              :unique-resource-names :ptex-prefix)
+                              :unique-resource-names :ptex-prefix :recompress :image-hicolor)
                 when (chance 0.1) append (list name 1))
+          (when (chance 0.2) (list :image-resolution (pick 72 300)))
+          (when (chance 0.2) (list :page-box (between 1 5)))
           (when (chance 0.1) (list :suppress-optional-info (between 0 1023)))
           (when (chance 0.1) (list :major-version 2))
           (loop for (name text) in '((:page-attributes "/Rotate 90")
@@ -65,13 +67,16 @@
     (let ((parameters (copy-list parameters)))
       (setf (getf parameters :tracing-output) 0 (getf parameters :tracing-online) 0)
       (list parameters counts
-            (decorated box (count-commands :form commands) (count-commands :object commands))))))
+            (decorated box (count-commands :form commands) (count-commands :object commands)
+                       (count-commands :image commands))))))
 
 (defun random-pdf-run ()
-  (let ((commands (random-commands)))
-    (list* (random-settings) commands
-           (loop repeat (between 1 (st::trials "LISPTEX_PDFBACKEND_PAGES" "14"))
-                 collect (random-pdf-page commands)))))
+  (let* ((settings (random-settings))
+         (commands (append (random-commands) (random-image-commands settings))))
+    (without-wrong-splits
+     (list* settings commands
+            (loop repeat (between 1 (st::trials "LISPTEX_PDFBACKEND_PAGES" "14"))
+                  collect (random-pdf-page commands))))))
 
 (defun without-settings (settings)
   (loop for (name) on settings by #'cddr
@@ -79,22 +84,23 @@
                       unless (eq name other) append (list other value))))
 
 (defun simpler-command (command)
-  (when (eq (first command) :form)
-    (loop for box in (st::simpler-item (second command)) collect (list* :form box
-                                                                        (cddr command)))))
+  (case (first command)
+    (:form (loop for box in (st::simpler-item (second command))
+                 collect (list* :form box (cddr command))))
+    (:image (simpler-image-command command))))
 
 (defun simpler-pdf-run (run)
-  "Forms and objects are known by position, so those commands are only simplified in place."
+  "Forms, objects and images are known by position, so those commands are only simplified in place."
   (destructuring-bind (settings commands &rest pages) run
     (append (loop for fewer in (shorter-lists pages) when fewer collect (list* settings commands
                                                                                fewer))
             (loop for i from 0 for command in commands
-                  unless (member (first command) '(:form :object))
+                  unless (member (first command) '(:form :object :image))
                     collect (list* settings (append (subseq commands 0 i)
                                                     (nthcdr (1+ i) commands))
                                    pages))
             (loop for simpler in (without-settings settings)
-                  collect (list* simpler commands pages))
+                  collect (without-wrong-splits (list* simpler commands pages)))
             (loop for simpler in (simpler-elements pages #'st::simpler-page)
                   collect (list* settings commands simpler))
             (loop for simpler in (simpler-elements commands #'simpler-command)
@@ -106,7 +112,8 @@
         (progn (setf *difference* (list :run run :difference difference)) nil))))
 
 (p:define-test random-documents-are-those-of-luatex
-  (let ((lisptex.nodes.tests::*shrink-limit* 120))
-    (agrees (lambda (runs) (every #'pdf-run-agrees-p runs))
-            (make-instance 'batch-generator :make #'random-pdf-run :simplify #'simpler-pdf-run
-                                            :size (st::trials "LISPTEX_PDFBACKEND_RUNS" "25")))))
+  (loop with lisptex.nodes.tests::*shrink-seconds* = 30
+        repeat (st::trials "LISPTEX_PDFBACKEND_RUNS" "25")
+        do (agrees (lambda (runs) (every #'pdf-run-agrees-p runs))
+                   (make-instance 'batch-generator :make #'random-pdf-run
+                                                   :simplify #'simpler-pdf-run :size 1))))

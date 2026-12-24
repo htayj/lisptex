@@ -92,6 +92,100 @@
    #:pdf-finish
    #:pdf-write-to-file
 
+   #:object-sink
+   #:pdf-writer-sink
+   #:allocate-object-number
+   #:open-object
+   #:finish-object
+
+   #:tokens
+   #:write-tokens-object
+   #:add-name-token
+   #:add-integer-token
+   #:add-real-token
+   #:add-reference-token
+   #:add-raw-token
+   #:add-attributes
+   #:open-dictionary
+   #:close-dictionary
+   #:open-array
+   #:close-array
+   #:add-entry-tokens
+   #:finish-tokens-stream
+
+   #:pp-name
+   #:make-pp-name
+   #:pp-name-p
+   #:pp-name-data
+   #:pp-name-decoded
+   #:pp-name-exec-p
+   #:pp-string
+   #:pp-string-p
+   #:pp-string-data
+   #:pp-string-decoded
+   #:pp-string-kind
+   #:pp-array
+   #:pp-array-p
+   #:pp-array-items
+   #:pp-array-size
+   #:pp-array-get
+   #:pp-dict
+   #:pp-dict-p
+   #:pp-dict-keys
+   #:pp-dict-values
+   #:pp-dict-size
+   #:pp-dict-get
+   #:pp-dict-resolve
+   #:pp-stream
+   #:pp-stream-p
+   #:pp-stream-document
+   #:pp-stream-dict
+   #:pp-stream-filters
+   #:pp-stream-external-p
+   #:pp-stream-reading
+   #:pp-stream-octets
+   #:full-buffers
+   #:+filter-buffer+
+   #:pp-ref
+   #:pp-ref-p
+   #:pp-ref-number
+   #:pp-ref-version
+   #:pp-ref-offset
+   #:pp-ref-document
+   #:pp-dict-position
+   #:pp-ref-object
+   #:pp-kind
+   #:pp-resolve
+   #:pp-name-starts-p
+   #:pp-number
+   #:*pp-log*
+   #:pp-document
+   #:pp-document-p
+   #:pp-document-version
+   #:pp-document-bytes
+   #:pp-document-status
+   #:pp-document-crypt
+   #:pp-document-xref
+   #:pp-load-file
+   #:pp-load-octets
+   #:pp-unlock
+   #:pp-permissions
+   #:pp-object-count
+   #:pp-trailer
+   #:pp-catalog
+   #:pp-info
+   #:pp-pages
+   #:pp-page-count
+   #:pp-page
+   #:pp-first-page
+   #:pp-next-page
+   #:pp-first-contents
+   #:pp-next-contents
+   #:pp-rectangle
+   #:pp-box
+   #:pp-find-ref
+   #:of-type
+
    #:parse-pdf-object
    #:xref-entry
    #:xref-entry-type

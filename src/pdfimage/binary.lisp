@@ -126,16 +126,3 @@
   (declare (type integer i))
   (/ (* (coerce i 'double-float) 100.0d0)
      (coerce +one-hundred-bp+ 'double-float)))
-
-(defun parse-attr-into-dict (dict attr)
-  (declare (type pdf-dict dict))
-  (when (and attr (stringp attr))
-    (let ((trimmed (string-trim '(#\Space #\Tab #\Newline #\Return) attr)))
-      (when (> (length trimmed) 0)
-        (let ((parsed (parse-pdf-object (format nil "<< ~A >>" trimmed))))
-          (unless (pdf-dict-p parsed)
-            (error 'image-write-error
-                   :message (format nil "Invalid image attr dictionary fragment: ~S" attr)))
-          (dolist (pair (pdf-dict-entries parsed))
-            (pdf-dict-set dict (car pair) (cdr pair)))))))
-  dict)

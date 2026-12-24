@@ -47,23 +47,51 @@
                   (incf i)))
        balance))))
 
-(defun name-key (backend name)
-  "What dest_cmp compares for NAME."
-  (cond ((member name '("" "<>") :test #'string=) "")
-        ((hexadecimal-name name))
+(defun name-key (name)
+  "What dest_cmp compares for NAME, and whether its parentheses are balanced."
+  (cond ((member name '("" "<>") :test #'string=) (values "" t))
+        ((hexadecimal-name name) (values (hexadecimal-name name) t))
         ((find-if (lambda (char) (find char '(#\\ #\Newline #\Return))) name)
          (multiple-value-bind (key balance) (unescaped-name name)
-           (unless (zerop balance) (warn-user backend "unbalanced () in (~a)" name))
-           key))
-        (t name)))
+           (values key (zerop balance))))
+        (t (values name t))))
+
+(defstruct (destination-entry (:constructor make-destination-entry (name number key balanced-p)))
+  (name "" :type string) (number 0 :type fixnum) (key "" :type string)
+  (balanced-p t :type boolean))
+
+(defun entry-before-p (backend a b)
+  "dest_cmp, with its warnings: whether A may stay before B."
+  (dolist (entry (list a b))
+    (unless (destination-entry-balanced-p entry)
+      (warn-user backend "unbalanced () in (~a)" (destination-entry-name entry))))
+  (let ((key (destination-entry-key a)))
+    (when (string= key (destination-entry-key b))
+      (warn-user backend "entries ~a and ~a  are equivalent to ~a"
+                 (destination-entry-name a) (destination-entry-name b) key))
+    (string<= key (destination-entry-key b))))
+
+(defun merge-sorted (list before-p)
+  "LIST sorted with the comparisons of the C library's qsort in their order, which is that of the
+warnings."
+  (let ((half (floor (length list) 2)))
+    (if (zerop half)
+        list
+        (let ((a (merge-sorted (subseq list 0 half) before-p))
+              (b (merge-sorted (nthcdr half list) before-p)))
+          (append (loop while (and a b)
+                        collect (if (funcall before-p (first a) (first b)) (pop a) (pop b)))
+                  a b)))))
 
 (defun sorted-destinations (backend)
   "Pairs of a name and an object number."
-  (mapcar #'cdr
-          (stable-sort (loop for pair in (reverse (document-destination-names
-                                                   (pdf-backend-document backend)))
-                             collect (cons (name-key backend (car pair)) pair))
-                       #'string< :key #'car)))
+  (loop for entry in (merge-sorted
+                      (loop for (name . number) in (reverse (document-destination-names
+                                                             (pdf-backend-document backend)))
+                            collect (multiple-value-call #'make-destination-entry name number
+                                      (name-key name)))
+                      (lambda (a b) (entry-before-p backend a b)))
+        collect (cons (destination-entry-name entry) (destination-entry-number entry))))
 
 (defun split-list (list size)
   (loop while list collect (loop repeat size while list collect (pop list))))
