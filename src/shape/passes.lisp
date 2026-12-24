@@ -25,7 +25,7 @@ HEAD and TAIL to run instead, or :DISABLED."
       (couple nest (node-next head))
       (setf (nesting-tail nest) tail)
       (kern-nesting shaper nest nil nil)
-      (try-couple head (vlink nest))
+      (couple head (vlink nest))
       (let ((last (nesting-tail nest)))
         (try-couple last rest)
         (flush-node nest)
