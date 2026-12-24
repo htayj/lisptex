@@ -8,7 +8,8 @@
                (:file "font")
                (:file "load")
                (:file "ligkern")
-               (:file "vf"))
+               (:file "vf")
+               (:file "texfont"))
   :in-order-to ((test-op (test-op "lisptex-fonts/tests"))))
 
 (defsystem "lisptex-fonts/tests"

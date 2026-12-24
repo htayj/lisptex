@@ -36,7 +36,7 @@
 (defun parse-vf (octets font load-font)
   "Parse the VF or OVF image OCTETS belonging to the metric FONT and install it there.
 LOAD-FONT is called with (name area scaled-size) and returns a positive font id and
-the loaded FONT. Signals VF-ERROR, after which LuaTeX ignores the rest of the file,
+the loaded FONT, or 0 and NIL. Signals VF-ERROR, after which LuaTeX ignores the rest of the file,
 or VF-FATAL-ERROR."
   (declare (type octets octets) (type font font) (type function load-font))
   (let ((pos 0)
@@ -61,6 +61,13 @@ or VF-FATAL-ERROR."
                  (dotimes (i n v) (setf (aref v i) (byte1)))))
              (bad (reason)
                (error 'vf-error :reason reason :font result))
+             (complain (reason control &rest arguments)
+               (warn 'vf-warning :reason reason
+                                 :message (apply #'format nil control arguments)))
+             (complain-local (reason what local expected found)
+               (complain reason "~a mismatch in local font ~a (~d != ~d) in virtual font ~a.vf ~
+                                 ignored."
+                         what (font-name local) found expected (font-name font)))
              (define-local (cmd)
                (let* ((number (unsigned (- cmd 242)))
                       (checksum (unsigned 4))
@@ -71,11 +78,14 @@ or VF-FATAL-ERROR."
                       (area (map 'string #'code-char (bytes area-length)))
                       (name (map 'string #'code-char (bytes name-length))))
                  (multiple-value-bind (id local) (funcall load-font name area size)
-                   (when (and (plusp checksum) (plusp (font-checksum local))
-                              (/= checksum (font-checksum local)))
-                     (warn 'vf-warning :reason :local-checksum-mismatch))
-                   (unless (= design (font-design-size local))
-                     (warn 'vf-warning :reason :local-design-size-mismatch))
+                   (when local
+                     (when (and (plusp checksum) (plusp (font-checksum local))
+                                (/= checksum (font-checksum local)))
+                       (complain-local :local-checksum-mismatch "checksum" local
+                                       (signed checksum 4) (signed (font-checksum local) 4)))
+                     (unless (= design (font-design-size local))
+                       (complain-local :local-design-size-mismatch "design size" local
+                                       design (font-design-size local))))
                    (push (make-local-font :number number :id id :name name :area area
                                           :size size :checksum checksum :design-size design)
                          fonts)
@@ -86,9 +96,11 @@ or VF-FATAL-ERROR."
       (let ((checksum (unsigned 4)))
         (when (and (plusp checksum) (plusp (font-checksum font))
                    (/= checksum (font-checksum font)))
-          (warn 'vf-warning :reason :checksum-mismatch)))
+          (complain :checksum-mismatch "checksum mismatch in font ~a.vf ignored "
+                    (font-name font))))
       (unless (= (truncate (signed-n 4) 16) (font-design-size font))
-        (warn 'vf-warning :reason :design-size-mismatch))
+        (complain :design-size-mismatch "design size mismatch in font ~a.vf ignored"
+                  (font-name font)))
       (let ((cmd (byte1)))
         (loop while (<= 243 cmd 246)
               do (define-local cmd)
@@ -104,7 +116,8 @@ or VF-FATAL-ERROR."
                    (setf width (vf-scale (if (= cmd +vf-long-char+) (signed-n 4) (unsigned 3))
                                          scaler))
                    (unless (= width (metric-width (find-char font code)))
-                     (warn 'vf-warning :reason :character-width-mismatch))
+                     (complain :character-width-mismatch
+                               "character width mismatch in font ~a.vf ignored" (font-name font)))
                    (let ((packet '())
                          (current nil)
                          (depth 0)
@@ -186,8 +199,9 @@ or VF-FATAL-ERROR."
 
 (defun run-packet (font-id code resolve)
   "Interpret the character packet of CODE as do_vf_packet does. RESOLVE maps a font id
-to a FONT. Returns (:glyph h v id code), (:rule h v height width) and
-(:special h v octets) in output order, with v increasing downwards."
+to a FONT. Returns (:glyph h v id code), (:rule h v height width), (:special h v octets)
+and likewise the other commands of Lua-defined fonts, in output order, with v increasing
+downwards."
   (let ((output '())
         (level 0))
     (declare (type fixnum level))
@@ -234,7 +248,9 @@ to a FONT. Returns (:glyph h v id code), (:rule h v height width) and
                         (incf h width)))
                      (:right (incf h (vf-scale (second command) scaler)))
                      (:down (incf v (vf-scale (second command) scaler)))
-                     (:special (push (list :special h v (second command)) output))))
+                     (:special (push (list :special h v (second command)) output))
+                     ((:pdf :pdf-mode :node :lua :image :scale)
+                      (push (list* (first command) h v (rest command)) output))))
                  (setf level (1- base)))))
       (walk font-id code 0 0 1))
     (nreverse output)))
