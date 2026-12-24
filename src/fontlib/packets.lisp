@@ -140,6 +140,16 @@ the one after this command."
           ((string= (word 2) "mode") (funcall emit :pdf-mode (category (word 3))))
           (t (funcall emit :pdf (category (word 2)) (octets 3))))))
 
+(defun check-image (state)
+  "luaL_checkudata of the stack top for images"
+  (unless (and (lua:lua-userdata-p state -1)
+               (lua:lua-get-metatable state -1)
+               (progn
+                 (lua:lua-get-field state lua:+lua-registryindex+ "image.meta")
+                 (prog1 (lua:lua-raw-equal-p state -1 -2) (lua:lua-pop state 2))))
+    (argument-error state -1 (format nil "image.meta expected, got ~a"
+                                     (nodelib:type-error-name state -1)))))
+
 (defun image-reference (table state)
   "A registry reference for the image on the stack top, or for the one img.new makes of the table
 there. Pops it."
@@ -152,11 +162,5 @@ there. Pops it."
     (lua:lua-remove state -2)
     (lua:lua-insert state -2)
     (lua:lua-pcall state 1 1))
-  (unless (and (lua:lua-userdata-p state -1)
-               (lua:lua-get-metatable state -1)
-               (progn
-                 (lua:lua-get-field state lua:+lua-registryindex+ "image.meta")
-                 (prog1 (lua:lua-raw-equal-p state -1 -2) (lua:lua-pop state 2))))
-    (argument-error state -1 (format nil "image.meta expected, got ~a"
-                                     (nodelib:type-error-name state -1))))
+  (check-image state)
   (lua:lua-raw-ref state))

@@ -9,7 +9,7 @@
    #:output-offsets #:line-length #:update-terminal #:hook
    #:report-shipout-error #:report-warning #:print-error-line
    #:reset-dead-cycles #:memory-usage
-   #:host-metrics #:font-definition #:char-packet #:note-missing-glyph
+   #:host-metrics #:font-definition #:font-used #:char-packet #:note-missing-glyph
    #:run-stream-whatsit #:run-late-lua #:run-packet-lua #:special-octets
    #:open-output #:write-output #:output-comment #:make-output-backend
 
@@ -29,6 +29,9 @@
    #:ship-out #:ensure-header-written #:shipper-header-written #:finish-shipping #:hlist-out #:vlist-out
    #:width-to-end-direction
    #:ship-nested-form #:report-output
+
+   #:lua-packet #:packet-current #:lua-packet-char #:lua-packet-right #:lua-packet-down
+   #:lua-packet-rule #:lua-packet-push #:lua-packet-pop
 
    #:make-place #:move-place #:place-h #:place-v #:horizontal-p #:parallel-p
    #:expanded-width #:box-setting #:set-width #:glyph-total #:kern-advance #:math-kern-p

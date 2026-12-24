@@ -20,6 +20,14 @@ end"
 call('error', f, 'x') call('error', f, nil)
 call('error', load(\"font.setfont(1, 2)\", '=chunk'))
 call('error', load(\"local ok = font.read_tfm('nofont', 1)\", '=chunk'))"
+    "for _, f in ipairs { 'read_tfm', 'read_vf', 'current', 'getfont', 'getcopy', 'getparameters', 'setfont',
+  'addcharacters', 'setexpansion', 'define', 'id', 'frozen' } do
+  for _, arguments in ipairs { '', 'print', \"'x'\", \"1, 'x'\" } do
+    local text = ('return font.%s(%s)'):format(f, arguments)
+    call(text, load(text, '=chunk'))
+    call(text, load('local function f() ' .. text .. ' end\\n\\nlocal r = f()', '=chunk'))
+  end
+end"
     "for _, name in ipairs { 'one', 'two', 'four', 'relax', 'undefined name' } do
   call(name, font.id, name) end"
     "call('current', font.current) call('current', font.current, 2) call('current', font.current)
@@ -260,3 +268,26 @@ table that defines the font."
          (append (lisptex.pdfbackend.tests::text "ABBA" 7)
                  (lisptex.pdfbackend.tests::text "Hello"))
          '(:compress-level 0))))
+
+(define-test every-library-function-gets-the-wrapper
+  :parent lisptex-fontlib-suite
+  (with-table (table state)
+    (let ((calls 0))
+      (flet ((counted (function)
+               (lambda (state) (incf calls) (funcall (the function function) state))))
+        (open-font-library table state :wrapper #'counted)
+        (open-vf-library table state (constantly nil) :wrapper #'counted))
+      (lua:lua-eval state "font.define { name = 'a', characters = { [65] = { width = 1 } } }
+local n = 0 for i, f in font.each() do n = n + 1 end assert(n == 1)
+assert(font.fonts[1].name == 'a')
+for name, f in pairs(font) do if type(f) == 'function' then pcall(f) end end
+for name, f in pairs(vf) do pcall(f) end")
+      (is = (+ 5 (1- (length (library-function-names))) (length (vf-library-function-names)))
+          calls))))
+
+(define-test text-of-names
+  :parent lisptex-fontlib-suite
+  (dolist (octets '((97 195 169) (97 255 98) ()))
+    (let ((octets (coerce octets '(simple-array (unsigned-byte 8) (*)))))
+      (is equalp octets (encode-text (decode-text octets)))))
+  (is string= "a" (decode-text (coerce '(97 0 98) '(simple-array (unsigned-byte 8) (*))))))
