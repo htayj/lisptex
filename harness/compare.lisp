@@ -38,9 +38,41 @@
       (make-divergence :artifact "exit status" :kind :status
                        :script (replace-script (list left) (list right))))))
 
+(defconstant +cut-margin+ 1000
+  "What is ignored before a cut. NORMALIZE cannot mask a path, an address or a line that is cut in
+two; none of them is this long.")
+
+(defun comparable-lines (left right &key left-directory right-directory transcript)
+  "The normalized lines of both texts. If a text was cut, both end where the shorter cut one does,
+since masking can move the cut: a path or a banner may be longer on one side."
+  (flet ((lines (text directory)
+           (normalize text :directory directory :transcript transcript))
+         (uncut (text)
+           (if (truncated-p text)
+               (subseq text 0 (- (length text) (length *cut-marker*)))
+               text)))
+    (let ((cut-p (list (truncated-p left) (truncated-p right)))
+          (lines (list (lines (uncut left) left-directory) (lines (uncut right) right-directory))))
+      (if (notany #'identity cut-p)
+          (values-list lines)
+          (let* ((texts (mapcar #'join-lines lines))
+                 (end (loop for text in texts
+                            for cut in cut-p
+                            when cut minimize (max 0 (- (length text) +cut-margin+)))))
+            (flet ((prefix (text)
+                     (append (split-lines (subseq text 0 (min end (length text))))
+                             (list "<CUT>"))))
+              (values (prefix (first texts)) (prefix (second texts)))))))))
+
+(defun same-text-p (left right)
+  "Whether two texts agree as far as they were kept."
+  (multiple-value-call #'equal (comparable-lines left right)))
+
 (defun text-divergence (artifact left right reference subject transcript)
-  (let ((left (normalize left :directory (run-directory reference) :transcript transcript))
-        (right (normalize right :directory (run-directory subject) :transcript transcript)))
+  (multiple-value-bind (left right)
+      (comparable-lines left right :left-directory (run-directory reference)
+                                   :right-directory (run-directory subject)
+                                   :transcript transcript)
     (unless (equal left right)
       (make-divergence :artifact artifact :kind :content :script (diff-lines left right)))))
 
@@ -85,6 +117,16 @@ SOURCE is a string, a list of lines or a pathname. Remaining OPTIONS:
              (uiop:remove-plist-keys '(:reference :subject) options))
     (compare-runs reference-run subject-run)))
 
+(defun cut-artifacts (comparison)
+  "The names of the outputs of which only a part was compared."
+  (let ((runs (list (comparison-reference comparison) (comparison-subject comparison))))
+    (remove-duplicates
+     (loop for run in runs
+           when (truncated-p (run-terminal run)) collect "terminal"
+           append (loop for (name . text) in (run-files run)
+                        when (truncated-p text) collect name))
+     :test #'string= :from-end t)))
+
 (defun report-comparison (comparison &key (stream *standard-output*) (limit 60))
   "Write a readable account of COMPARISON to STREAM."
   (flet ((label (run) (format nil "~{~A~^ ~}" (engine-command (run-by run)))))
@@ -97,6 +139,8 @@ SOURCE is a string, a list of lines or a pathname. Remaining OPTIONS:
                   (mapcar #'divergence-artifact divergences)
                   (label (comparison-reference comparison))
                   (label (comparison-subject comparison))))
+      (format stream "~@[only the start was compared, the rest was cut: ~{~A~^, ~}~%~]"
+              (cut-artifacts comparison))
       (dolist (divergence divergences)
         (ecase (divergence-kind divergence)
           (:missing (format stream "== ~A: written only by the reference~%"

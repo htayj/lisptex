@@ -57,6 +57,7 @@ which Lua code can catch.")
   (extras (make-hash-table :test 'eq :weakness :key) :type hash-table)
   (token-references (make-hash-table :test 'eq :weakness :key) :type hash-table)
   ;; Registry references.
+  (wrapper-ref 0 :type fixnum)
   (metatable-ref 0 :type fixnum)
   (properties-ref 0 :type fixnum)
   (indirect-properties-ref 0 :type fixnum)

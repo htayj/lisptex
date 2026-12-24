@@ -47,7 +47,7 @@
    #:engine-exit #:engine-exit-code #:with-engine-exit
    #:print-err #:print-ignored-err #:flush-err #:report-error #:set-help #:tex-error
    #:int-error #:fixup-selector #:normalize-selector #:succumb #:fatal-error #:overflow
-   #:confusion #:jump-out #:do-final-end #:check-interrupt #:pause-for-instructions
+   #:confusion #:jump-out #:exit-run #:do-final-end #:check-interrupt #:pause-for-instructions
    #:normal-error #:normal-warning #:char-warning
    ;; files and terminal
    #:prompt-input #:term-input #:print-banner #:open-log-file #:ensure-log-file

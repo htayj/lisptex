@@ -68,7 +68,10 @@ LISPTEX.FONTS font or NIL, HYPHEN-CHAR maps it to \\hyphenchar."
 (defun (setf alink) (value node) (setf (node-prev (or node *origin*)) value))
 
 (defun couple (a b)
-  (declare (type node b))
+  "LuaTeX's couple_nodes, which asserts that there is a second node."
+  (declare (type (or null node) b))
+  (unless b
+    (error 'shape-error :message "couple_nodes: nothing is left of the list"))
   (setf (vlink a) b
         (alink b) a)
   b)

@@ -16,7 +16,8 @@
 (defun set-functions (library state functions)
   "Store FUNCTIONS, a hash table from names, in the table on the stack top."
   (loop for name being the hash-keys of functions using (hash-value function)
-        do (lua:lua-push-function state (library-callback library function))
+        do (push-library-function state (library-wrapper-ref library)
+                                  (library-callback library function))
            (lua:lua-set-field state -2 name)))
 
 (defun make-metatable (library state name &rest entries)
@@ -25,7 +26,8 @@
   (lua:lua-push-string state name)
   (lua:lua-set-field state -2 "__name")
   (loop for (key function) on entries by #'cddr
-        do (lua:lua-push-function state (library-callback library function))
+        do (push-library-function state (library-wrapper-ref library)
+                                  (library-callback library function))
            (lua:lua-set-field state -2 key))
   (lua:lua-push-value state -1)
   (lua:lua-set-field state lua:+lua-registryindex+ name))
@@ -41,6 +43,7 @@
   (lua:lua-raw-ref state))
 
 (defun install-tables (library state)
+  (setf (library-wrapper-ref library) (make-function-wrapper state))
   (make-metatable library state "luatex.node"
                   "__index" #'metamethod-index "__newindex" #'metamethod-newindex
                   "__tostring" (gethash "tostring" *node-functions*) "__eq" #'metamethod-equal)

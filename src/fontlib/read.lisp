@@ -52,7 +52,7 @@ first such thing are valid."
               (t
                (setf (fonts:metric-tag char) fonts:+ext-tag+
                      (fonts:char-info-vertical-variants char)
-                     (math::extensible-parts top mid bot rep))))))))
+                     (math:extensible-parts top mid bot rep))))))))
 
 (defun read-parts ()
   "The parts in the list on the stack top."
