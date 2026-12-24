@@ -1,6 +1,6 @@
 # m6-plain: plain TeX on the engine, `\dump` and format files
 
-Branch `w/m6-plain`, master merged at `310cc88` (standalone Lua libraries).
+Branch `w/m6-plain`, master merged at `927cc37` (MetaPost, luaharfbuzz, the complete command line).
 
 `lisptex --ini plain.tex` gives the terminal and the log of `luatex --ini plain.tex`. Plain TeX
 documents agree at level 1, DVI octets included, and a set of multi-page samples at level 2.
@@ -100,6 +100,16 @@ Divergences the families found, all fixed in `src/engine`:
   `m5-mathmode.md` (`{into \output={…}}`).
 - **Negation of −2³¹.** `\romannumeral-\pageno` after `\count0` has wrapped: C keeps −2³¹, the
   engine made +2³¹ and two million `m`. `scan_int` and `negate_cur_val` now wrap.
+- **Used fonts.** LuaTeX marks a font as used when a glyph of it reaches the DVI file
+  (`dvi_place_glyph`), and from then on `\fontdimen` beyond the font's count is an error. The
+  engine never set the mark, so `\fontdimen 99\tenrm=1pt` after the first page went through.
+  The assignment also grows the parameters after the error, as the `set_font_param` macro does,
+  so a later `\fontdimen99\tenrm` gives the value. Pinned in `plain-used-fonts.tex`.
+- **The blank after a forbidden `\outer` token.** `check_outer_validity` turns the token into a
+  blank. When the token came from a token list, `get_next_tokenlist` then takes `cur_chr` from
+  `equiv(cur_cs)` with `cur_cs` cleared, so the blank is character 0 and prints as `^^@`
+  (`\message` without braces that runs into `\bye` twice: once skipped by a conditional, once
+  read). Same pinned program.
 - **Errors of several lines from `lisptex-eqtb`** (`Incompatible magnification (…);` and its
   second line) were printed as one string with a newline in it, so the line length was counted
   wrongly. `host-error` prints each line with `tprint_nl`.
@@ -116,6 +126,24 @@ Test `file-line-error` in `tests/engine/plain.lisp`: two programs (primitives on
 macros), each with errors in the main file, in an `\input` file, in `\scantokens`, in a macro,
 from `\errmessage`, from Lua and at the end of the run, under three option sets; all six runs
 agree at level 1.
+
+## Recorder and the merge of the new command line
+
+Asked for by the lead after the merge of master's command line. `--fmt` is parsed in
+`src/main/options.lisp` of master and passed to the engine in `make-job`; the option table of
+this branch gave way to master's, which has the `file-line-error` options too.
+`*traces-stop-at-limit*` in `tests/main/differential.lisp` is true. The workaround for the
+frozen `\right` in `math-left-right` is gone, since `lisptex-eqtb` now defines it as LuaTeX does.
+
+With `--recorder` the engine records what it opens, through the functions that `lisptex.main`
+puts into the kpse instance: `\input` and `\openin` files under the name they were found by
+(not when `open_read_file` supplies the lines), the log, `\openout` files, TFM files, the DVI
+file, and a format file read or written. Output names carry the output directory as
+`luatex_open_output` writes them. Test `recorded-files` in `tests/engine/plain.lisp`: three
+programs (primitives with `\openin`, immediate and delayed `\openout`, fonts found and not
+found, two pages; a plain document with a footnote and a `\write`; a plain `\dump`), `main.fls`
+of both engines equal line for line once the run directory is masked. The format read by
+`--fmt` is recorded too, but not compared, since each engine reads its own file.
 
 ## Step 3: `\dump` and format files
 
@@ -212,7 +240,8 @@ the INITEX tables, which a loader that skips that step could save.
 ## Exported API
 
 `lisptex.engine` exports `job-format` (the format named by `--fmt`) and `job-file-line-error`;
-`lisptex.main` fills them from `options-format` and the new `options-file-line-error`.
+`lisptex.main` fills the first from `options-format`. The second is not used by `lisptex.main`,
+which sets the printer's flag itself.
 
 ## Edits to existing files
 
@@ -224,12 +253,17 @@ the INITEX tables, which a loader that skips that step could save.
 | `src/engine/convert.lisp` | `\formatname`; `\pdfvariable` and `\dvivariable` |
 | `src/engine/scan.lisp` | `em`, `ex`; wrapping negation |
 | `src/engine/print.lisp` | `host-error` by lines; `host-print-token-list` honours its limit |
-| `src/engine/shipout.lisp` | `note-missing-glyph`; `\pdfvariable majorversion` starts at 1 |
-| `src/engine/errors.lisp` | `pr:file-line` |
+| `src/engine/shipout.lisp` | `note-missing-glyph`; `\pdfvariable majorversion` starts at 1; a `place-glyph` method marks the font used; the DVI file is recorded |
+| `src/engine/errors.lisp` | `pr:file-line`; the log and `\openout` files are recorded |
+| `src/engine/input.lisp` | `record-input`, `record-output`; `get-next` notes whether the token came from a list |
+| `src/engine/lua.lisp` | `open-read-source` records the file |
+| `src/engine/fonts.lisp` | `read-tfm-font` records the file; `set-font-dimen` grows the parameters (two lines each) |
+| `src/engine/math.lisp` | the frozen `\right` workaround removed |
 | `src/engine/package.lisp`, `src/main/engine.lisp` | `job-format`, `job-file-line-error` |
-| `src/main/options.lisp`, `cli.lisp`, `package.lisp` | the `file-line-error` options |
+| `src/main/engine.lisp` | `make-job` passes `:format` |
+| `tests/main/differential.lisp` | `*traces-stop-at-limit*` is true |
 
-The font code in `fonts.lisp` is untouched. `dump.lisp` reads the engine's `fonts` vector and
+The font code in `fonts.lisp` has the two small edits of the table. `dump.lisp` reads the engine's `fonts` vector and
 `font-table` only as objects to serialize, so a change of what a font is needs no change there,
 as long as fonts hold no functions, streams or foreign pointers; the serializer stops with the
 type and the path of an object it cannot write.
