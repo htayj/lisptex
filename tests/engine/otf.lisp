@@ -3,7 +3,8 @@
 ;;; The M8 families: plain TeX documents that read luaotfload.sty and set text in OpenType and
 ;;; TrueType fonts. A program is what luatex.ini reads, luaotfload, five fonts \f0 to \f4 made
 ;;; from atoms, fragments of otf-fragments.txt and a report. Both engines run at level 2, in DVI
-;;; mode, and the DVI files are compared octet by octet.
+;;; mode, and the DVI files are compared octet by octet. The programs run from a format that each
+;;; engine dumps itself from the lines of luatex.ini; OTF-COLD reads those lines under --ini.
 ;;;
 ;;; Fonts and caches. Every run has its own cache, the directory "cache" under the run directory
 ;;; (TEXMFCACHE and TEXMFVAR), so the engines never write to the same file and what a run
@@ -28,12 +29,15 @@
                      (nth (mod (+ rotate 1) 3) numbers)
                      (nth (mod (+ rotate 2) 3) numbers)))))
 
-(defparameter *otf-preamble*
+(defparameter *otf-format-source*
   '("\\input luatexconfig.tex"
     "\\input luatexiniconfig.tex"
     "\\input load-unicode-data.tex"
-    "\\input etex.src"
-    "\\outputmode=0"
+    "\\input etex.src")
+  "What luatex.ini reads before \\dump.")
+
+(defparameter *otf-preamble*
+  '("\\outputmode=0"
     "\\directlua{pdf = pdf or {}}"
     "\\input luaotfload.sty"
     "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}"
@@ -45,8 +49,12 @@
     "\\def\\otfship{\\directlua{local head = tex.getbox(\\the\\otfbox)"
     " local result = luatexbase.call_callback('pre_shipout_filter', head)"
     " if not (result == head) then tex.setbox(\\the\\otfbox, result or nil) end}\\otfshipout\\box\\otfbox}")
-  "What luatex.ini reads, DVI output and luaotfload. In DVI mode luaotfload wants the callback
-pre_shipout_filter, which only LaTeX has; the last lines give \\shipout what LaTeX's does.")
+  "DVI output and luaotfload. In DVI mode luaotfload wants the callback pre_shipout_filter, which
+only LaTeX has; the last lines give \\shipout what LaTeX's does.")
+
+(defvar *otf-ini* nil
+  "True while programs read what luatex.ini reads themselves, under --ini. Otherwise they run from
+the format OTFPLAIN, which each engine dumped from those lines itself.")
 
 (defparameter *otf-fonts*
   '(("lmroman10-regular.otf" "Latin Modern Roman")
@@ -224,8 +232,10 @@ substitutions into ligatures that undo each other, and LuaTeX never leaves the l
     "\\shipout\\box3"))
 
 (defun otf-source (engine lines)
-  (format nil "%% engine: ~A~%~{~A~%~}"
-          engine (append *otf-preamble* *reserve-node-memory* *otf-setup* lines '("\\bye"))))
+  (format nil "%% engine: ~A~:[~; ini~]~%~{~A~%~}"
+          engine *otf-ini*
+          (append (and *otf-ini* *otf-format-source*) *otf-preamble* *reserve-node-memory*
+                  *otf-setup* lines '("\\bye"))))
 
 (defun otf-engine (modes atoms)
   "harf needs LuaHBTeX; the other modes run in either engine."
@@ -250,10 +260,50 @@ substitutions into ligatures that undo each other, and LuaTeX never leaves the l
 
 ;;; Running a program.
 
+(defun source-header (source)
+  (uiop:split-string (subseq source (length "%% engine: ") (position #\Newline source))
+                     :separator " "))
+
 (defun source-engine (source)
-  (let* ((start (length "%% engine: "))
-         (end (position #\Newline source)))
-    (subseq source start end)))
+  (first (source-header source)))
+
+(defun format-name (engine)
+  "A format file belongs to the engine that dumped it, so LuaTeX and LuaHBTeX have one each."
+  (format nil "otfplain-~A" engine))
+
+(defun source-format (source)
+  "How the program SOURCE is to be run: :INI, or the name of the format."
+  (if (member "ini" (source-header source) :test #'string=)
+      :ini
+      (format-name (source-engine source))))
+
+(defvar *otf-formats-ready* '())
+
+(defun dump-otf-format (engine)
+  "Both engines, running as ENGINE, dump the lines of luatex.ini; as DUMP-FORMAT of plain.lisp."
+  (let ((harness:*read-limit* (* 64 1024 1024))
+        (name (format-name engine))
+        (source (format nil "~{~A~%~}\\dump~%" *otf-format-source*)))
+    (multiple-value-bind (reference subject) (otf-engines engine)
+      (loop for (runner . place) in (list (cons reference :reference) (cons subject :subject))
+            for run = (harness:run-engine runner source
+                                          :arguments (list (format nil "--jobname=~A" name))
+                                          :timeout 120)
+            for format = (cdr (assoc (format nil "~A.fmt" name) (harness:run-files run)
+                                     :test #'string=))
+            always (and format
+                        (with-open-file (out (merge-pathnames (format nil "~A.fmt" name)
+                                                              (format-directory place))
+                                             :direction :output :if-exists :supersede
+                                             :external-format :latin-1)
+                          (write-string format out)
+                          t))))))
+
+(defun otf-format-ready-p (&optional (engines '("luatex" "luahbtex")))
+  (loop for engine in engines
+        always (or (member engine *otf-formats-ready* :test #'string=)
+                   (and (dump-otf-format engine)
+                        (push engine *otf-formats-ready*)))))
 
 (defun otf-engines (name)
   (let ((subject (harness:subject-engine)))
@@ -311,7 +361,8 @@ files it adds under KEY. One run per font keeps the reference and this process s
                                                      (ensure-directories-exist target))
                                      (cons name target))))))
          (list (harness:reference-engine)) (otf-source "luatex" (list line))
-         :level 1 :environment (otf-environment) :timeout 300 :inputs before)
+         :level 1 :format (format-name "luatex")
+         :environment (otf-environment) :timeout 300 :inputs before)
         (gethash key *warm-files*))))
 
 (defun names-database ()
@@ -336,6 +387,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
 (defun otf-verdict (source &key cold)
   (multiple-value-bind (reference subject) (otf-engines (source-engine source))
     (let* ((comparison (harness:compare source :level 2 :timeout *program-timeout*
+                                               :format (source-format source)
                                                :reference reference :subject subject
                                                :environment (otf-environment)
                                                :inputs (otf-inputs source cold)))
@@ -387,12 +439,12 @@ killed run where it was.")
      (cond ((and *only-families*
                  (not (member ,(string name) *only-families* :test #'string=)))
             (skip "not among LISPTEX_ENGINE_FAMILIES"))
-           ((engines-available-p)
+           ((and (engines-available-p) (otf-format-ready-p))
             (is = 0 (tally-diverged
                      (check-generated ',name (generator (otf-atoms))
                                       (lambda (parts) (,render (apply #'append parts)))
                                       (traced ',name ,verdict)))))
-           (t (skip "luatex or build/lisptex is not available")))))
+           (t (skip "luatex or build/lisptex is not available, or no format was dumped")))))
 
 (defparameter *text-sections*
   #("otf-text" "otf-text" "otf-queries" "otf-text" "otf-lua" "otf-text" "otf-queries"))
@@ -454,8 +506,9 @@ killed run where it was.")
 
 (defun render-otf-cold (atoms)
   "Two of the same few fonts, so that a cold run stays short."
-  (otf-program (subseq *otf-fonts* 0 3) '("node" "base") #("otf-text" "otf-queries")
-               (subseq atoms 0 (min 7 (length atoms))) :engine "luatex"))
+  (let ((*otf-ini* t))
+    (otf-program (subseq *otf-fonts* 0 3) '("node" "base") #("otf-text" "otf-queries")
+                 (subseq atoms 0 (min 7 (length atoms))) :engine "luatex")))
 
 (define-otf-family otf-base render-otf-base)
 (define-otf-family otf-node render-otf-node)
@@ -630,7 +683,7 @@ are used."
 ;;; engine, the rest follows the setup of the families.
 
 (define-test otf-pinned-programs
-  (if (engines-available-p)
+  (if (and (engines-available-p) (otf-format-ready-p))
       (dolist (path (sort (directory (asdf:system-relative-pathname
                                       "lisptex-engine" "tests/engine/otf-programs/*.tex"))
                           #'string< :key #'namestring))
