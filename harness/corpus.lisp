@@ -27,7 +27,10 @@
       entry
     (flet ((absolute (name) (merge-pathnames (parse-native name) directory)))
       (make-document
-       :name (format nil "~A~@[ (~(~A~))~]" name (and (eq output :dvi) output))
+       :name (format nil "~A~@[ (~{~(~A~)~^, ~})~]" name
+                     (append (and (eq output :dvi) '(:dvi))
+                             (and (member format '("ini-plain" "lualatex-dev") :test #'string=)
+                                  (list format))))
        :path (absolute path) :format format :output output :passes passes :level level :grade grade
        :tags (mapcar #'string-downcase tags) :environment environment :timeout timeout
        :inputs (loop for input in inputs

@@ -7,19 +7,23 @@
   (dialect :luatex :type (member :luatex :lisptex)))
 
 (defstruct document-format
-  "How TeX Live runs a format: as PROGRAM, which is the binary ENGINE and loads the format FILE."
+  "How TeX Live runs a format: as PROGRAM, which is the binary ENGINE and loads the format FILE.
+With a PRELUDE there is no format file: INITEX reads those commands before the document."
   (name "" :type string)
   (program "" :type string)
   (engine "luatex" :type string)
-  (file "" :type string))
+  (file "" :type string)
+  (prelude "" :type string))
 
 (defparameter *document-formats*
-  (loop for (name program engine file) in '(("luatex" "luatex" "luatex" "luatex")
+  (list*
+   (make-document-format :name "ini-plain" :program "luatex" :prelude "\\input plain ")
+   (loop for (name program engine file) in '(("luatex" "luatex" "luatex" "luatex")
                                             ("luahbtex" "luahbtex" "luahbtex" "luahbtex")
                                             ("lualatex" "lualatex" "luahbtex" "lualatex")
                                             ("luahblatex" "lualatex" "luahbtex" "lualatex")
                                             ("lualatex-dev" "lualatex-dev" "luahbtex" "lualatex-dev"))
-        collect (make-document-format :name name :program program :engine engine :file file))
+        collect (make-document-format :name name :program program :engine engine :file file)))
   "TeX Live has no luahblatex: its lualatex already is LuaHBTeX.")
 
 (defun find-document-format (name)
@@ -77,7 +81,8 @@ file or a DOCUMENT-FORMAT."
       (document-format
        (let ((program (option "progname" (document-format-program format)))
              (file (option "fmt" (document-format-file format))))
-         (cond ((engine-default-p engine)
+         (cond ((string/= "" (document-format-prelude format)) (with "--ini"))
+               ((engine-default-p engine)
                 (let ((copy (copy-engine engine)))
                   (setf (engine-command copy) (list (document-format-program format)))
                   copy))
@@ -185,18 +190,25 @@ write more than fits into the heap.")
 
 (defparameter *file-size-limit-kib* 65536)
 
-(defun nodedump-line (format)
-  (let ((load "\\directlua{dofile(\"nodedump.lua\")}"))
-    (if (eq format :ini)
-        (format nil "\\catcode123=1 \\catcode125=2 ~A\\catcode123=12 \\catcode125=12 \\input main.tex "
-                load)
-        (format nil "~A\\input main.tex " load))))
+(defun format-prelude (format)
+  (if (document-format-p format) (document-format-prelude format) ""))
+
+(defun first-line (level format)
+  "What the engine reads first: the name of the document, or commands that end by reading it."
+  (let ((prelude (format-prelude format))
+        (load "\\directlua{dofile(\"nodedump.lua\")}"))
+    (cond ((and (/= level 2) (string= prelude "")) "main.tex")
+          ((/= level 2) (format nil "~A\\input main.tex " prelude))
+          ((or (eq format :ini) (string/= prelude ""))
+           (format nil "\\catcode123=1 \\catcode125=2 ~A\\catcode123=12 \\catcode125=12 ~A\\input main.tex "
+                   load prelude))
+          (t (format nil "~A\\input main.tex " load)))))
 
 (defun engine-arguments (level format interaction output arguments)
   (append (list (format nil "--interaction=~(~A~)" interaction) "--jobname=main")
           (when output (list (format nil "--output-format=~(~A~)" output)))
           arguments
-          (list (if (= level 2) (nodedump-line format) "main.tex"))))
+          (list (first-line level format))))
 
 (defparameter *reference-memory-limit-kib* 8388608
   "Address space of the reference engine. lisptex reserves its heap and has no such limit.")

@@ -15,7 +15,8 @@ Run the reference luatex and lisptex on each file and compare the results.
    --subject=COMMAND    default $LISPTEX or build/lisptex
    --fmt=NAME           use a format instead of --ini; 'default' lets the engine choose
    --format=NAME        run the format as TeX Live does: luatex, luahbtex, lualatex, luahblatex or
-                        lualatex-dev; lisptex gets --engine, --progname and --fmt
+                        lualatex-dev; lisptex gets --engine, --progname and --fmt.
+                        ini-plain: no format file, --ini and \\input plain first
    --pdf, --dvi         choose the output format
    --passes=N           rerun up to N times, until the auxiliary files are stable
    --no-cache           always run the reference
