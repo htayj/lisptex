@@ -4,7 +4,7 @@ local support, host = ...
 
 local package, searchers = package, package.searchers
 local checkstring = support.string
-local pcall = pcall
+local pcall, loadfile = pcall, loadfile
 
 -- luainit.c calls the stock searchers from C, so their errors carry no position of this chunk.
 local function unpositioned(searcher)

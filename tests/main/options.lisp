@@ -36,7 +36,7 @@
 (defun decode-setting (n)
   (nth (mod n (length *settings*)) *settings*))
 
-(define-test spelling-and-placement-do-not-matter
+(define-test spelling-does-not-matter-and-operands-end-the-options
   :parent options
   (true
    (check-it:check-it
@@ -56,20 +56,50 @@
                (arguments (append (apply #'append (subseq spelled 0 split))
                                   (list "main.tex")
                                   (apply #'append (subseq spelled split)))))
-          (equal (expected-summary settings '("main.tex"))
+          (equal (expected-summary (subseq settings 0 split)
+                                   (cons "main.tex" (apply #'append (subseq spelled split))))
                  (summary (parse-arguments arguments)))))))))
 
 (define-test unknown-input-is-reported
   :parent options
   (is = 1 (length (options-warnings (parse-arguments '("--bogus" "a.tex")))))
   (is = 1 (length (options-warnings (parse-arguments '("--interaction=foo" "a.tex")))))
-  (is = 1 (length (options-warnings (parse-arguments '("a.tex" "--jobname")))))
+  (is = 1 (length (options-warnings (parse-arguments '("--jobname")))))
+  (is = 1 (length (options-warnings (parse-arguments '("--interaction=BATCHMODE" "a.tex")))))
+  (is = 1 (length (options-warnings (parse-arguments '("--ini=1" "a.tex")))))
+  (is equal '() (options-warnings (parse-arguments '("--luaonly" "--bogus" "a.lua"))))
   (is equal "a.tex" (options-first-line (parse-arguments '("--bogus" "a.tex")))))
 
 (define-test unique-prefixes-are-accepted
   :parent options
   (is eq :batchmode (options-interaction (parse-arguments '("--inter=batchmode"))))
-  (is = 1 (length (options-warnings (parse-arguments '("--output=x"))))))
+  (is = 1 (length (options-warnings (parse-arguments '("--output=x")))))
+  (is = 1 (length (options-warnings (parse-arguments '("--eng=luahbtex"))))))
+
+(define-test the-engine-is-chosen-by-name-or-option
+  :parent options
+  (flet ((engine (program &rest arguments)
+           (options-engine (parse-arguments arguments :program program))))
+    (loop for (program engine) in '(("lisptex" "luatex") ("/a/luahbtex" "luahbtex")
+                                    ("lualatex" "luahbtex") ("lualatex-dev" "luahbtex")
+                                    ("luatex" "luatex") ("texlua" "luatex") ("texluahb" "luahbtex")
+                                    ("/lualatex/luatex" "luatex") ("dvilualatex" "luatex"))
+          do (is equal engine (engine program) "~A" program))
+    (is equal "luahbtex" (engine "lisptex" "--engine=luahbtex"))
+    (is equal "luatex" (engine "luahbtex" "--engine=luatex"))
+    (is equal "luatex" (engine "lisptex" "--engine=zork"))))
+
+(define-test the-first-line-as-luatex-makes-it
+  :parent options
+  (flet ((line (&rest arguments) (options-first-line (parse-arguments arguments))))
+    (is equal "\"a b.tex\" c d" (line "a b.tex" "c d"))
+    (is equal "a.tex x" (line "*a.tex" "x"))
+    (is equal "&plain a b" (line "&plain" "a b"))
+    (is equal "a.tex --ini" (line "a.tex" "--ini"))
+    (is equal "--ini" (line "--" "--ini")))
+  (is equal "a b" (effective-jobname (parse-arguments '("a b.tex"))))
+  (is equal "a" (effective-progname (parse-arguments '("--ini" "x/a.tex"))))
+  (is equal "p" (effective-progname (parse-arguments '("--ini" "--progname=p" "x/a.tex")))))
 
 (define-test jobname
   :parent options

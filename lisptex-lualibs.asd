@@ -26,6 +26,8 @@
                (:file "generators")
                (:file "properties")
                (:file "modules")
+               (:file "mplib")
+               (:file "harfbuzz")
                (:file "keys")
                (:file "gating")
                (:file "traceback")

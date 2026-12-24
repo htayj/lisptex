@@ -56,6 +56,12 @@
             src = pkgs.texlive.bin.luatex.src;
             inherit texlua;
           };
+          # Arabic, Nastaliq and Devanagari and colour fonts that come with LuaTeX's luaharfbuzz.
+          testFonts = pkgs.runCommand "lisptex-test-fonts" { } ''
+            mkdir $out
+            tar -xzf ${pkgs.texlive.bin.luatex.src} -C $out --strip-components=6 \
+              --wildcards '*/texk/web2c/luatexdir/luaharfbuzz/fonts/*.ttf'
+          '';
           cLibPath = pkgs.lib.makeLibraryPath [
             texlua
             pkgs.zlib
@@ -89,6 +95,7 @@
             LISPTEX_LUA_LIB = "${texlua}/lib";
             LISPTEX_ZLIB_INCLUDE = "${pkgs.zlib.dev}/include";
             LISPTEX_ZLIB_LIB = "${pkgs.zlib}/lib";
+            LISPTEX_TEST_FONTS = "${testFonts}";
             LISPTEX_LUALIBS = "${lualibsModules}/lib/lisptex/lualibs.so";
 
             shellHook = ''

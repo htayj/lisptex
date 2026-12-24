@@ -8,29 +8,44 @@
 
 (defstruct bench
   "A texlua process and a lisptex state, each with a scratch directory of the same name length."
-  process state runner reference-directory subject-directory)
+  command process state runner reference-directory subject-directory)
 
 (defvar *bench*)
 
 (defun octet-string (octets)
   (map 'string #'code-char octets))
 
-(defun start-reference ()
-  (sb-ext:run-program "texlua" (list (source-file "server.lua") (source-file "case.lua"))
+(defun start-reference (command)
+  (sb-ext:run-program (first command)
+                      (append (rest command)
+                              (list (source-file "server.lua") (source-file "case.lua")))
                       :search t :wait nil :input :stream :output :stream :error nil
                       :external-format :latin-1))
 
+(defparameter *case-seconds* 10
+  "A reference that takes longer over a case hangs. It is killed, and the case counts as a crash.")
+
+(defun call-with-time-limit (process function)
+  (let ((timer (sb-ext:make-timer (lambda () (sb-ext:process-kill process sb-posix:sigkill))
+                                  :thread t)))
+    (sb-ext:schedule-timer timer *case-seconds*)
+    (unwind-protect (funcall function)
+      (sb-ext:unschedule-timer timer))))
+
 (defun reference-transcript (source)
   (unless (sb-ext:process-alive-p (bench-process *bench*))
-    (setf (bench-process *bench*) (start-reference)))
+    (setf (bench-process *bench*) (start-reference (bench-command *bench*))))
   (let ((input (sb-ext:process-input (bench-process *bench*)))
         (output (sb-ext:process-output (bench-process *bench*))))
     (format input "~D~%~A~%~A" (length source) (bench-reference-directory *bench*) source)
     (finish-output input)
-    (let ((size (loop for line = (read-line output nil)
-                      while line
-                      when (and (plusp (length line)) (char= (code-char 1) (char line 0)))
-                        return (parse-integer line :start 1))))
+    (let ((size (call-with-time-limit
+                 (bench-process *bench*)
+                 (lambda ()
+                   (loop for line = (read-line output nil)
+                         while line
+                         when (and (plusp (length line)) (char= (code-char 1) (char line 0)))
+                           return (parse-integer line :start 1))))))
       (if size
           (let ((reply (make-string size)))
             (read-sequence reply output)
@@ -74,13 +89,14 @@ empty(...)"
     (sb-posix:mkdir directory #o755))
   (lua-eval (bench-state *bench*) *empty-directory* :args (list directory)))
 
-(defun call-with-bench (function &key (state-options '()))
+(defun call-with-bench (function &key (state-options '()) (reference '("texlua")))
   (let* ((home (sb-posix:getcwd))
          (temporary (string-right-trim "/" (uiop:native-namestring
                                             (truename (uiop:temporary-directory)))))
          (base (sb-posix:mkdtemp (concatenate 'string temporary "/lualibs-XXXXXX"))))
     (multiple-value-bind (state) (apply #'make-luatex-state state-options)
-      (let ((*bench* (make-bench :process (start-reference)
+      (let ((*bench* (make-bench :command reference
+                                 :process (start-reference reference)
                                  :state state
                                  :reference-directory (concatenate 'string base "/a")
                                  :subject-directory (concatenate 'string base "/b"))))
@@ -104,12 +120,17 @@ empty(...)"
 (defvar *crashes* nil
   "NIL, or the number of cases left out so far because they crash texlua, and would crash us.")
 
+(defvar *telling* nil
+  "NIL, or a cons of a text and the number of cases whose transcript has it.")
+
 (defun compare-source (source &key clear)
   "Run SOURCE on both sides. Return true if they agree, else NIL and the first differing lines."
   (when clear
     (clear-directory (bench-reference-directory *bench*))
     (clear-directory (bench-subject-directory *bench*)))
   (let ((reference (reference-transcript source)))
+    (when (and *telling* (search (car *telling*) reference))
+      (incf (cdr *telling*)))
     (if (and *crashes* (eql 0 (search "texlua died" reference)))
         (progn
           (format t "~&~A:~%~A~%" reference
