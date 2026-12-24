@@ -557,7 +557,7 @@ end
 
 function pdf.setfontattributes(...)
   local n = select("#", ...)
-  local f = C.integer(1, n - 1, n >= 2 and (select(n - 1, ...)) or nil, n >= 2)
+  local f = C.integer(1, -2, n >= 2 and (select(n - 1, ...)) or nil, n >= 2)
   local s = n >= 1 and select(n, ...) or nil
   if type(s) == "string" then
     prim.setfontattributes(f, C.cstring(s))
