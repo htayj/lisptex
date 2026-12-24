@@ -53,7 +53,8 @@ sees the results on the stack. Returns true and what READER returned if the call
                                    (if (eq (lua:lua-type state -1) :string)
                                        (octets-string (lua:lua-to-bytes state -1))
                                        "")
-                                   (char= #\Newline (char tag (1- (length tag)))))))
+                                   (char= #\Newline (char tag (1- (length tag))))))
+                          (lua:lua-set-top state top))
                         (luatex-error (/= status lua:+lua-errrun+))
                         nil)
                        (t (values t (funcall reader state))))))))
@@ -158,7 +159,7 @@ the new \\prevdepth or NIL."
 
 (defun push-pack-arguments (state list group size pack-mode direction attributes)
   (push-node-value state list)
-  (lua:lua-push-string state (svref *group-code-names* group))
+  (lua:lua-push-string state (if (stringp group) group (svref *group-code-names* group)))
   (lua:lua-push-integer state size)
   (lua:lua-push-string state (ecase pack-mode
                                (:exactly "exactly") (:additional "additional")
@@ -247,6 +248,9 @@ the new \\prevdepth or NIL."
           (hook "hpack_filter" (lambda () (pack-filter-hook "hpack_filter" (format nil "hpack filter~%") nil)))
           (pk:packer-vpack-filter p)
           (hook "vpack_filter" (lambda () (pack-filter-hook "vpack_filter" "vpack filter" t)))
+          (pk:packer-pre-output-filter p)
+          (hook "pre_output_filter"
+                (lambda () (pack-filter-hook "pre_output_filter" "vpack filter" t)))
           (pk:packer-hpack-quality p)
           (hook "hpack_quality" (lambda () (quality-hook "hpack_quality" 1)))
           (pk:packer-vpack-quality p)
@@ -321,7 +325,8 @@ the new \\prevdepth or NIL."
                                          (string-downcase (symbol-name (lua:lua-type state 1)))))))
          (tail (or (stack-node state 2) (nd:tail-of-list head))))
     (sync-lc-codes)
-    (sh:new-hyphenation (current-shaper) head tail)
+    (with-shape-errors
+      (sh:new-hyphenation (current-shaper) head tail))
     (push-node-value state head)
     (push-node-value state tail)
     (lua:lua-push-boolean state t)

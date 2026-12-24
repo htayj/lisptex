@@ -18,7 +18,7 @@
 (defun initialize-fonts ()
   (setf (fill-pointer fonts) 0
         font-table (make-instance 'engine-font-table))
-  (add-font-entry (fn::make-font :name "nullfont") "nullfont"))
+  (add-font-entry (fn:make-font :name "nullfont") "nullfont"))
 
 (defun add-font-entry (font name)
   (let ((id (fill-pointer fonts)))

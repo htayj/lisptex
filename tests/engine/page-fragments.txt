@@ -1,0 +1,285 @@
+== page-params
+\vsize=@s0pt
+\vsize=1@s@tpt
+\vsize=5@s.@tpt
+\vsize=2@spt
+\maxdepth=@tpt
+\maxdepth=0pt
+\topskip=@spt
+\topskip=1@tpt plus @spt
+\topskip=0pt
+\splittopskip=@spt plus 1pt
+\splitmaxdepth=@tpt
+\baselineskip=1@tpt
+\lineskiplimit=@tpt \lineskip=@spt
+\parskip=@tpt plus 1pt
+\tracingpages=1
+\tracingoutput=1
+\tracingonline=0
+\holdinginserts=1
+\savingvdiscards=1
+\maxdeadcycles=@t
+\vbadness=@a
+\count1=@a
+\hoffset=@d
+\voffset=@d
+\mag=1@s00
+\pagewidth=3@s0pt \pageheight=4@s0pt
+\floatingpenalty=@n
+\count100=@a \dimen100=@e \skip100=@tpt plus 1pt
+\count100=1000 \dimen100=@s0pt
+\count101=500 \dimen101=1000pt \skip101=@spt
+\clubpenalty=@n \widowpenalty=@n
+\interlinepenalty=@n
+\boxmaxdepth=@tpt
+\count0=@a
+\count3=@s \count7=-@t
+\pagetopoffset=@e \pageleftoffset=@d
+\pagerightoffset=@e
+\outputbox=20@t
+== page-items
+\line{@w}
+\line{@w}\line{@w}
+\line{@w}\line{g}\line{@w}\line{y}
+\hbox{@w}
+\hrule height @e
+\hrule
+\vskip @e
+\vskip @e plus @d minus @tpt
+\vskip 0pt plus 1fil
+\vfil
+\vfill
+\vss
+\kern@d
+\penalty@n
+\penalty-10000
+\penalty10000
+\penalty0
+\break
+\nobreak
+@w @w\par
+\noindent @w\par
+@w @w @w @w @w @w\par
+\indent\par
+\vbox{\line{a}\line{b}}
+\vbox to @e{\vfil\line{x}}
+\vtop{\line{p}\line{q}}
+\moveleft@d\hbox{m}
+\copy1
+\unvbox2
+\unvcopy2
+\leaders\hrule\vskip @e
+\leaders\hbox{l}\vskip 2@spt
+\vsize=@s0pt
+\topskip=@spt
+\maxdepth=@tpt
+\message{[\the\pagegoal,\the\pagetotal,\the\pagestretch,\the\pagefilstretch,\the\pageshrink,\the\pagedepth]}
+\message{[\the\pagefillstretch,\the\pagefilllstretch]}
+\message{[\the\lastpenalty,\the\lastkern,\the\lastskip,\the\lastnodetype]}
+\message{[\the\deadcycles,\the\insertpenalties,\the\outputpenalty]}
+\pagegoal=@s0pt
+\pagetotal=@e
+\pagedepth=@tpt
+\pageshrink=@tpt
+\pagestretch=@e
+\unskip
+\unkern
+\unpenalty
+\setbox4\lastbox
+\showlists
+\pagediscards
+\vskip-\lastskip
+\deadcycles=@t
+\insertpenalties=@a
+\hsize=1@s0pt
+\par
+{\vsize=20pt \line{g}}
+\shipout\hbox{s@s}
+\shipout\vbox{\line{a}\kern@d\line{b}}
+\shipout\copy1
+\count0=@a
+\directlua{tex.triggerbuildpage()}
+\directlua{texio.write_nl("ps "..tex.getpagestate().." "..tex.lists.best_size.." "..tex.lists.least_page_cost)}
+\vskip 0pt minus 1fil
+\hbox to 300pt{wide @w}
+\moveright@d\vbox{\line{mv}}
+\vskip @e\vskip @d
+\kern-@e
+\penalty-@s00
+\topskip=2@spt plus 1fil
+\noindent\vrule height 1@tpt depth @spt\par
+== insert-items
+\insert100{\line{i@s}}
+\insert100{\line{i}\line{j}\line{k}}
+\insert100{\line{a}\penalty@n\line{b}\vskip @e\line{c}}
+\insert101{\line{f@s}}
+\insert101{\hrule height @e}
+\insert100{\vskip @e plus 1pt minus 1pt}
+\insert255{x}
+\insert100{\floatingpenalty=@n \line{fp}}
+\insert100{\splittopskip=@spt \splitmaxdepth=@tpt \line{a}\line{b}\line{c}\line{d}}
+\insert102{@w\par}
+\setbox100\hbox{h}
+\setbox100\vbox{\line{pre}}
+\count100=@a \dimen100=@e
+\skip100=0pt minus 1fil
+\skip100=@spt plus 2pt
+\holdinginserts=@t
+\message{[\the\insertpenalties]}
+\showbox100
+a\insert100{\line{pi}}b\vadjust{\kern@d} @w\par
+\setbox3\vbox{\insert100{\line{in box}}\line{o}}\unvbox3
+\dimen100=0pt
+\count100=0
+\count100=2000
+\count101=@a \dimen101=@s0pt
+\insert100{\line{l1}\line{l2}\line{l3}\line{l4}\line{l5}\line{l6}}
+\insert101{\vbox to @e{}}
+\insert100{}
+\showlists
+\insert100{\line{a}\break\line{b}}
+\insert100{\mark{im}\line{wm}}
+\dimen100=@e
+\dimen100=1@s0pt
+\floatingpenalty=@n
+\insert101{\line{one}\penalty-10000\line{two}}
+== mark-items
+\mark{m@s}
+\marks1{n@t}
+\marks2{@w}
+\marks@t{x@s}
+\mark{}
+\message{[\topmark|\firstmark|\botmark]}
+\message{[\topmarks1|\firstmarks1|\botmarks1]}
+\message{[\topmarks2|\firstmarks@t|\botmarks@s]}
+\message{[\splitfirstmark|\splitbotmark|\splitfirstmarks1|\splitbotmarks2]}
+\clearmarks@t
+\clearmarks0
+\setbox3\vbox{\line{a}\mark{s1}\line{b}\marks1{s2}\line{c}\mark{s3}\line{d}}\setbox4\vsplit3 to @e
+\setbox4\vsplit3 upto 2@tpt \showbox4
+\mark{\the\count0}
+\edef\x{\topmark\botmark}\show\x
+\vbox{\mark{inner}\line{a}}
+@w\mark{p@s} @w\par
+\mark{\noexpand\y @s}
+\marks3{a{b}c}
+\edef\x{\firstmarks3}\show\x
+\setbox3\vbox{\marks2{only}\line{z}}\setbox4\vsplit3 to 0pt \showbox3
+\setbox3\vbox{\line{a}\kern@d\mark{k}\penalty@n\line{b}}
+\setbox4\vsplit3 to @e\message{[\splitfirstmark|\splitbotmark]}
+\splitdiscards
+\showbox3
+\directlua{texio.write_nl("mk "..tostring(tex.getmark("first",0)).."|"..tostring(tex.getmark("top",1)).."|"..tostring(tex.getmark("bottom",@t)).."|"..tostring(tex.getmark("splitfirst")).."|"..tostring(tex.getmark("splitbottom",1)).."|"..tostring(tex.getmark()))}
+== output-routines
+
+\output={\shipout\box255 \global\advance\count0 by 1 }
+\output={\message{[o \the\outputpenalty/\the\deadcycles/\the\insertpenalties/\the\pagetotal/\the\pagegoal/\topmark/\firstmark/\botmark]}\showbox255 \shipout\box255 \setbox0\box100 \setbox0\box101 }
+\output={\global\setbox5\vbox{\unvbox5 \unvbox255}\global\deadcycles=0 }
+\output={\ifnum\outputpenalty<-9999 \shipout\box255 \else\unvbox255 \penalty\outputpenalty \global\vsize=@s0pt\fi}
+\output={\ifnum\deadcycles>@t \shipout\box255 \else \unvbox255 \penalty\outputpenalty \fi}
+\output={\setbox1\vsplit255 to @e \shipout\vbox{\box1 \hrule \unvbox255 \unvbox100}\message{[\splitfirstmark|\splitbotmark]}}
+\output={\setbox1\vsplit255 to @e \shipout\box1 \ifnum\count9<3 \global\advance\count9 by 1 \unvbox255 \penalty\outputpenalty\else\setbox0\box255 \fi}
+\output={\shipout\vbox{\unvbox255 \ifvoid100 \else\kern@d \unvbox100 \fi \ifvoid101\else\box101\fi}}
+\output={\message{left}}
+\let\bgroup={ \let\egroup=} \output={\shipout\box255 \egroup \message{x}\bgroup}
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 \line{from output}\penalty@n \vskip @e\fi}
+\output={\shipout\vbox{\unvbox255}\ifnum\count9<3 \global\advance\count9 by 1 head text\par\fi}
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 text\fi}
+\output={\shipout\box255 \pagediscards}
+\outputbox=200 \output={\shipout\box200 }
+\output={\global\setbox7\box255 }
+\output={\ifnum\holdinginserts>0 \global\holdinginserts=0 \unvbox255 \penalty\outputpenalty \else \shipout\vbox{\unvbox255 \unvbox100}\global\holdinginserts=1 \fi}
+\output={\showlists \shipout\box255 }
+\output={\shipout\vbox{\write-1{page \the\count0}\box255}\global\advance\count0 1 }
+\output={\directlua{tex.shipout(tex.outputbox)}}
+\output={\directlua{local b = tex.splitbox(255, @s0*65536) tex.box[6]=b}\shipout\box6 \ifnum\count9<3 \global\advance\count9 by 1 \unvbox255 \else\setbox0\box255 \fi}
+\output={\setbox1\vsplit255 upto @e \shipout\box1 \setbox0\box255 \setbox0\box100 }
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 \insert100{\line{from o}}\fi}
+\output={\message{[\the\pagegoal,\the\pagetotal,\the\pagedepth,\the\lastpenalty]}\shipout\box255 \message{[\the\deadcycles]}}
+\output={\setbox0\vbox{\unvbox255 \unskip\unpenalty\global\setbox6\lastbox}\shipout\box0 \ifnum\count9<3 \global\advance\count9 by 1 \box6 \fi}
+\output={\shipout\vbox to \vsize{\unvbox255 \vss}\global\vsize=@s0pt }
+\output={\unvbox255 \penalty\outputpenalty \global\output={\shipout\box255 }}
+\output={\shipout\box255 \vsize=@s0pt \global\topskip=@spt }
+\output={\shipout\vbox{\line{head \the\count0}\box255 \line{foot \botmark}}\global\advance\count0 by 1 }
+\output={\setbox0\box255 \deadcycles=0 }
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 \mark{from output}\marks1{o@s}\fi}
+== whatsit-items
+\write-1{w@s \the\count0}
+\write16{t \the\pagetotal}
+\write3{f@s:\the\count0}
+\immediate\write3{im@s}
+\openout3=w@t.txt
+\immediate\openout3=w@t.txt
+\closeout3
+\immediate\closeout3
+\def\x{v@s}\write3{\noexpand\x \x}
+\special{s@s @w}
+\special shipout{late \the\count0}
+\deferred\special{d@s \the\count0}
+\immediate\special{i}
+\latelua{texio.write_nl("ll@s "..tex.count[0])}
+\latelua{texio.write_nl("pos "..tex.lastxpos.." "..tex.lastypos)}
+\latelua name {chunk@s}{error("x@s")}
+\lateluafunction@t
+\savepos
+\message{[\the\lastxpos,\the\lastypos]}
+\hbox{a\special{in hbox}\savepos b\write-1{inh}}
+\line{@w\latelua{texio.write_nl("x "..tex.lastxpos.." "..tex.lastypos)}}
+\write-1{\the\lastxpos,\the\lastypos}
+\leaders\hbox{l\special{ld}\write-1{in leaders}}\vskip 30pt
+\write200{to both}
+\write-5{log only}
+\vbox{\write-1{in vbox}\line{v}}
+@w\write-1{in par \the\count0} @w\special{p}\par
+\count0=@a
+\advance\count0 1
+\directlua{local n = node.new("whatsit","late_lua") n.data="texio.write_nl('nl@s')" node.write(n)}
+\directlua{local n = node.new("whatsit","special") n.data="lua special" node.write(n)}
+\write-1{\the\outputpenalty,\the\deadcycles}
+\write3{}
+\write-1{a\par b}
+\openout5=w@t.txt \write5{five}\closeout5
+\special{\the\count0\space x}
+\latelua{tex.count[5]=tex.count[5]+@s}\write-1{c5=\the\count5}
+\moveleft@d\hbox{\savepos x}\write-1{\the\lastxpos}
+\write-1{\noexpand\undefinedcs \undefinedcs}
+\latelua{callback.register("stop_page_number", function() texio.write("}") end)}
+\write17{seventeen}\write127{last}
+\shipout\hbox{\write-1{shipped \the\count0}\special{in shipout}x}
+\showlists
+== page-lua
+\directlua{callback.register("buildpage_filter", function(w) texio.write_nl("bp "..w) end)}
+\directlua{callback.register("start_page_number", function() texio.write_nl("<p") end)}
+\directlua{callback.register("stop_page_number", function() texio.write(">") end)}
+\directlua{callback.register("start_page_number", false)}
+\directlua{callback.register("stop_page_number", false)}
+\directlua{callback.register("pre_output_filter", function(h, g, s, m, d) texio.write_nl("pof "..g.." "..s.." "..m.." "..d) return true end)}
+\directlua{callback.register("vpack_filter", function(h, g) texio.write_nl("vpf "..g) return true end)}
+\directlua{callback.register("buildpage_filter", nil)}
+\directlua{texio.write_nl("ps "..tex.getpagestate())}
+\directlua{for _, n in ipairs{"page_head","contrib_head","page_ins_head","hold_head","page_discards_head","split_discards_head","best_page_break"} do local h = tex.lists[n] texio.write_nl(n.." "..(h and node.type(h.id).." "..node.length(h) or "nil")) end}
+\directlua{texio.write_nl("cost "..tex.lists.least_page_cost.." "..tex.lists.best_size)}
+\directlua{tex.triggerbuildpage()}
+\directlua{tex.box[9] = node.vpack(node.copy_list(tex.box[2].head)) tex.shipout(9)}
+\directlua{local b = tex.splitbox(2, @e0000) texio.write_nl("sb "..(b and b.height or -1))}
+\directlua{local b = tex.splitbox(2, @s00000, "additional") tex.box[8] = b}\showbox8
+\directlua{tex.lists.contrib_head = nil}
+\directlua{local h = tex.lists.page_head if h then tex.lists.page_head = node.remove(h, node.tail(h)) end}
+\directlua{tex.lists.best_size = @a}
+\directlua{texio.write_nl("dc "..tex.deadcycles.." "..tex.insertpenalties.." "..tex.pagetotal.." "..tex.pagegoal)}
+\directlua{tex.pagetotal = @s*65536 tex.deadcycles = @t}
+\directlua{callback.register("stop_run", function() texio.write_nl("stopped") end)}
+\directlua{local p = tex.lists.page_discards_head texio.write_nl("pd "..(p and node.length(p) or 0))}
+== align-items
+\halign{#\hfil&\hskip 10pt#\cr a&b\cr c&d\cr}
+\halign{#\hfil\tabskip=@e&\hfil#\cr @w&x\cr\noalign{\kern@d}y&z\cr}
+\halign to 100pt{#\tabskip 0pt plus 10pt&#\cr a&b\cr c&d\cr e&f\cr}
+\halign{#\cr one\cr\noalign{\penalty@n}two\cr three\cr four\cr}
+\halign{#\cr a\vadjust{\kern@d}\cr b\cr}
+\halign{\hbox to 50pt{#\hfil}&#\cr @w&\mark{am@s}m\cr \omit o&p\cr}
+\halign{#&#\cr \span a\cr b&c\cr\noalign{\line{na}\line{nb}}d\cr}
+\noindent\valign{#\vfil\cr \hbox{a}\cr \hbox{b}\hbox{c}\cr}\par
+\halign{#\cr a\cr b\cr c\cr d\cr e\cr f\cr g\cr}
+\halign spread @e{#\tabskip 0pt plus 1fil&#\cr l&r\cr\noalign{\break}m&n\cr}
+\halign{#\cr\noalign{\insert100{\line{ai}}}x\cr\noalign{\write-1{in align \the\count0}}y\cr}
+\everycr{\noalign{\penalty@n}}\halign{#\cr p\cr q\cr r\cr}\everycr{}

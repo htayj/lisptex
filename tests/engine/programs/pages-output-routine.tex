@@ -1,0 +1,17 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\tenrm=cmr10 \tenrm \baselineskip=12pt \hsize=200pt \parindent=15pt \tolerance=1000
+\vsize=60pt \maxdepth=2pt \topskip=10pt \tracingpages=1
+\def\line#1{\hbox to\hsize{#1\hfil}}
+\count100=1000 \dimen100=30pt \skip100=5pt
+\output={\message{[out \the\outputpenalty: \topmark/\firstmark/\botmark, \the\pagetotal, \the\deadcycles, \the\insertpenalties]}%
+  \showbox255 \showbox100
+  \setbox1\vsplit255 to 20pt \message{\splitfirstmark,\splitbotmark}
+  \shipout\vbox{\box1 \unvbox255 \box100}\global\advance\count0 by 1 }
+\line{one}\mark{a}\line{two}\insert100{\line{ins}}\mark{b}\line{three}\penalty-50
+\line{four}\latelua{texio.write_nl("late "..tex.count[0])}\line{five}\vskip 3pt plus 1pt
+\line{six}\savepos\line{seven}\line{eight}\line{nine}\line{ten}
+\message{\the\pagegoal,\the\pagetotal,\the\lastxpos,\the\lastypos}
+\showlists
+\end

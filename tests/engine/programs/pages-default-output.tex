@@ -1,0 +1,15 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\tenrm=cmr10 \tenrm \baselineskip=12pt \hsize=200pt \parindent=15pt \tolerance=1000
+\vsize=100pt \maxdepth=2pt \topskip=10pt \tracingpages=1 \tracingoutput=1
+\def\line#1{\hbox to\hsize{#1\hfil}}
+\line{one}\line{two}\mark{a}\line{three}\penalty-50
+\line{four}\special{hello}\line{five}\vskip 3pt plus 1pt
+\line{six}\write-1{w \the\count0}\line{seven}\line{eight}\line{nine}\line{ten}
+\count0=7
+Some text in a paragraph that will be broken into several lines for sure, since
+the measure is small enough for that to happen.\par
+\line{eleven}\line{twelve}\line{thirteen}
+\showlists
+\end
