@@ -66,6 +66,14 @@
            (apply #'help help)
            (tex-error))))
 
+(defmethod pg:retain-tokens ((host engine-page-host) tokens)
+  (when (and tokens nd:*copy-datum*)
+    (funcall nd:*copy-datum* :tokens tokens)))
+
+(defmethod pg:release-tokens ((host engine-page-host) tokens)
+  (when (and tokens nd:*release-datum*)
+    (funcall nd:*release-datum* :tokens tokens)))
+
 (defmethod pg:contribution-tail-changed ((host engine-page-host) tail)
   (setf (ls-tail (aref nest 0)) tail))
 

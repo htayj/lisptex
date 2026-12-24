@@ -158,7 +158,7 @@ the new \\prevdepth or NIL."
 
 (defun push-pack-arguments (state list group size pack-mode direction attributes)
   (push-node-value state list)
-  (lua:lua-push-string state (svref *group-code-names* group))
+  (lua:lua-push-string state (if (stringp group) group (svref *group-code-names* group)))
   (lua:lua-push-integer state size)
   (lua:lua-push-string state (ecase pack-mode
                                (:exactly "exactly") (:additional "additional")
@@ -324,7 +324,8 @@ the new \\prevdepth or NIL."
                                          (string-downcase (symbol-name (lua:lua-type state 1)))))))
          (tail (or (stack-node state 2) (nd:tail-of-list head))))
     (sync-lc-codes)
-    (sh:new-hyphenation (current-shaper) head tail)
+    (with-shape-errors
+      (sh:new-hyphenation (current-shaper) head tail))
     (push-node-value state head)
     (push-node-value state tail)
     (lua:lua-push-boolean state t)

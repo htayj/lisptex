@@ -1,0 +1,43 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\font\tenrm=cmr10 \font\tenit=cmti10 \font\sevenrm=cmr7 \tenrm
+\hsize=300pt \vsize=120pt \maxdepth=2pt \topskip=10pt \baselineskip=12pt
+\parindent=15pt \parskip=0pt plus 1pt \tolerance=1000 \hbadness=10000 \vbadness=10000
+\showboxbreadth=1000 \showboxdepth=1000 \tracingoutput=1
+\patterns{1a 1e 1i 1o 1u 2b1b 2n1n 4s1t 2t1h}\lefthyphenmin=2 \righthyphenmin=3
+\count100=1000 \dimen100=60pt \skip100=8pt plus 2pt
+\def\line#1{\hbox to\hsize{#1}}
+\def\footnote#1{\insert100{\sevenrm\baselineskip=8pt \hsize=300pt \noindent #1\par}}
+\openout3=\jobname.aux
+\def\entry#1{\mark{#1}\write3{\string\entry{#1}{\the\count0}}}
+\output={\shipout\vbox{%
+    \line{\tenit \firstmark\hfil\botmark}\kern 6pt
+    \box255
+    \ifvoid100 \else \kern 4pt \hrule width 80pt \kern 3pt \box100 \fi
+    \kern 6pt \line{\hfil\the\count0\hfil}}%
+  \global\advance\count0 by 1 }
+\count0=1
+\entry{one}A first paragraph of ordinary words with ligatures such as fi and ffl, kerns as
+in AVA, and enough material to be broken into several lines of the narrow
+measure that this sample uses.\footnote{A first note below the text.} It goes on for a
+while so that the page builder has something to decide.\par
+\entry{two}\noindent A second paragraph, not indented, with an explicit
+dis\-cre\-tion\-ary or two and a \special{sample special} in the middle.
+\latelua{texio.write_nl("late lua on page " .. tex.count[0])}More words follow here to
+fill the lines of this paragraph up to the right margin again and again.\par
+\vskip 6pt plus 2pt minus 1pt
+\line{\vrule width 3pt height 4pt \kern 2pt shifted \raise 3pt\hbox{box}\hfil
+  \leaders\hbox to 8pt{\hss.\hss}\hskip 60pt right}
+\entry{three}The third paragraph carries another note\footnote{A second note, which is a
+little longer than the first one and takes two lines in the small font of notes.} and
+then continues with plain text that hyphenation patterns may break, international
+considerations notwithstanding, until the paragraph ends.\par
+\penalty-200
+\entry{four}\savepos A fourth paragraph follows a penalty. Its text is here only to
+make a third page necessary, so it repeats itself: its text is here only to make a
+third page necessary, so it repeats itself once more and then stops.\par
+\write3{\string\last{\the\lastxpos}{\the\lastypos}}
+\vskip 0pt plus 1fil
+\line{\hfil the end\hfil}
+\closeout3
+\end

@@ -81,10 +81,33 @@
   (sync-lc-codes)
   (hy:get-language n languages (plusp (int-par +saving-hyph-codes-code+))))
 
+(defun engine-abort (message)
+  "A failed assertion ends LuaTeX at once."
+  (update-terminal)
+  (let ((error-output (sb-sys:make-fd-stream 2 :output t :buffering :none)))
+    (format error-output "lisptex: assertion failed: ~A~%" message))
+  (error 'pr:engine-exit :code 134))
+
+(defmacro with-shape-errors (&body body)
+  "A broken exception is a TeX error; one that reaches past the end of the list is where LuaTeX
+stops with a failed assertion."
+  `(handler-bind ((sh:shape-error
+                    (lambda (condition)
+                      (let ((restart (find-restart 'continue condition))
+                            (message (princ-to-string condition)))
+                        (cond (restart
+                               (error-with message
+                                           "Exception discretionaries should contain three pairs of braced items."
+                                           "No intervening spaces are allowed.")
+                               (invoke-restart restart))
+                              (t (engine-abort message)))))))
+     ,@body))
+
 (defun new-hyphenation (head tail)
   (when (and head (nd:node-next head))
     (sync-lc-codes)
-    (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate"))))
+    (with-shape-errors
+      (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate")))))
 
 (defun new-ligkern (head tail)
   (sh:new-ligkern (current-shaper) head tail
@@ -1065,14 +1088,6 @@
     (tb:eq-word-define eqtb (+ +int-base+ +no-local-whatsits-code+)
                        (1+ (int-par +no-local-whatsits-code+)))))
 
-(defun set-disc-part (disc part list)
-  "Fill a part of DISC. The first node points back at the head of its part, as in LuaTeX."
-  (let ((head (ecase part
-                (:pre (setf (nd:disc-pre disc) list) (nd:disc-pre-head disc))
-                (:post (setf (nd:disc-post disc) list) (nd:disc-post-head disc))
-                (:replace (setf (nd:disc-replace disc) list) (nd:disc-replace-head disc)))))
-    (when list (setf (nd:node-prev list) head))))
-
 (defun hyphen-glyph-list (c)
   (and (> c 0) (new-char (cur-font) c)))
 
@@ -1108,17 +1123,17 @@
         ((eql kind 1)
          (let ((pre (hyphen-glyph-list (code #'hy:lang-pre-hyphen-char)))
                (post (hyphen-glyph-list (code #'hy:lang-post-hyphen-char))))
-           (when pre (set-disc-part cur-tail :pre pre))
-           (when post (set-disc-part cur-tail :post post)))
+           (when pre (nd:attach-disc-part cur-tail :pre pre))
+           (when post (nd:attach-disc-part cur-tail :post post)))
          (setf (nd:disc-penalty cur-tail) (explicit-disc-penalty)))
         ((eql kind 2)
          (let* ((c (code #'hy:lang-pre-exhyphen-char))
                 (pre (hyphen-glyph-list (if (<= c 0) (int-par +ex-hyphen-char-code+) c)))
                 (post (hyphen-glyph-list (code #'hy:lang-post-exhyphen-char)))
                 (replace (hyphen-glyph-list (int-par +ex-hyphen-char-code+))))
-           (when pre (set-disc-part cur-tail :pre pre))
-           (when post (set-disc-part cur-tail :post post))
-           (when replace (set-disc-part cur-tail :replace replace)))
+           (when pre (nd:attach-disc-part cur-tail :pre pre))
+           (when post (nd:attach-disc-part cur-tail :post post))
+           (when replace (nd:attach-disc-part cur-tail :replace replace)))
          (setf (nd:disc-penalty cur-tail) (automatic-disc-penalty)))
         (t
          (when (scan-keyword "penalty")
@@ -1153,8 +1168,8 @@
     (pop-nest)
     (let ((part (tb:saved-value eqtb -1)))
       (case part
-        (0 (when (> n 0) (set-disc-part cur-tail :pre p)))
-        (1 (when (> n 0) (set-disc-part cur-tail :post p)))
+        (0 (when (> n 0) (nd:attach-disc-part cur-tail :pre p)))
+        (1 (when (> n 0) (nd:attach-disc-part cur-tail :post p)))
         (t
          (cond ((and (> n 0) (= (abs mode) +mmode+))
                 (print-err "Illegal math \\discretionary")
@@ -1162,7 +1177,7 @@
                       "empty, in math formulas. I had to delete your third part.")
                 (nd:flush-node-list p)
                 (tex-error))
-               ((> n 0) (set-disc-part cur-tail :replace p)))
+               ((> n 0) (nd:attach-disc-part cur-tail :replace p)))
          (decf (tb:save-ptr eqtb))
          (return-from build-discretionary)))
       (tb:set-saved-record eqtb -1 +saved-disc+ 0 (1+ part))

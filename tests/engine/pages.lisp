@@ -17,7 +17,7 @@ rest of a split insertion (docs/reports/x-pagehang.md). Free nodes of every size
   '("\\showboxdepth=100 \\showboxbreadth=100 \\tracingonline=1 "
     "\\font\\tenrm=cmr10 \\font\\sevenrm=cmr7 \\font\\tenit=cmti10 \\tenrm"
     "\\baselineskip=12pt \\hsize=200pt \\parindent=15pt \\tolerance=10000 "
-    "\\vsize=100pt \\maxdepth=2pt \\topskip=10pt \\maxdeadcycles=4 "
+    "\\vsize=60pt \\maxdepth=2pt \\topskip=10pt \\maxdeadcycles=4 "
     "\\count100=1000 \\dimen100=40pt \\skip100=6pt plus 2pt \\count101=500 \\dimen101=30pt "
     "\\def\\line#1{\\hbox to\\hsize{#1\\hfil}}"
     "\\def\\break{\\penalty-10000 }\\def\\nobreak{\\penalty10000 }"
@@ -48,14 +48,20 @@ rest of a split insertion (docs/reports/x-pagehang.md). Free nodes of every size
       ""))
 
 (defun mixed-items (sections atoms)
+  "A fragment for each atom, and after most of them a line or two so that pages fill up."
   (loop for atom in atoms
+        for k from 0
         for section = (pick sections (third atom))
-        collect (fragment section atom)))
+        collect (fragment section atom)
+        append (case (mod (first atom) 4)
+                 (0 '())
+                 (1 (list (format nil "\\line{k~D}" k)))
+                 (t (list (format nil "\\line{k~D}\\line{(~D)}" k k))))))
 
 (defun render-page-breaking (atoms)
   (multiple-value-bind (params body) (split-atoms atoms)
     (page-program (fragments "page-params" params) (output-routine (first atoms) 3)
-                  (fragments "page-items" body)
+                  (mixed-items #("page-items") body)
                   :tracing (evenp (first (first atoms))))))
 
 (defun render-insertions (atoms)
