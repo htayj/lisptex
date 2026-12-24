@@ -207,6 +207,14 @@
 (cffi:defcfun ("luaL_getsubtable" %lual-getsubtable) :int
   (l lua-state-ptr) (idx :int) (fname :string))
 
+;; Call frames, for the position luaL_error puts before a message
+(cffi:defcfun ("lua_getstack" %lua-getstack) :int (l lua-state-ptr) (level :int) (record :pointer))
+(cffi:defcfun ("lua_getinfo" %lua-getinfo) :int (l lua-state-ptr) (what :string) (record :pointer))
+(defconstant +lua-debug-size+ 512)
+(defconstant +lua-debug-source+ 32)
+(defconstant +lua-debug-currentline+ 40)
+(defconstant +lua-debug-short-src+ 56)
+
 ;; SBCL traps float exceptions that C code, and so Lua arithmetic such as 1/0, expects to be masked.
 (defmacro %with-lua-float-modes (&body body)
   `(sb-int:with-float-traps-masked (:overflow :invalid :divide-by-zero :inexact)

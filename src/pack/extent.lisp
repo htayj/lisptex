@@ -126,6 +126,7 @@ keep there. References to nodes and tokens, and words past the end of a node, co
   (or (glue-zero-p math) (ignore-math-skip-p packer math)))
 
 (defun check-char (packer glyph)
+  "Report the character of GLYPH if its font lacks it and \\tracinglostchars exceeds 3."
   (when (and (> (packer-tracing-lost-chars packer) 3)
              (not (char-known-p (packer-fonts packer) (glyph-font glyph) (glyph-char glyph))))
     (note-lost-char (packer-fonts packer) (glyph-font glyph) (glyph-char glyph))))

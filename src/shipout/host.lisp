@@ -73,6 +73,11 @@ returns. ID is :HUGE-PAGE."))
 (defgeneric font-definition (host font)
   (:documentation "The name, checksum, size and design size of the font numbered FONT."))
 
+(defgeneric font-used (host font)
+  (:documentation "Called once per font, after its definition went into the output with its first
+character: the place of LuaTeX's font_used. FONT-DEFINITION is also asked at other times.")
+  (:method (host font) (declare (ignore host font)) nil))
+
 (defgeneric char-packet (host font char)
   (:documentation "The virtual font packet of CHAR in the form lisptex.fonts parses, or NIL. The
 fonts of its :FONT commands are font numbers of the host.")

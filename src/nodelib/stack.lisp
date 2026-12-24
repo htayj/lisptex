@@ -6,47 +6,6 @@
 (cffi:defcfun ("lua_getstack" %get-stack) :int (state :pointer) (level :int) (record :pointer))
 (cffi:defcfun ("lua_getinfo" %get-info) :int (state :pointer) (what :string) (record :pointer))
 
-;;; Functions
-
-(cffi:defcfun ("lua_getupvalue" %get-upvalue) :string (state :pointer) (index :int) (n :int))
-(cffi:defcfun ("lua_iscfunction" %c-function-p) :int (state :pointer) (index :int))
-
-(defparameter *function-wrapper*
-  "local error = error
-local function results(ok, ...)
-  if ok then return ... end
-  error((...), 3)
-end
-local function pass(...) return ... end
-return function(raw)
-  return function(...)
-    return pass(results(raw(...)))
-  end
-end"
-  "RAW returns whether it succeeded, and its results or the error. The binding's own wrapper raises
-the error in a tail call and so is gone from tracebacks; this one stays on the stack.")
-
-(defun make-function-wrapper (state)
-  "A registry reference to the wrapper for PUSH-LIBRARY-FUNCTION. The name of the chunk is the
-binding's: the engine leaves frames of that name out of tracebacks."
-  (lua:lua-load-string state *function-wrapper* :chunk-name "=(lisptex-helpers)")
-  (lua:lua-pcall state 0 1)
-  (lua:lua-raw-ref state))
-
-(defun push-library-function (state wrapper function)
-  "Push FUNCTION like LUA-PUSH-FUNCTION, but so that tracebacks name it if it raises an error."
-  (lua:lua-push-function state function)
-  (let ((pointer (lua:lua-state-ptr state)))
-    (loop for n from 1
-          do (unless (%get-upvalue pointer -1 n)
-               (error "the binding's wrapper holds no C function"))
-          until (= 1 (%c-function-p pointer -1))
-          do (lua:lua-pop state 1)))
-  (lua:lua-remove state -2)
-  (lua:lua-push-raw-ref state wrapper)
-  (lua:lua-insert state -2)
-  (lua:lua-pcall state 1 1))
-
 ;;; Errors
 
 (defun c-text (octets)
@@ -91,11 +50,10 @@ stand for octets."
           (t name))))
 
 (defun caller-name (state)
-  "How the running library function was called, and whether as a method. Level 1 is the binding's
-wrapper around the function."
+  "How the running library function was called, and whether as a method."
   (let ((pointer (lua:lua-state-ptr state)))
     (or (cffi:with-foreign-object (record :uint8 512)
-          (unless (zerop (%get-stack pointer 1 record))
+          (unless (zerop (%get-stack pointer lua:+library-function-level+ record))
             (%get-info pointer "nf" record)
             (let ((name (cffi:mem-ref record :pointer 8)))
               (cond ((cffi:null-pointer-p name) (global-function-name state))

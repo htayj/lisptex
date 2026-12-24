@@ -122,7 +122,7 @@ stay, so both start anew together."
                   (and path (file-octets path)))))))))
 
 (defun octets-text (octets) (map 'string #'code-char octets))
-(defun latin-1 (text) (octets-text (lisptex.fontlib::encode-text text)))
+(defun latin-1 (text) (octets-text (encode-text text)))
 
 (defun note-line (line)
   (unless (bench-dead *bench*) (push line (bench-lines *bench*))))

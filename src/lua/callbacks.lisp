@@ -17,7 +17,7 @@
       (t
        (lua-push-string state (or fallback-msg "Lua callback error"))))))
 
-(cffi:defcallback %lisp-callback-dispatch :int ((l lua-state-ptr))
+(defun %dispatch-callback (l)
   ;; Two-layer shield: handler-case converts Lisp conditions to (false, msg)
   ;; returned normally to Lua's wrapper, and unwind-protect with return-from
   ;; intercepts any raw non-local transfer (throw/return-from) so Lisp never
@@ -101,6 +101,58 @@
             (%lua-pushstring l "Non-local Lisp exit intercepted across Lua C boundary"))
           (return-from callback-exit 2))))))
 
+(cffi:defcallback %lisp-callback-dispatch :int ((l lua-state-ptr))
+  (%dispatch-callback l))
+
+(defparameter *library-chunks* '("=(lisptex-helpers)" "=[lualibs " "=[luakpse " "=[texlib ")
+  "How the sources of Lua code that stands for C code of LuaTeX begin.")
+
+(defun %frame-position (l)
+  "luaL_where: the source and line of the Lua code that called the running C function, as octets, or
+NIL if C code called it. Frames of *LIBRARY-CHUNKS* do not count."
+  (cffi:with-foreign-object (record :uint8 +lua-debug-size+)
+    (loop for level from 1
+          until (zerop (%lua-getstack l level record))
+          do (%lua-getinfo l "Sl" record)
+             (let ((source (cffi:foreign-string-to-lisp
+                            (cffi:mem-ref record :pointer +lua-debug-source+)
+                            :encoding :latin-1 :max-chars 32))
+                   (line (cffi:mem-ref record :int +lua-debug-currentline+)))
+               (unless (some (lambda (chunk) (eql 0 (search chunk source))) *library-chunks*)
+                 (return
+                   (and (plusp line)
+                        (lua-octets (format nil "~a:~d: "
+                                            (cffi:foreign-string-to-lisp
+                                             (cffi:inc-pointer record +lua-debug-short-src+)
+                                             :encoding :latin-1)
+                                            line)
+                                    :encoding :latin-1))))))))
+
+(defun %add-position (l)
+  "Put the position before the error on the stack top if it is a string."
+  (when (= (%lua-type l -1) +lua-tstring+)
+    (let ((position (%frame-position l)))
+      (when position
+        (let ((message (concatenate 'octets position (%read-lua-bytes-raw l -1))))
+          (%lua-pop l 1)
+          (cffi:with-pointer-to-vector-data (pointer message)
+            (%lua-pushlstring l pointer (length message))))))))
+
+(cffi:defcallback %lisp-function-dispatch :int ((l lua-state-ptr))
+  ;; For the trampoline: the number of results, or -1 with the error on the stack top.
+  (let ((count (%dispatch-callback l)))
+    (declare (type fixnum count))
+    (cond ((zerop (%lua-toboolean l (- count)))
+           (%add-position l)
+           -1)
+          (t (1- count)))))
+
+(defun %state-trampoline (core)
+  (or (state-core-trampoline core)
+      (setf (state-core-trampoline core)
+            (%make-trampoline (cffi:callback %lisp-function-dispatch)
+                              (cffi:foreign-symbol-pointer "lua_error")))))
+
 (defun lua-push-function (state fn)
   (declare (type lua-state state)
            (type function fn))
@@ -108,10 +160,15 @@
          (core (lua-state-core state)))
     (unless (lua-check-stack state 3)
       (error 'lua-memory-error :state state :message "Lua stack overflow"))
-    (%lua-rawgeti l +lua-registryindex+ (state-core-wrap-fn-ref core))
-    (%push-managed-ud state fn *callback-handle-mt-name*)
-    (%lua-pushcclosure l (cffi:callback %lisp-callback-dispatch) 1)
-    (%pcall-with-msgh state 1 1)
+    (let ((trampoline (%state-trampoline core)))
+      (cond (trampoline
+             (%push-managed-ud state fn *callback-handle-mt-name*)
+             (%lua-pushcclosure l trampoline 1))
+            (t
+             (%lua-rawgeti l +lua-registryindex+ (state-core-wrap-fn-ref core))
+             (%push-managed-ud state fn *callback-handle-mt-name*)
+             (%lua-pushcclosure l (cffi:callback %lisp-callback-dispatch) 1)
+             (%pcall-with-msgh state 1 1))))
     (values)))
 
 (defun lua-register-function (state name fn)

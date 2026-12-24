@@ -398,6 +398,13 @@ use LUA-TO-BYTES for the exact value."
              :traceback tb
              :error-object err-obj))))
 
+(defun lua-raw-pcall (state nargs nresults &optional (handler 0))
+  "lua_pcall: return the status. After an error the error value is on the stack top. HANDLER is the
+index of a message handler, 0 for none."
+  (declare (type lua-state state)
+           (type fixnum nargs nresults handler))
+  (%lua-pcall (%state-ptr state) nargs nresults handler))
+
 (defun %pcall-with-msgh (state nargs nresults)
   (declare (type lua-state state)
            (type fixnum nargs nresults))
