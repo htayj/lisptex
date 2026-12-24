@@ -1,0 +1,33 @@
+\input plain
+\def\frac#1#2{{#1\over#2}}
+\beginsection 1. Displays
+
+The quadratic formula
+$$ax^2+bx+c=0\quad\Longrightarrow\quad x={-b\pm\sqrt{b^2-4ac}\over2a}\eqno(1)$$
+and a continued fraction
+$$a_0+{1\over\displaystyle a_1+{\strut 1\over\displaystyle a_2+{\strut 1\over a_3}}}
+  \leqno(2)$$
+sit next to $\sum_{i=1}^n i={n(n+1)\over2}$ and $\int_0^\infty e^{-x^2}\,dx={\sqrt\pi\over2}$
+in the text.
+$$\sum_{k=0}^\infty{x^k\over k!}=\lim_{n\to\infty}\left(1+{x\over n}\right)^n
+  \qquad\oint_{\partial D}\omega=\int_D d\omega$$
+
+\beginsection 2. Matrices and cases
+
+$$A=\pmatrix{a_{11}&a_{12}&\ldots&a_{1n}\cr a_{21}&a_{22}&\ldots&a_{2n}\cr
+  \vdots&\vdots&\ddots&\vdots\cr a_{m1}&a_{m2}&\ldots&a_{mn}\cr}
+  \qquad |x|=\cases{x,&if $x\ge0$;\cr -x,&otherwise.\cr}$$
+$$\eqalignno{\cos^2\theta+\sin^2\theta&=1&(3)\cr
+  \cosh^2\theta-\sinh^2\theta&=1&(4)\cr}$$
+
+\beginsection 3. Delimiters, accents and classes
+
+$$\Biggl(\biggl[\Bigl\{\bigl\langle x\bigr\rangle\Bigr\}\biggr]\Biggr)\quad
+  \left\lfloor{x\over y}\right\rfloor\quad\left\Vert v\right\Vert\quad
+  \root 3\of{1+\root n\of x}$$
+$$\hat a\ \bar b\ \vec c\ \widehat{xyz}\ \widetilde{abc}\ \overline{x+y}\ \underbrace{a+\cdots+a}_n
+  \ \overbrace{b+\cdots+b}^m\ \overrightarrow{AB}$$
+$a\mathbin{\#}b\mathrel{:=}c$, $f\colon A\to B$, ${\cal ABC}\,{\bf vec}\,{\it word}$,
+$x'''^2$, ${}_2F_3$, $\mathop{\rm ess\,sup}\limits_{x\in X}f$,
+$\alpha\beta\gamma\Gamma\Delta\aleph\hbar\ell\wp\Re\Im$, $a\not=b$, $n\choose k$, $p\brack q$.
+\bye

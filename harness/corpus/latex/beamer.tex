@@ -1,0 +1,15 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\title{A talk}\author{A. Uthor}\date{9 September 2001}
+\begin{document}
+\frame{\titlepage}
+\begin{frame}{Outline}\tableofcontents\end{frame}
+\section{One}
+\begin{frame}{Overlays}\begin{itemize}\item<1-> First\item<2-> Second\item<3> Third\end{itemize}
+\only<2>{Only on two.}\alert<3>{Alert}\end{frame}
+\section{Two}
+\begin{frame}[fragile]{Blocks}\begin{block}{Block}Text $a^2$\end{block}
+\begin{theorem}Something is true.\end{theorem}
+\begin{columns}\column{.5\textwidth}Left\column{.5\textwidth}\verb|right|\end{columns}
+\end{frame}
+\end{document}

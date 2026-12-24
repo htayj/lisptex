@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}[section]\theoremstyle{definition}\newtheorem{example}[theorem]{Example}
+\DeclareMathOperator{\rank}{rank}
+\begin{document}
+\section{Displays}
+\begin{align}a&=b+c&x&=y\label{a}\\ &=d&z&=w\tag{$*$}\\ \intertext{and so} e&=f\notag\end{align}
+\begin{gather}\int\limits_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt\pi\\ \iiint_V f\,dV\end{gather}
+\begin{multline}a+b+c+d+e+f+g+h+i+j+k+l+m\\+n+o+p+q\\+r+s+t+u+v+w+x+y+z\end{multline}
+\begin{equation}\begin{split}(a+b)^2&=a^2+2ab+b^2\\&\ge4ab\end{split}\end{equation}
+\begin{theorem}[Pythagoras]\label{t}If \(\angle C=90^\circ\) then \(a^2+b^2=c^2\).\end{theorem}
+\begin{proof}Draw it, by \eqref{a}.\qedhere\end{proof}\begin{example}See \ref{t}.\end{example}
+\[\begin{pmatrix}1&\cdots&n\\\vdots&\ddots&\vdots\\n&\dots&1\end{pmatrix}
+\begin{bmatrix}\cfrac{1}{1+\cfrac{1}{2}}\end{bmatrix}\binom nk\quad
+f(x)=\begin{cases}1&x\in\mathbb Q\\0&\text{otherwise}\end{cases}\]
+$\rank A\le\min(m,n)$, $\xrightarrow[below]{above}$, $\overset{!}{=}$, $\tfrac12\dfrac12$,
+$\underset{x}{\operatorname{arg\,max}}$, $\mathfrak g\lesssim\nexists\varnothing$, $\smash[b]{\sqrt{y}}$.
+\end{document}
