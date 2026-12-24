@@ -69,11 +69,20 @@ for i in "${!fonts[@]}"; do
   check "$(basename "${fonts[$i]}")$([ "$runs" = 1 ] || echo " (texlua run $runs)")" "$out/a$i" "$out/b$i"
 done
 
+# Every run has another hash seed. All of them, of both engines, have to give the same names.
 for mode in merged separate; do
   mkdir -p "$out/$mode-a" "$out/$mode-b"
-  texlua "$here/lualibs.lua" "$out/$mode-a/names" "$mode" || failed=1
-  "$lisptex" --luaonly "$here/lualibs.lua" "$out/$mode-b/names" "$mode" || failed=1
-  check "lualibs $mode: $(wc -l <"$out/$mode-a/names") names" "$out/$mode-a" "$out/$mode-b"
+  for run in {0..9}; do
+    timeout 60 texlua "$here/lualibs.lua" "$out/$mode-a/names$run" "$mode" || failed=1
+    timeout 60 "$lisptex" --luaonly "$here/lualibs.lua" "$out/$mode-b/names$run" "$mode" || failed=1
+    for side in a b; do
+      if ! cmp -s "$out/$mode-a/names0" "$out/$mode-$side/names$run"; then
+        echo "lualibs $mode: run $run of side $side differs from the first of texlua"
+        failed=1
+      fi
+    done
+  done
+  check "lualibs $mode, 10 runs: $(wc -l <"$out/$mode-a/names0") names" "$out/$mode-a" "$out/$mode-b"
 done
 
 echo "${#fonts[@]} fonts, dumps in $out"

@@ -4,7 +4,9 @@
 local output, mode = arg[1], arg[2]
 local original, seen, out = {}, {}, {}
 
-local function record(t, depth)
+-- No limit of depth: `next' yields the keys in another order in every process, so with a limit it
+-- would depend on the path taken first which tables are recorded.
+local function record(t)
   if original[t] then
     return
   end
@@ -12,18 +14,23 @@ local function record(t, depth)
   original[t] = copy
   for k, v in next, t do
     copy[k] = v
-    if type(v) == "table" and depth < 4 then
-      record(v, depth + 1)
+    if type(v) == "table" then
+      record(v)
     end
   end
 end
-record(_G, 0)
+record(_G)
 
 config = { lualibs = { verbose = false, prefer_merged = mode == "merged", load_extended = true } }
 kpse.set_program_name("luatex")
 require "lualibs"
 
-local function walk(prefix, t, depth)
+local function before_key(a, b)
+  local x, y = tostring(a), tostring(b)
+  return x < y or x == y and type(a) < type(b)
+end
+
+local function walk(prefix, t)
   if seen[t] then
     return
   end
@@ -34,7 +41,7 @@ local function walk(prefix, t, depth)
       keys[#keys + 1] = k
     end
   end
-  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  table.sort(keys, before_key)
   for _, k in ipairs(keys) do
     local v = t[k]
     local kind = type(v)
@@ -48,12 +55,12 @@ local function walk(prefix, t, depth)
       end
       out[#out + 1] = (before[k] == nil and "new " or "replaced ") .. name .. " " .. kind .. value
     end
-    if kind == "table" and depth < 6 and name ~= "os.env" and name ~= "arg" then
-      walk(name .. ".", v, depth + 1)
+    if kind == "table" and name ~= "os.env" and name ~= "arg" then
+      walk(name .. ".", v)
     end
   end
 end
-walk("", _G, 0)
+walk("", _G)
 table.sort(out)
 local f = assert(io.open(output, "w"))
 f:write(table.concat(out, "\n"), "\n")
