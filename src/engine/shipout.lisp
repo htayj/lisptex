@@ -117,11 +117,20 @@
   (setf ship-host (make-instance 'engine-ship-host)
         shipper (so:make-shipper ship-host)))
 
+(defun too-many-pages ()
+  "dvi_end_page at page 65536: the message is out, and LuaTeX ends the run as it is."
+  (let ((backend (so:shipper-backend shipper)))
+    (when (typep backend 'so:dvi-backend)
+      (lisptex.dvi:end-page (so:dvi-backend-writer backend))))
+  (pr:jump-out printer))
+
 (defmacro with-shipout-errors (&body body)
   `(handler-case (progn ,@body)
      (so:shipout-error (condition)
        (let ((kind (so:shipout-error-kind condition))
              (message (so:shipout-error-message condition)))
+         (when (and (equal kind "dvi backend") (equal message "total_pages>=65536"))
+           (too-many-pages))
          (case kind
            (:confusion (confusion message))
            (:overflow (overflow message 0))

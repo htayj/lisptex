@@ -169,7 +169,7 @@ a\insert100{\line{pi}}b\vadjust{\kern@d} @w\par
 \setbox4\vsplit3 to @e\message{[\splitfirstmark|\splitbotmark]}
 \splitdiscards
 \showbox3
-\directlua{texio.write_nl("mk "..tostring(tex.getmark and tex.getmark("first",0)).."|"..tostring(tex.getmark and tex.getmark("top",1)))}
+\directlua{texio.write_nl("mk "..tostring(tex.getmark("first",0)).."|"..tostring(tex.getmark("top",1)).."|"..tostring(tex.getmark("bottom",@t)).."|"..tostring(tex.getmark("splitfirst")).."|"..tostring(tex.getmark("splitbottom",1)).."|"..tostring(tex.getmark()))}
 == output-routines
 
 \output={\shipout\box255 \global\advance\count0 by 1 }
@@ -178,31 +178,31 @@ a\insert100{\line{pi}}b\vadjust{\kern@d} @w\par
 \output={\ifnum\outputpenalty<-9999 \shipout\box255 \else\unvbox255 \penalty\outputpenalty \global\vsize=@s0pt\fi}
 \output={\ifnum\deadcycles>@t \shipout\box255 \else \unvbox255 \penalty\outputpenalty \fi}
 \output={\setbox1\vsplit255 to @e \shipout\vbox{\box1 \hrule \unvbox255 \unvbox100}\message{[\splitfirstmark|\splitbotmark]}}
-\output={\setbox1\vsplit255 to @e \shipout\box1 \unvbox255 \penalty\outputpenalty}
+\output={\setbox1\vsplit255 to @e \shipout\box1 \ifnum\count9<3 \global\advance\count9 by 1 \unvbox255 \penalty\outputpenalty\else\setbox0\box255 \fi}
 \output={\shipout\vbox{\unvbox255 \ifvoid100 \else\kern@d \unvbox100 \fi \ifvoid101\else\box101\fi}}
 \output={\message{left}}
 \let\bgroup={ \let\egroup=} \output={\shipout\box255 \egroup \message{x}\bgroup}
-\output={\shipout\box255 \ifnum\outputpenalty>-100000 \line{from output}\penalty@n \vskip @e\fi}
-\output={\shipout\vbox{\unvbox255}\ifnum\outputpenalty>-100000 head text\par\fi}
-\output={\shipout\box255 \ifnum\outputpenalty>-100000 text\fi}
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 \line{from output}\penalty@n \vskip @e\fi}
+\output={\shipout\vbox{\unvbox255}\ifnum\count9<3 \global\advance\count9 by 1 head text\par\fi}
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 text\fi}
 \output={\shipout\box255 \pagediscards}
 \outputbox=200 \output={\shipout\box200 }
 \output={\global\setbox7\box255 }
 \output={\ifnum\holdinginserts>0 \global\holdinginserts=0 \unvbox255 \penalty\outputpenalty \else \shipout\vbox{\unvbox255 \unvbox100}\global\holdinginserts=1 \fi}
 \output={\showlists \shipout\box255 }
 \output={\shipout\vbox{\write-1{page \the\count0}\box255}\global\advance\count0 1 }
-\output={\directlua{tex.shipout(255)}}
-\output={\directlua{local b = tex.splitbox(255, @s0*65536) tex.box[6]=b}\shipout\box6 \unvbox255 }
+\output={\directlua{tex.shipout(tex.outputbox)}}
+\output={\directlua{local b = tex.splitbox(255, @s0*65536) tex.box[6]=b}\shipout\box6 \ifnum\count9<3 \global\advance\count9 by 1 \unvbox255 \else\setbox0\box255 \fi}
 \output={\setbox1\vsplit255 upto @e \shipout\box1 \setbox0\box255 \setbox0\box100 }
-\output={\shipout\box255 \ifnum\outputpenalty>-100000 \insert100{\line{from o}}\fi}
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 \insert100{\line{from o}}\fi}
 \output={\message{[\the\pagegoal,\the\pagetotal,\the\pagedepth,\the\lastpenalty]}\shipout\box255 \message{[\the\deadcycles]}}
-\output={\setbox0\vbox{\unvbox255 \unskip\unpenalty\global\setbox6\lastbox}\shipout\box0 \ifnum\outputpenalty>-100000 \box6 \fi}
+\output={\setbox0\vbox{\unvbox255 \unskip\unpenalty\global\setbox6\lastbox}\shipout\box0 \ifnum\count9<3 \global\advance\count9 by 1 \box6 \fi}
 \output={\shipout\vbox to \vsize{\unvbox255 \vss}\global\vsize=@s0pt }
 \output={\unvbox255 \penalty\outputpenalty \global\output={\shipout\box255 }}
 \output={\shipout\box255 \vsize=@s0pt \global\topskip=@spt }
 \output={\shipout\vbox{\line{head \the\count0}\box255 \line{foot \botmark}}\global\advance\count0 by 1 }
 \output={\setbox0\box255 \deadcycles=0 }
-\output={\shipout\box255 \ifnum\outputpenalty>-100000 \mark{from output}\marks1{o@s}\fi}
+\output={\shipout\box255 \ifnum\count9<3 \global\advance\count9 by 1 \mark{from output}\marks1{o@s}\fi}
 == whatsit-items
 \write-1{w@s \the\count0}
 \write16{t \the\pagetotal}

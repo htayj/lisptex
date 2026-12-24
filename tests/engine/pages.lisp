@@ -97,11 +97,17 @@ rest of a split insertion (docs/reports/x-pagehang.md). Free nodes of every size
                   :tracing t)))
 
 (def-generator page-atoms ()
-  (generator (list (builder-atom) :min-length 2 :max-length 14)))
+  (generator (tuple (builder-atoms) (builder-atoms) (builder-atoms) (builder-atoms))))
 
-(define-family-test page-breaking (generator (page-atoms)) #'render-page-breaking)
-(define-family-test insertions (generator (page-atoms)) #'render-insertions)
-(define-family-test marks (generator (page-atoms)) #'render-marks)
-(define-family-test output-routines (generator (page-atoms)) #'render-output-routines)
-(define-family-test whatsits (generator (page-atoms)) #'render-whatsits)
-(define-family-test page-tracing (generator (page-atoms)) #'render-page-tracing)
+(defmacro define-page-family (name render)
+  "The lists of a program are joined, so that programs are long enough for several pages while
+each list stays within the size check-it shrinks well."
+  `(define-family-test ,name (generator (page-atoms))
+     (lambda (parts) (,render (apply #'append parts)))))
+
+(define-page-family page-breaking render-page-breaking)
+(define-page-family insertions render-insertions)
+(define-page-family marks render-marks)
+(define-page-family output-routines render-output-routines)
+(define-page-family whatsits render-whatsits)
+(define-page-family page-tracing render-page-tracing)

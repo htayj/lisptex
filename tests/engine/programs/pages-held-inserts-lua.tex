@@ -1,0 +1,26 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\tenrm=cmr10 \tenrm \baselineskip=12pt \hsize=200pt \parindent=15pt
+\message{\the\pageleftoffset,\the\pagetopoffset,\the\hoffset}
+\hoffset=3pt \message{\the\pageleftoffset} \pagetopoffset=10pt \message{\the\voffset}
+\vsize=60pt \maxdepth=2pt \topskip=10pt \tracingpages=1 \holdinginserts=1
+\def\line#1{\hbox to\hsize{#1\hfil}}
+\count100=500 \dimen100=30pt \skip100=5pt
+\openout3=side.txt
+\output={\message{[out \the\outputpenalty]}\ifnum\deadcycles<3 \unvbox255 \penalty\outputpenalty \vsize=80pt \holdinginserts=0
+  \else \write3{page \the\count0}\shipout\box255 \setbox0\box100 \fi}
+\line{one}\mark{a}\line{two}\insert100{\line{ins}\line{ins2}\line{ins3}}\mark{b}\line{three}\penalty-50
+\line{four}\special shipout{x\the\count0}\line{five}\vskip 3pt plus 1pt
+\write3{z\the\count0}\openout4=o.txt \write4{f}\closeout4
+\line{six}\savepos\line{seven}\line{eight}\line{nine}\line{ten}
+\count0=5
+\showlists
+\directlua{texio.write_nl(tostring(tex.getpagestate()).." "..tostring(tex.lists.best_size))
+ tex.triggerbuildpage() callback.register("buildpage_filter", function(w) texio.write_nl("bp "..w) end)}
+\line{eleven}\penalty0 \setbox3\vbox{\line{a}\line{b}\line{c}\line{d}}
+\directlua{local b = tex.splitbox(3, 20*65536, "exactly") texio.write_nl(b.height.." "..tex.box[3].height) tex.box[5]=b tex.shipout(5)}
+\vskip 0pt minus 1fil
+\pagediscards \splitdiscards \clearmarks 0
+\outputmode=1 \shipout\hbox{x}
+\end
