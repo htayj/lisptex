@@ -1,0 +1,256 @@
+# m6-plain: plain TeX on the engine, `\dump` and format files
+
+Branch `w/m6-plain`, master merged at `310cc88` (standalone Lua libraries).
+
+`lisptex --ini plain.tex` gives the terminal and the log of `luatex --ini plain.tex`. Plain TeX
+documents agree at level 1, DVI octets included, and a set of multi-page samples at level 2.
+`\dump` writes a format file of lisptex's own and `--fmt=NAME` (or `&NAME` on the first line)
+loads it; documents run from the format agree with `luatex --fmt=plain` in the same way.
+
+## Gate result
+
+Level 1 against LuaTeX 1.22.0, 300 generated programs per family, fixed seed, DVI files compared
+octet by octet. `NAME` reads `plain.tex` under `--ini`; `NAME-FMT` runs the same generator with
+`--fmt=plain`, each engine loading the format it dumped itself.
+
+GATE-LINES-PLAIN
+
+Earlier families:
+
+GATE-LINES-EARLIER
+
+GATE-NOTES
+
+## Step 1: `--ini` with the plain files
+
+| Input | Result |
+|---|---|
+| `plain.tex \end` (with `hyphen.tex` and the 50 font preloads) | terminal and log identical; this held before any change |
+| `plain.tex`, then `\show` of each of the 870 control sequences named in `plain.tex`, `\showthe` of font, code and token parameters, a paragraph with accents and `\showhyphens` | identical after the `em`/`ex` fix below (6,000 log lines) |
+| `plain.tex \dump` | identical but for the two statistics lines (see step 3) |
+| `luatex.ini` (`luatexconfig.tex`, `pdftexconfig.tex`, `luatexiniconfig.tex`, `load-unicode-data.tex`, `etex.src`, `\dump`) | identical up to the end of the dump, where two things remain: the statistics lines, and the PDF backend's `warning  (pdf backend): no pages of output.` with its `PDF statistics` block, for which lisptex prints `No pages of output.` (`luatex.ini` selects PDF output) |
+
+Divergences found and fixed on the way:
+
+- **`em` and `ex`** were 0 in `scan_dimen`. They are now the quad and the x-height of the current
+  font (`current-font-unit`). Plain's `\c` tests `\ht0=1ex`, which is how it showed.
+- **`\pdfvariable`** was a stub that left its keyword to be typeset. It now scans the keyword and
+  puts back the internal integer, dimension or token list as `do_variable_pdf` does; an unknown
+  keyword gives the `pdf backend` warning. `\pdfvariable majorversion` starts at 1.
+  `\dvivariable` warns, as in LuaTeX.
+
+No primitive was missing for `plain.tex` itself.
+
+## Step 2: documents
+
+Generated families (`tests/engine/plain.lisp`, fragments in `tests/engine/plain-fragments.txt`).
+A program is a whole document: `\input plain` (or the format), node memory reserved as in
+`pages.lisp`, page dimensions for three programs in four (`\vsize` 12 to 25pc), parameter
+fragments, then 4 to 40 paragraphs, each a fragment followed by up to two sentences, then `\bye`.
+One program in six sets `\tracingoutput=1`, so the log shows every shipped page.
+
+| Family | Fragments |
+|---|---|
+| `plain-text` | 100: fonts, the accents and special letters, `\centerline` and relatives, `\narrower`, `\hang`, `\raggedright`, `\obeylines`, skips and breaks, `\underbar`, rules, leaders, `\newcount` and the other allocators, `\loop`, `em`/`ex`, marks, `\eject`, `\showlists` |
+| `plain-math` | 70: `\over` and the other fractions, `\sqrt`, `\root`, operators with limits, all Greek and symbol names, `\matrix`, `\pmatrix`, `\bordermatrix`, `\eqalign`, `\eqalignno`, `\leqalignno`, `\cases`, `\displaylines`, `\eqno`, `\leqno`, `\left` and the `\big` family, accents, `\overbrace`, `\buildrel`, `\mathpalette`, `\mathchoice`, alignments in displays |
+| `plain-tables` | 33: `\halign` with `to` and `spread`, rules and struts, `\multispan`, `\hidewidth`, `\omit`, `\span`, `\noalign`, periodic preambles, `\valign`, `\settabs` by count and by sample line, `\+`, `\cleartabs` |
+| `plain-inserts` | 38: `\footnote`, `\vfootnote`, `\topinsert`, `\midinsert`, `\pageinsert`, raw `\insert`, notes in notes, in boxes and in displays, `\holdinginserts`, the parameters of `\footins` and `\topins`, `\footnoterule` |
+| `plain-pages` | half of the atoms are parameters (91: page size, offsets, `\magnification`, `\headline`, `\footline` with `\folio` and marks, `\pageno` positive and negative, `\raggedbottom`, five output routines built on `\plainoutput`, penalties, tracing); body from text, inserts, lists, math |
+| `plain-lists` | 34: `\item`, `\itemitem`, `\beginsection`, `\proclaim`, `\textindent`, `\hang`, bibliography-like entries |
+| `plain-errors` | 326 faulty inputs in plain macros and primitives (runaway arguments, misplaced alignment and math material, `\outer` misuse, wrong magnification, overflow, bad `\output`, bad head and foot lines, missing files, `\errorstopmode` through `\tracingall`), mixed with sound text, math, tables and inserts |
+| `plain-tracing` | 66: `{\tracingall …}` around small pieces of each kind, the single tracing parameters, `\showbox` of plain constructions, `\showlists`, `\show` of plain macros; every second program has `\tracingoutput=1` |
+
+Pinned programs: `tests/engine/programs/plain-document.tex` and `plain-errors.tex`.
+
+Level 2 (`scripts/test/diff.sh --level=2`, all clean: exit code, terminal, log, DVI, node dump
+and written files):
+
+| Sample | Content |
+|---|---|
+| `harness/samples/plain-story.tex` | `story.tex` of The TeXbook, twice |
+| `harness/samples/plain-gentle.tex` | six pages in the manner of a first plain manual: text, accents, lists, `\settabs`, `\halign`, displays, footnotes on every page, `\topinsert`, `\midinsert`, `\pageinsert`, running head from marks |
+| `harness/samples/plain-manmac.tex` | `manmac.tex` (the macros of The TeXbook): chapter opening, dangerous bends, exercises with `answers.tex`, verbatim, syntax rules, index entries to `index.tex` |
+| `harness/samples/plain-fp.tex` | `fp.tex`: fixed point arithmetic by macro expansion |
+
+TeX Live inputs run with `luatex --ini` and plain, at level 2:
+
+| Input | Result |
+|---|---|
+| `story.tex` | clean (sample above) |
+| `manmac.tex` | clean (sample above) |
+| `fp.tex` | clean (sample above) |
+| `amssym.def`, `amssym.tex` with msam/msbm symbols in formulas | clean |
+| `gkpmac.tex` (Concrete Mathematics), with its `.ans`, `.bnx`, `.grf`, `.inx`, `.ref` files | clean |
+| `letterformat.tex`, a letter with label | clean |
+| `picmac.tex`, a picture with lines and a vector | clean |
+| `webmac.tex`, two modules and `CONTENTS.tex` | clean |
+| 31 Computer Modern, `manfnt` and `logo10` fonts in one document | clean |
+| `tikz.tex` | diverges: under LuaTeX pgf loads `pgfsys-luatex.def`, which uses `\pdfextension obj` and `\pdffeedback`; PDF output is out of scope |
+| `testfont.tex`, `fontchart.tex` | not run: both read the terminal |
+| `gentle.tex`, `texbook.tex` | not in TeX Live; `plain-gentle.tex` and `plain-manmac.tex` stand in |
+
+Divergences the families found, all fixed in `src/engine`:
+
+- **Lost characters at shipout.** LuaTeX reports a glyph the font does not have when the page is
+  shipped (`output_one_char`), through `glyph_not_found` or `char_warning`. The engine's ship
+  host had no method for it. Plain sets `\tracinglostchars=1`, so text in `\nullfont` showed it.
+- **`\ETC.`** `show_eqtb` prints at most 32 characters of a macro or token list
+  (`{restoring \next=macro:->\bgroup \aftergroup \@foot \let \ETC.}`). The engine ignored the
+  limit that `lisptex-eqtb` passes. This also closes the `\tracingassigns` gap of
+  `m5-mathmode.md` (`{into \output={…}}`).
+- **Negation of −2³¹.** `\romannumeral-\pageno` after `\count0` has wrapped: C keeps −2³¹, the
+  engine made +2³¹ and two million `m`. `scan_int` and `negate_cur_val` now wrap.
+- **Errors of several lines from `lisptex-eqtb`** (`Incompatible magnification (…);` and its
+  second line) were printed as one string with a newline in it, so the line length was counted
+  wrongly. `host-error` prints each line with `tprint_nl`.
+
+## Step 3: `\dump` and format files
+
+`src/engine/dump.lisp` (new).
+
+- **The file** is lisptex's own: two words (magic `LTXM`, version), then one object graph. The
+  serializer follows structures, standard objects, lists, vectors, specialized arrays and hash
+  tables by their slots and elements, keeps shared and circular structure, and writes vectors as
+  runs, so it knows nothing of what the other modules keep in their structures. A class is
+  written once with its slot names and found by name when loading.
+- **What is written**: the table of equivalents with the hash and all code tables, the catcode
+  store of the tokenizer, the languages with patterns and exceptions, the packer's font table
+  and the engine's font entries, the `\lccode`s the hyphenator has seen, the Lua bytecode
+  registers, `\interactionmode`, the format identifier and name, the highest attribute and mark
+  class in use. These objects stay the ones the loading process made: their contents are read
+  into them, so the packer, the shaper and the tokenizer need not be told.
+- **What is not**: the Lua state (LuaTeX does not keep it either; only `lua.bytecode`), callbacks,
+  open files, the page and the nest (empty at `\dump`).
+- **`\dump`** (`store-format-file`): `You can't dump inside a group`, the `pre_dump` callback,
+  `Beginning to dump on file NAME.fmt`, the identifier ` (format=NAME YEAR.MONTH.DAY)`, the count
+  of multiletter control sequences, a `\font\name=file` line for each font and the count of
+  preloaded fonts, then `\tracingstats` is cleared. Outside `--ini`:
+  `(\dump is performed only by INITEX)`.
+- **Loading** (`open-format`, `restore-format`): `--fmt=NAME`, or `&NAME` at the start of the
+  first line (also under `--ini`, as in LuaTeX). Without `--ini` and without `--fmt` the format
+  is `lisptex.fmt`. The file is looked for in the working directory and then in the directories
+  of `LISPTEX_FORMATS` (separated by colons). kpathsea's `TEXFORMATS` is not consulted, since a
+  LuaTeX format of the same name would be found there. Messages as in LuaTeX:
+  `Sorry, I can't find the format …; will try …`, `I can't find the format file …!`,
+  `(Fatal format file error; I'm stymied)`; `LISPTEX_FORMAT_DEBUG=1` adds the reason on standard
+  error. After loading, the date and time are set again, the interaction mode of the format
+  applies unless the command line gave one, `\everyjob` runs, and `\formatname` gives the name.
+
+Lines of a dump that cannot agree, because they count LuaTeX's string pool and memory words:
+
+```
+1786 strings using 6934 bytes
+64581 memory locations dumped; current usage is 149&5096
+```
+
+lisptex prints lines of the same shape with numbers of its own: the control sequence names in
+the hash table and their octets, and the octets of the format with `0&0`:
+
+```
+1029 strings using 6890 bytes
+817168 memory locations dumped; current usage is 0&0
+```
+
+Every other line of `plain.tex \dump` is identical (test `plain-dump-transcript`, which drops
+lines containing ` strings using ` and ` memory locations dumped; current usage is `). The
+harness does not mask these two lines, so a generated program must not dump; `\dump` was taken
+out of `plain-errors` for this.
+
+Tests:
+
+- `NAME-FMT` for each of the eight families, see the gate.
+- `dump-load-roundtrip`: a program is up to ten pieces of state, each with the TeX that shows
+  it (71 kinds, section `roundtrip`). Both engines read `plain.tex` and the pieces and dump;
+  then both load their format and run the showing halves, and those runs are compared at level
+  1. Covered: count, dimen, skip, muskip and toks registers, macros (`\long`, `\outer`, `\edef`,
+  delimited parameters), `\let`, `\chardef` and the other `…def`s, `\csname` names with spaces
+  and punctuation, active characters, `\catcode`, `\lccode`, `\uccode`, `\sfcode`, `\mathcode`,
+  `\delcode`, new fonts at sizes, `\fontdimen` (also beyond the font's count, and of
+  `\nullfont`), `\hyphenchar`, `\skewchar`, family fonts, the current font, patterns for a new
+  language, `\hyphenation`, hyphen minima, `\everyjob` (set and extended), Lua bytecode
+  registers (set, cleared, called), a Lua global (lost in both engines),
+  `tex.enableprimitives` with and without prefix, box registers with paragraphs and formulas,
+  plain's allocation counters, parameters, `\output`, `\headline`, `\parshape`, `\escapechar`,
+  `\pageno`, `\mag`, `\year` (reset on loading), `\scrollmode`, catcode tables, attributes,
+  `token.set_macro`, marks, redefined plain macros, insertion parameters.
+- `format-serializer`: generated nested data comes back `equalp`; shared and circular structure,
+  specialized arrays, fill pointers, floats, symbols and externals come back as they were.
+
+Timings, mean of 10 runs, wall clock, on the loaded test host:
+
+TIMINGS
+
+## Exported API
+
+`lisptex.engine` exports `job-format`, the format named by `--fmt`. `lisptex.main` passes
+`options-format` to it. Nothing else is new.
+
+## Edits to existing files
+
+| File | Edit |
+|---|---|
+| `lisptex-engine.asd` | `(:file "dump")` after `main`; the test system loads `plain` |
+| `src/engine/main.lisp` | `job` slot `format`; `final-cleanup` dumps or prints the INITEX message; `start-terminal-line` skips the `&NAME` prefix; `run-job` calls `open-format` |
+| `src/engine/state.lisp` | engine slot `format-name` |
+| `src/engine/convert.lisp` | `\formatname`; `\pdfvariable` and `\dvivariable` |
+| `src/engine/scan.lisp` | `em`, `ex`; wrapping negation |
+| `src/engine/print.lisp` | `host-error` by lines; `host-print-token-list` honours its limit |
+| `src/engine/shipout.lisp` | `note-missing-glyph`; `\pdfvariable majorversion` starts at 1 |
+| `src/engine/package.lisp`, `src/main/engine.lisp` | `job-format` |
+
+The font code in `fonts.lisp` is untouched. `dump.lisp` reads the engine's `fonts` vector and
+`font-table` only as objects to serialize, so a change of what a font is needs no change there,
+as long as fonts hold no functions, streams or foreign pointers; the serializer stops with the
+type and the path of an object it cannot write.
+
+## Tests
+
+```
+flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 env TMPDIR=/home/taylor/.cache/lisptex-tmp \
+  agent-job -- nix develop -c scripts/test/build.sh
+flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 env TMPDIR=/home/taylor/.cache/lisptex-tmp \
+  LISPTEX_ENGINE_TRIALS=300 LISPTEX_ENGINE_FAMILIES=plain-inserts,plain-inserts-fmt \
+  agent-job -- nix develop -c sbcl --dynamic-space-size 1500 --noinform \
+  --non-interactive --no-userinit --load scripts/test/run-system.lisp lisptex-engine
+```
+
+Family names: `plain-text`, `plain-math`, `plain-tables`, `plain-inserts`, `plain-pages`,
+`plain-lists`, `plain-errors`, `plain-tracing`, each also with `-fmt`, and `dump-load-roundtrip`.
+A pair of families takes 5 to 15 minutes at 300 programs. The formats are dumped once per test
+process into a directory under `TMPDIR`; `TEXFORMATS` and `LISPTEX_FORMATS` are set in the test
+process to lead each engine to its own.
+
+Real output of the last chunk run:
+
+LAST-OUTPUT
+
+## Known gaps
+
+- **Statistics lines of a dump**, above.
+- **PDF mode at the end of a run without pages**: `warning  (pdf backend): no pages of output.`
+  and the `PDF statistics` block. Seen only with `luatex.ini`.
+- **`\pdfextension`, `\pdffeedback`** are still the stubs of before; TikZ needs them.
+- **`{\tracingall …}` with `\tracingstats=2`**: the memory lines at shipout cannot agree
+  (`m4-pages.md`). The tracing fragments set `\tracingstats=0` after `\tracingall`.
+- **A format is tied to the binary** that wrote it only through the version word, the banner
+  and the slot names of each class. A format of an older build with the same slot names loads.
+- **Deep lists in a format**: the writer recurses along `next` links of nodes, so a box register
+  with tens of thousands of nodes at `\dump` could exhaust the control stack. Lists and vectors
+  are not affected.
+- **Format files are not compressed** (817 kB for plain, 4.8 MB for `luatex.ini`; LuaTeX's are
+  345 kB and 1.3 MB, gzipped).
+- **`dump-format` in the tests** reads the format through the harness, which keeps 4 MiB of a
+  file unless told otherwise; the test raises the limit to 64 MiB for these runs.
+- `\dump` with material on the page ships it first, as LuaTeX does; this was run once by hand
+  (the `\mark` piece of `roundtrip`), not compared, since the dumping runs are not compared.
+
+For other modules (not edited here):
+
+- `lisptex-eqtb`: `+one-inch+` and the message with an embedded newline in `prepare-magnification`
+  (the engine now splits it).
+- `lisptex-print`: `close-files-and-terminate` has no PDF variant of the last lines.
+
+## Environment
+
+The repo flake: LuaTeX 1.22.0 (TeX Live 2025), SBCL 2.6.8, parachute, check-it. Every build and
+run went through the test slot, one job at a time.

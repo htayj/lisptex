@@ -349,3 +349,44 @@ Returns the two runs, or NIL if an engine wrote no format."
         (first (lisptex.engine::deserialize
                 (lisptex.engine::serialize (list external 1) (list external))
                 (list external))))))
+
+;;; --file-line-error: errors at the top of a file, in an \input file, in \scantokens inside
+;;; it, in a macro, in an alignment and at the end of the run, with and without plain.
+
+(defparameter *file-line-programs*
+  '(("\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6 "
+     "\\undefinedone"
+     "\\def\\m#1{\\undefinedtwo #1}\\m{x}"
+     "\\input inner"
+     "\\directlua{tex.enableprimitives('',{'scantokens'})}"
+     "\\scantokens{\\undefinedthree}"
+     "\\count1=x \\dimen0=1qq"
+     "\\hbox to 1pt{\\vrule width 5pt}}"
+     "\\errmessage{mine}"
+     "\\directlua{tex.error('from lua')}"
+     "\\directlua{error('lua fails')}"
+     "\\end")
+    ("\\input plain"
+     "\\tracingonline=1 "
+     "\\centerline{a\\par b}"
+     "$a\\over b\\over c$ \\input inner"
+     "\\halign{#\\cr a&b\\cr}"
+     "\\footline={\\undefinedfour\\hfil}"
+     "\\magnification=1200 text\\eject \\magnification=1300"
+     "{\\bye")))
+
+(define-test file-line-error
+  (if (engines-available-p)
+      (dolist (lines *file-line-programs*)
+        (dolist (arguments '(("--file-line-error") ("--file-line-error" "--no-file-line-error")
+                             ("--file-line-error" "--halt-on-error")))
+          (let ((comparison (harness:compare
+                             lines :level 1 :timeout 30 :arguments arguments
+                             :inputs '(("inner.tex" "\\undefinedinner"
+                                         "\\csname scantokens\\endcsname{\\undefineddeep}"
+                                         "\\relax")))))
+            (unless (harness:clean-p comparison)
+              (format t "~&--- file-line-error ~S~%" arguments)
+              (harness:report-comparison comparison))
+            (true (harness:clean-p comparison)))))
+      (skip "luatex or build/lisptex is not available")))

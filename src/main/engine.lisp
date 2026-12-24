@@ -37,6 +37,7 @@
     :jobname (options-jobname options)
     :output-directory (options-output-directory options)
     :halt-on-error (options-halt-on-error options)
+    :file-line-error (options-file-line-error options)
     :lua-init (options-lua-init options)
     :lua-only (options-lua-only options)
     :format (options-format options)

@@ -42,6 +42,13 @@
 (defmethod host-line ((host environment))
   (current-line))
 
+(defmethod pr:file-line ((host environment))
+  "print_file_line: the innermost file that \\input opened, with the line it is at."
+  (loop for i from (1- (tk:input-depth in)) downto 0
+        for level = (input-level i)
+        when (and (level-file-p level) (stringp (tk:level-name level)))
+          return (values (tk:level-name level) (tk:level-line level))))
+
 ;;; What the printer asks of the engine.
 
 (defmethod pr:new-line-char ((host environment)) (int-par +new-line-char-code+))

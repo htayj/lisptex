@@ -12,6 +12,7 @@
   (output-directory nil :type (or null string))
   (output-format nil :type (or null string))
   (halt-on-error nil :type boolean)
+  (file-line-error nil :type boolean)
   (first-line "" :type string)
   (lua-init nil :type (or null string))
   (lua-only nil :type boolean)
@@ -24,6 +25,10 @@
 (defparameter *option-table*
   '(("ini" :flag :ini)
     ("halt-on-error" :flag :halt-on-error)
+    ("file-line-error" :flag :file-line-error)
+    ("file-line-error-style" :flag :file-line-error)
+    ("no-file-line-error" :flag :no-file-line-error)
+    ("no-file-line-error-style" :flag :no-file-line-error)
     ("interaction" :value :interaction)
     ("jobname" :value :jobname)
     ("fmt" :value :format)
@@ -74,6 +79,9 @@
   (ecase key
     (:ini (setf (options-ini options) t))
     (:halt-on-error (setf (options-halt-on-error options) t))
+    (:file-line-error (setf (options-file-line-error options) t))
+    ;; LuaTeX stores -1 for the negative option and tests the flag for non-zero.
+    (:no-file-line-error (setf (options-file-line-error options) t))
     (:lua-only (setf (options-lua-only options) t))
     (:safer (setf (options-safer options) t))
     (:shell-escape (setf (options-shell-escape options) :unrestricted))

@@ -7,6 +7,7 @@
   (jobname nil)
   (output-directory nil)
   (halt-on-error nil)
+  (file-line-error nil)
   (terminal nil)
   (stdin nil)
   (directory nil)
@@ -501,6 +502,7 @@ inside, as LuaTeX leaves them."
                    :shell-status :restricted
                    :first-line (string-octets (job-first-line job))
                    :halt-on-error (and (job-halt-on-error job) t)
+                   :file-line-error (and (job-file-line-error job) t)
                    :interaction (ecase (job-interaction job)
                                   ((nil :errorstopmode) +error-stop-mode+)
                                   (:batchmode +batch-mode+)

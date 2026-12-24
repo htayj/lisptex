@@ -5,6 +5,7 @@
    or: lisptex [OPTION]... \\FIRST-LINE
 
    --fmt=FORMAT              load the format file FORMAT
+   --file-line-error         start error messages with file:line:
    --halt-on-error           stop processing at the first error
    --help                    display help and exit
    --ini                     be iniluatex, for dumping formats
