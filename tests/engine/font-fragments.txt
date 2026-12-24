@@ -123,7 +123,7 @@
 \directlua{local id = font.id('f@t') if id > 0 then local t = font.getcopy(id) t.name = t.name .. 'x' def('g@s', t) end}
 \directlua{local id = font.nextid(true) local t = mini('reserved', 600000) font.define(id, t) tex.definefont('f@t', id)}
 \directlua{local t = mini('direct', @a*1000+300000) local id = font.define(t) tex.definefont(true, 'f@t', id) texio.write_nl(id)}
-\directlua{local id = font.define(mini('unnamedcs', 500000)) font.current(id) texio.write_nl(font.current())}
+\directlua{local id = def('h@t', mini('selected', 500000)) font.current(id) texio.write_nl(font.current())}
 \directlua{callback.register('define_font', function(name, size, id) texio.write_nl('define ' .. name .. ' ' .. size .. ' ' .. id) local t = font.read_tfm(name, size > 0 and size or 655360) return t end)}
 \directlua{callback.register('define_font', function(name, size, id) return mini(name, size > 0 and size or 500000) end)}
 \directlua{callback.register('define_font', function(name, size, id) return font.id('tenit') end)}
@@ -226,7 +226,8 @@
 \setbox@r\hbox{\f@t @w fi}\showbox@r
 \setbox@r\hbox{\f@t @w}\shipout\copy@r \shipout\box@r
 \noindent\f@t @w @w\par
-\tracinglostchars=@s
+\tracinglostchars=3
+\tracinglostchars=1
 {\tracinglostchars=5 \setbox@r\hbox{\f@t\char2@a\char@c}}
 \message{\fontname\f@t,\the\fontcharwd\f@t @c}
 == expansion-params
@@ -337,7 +338,8 @@
 \message{\rightmarginkern@r}
 \setbox9\vbox{}\message{\leftmarginkern 9}
 \setbox9\hbox{}\message{\leftmarginkern 9,\rightmarginkern 9}
-\tracinglostchars=@s
+\tracinglostchars=3
+\tracinglostchars=1
 {\tracinglostchars=@t \setbox@r\hbox{\f@t\char200\char2@a}}
 {\tracinglostchars=1 \setbox@r\hbox{\nullfont abc}\shipout\box@r}
 {\tracinglostchars=2 \shipout\hbox{\f@t\char201 a}}
