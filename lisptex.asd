@@ -1,23 +1,25 @@
 (defsystem "lisptex"
   :description "LuaLaTeX-parity TeX engine: umbrella system and command line."
   :version "0.0.1"
-  :depends-on ("lisptex-engine" "lisptex-texlib" "lisptex-pdfe")
+  :depends-on ("lisptex-engine" "lisptex-texlib" "lisptex-pdfe" "cffi" (:require "sb-posix"))
   :pathname "src/main/"
   :serial t
   :components ((:file "package")
                (:file "options")
+               (:file "recorder")
                (:file "libraries")
                (:file "engine")
                (:file "cli"))
   :in-order-to ((test-op (test-op "lisptex/tests"))))
 
 (defsystem "lisptex/tests"
-  :depends-on ("lisptex" "parachute" "check-it" (:require "sb-posix"))
+  :depends-on ("lisptex" "lisptex-harness" "parachute" "check-it" (:require "sb-posix"))
   :pathname "tests/main/"
   :serial t
   :components ((:file "package")
                (:file "options")
-               (:file "cli"))
+               (:file "cli")
+               (:file "differential"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status
