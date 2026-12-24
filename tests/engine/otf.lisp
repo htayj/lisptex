@@ -137,14 +137,27 @@ pre_shipout_filter, which only LaTeX has; the last lines give \\shipout what LaT
           (t (format nil "kpse:~A" file)))
         (if (evenp form) (format nil "file:~A" file) (format nil "[~A]" file)))))
 
+(defun cyclic-in-base-mode-p (feature chosen)
+  "Old-style with lining figures, or proportional with tabular ones: base mode turns the two
+substitutions into ligatures that undo each other, and LuaTeX never leaves the loop."
+  (flet ((chosen-p (name) (some (lambda (other) (search name other)) chosen)))
+    (or (and (search "lnum" feature) (chosen-p "onum"))
+        (and (search "onum" feature) (chosen-p "lnum"))
+        (and (search "tnum" feature) (chosen-p "pnum"))
+        (and (search "pnum" feature) (chosen-p "tnum")))))
+
 (defun otf-feature-list (modes atom &optional extra)
   (destructuring-bind (i a b) atom
-    (let ((count (mod (+ i b) 5)))
-      (append (let ((mode (pick modes (+ i a))))
-                (and mode (list (format nil "mode=~A" mode))))
+    (let ((count (mod (+ i b) 5))
+          (mode (pick modes (+ i a)))
+          (chosen '()))
+      (dotimes (k count)
+        (let ((feature (pick *otf-features* (+ (* 31 k a) (* 7 b) k i))))
+          (unless (and (equal mode "base") (cyclic-in-base-mode-p feature chosen))
+            (push feature chosen))))
+      (append (and mode (list (format nil "mode=~A" mode)))
               extra
-              (loop for k below count
-                    collect (pick *otf-features* (+ (* 31 k a) (* 7 b) k i)))))))
+              (reverse chosen)))))
 
 (defun otf-definition (index fonts modes atom &optional extra)
   "\\font for \\f INDEX: a font of FONTS in one of MODES with some features and a size."
