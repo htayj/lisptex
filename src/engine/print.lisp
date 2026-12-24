@@ -114,14 +114,19 @@
   (end-diagnostic nil))
 
 (defmethod tb:host-error ((host environment) message help)
-  (print-err message)
+  (let ((lines (uiop:split-string message :separator (string #\Newline))))
+    (print-err (first lines))
+    (dolist (line (rest lines))
+      (tprint-nl line)))
   (apply #'help help)
   (tex-error))
 
 (defmethod host-print-token-list ((host environment) value limit stream)
-  (declare (ignore limit))
   (when value
-    (let* ((text (octets-string (with-new-string () (token-show value))))
+    (let* ((tokens (if (macro-p value) (macro-tokens value) value))
+           (text (octets-string
+                  (with-new-string ()
+                    (show-token-list tokens 0 (length tokens) :limit limit))))
            (arrow (and (macro-p value) (search "->" text))))
       (cond (arrow
              (write-string text stream :end arrow)

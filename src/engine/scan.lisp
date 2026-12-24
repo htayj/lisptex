@@ -89,7 +89,7 @@
 (defun negate-cur-val ()
   (if (>= cur-val-level +glue-val+)
       (when (glue-p cur-val) (setf cur-val (negate-glue cur-val)))
-      (setf cur-val (- cur-val))))
+      (setf cur-val (i32 (- cur-val)))))
 
 (defun finish-internal (level negative)
   (loop while (> cur-val-level level) do (downgrade-cur-val))
@@ -535,7 +535,7 @@
            (cond (vacuous (missing-number))
                  ((/= cur-cmd +spacer-cmd+) (back-input))))
          (return))))
-    (when negative (setf cur-val (- cur-val)))))
+    (when negative (setf cur-val (i32 (- cur-val))))))
 
 (defun prepare-mag ()
   (tb:prepare-magnification eqtb))

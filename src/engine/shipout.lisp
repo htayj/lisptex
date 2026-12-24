@@ -5,6 +5,11 @@
 
 (defclass engine-ship-host (so:shipout-host) ())
 
+(defmethod so:note-missing-glyph ((host engine-ship-host) font char)
+  (if (callback-function-p "glyph_not_found")
+      (run-callback "glyph_not_found" (list font char) "b")
+      (char-warning font char)))
+
 (defmethod so:parameter ((host engine-ship-host) name)
   (ecase name
     (:output-mode (int-par +output-mode-code+))
