@@ -70,12 +70,41 @@
 (defun native (directory name)
   (uiop:parse-native-namestring (concatenate 'string directory "/" name)))
 
-(defun read-octets (path)
-  "Read PATH as a string with one character per octet, so invalid UTF-8 compares exactly."
+(defun read-octets (path &optional count)
+  "Read PATH, or its first COUNT octets, as a string with one character per octet, so invalid UTF-8
+compares exactly."
   (with-open-file (stream path :element-type '(unsigned-byte 8))
-    (let ((octets (make-array (file-length stream) :element-type '(unsigned-byte 8))))
+    (let ((octets (make-array (or count (file-length stream)) :element-type '(unsigned-byte 8))))
       (read-sequence octets stream)
       (sb-ext:octets-to-string octets :external-format :latin-1))))
+
+(defparameter *read-limit*
+  (parse-integer (or (uiop:getenvp "LISPTEX_HARNESS_READ_LIMIT") "4194304"))
+  "How many octets of the terminal output and of each file a RUN keeps. An engine that loops can
+write more than fits into the heap.")
+
+(defparameter *cut-marker* (format nil "~%<CUT: the harness kept only the start>~%")
+  "Ends the text of an output that was longer than *READ-LIMIT*.")
+
+(defun truncated-p (text)
+  (uiop:string-suffix-p text *cut-marker*))
+
+(defun cut-text (text)
+  "TEXT as READ-OUTPUT returns the content of a file."
+  (if (> (length text) *read-limit*)
+      (concatenate 'string (subseq text 0 *read-limit*) *cut-marker*)
+      text))
+
+(defun octet-count (path)
+  (with-open-file (stream path :element-type '(unsigned-byte 8))
+    (file-length stream)))
+
+(defun read-output (path)
+  "READ-OCTETS, but only up to *READ-LIMIT* octets, followed by *CUT-MARKER* if there are more."
+  (let ((size (octet-count path)))
+    (if (> size *read-limit*)
+        (concatenate 'string (read-octets path *read-limit*) *cut-marker*)
+        (read-octets path))))
 
 (defun write-text (path text)
   (with-open-file (stream path :direction :output :if-exists :supersede :external-format :utf-8)
@@ -163,8 +192,10 @@
                 for name = (uiop:native-namestring path)
                 unless (uiop:directory-pathname-p path)
                   unless (let ((input (assoc (subseq name (length root)) inputs :test #'string=)))
-                           (and input (string= (cdr input) (read-octets path))))
-                    collect (cons (subseq name (length root)) (read-octets path)))
+                           (and input
+                                (= (length (cdr input)) (octet-count path))
+                                (string= (cdr input) (read-octets path))))
+                    collect (cons (subseq name (length root)) (read-output path)))
           #'string< :key #'car)))
 
 (defun finish-job (job)
@@ -176,7 +207,7 @@
     (make-run :by (job-engine job)
               :status status
               :code (sb-ext:process-exit-code process)
-              :terminal (read-octets (uiop:parse-native-namestring (job-output job)))
+              :terminal (read-output (uiop:parse-native-namestring (job-output job)))
               :files (collect-files (job-directory job) (job-inputs job))
               :directory (job-directory job))))
 
