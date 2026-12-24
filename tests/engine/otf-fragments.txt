@@ -1,0 +1,268 @@
+== otf-text
+\f@t @w fi ffl AVA To. 0123456789\par
+{\f@t Office affluent 1/2 3/4 --- -- `` '' !` ?` @w}\par
+\f@t @w \f@r @w\par
+\setbox@r\hbox{\f@t @w fi}\showbox@r
+\setbox@r\hbox{\f@t AVAVA Type fjord ffi ffl}\showbox@r \directlua{glyphs(@r)}
+\setbox@r\vbox{\hsize=1@s0pt \f@t @w @w efficient waffle, ``Yes'' -- no.\par}\showbox@r
+\setbox@r\hbox to 1@s0pt{\f@t @w\hfil @w}\showbox@r
+\f@t A\kern@d V\/ f\/i {\f@r f}\/ T\kern0pt o
+\f@t dif{}ficult shelf{}ful of\/f f\kern0pt i f{i} {f}i
+\f@t \char@c \char"FB01 \Uchar"E9 ^^^^00e9^^^^00df^^^^00f8 ^^^^0142^^^^0105^^^^015f
+\f@t e^^^^0301 a^^^^0308^^^^0304 q^^^^0323^^^^0307 o^^^^0302^^^^0303 ^^^^0301
+\f@t hy\-phen\-ation \discretionary{f-}{fi}{ffi} supercalifragilistic expialidocious
+\f@t ef\discretionary{f-}{i}{fi}cient of\discretionary{-}{}{}fice A\discretionary{-}{V}{V}A
+\f@t\uppercase{@w fi} \lowercase{@w AVA}
+\leavevmode\f@t\leaders\hbox{\f@r fi}\hskip @e\relax @w
+\f@t \accent"B4 e \accent18 a \accent"5E o
+\f@t f\noboundary i \noboundary fi\noboundary{} f\boundary@s i
+{\f@t\spaceskip=@e @w fi. @w}\par
+{\f@t\xspaceskip=@e\spacefactor=3000 @w. @w? @w: @w}\par
+\f@t End. Next! What? So: yes; no, ok\spacefactor@a\space x
+\f@t\hyphenchar\f@t=`\- @w \hyphenchar\f@t=-1 @w \hyphenchar\f@t=`\= @w
+\f@t\lefthyphenmin=@t \righthyphenmin=@s @w hyphenation manuscript
+{\f@t\language=@t @w incomprehensibilities}\par
+\f@t 0123456789 1/2 1/4 3/4 12/25 1st 2nd H2O x2 (a) [b] {\f@r 0123456789}
+\f@t The Quick Brown Fox @w Jumps OVER the lazy dog
+\f@t ``quoted'' `single' ,, << >> --- -- - !` ?` '' "
+\f@t Th fb ffb ffh ffj ffk fft fh fj fk ft tt st ct Qu
+\f@t\hbox{@w}\vrule width @e\hbox to 0pt{fi\hss}@w
+$\hbox{\f@t @w fi}\mathchoice{}{}{}{}$ \f@t @w
+{\f@t\textdir TRT @w fi AVA\textdir TLT @w}\par
+\f@t @w\penalty@n @w\hskip @d plus @e @w
+\noindent\f@t @w\hfill\break @w\par
+\f@t\setbox@r\hbox{fi}\copy@r\unhcopy@r\box@r
+\f@t\letterspacefont\ls\f@t @s0 \ls @w fi \f@t
+\f@t\expandglyphsinfont\f@t 20 20 5 \adjustspacing=2 @w @w @w
+\f@t\rpcode\f@t`.=1000 \rpcode\f@t`,=1000 \lpcode\f@t`A=200 \protrudechars=2 @w, @w.
+{\tenrm cmr @w fi \f@t @w fi \tenit it @w}\par
+\f@t @w\par\penalty-10000
+\f@t\noindent @w\vadjust{\kern@e}@w
+\f@t @w\footnote*{\f@r @w fi}@w
+\copyfont\cf\f@t \cf @w fi AV \f@t
+\f@t\Uchar"FB00 \Uchar"2014 \Uchar"2019 \Uchar"00AD \Uchar"00A0 x\Uchar"200C y\Uchar"200D z
+\f@t\ignoreligaturesinfont\f@t=@t fi ffl \ignoreligaturesinfont\f@t=0 fi
+== otf-queries
+\message{[\fontname\f@t]}
+\message{[\the\fontdimen@r\f@t]}
+\message{[\the\fontdimen5\f@t,\the\fontdimen6\f@t,\the\fontdimen7\f@t,\the\fontdimen8\f@t]}
+\message{[\the\fontdimen2@s\f@t]}
+\fontdimen@r\f@t=@d \message{[\the\fontdimen@r\f@t]}
+\message{[\the\fontcharwd\f@t@c,\the\fontcharht\f@t@c,\the\fontchardp\f@t@c,\the\fontcharic\f@t@c]}
+\message{[\the\fontcharwd\f@t"FB01,\the\fontcharht\f@t"E9,\the\fontchardp\f@t`g,\the\fontcharic\f@t`f]}
+\message{[\iffontchar\f@t@c y\else n\fi\iffontchar\f@t"FB01 y\else n\fi\iffontchar\f@t"10FFFF y\else n\fi]}
+\message{[\the\hyphenchar\f@t,\the\skewchar\f@t,\fontid\f@t,\the\fontdimen0\f@t]}
+\message{[\the\lpcode\f@t@c,\the\rpcode\f@t@c,\the\efcode\f@t@c,\the\tagcode\f@t@c]}
+\showthe\f@t
+\show\f@t
+\f@t\showthe\font
+\directlua{fontinfo(font.id('f@t'))}
+\directlua{fontinfo(font.current())}
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.font_has_glyph(id, @c))..' '..show(luaotfload.aux.font_has_glyph(id, 0xFB01)))}
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.slot_of_name(id, 'f_i'))..' '..show(luaotfload.aux.slot_of_name(id, 'a.sc'))..' '..show(luaotfload.aux.slot_of_name(id, 'nosuch', false)))}
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.name_of_slot(@c))..' '..show(luaotfload.aux.gid_of_name(id, 'A'))..' '..show(luaotfload.aux.index_of_name(id, 'fi')))}
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.provides_script(id, 'latn'))..' '..show(luaotfload.aux.provides_script(id, 'arab'))..' '..show(luaotfload.aux.provides_language(id, 'latn', 'dflt'))..' '..show(luaotfload.aux.provides_language(id, 'latn', 'trk')))}
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.provides_feature(id, 'latn', 'dflt', 'liga'))..' '..show(luaotfload.aux.provides_feature(id, 'latn', 'dflt', 'smcp'))..' '..show(luaotfload.aux.provides_feature(id, 'latn', 'dflt', 'kern'))..' '..show(luaotfload.aux.provides_feature(id, 'dflt', 'dflt', 'onum')))}
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.get_quad(id))..' '..show(luaotfload.aux.font_index(id))..' '..show(luaotfload.aux.get_math_dimension(id, 'AxisHeight')))}
+\directlua{local id = font.id('f@t') showtable('raw', (luaotfload.aux.get_raw_fontdata(id) or {}).metadata or {})}
+\directlua{local t = font.getfont(font.id('f@t')) if t then showtable('char', t.characters[@c] or {}) showtable('fi', t.characters[0xFB01] or {}) end}
+\directlua{local t = font.getfont(font.id('f@t')) if t then local c = t.characters[102] or {} showtable('kerns', c.kerns or {}) showtable('ligs', c.ligatures or {}, 2) end}
+\directlua{local t = font.getfont(font.id('f@t')) if t then showtable('top', t) end}
+\directlua{local t = fonts.hashes.identifiers[font.id('f@t')] if t then showtable('shared', t.shared and t.shared.features or {}) showtable('spec', t.specification or {}) end}
+\directlua{local t = fonts.hashes.identifiers[font.id('f@t')] if t then showtable('resources', t.resources or {}) showtable('scripts', t.resources and t.resources.features and t.resources.features.gsub or {}, 3) end}
+\directlua{local t = fonts.hashes.identifiers[font.id('f@t')] if t then showtable('gpos', t.resources and t.resources.features and t.resources.features.gpos or {}, 3) showtable('sequences', t.resources and t.resources.sequences or {}, 2) end}
+\directlua{showtable('params', font.getparameters(font.id('f@t')) or {})}
+\directlua{local t = font.getcopy(font.id('f@t')) texio.write_nl(show(t and t.name)..' '..show(t and t.size)..' '..show(font.frozen(font.id('f@t')))..' '..font.max())}
+\directlua{texio.write_nl(tex.fontname(font.id('f@t'))..' '..tex.fontidentifier(font.id('f@t')))}
+\directlua{local n = 0 for k in pairs(fonts.hashes.identifiers) do n = n + 1 end texio.write_nl('identifiers '..n)}
+\directlua{showtable('config', config.luaotfload.run) showtable('db', config.luaotfload.db) showtable('default', config.luaotfload.default_features.global or {})}
+\directlua{texio.write_nl(show(luaotfload.aux.frozen_fonts) ..' '..show(status.luatex_engine)..' '..show(luaotfload.version))}
+\directlua{local r = luaotfload.aux.read_font_index and luaotfload.aux.read_font_index() texio.write_nl('index '..show(r))}
+\directlua{local s = luaotfload.aux.scan_external_dir and 'scan' or 'noscan' texio.write_nl(s)}
+\directlua{local ok, a, b, c = pcall(fonts.names.lookup_font_name or function() end, {name = 'lmroman10-regular', specification = 'name:lmroman10-regular', optsize = 0, size = 655360, style = 'regular'}) texio.write_nl(show(ok)..' '..show(a)..' '..show(b)..' '..show(c))}
+\directlua{local ok, a, b = pcall(fonts.names.lookup_font_file, 'lmroman10-italic.otf') texio.write_nl(show(ok)..' '..show(a and file.basename(a))..' '..show(b))}
+== otf-lua
+\directlua{luatexbase.add_to_callback('pre_linebreak_filter', function(h, gc) local n = 0 for g in node.traverse_id(node.id('glyph'), h) do n = n + g.char end texio.write_nl('pre '..gc..' '..n) return true end, 'pre@a.@b')}
+\directlua{luatexbase.add_to_callback('post_linebreak_filter', function(h, gc) local n = 0 for l in node.traverse_id(node.id('hlist'), h) do n = n + l.width end texio.write_nl('post '..gc..' '..n) return true end, 'post@a.@b')}
+\directlua{luatexbase.add_to_callback('hpack_filter', function(h, gc, size, how) local n = 0 for g in node.traverse_id(node.id('glyph'), h) do n = n + g.width end texio.write_nl('hpack '..gc..' '..size..' '..how..' '..n) return true end, 'hpack@a.@b')}
+\directlua{luatexbase.add_to_callback('luaotfload.patch_font', function(tfm, id) texio.write_nl('patch '..show(tfm.name)..' '..show(id)..' '..show(tfm.size)) end, 'patch@a.@b')}
+\directlua{luatexbase.add_to_callback('luaotfload.patch_font_unsafe', function(tfm, id) texio.write_nl('unsafe '..show(tfm.name)..' '..show(id)) end, 'unsafe@a.@b')}
+\directlua{luatexbase.add_to_callback('ligaturing', function(h, t) texio.write_nl('ligaturing') node.ligaturing(h, t) end, 'lig@a.@b')}
+\directlua{luatexbase.add_to_callback('kerning', function(h, t) texio.write_nl('kerning') node.kerning(h, t) end, 'kern@a.@b')}
+\directlua{luatexbase.add_to_callback('hyphenate', function(h, t) texio.write_nl('hyphenate') lang.hyphenate(h, t) end, 'hyph@a.@b')}
+\directlua{luatexbase.add_to_callback('glyph_info', function(n) return 'G'..n.char end, 'info@a.@b')}
+\directlua{luatexbase.add_to_callback('define_font', function(name, size) texio.write_nl('define '..name) return font.read_tfm('cmr10', size) end, 'define@a.@b')}
+\directlua{for _, name in ipairs{'pre_linebreak_filter', 'hpack_filter', 'define_font', 'glyph_info', 'luaotfload.patch_font', 'ligaturing', 'kerning', 'glyph_stream_provider', 'wrapup_run', 'stop_run', 'find_opentype_file', 'find_truetype_file'} do local d = luatexbase.callback_descriptions(name) texio.write_nl(name..': '..table.concat(d, ', ')) end}
+\directlua{local ok, e = pcall(luatexbase.remove_from_callback, 'pre_linebreak_filter', 'luaotfload.node_processor') texio.write_nl(show(ok))}
+\directlua{local ok, e = pcall(luatexbase.remove_from_callback, 'hpack_filter', 'luaotfload.node_processor') texio.write_nl(show(ok))}
+\directlua{fonts.handlers.otf.addfeature{name = 'xa@s', type = 'substitution', data = {a = 'b', e = 'f', [0x66] = 0x67}}}\deffont{f@t}={file:lmroman10-regular.otf:mode=node;+xa@s} at 1@spt
+\directlua{fonts.handlers.otf.addfeature{name = 'xl@s', type = 'ligature', data = {['1'] = {'a', 'b'}, W = {'V', 'V'}}}}\deffont{f@t}={file:texgyretermes-regular.otf:mode=node;+xl@s}
+\directlua{fonts.handlers.otf.addfeature{name = 'xk@s', type = 'kern', data = {A = {V = -@a, T = @b}, f = {i = @a}}}}\deffont{f@t}={file:lmsans10-regular.otf:mode=node;+xk@s;-liga}
+\directlua{fonts.handlers.otf.addfeature{name = 'xm@s', type = 'multiple', data = {a = {'a', 'a'}, o = {'o', 'e'}}}}\deffont{f@t}={file:texgyrepagella-regular.otf:mode=node;+xm@s}
+\directlua{fonts.handlers.otf.addfeature{name = 'xb@s', type = 'substitution', data = {a = 'b'}}}\deffont{f@t}={file:lmroman10-regular.otf:mode=base;+xb@s}
+\directlua{fonts.handlers.otf.addfeature{name = 'xc@s', type = 'chainsubstitution', lookups = {{type = 'substitution', data = {a = 'A'}}}, data = {rules = {{after = {{'b'}}, current = {{'a'}}, lookups = {1}}}}}}\deffont{f@t}={file:lmroman10-regular.otf:mode=node;+xc@s}
+\directlua{fonts.handlers.otf.addfeature{name = 'xp@s', type = 'single', data = {a = {@s00, 0, @t00, 0}}}}\deffont{f@t}={file:lmroman10-regular.otf:mode=node;+xp@s}
+\directlua{local h = tex.box[@r] and tex.box[@r].head local d = node.direct local n = 0 if h then for g in d.traverse_glyph(d.todirect(h)) do local c, f = d.getchar(g), d.getfont(g) n = n + c + f + d.getwidth(g) end end texio.write_nl('direct '..n)}
+\directlua{local h = tex.box[@r] and tex.box[@r].head if h then for n in node.traverse(h) do local p = node.getproperty(n) if p then showtable('property', p, 2) end end end}
+\directlua{local h = tex.box[@r] and tex.box[@r].head if h then texio.write_nl(show(node.has_glyph(h) and 1)..' '..node.length(h)..' '..show(node.dimensions(h))) end}
+\directlua{local t = luaotfload.fontloader.nodes texio.write_nl(show(type(t.simple_font_handler))..' '..show(type(nodes.handlers.nodepass)))}
+\directlua{local n = 0 for k, v in pairs(fonts.handlers.otf.features.normal or {}) do n = n + 1 end texio.write_nl('normal '..n)}
+\directlua{texio.write_nl(table.concat(sorted(fonts.handlers), ' ')..' / '..table.concat(sorted(fonts.readers or {}), ' '))}
+\directlua{texio.write_nl(table.concat(sorted(luaotfload), ' '))}
+\directlua{texio.write_nl(table.concat(sorted(luaotfload.aux), ' '))}
+\directlua{local id = font.define(fonts.definers.read('file:lmroman10-regular.otf:mode=node;+smcp', @s00000 + 400000)) texio.write_nl('defined '..id) tex.definefont('f@t', id)}
+\directlua{local t = fonts.definers.read('name:TeX Gyre Termes:mode=base', 655360) texio.write_nl(show(type(t))..' '..show(type(t) == 'table' and t.name))}
+\directlua{local id = luaotfload.define_font('file:lmsans10-regular.otf:mode=node', 1@s * 65536) texio.write_nl('direct define '..show(type(id)))}
+\directlua{lua.bytecode[@s + 1] = load('return @a + @b') texio.write_nl(show(lua.bytecode[@s + 1]()))}
+\directlua{texio.write_nl(show(unicode.utf8.upper('fi@a'))..' '..show(utf8.char(0xFB01, 233))..' '..show(utf8.len('e'..utf8.char(0x301))))}
+\directlua{local p = lpeg.P('f') * lpeg.C(lpeg.R('az')^1) texio.write_nl(show(p:match('fiffl'))..' '..show(lpeg.utfR and 1))}
+\directlua{texio.write_nl(show(lfs.isdir('cache'))..' '..show(lfs.isfile('luaotfload.conf'))..' '..show(lfs.attributes('main.tex', 'mode'))..' '..show(os.type)..' '..show(os.name))}
+\directlua{texio.write_nl(show(kpse.find_file('lmroman10-regular.otf', 'opentype fonts') and 1)..' '..show(kpse.find_file('amiri-regular.ttf', 'truetype fonts') and 1)..' '..show(kpse.find_file('nosuch@a.otf', 'opentype fonts')))}
+== otf-errors
+\deffont{f@t}="file:nonexistent@a.otf:mode=node"
+\deffont{f@t}="name:No Such Font @a"
+\deffont{f@t}="No Such Font @a:mode=base;+liga" at 1@spt
+\deffont{f@t}="Latin Modern Roman:mode=nosuch"
+\deffont{f@t}="[lmroman10-regular.otf]:+nosuchfeature;script=xxxx"
+\deffont{f@t}="[lmroman10-regular.otf]:mode=node;language=;;;+"
+\deffont{f@t}="[lmroman10-regular.otf]:mode=node;+ss99;+cv99;foo=bar;+;-;="
+\deffont{f@t}="file:lmroman10-regular.otf:" at 0pt
+\deffont{f@t}="file:lmroman10-regular.otf" at -@spt
+\deffont{f@t}="file:lmroman10-regular.otf" scaled 0
+\deffont{f@t}="file:lmroman10-regular.otf" scaled 40000
+\deffont{f@t}="file:lmroman10-regular.otf" at 2049pt
+\deffont{f@t}=""
+\deffont{f@t}="[]"
+\deffont{f@t}="[lmroman10-regular.otf"
+\deffont{f@t}="file:"
+\deffont{f@t}=":mode=node"
+\deffont{f@t}={name:}
+\deffont{f@t}="file:plain.tex"
+\deffont{f@t}="file:cmr10.tfm"
+\deffont{f@t}="cmr10:+liga"
+\deffont{f@t}="file:cmr10"
+\deffont{f@t}=cmr10 at 1@spt
+\deffont{f@t}="file:cmr10.pfb"
+\deffont{f@t}="id:@s"
+\deffont{f@t}="kpse:nosuch@a.otf"
+\deffont{f@t}="path:/nonexistent/x@a.otf"
+\deffont{f@t}="[./x@a.otf]:mode=harf"
+\deffont{f@t}="[lmroman10-regular.otf](@s)"
+\deffont{f@t}="[lmroman10-regular.otf](-1):mode=node"
+\deffont{f@t}="file:lmroman10-regular.otf(x)"
+\deffont{f@t}="name:Latin Modern Roman/XYZ"
+\deffont{f@t}="name:Latin Modern Roman/S=@a"
+\deffont{f@t}="name:Latin Modern Roman/B/I/S=5"
+\deffont{f@t}="Latin Modern Roman:axis={wght=5@s0}"
+\deffont{f@t}="Latin Modern Roman:instance=Bold;mode=node"
+\deffont{f@t}="Latin Modern Roman:mode=node;script=latn;language=XXX;+locl"
+\deffont{f@t}="Latin Modern Roman:mode=harf;shaper=nosuch"
+\deffont{f@t}="Latin Modern Roman:mode=harf;shaper=ot;script=zzzz"
+\deffont{f@t}="Latin Modern Roman:fallback=nosuch@s"
+\deffont{f@t}="Latin Modern Roman:multiscript=nosuch@s"
+\deffont{f@t}="Latin Modern Roman:letterspace=x;color=zz;extend=a;slant=b"
+\deffont{f@t}="Latin Modern Roman:color=12345;embolden=-@s"
+\deffont{f@t}="Latin Modern Roman:protrusion=nosuch;expansion=nosuch"
+\deffont{f@t}="Latin Modern Roman:mode=node;featurefile=nosuch@s.fea"
+\deffont{f@t}="Latin Modern Roman:tfm=cmr10;mode=base"
+\deffont{f@t}="file:lmroman10-regular.otf:mode=node" at 10pt at 12pt
+\deffont{f@t}="file:lmroman10-regular.otf:mode=node" scaled
+\deffont{f@t}=file:lmroman10-regular.otf:mode=node;+smcp at 9pt
+\deffont{f@t}=file:lm roman.otf at 9pt
+\deffont{f@t}="name:latin modern roman:MODE=NODE;+LIGA"
+\deffont{f@t}="  name:Latin Modern Roman  :  mode = node ; + liga  "
+\deffont{f@t}="LatinModernRoman" \deffont{f@r}="lmroman10-regular" \deffont{f@t}="LMRoman10-Regular"
+\deffont{f@t}="Latin Modern Roman Bold" \deffont{f@r}="Latin Modern Roman 10 Italic"
+\suppressfontnotfounderror=1 \deffont{f@t}="name:Missing @a" \message{[\fontname\f@t]}\suppressfontnotfounderror=0
+\begingroup\deffont{f@t}="file:lmsans10-regular.otf:mode=node" \f@t @w\endgroup \f@t @w
+\global\deffont{f@t}="file:lmsans10-bold.otf:mode=base" \f@t @w
+\deffont{f@t}="file:lmroman10-regular.otf:mode=node;+smcp" \deffont{f@r}="file:lmroman10-regular.otf:mode=node;+smcp" \message{[\ifx\f@t\f@r same\else different\fi \fontid\f@t,\fontid\f@r]}
+\edef\fontpath{\directlua{tex.sprint(kpse.find_file('lmroman10-italic.otf', 'opentype fonts'))}}\deffont{f@t}="[\fontpath]:mode=node" \f@t @w
+\edef\fontpath{\directlua{tex.sprint(kpse.find_file('lmroman10-italic.otf', 'opentype fonts'))}}\deffont{f@t}="file:\fontpath" \deffont{f@r}="path:\fontpath:mode=base"
+\directlua{local ok, e = pcall(luaotfload.aux.font_has_glyph, 'x', @a) texio.write_nl(show(ok)..' '..show(e))}
+\directlua{local ok, e = pcall(luaotfload.aux.slot_of_name, 9999, 'a') texio.write_nl(show(ok)..' '..show(e))}
+\directlua{local ok, e = pcall(luaotfload.aux.provides_feature, 0, 'latn') texio.write_nl(show(ok)..' '..show(e))}
+\directlua{local ok, e = pcall(fonts.definers.read, 'file:nosuch@a.otf', 655360) texio.write_nl(show(ok)..' '..show(type(e)))}
+\directlua{local ok, e = pcall(fonts.definers.read, nil, 655360) texio.write_nl(show(ok))}
+\directlua{local ok, e = pcall(luaotfload.define_font, 'file:nosuch@a.otf', -1) texio.write_nl(show(ok)..' '..show(e))}
+\directlua{local ok, e = pcall(fonts.handlers.otf.addfeature, {name = 'bad@s', type = 'nosuch', data = {a = 'b'}}) texio.write_nl(show(ok))}\deffont{f@t}={file:lmroman10-regular.otf:mode=node;+bad@s}
+\directlua{local ok, e = pcall(fonts.handlers.otf.addfeature, 'bad') texio.write_nl(show(ok))}
+\directlua{luaotfload.aux.nosuchfunction()}
+\directlua{font.define(fonts.definers.read('file:nosuch@a.otf', 655360))}
+\directlua{font.setfont(font.id('f@t'), {})}
+\f@t \char"10FFFF \char"E000 \Uchar"1F600 ^^^^fffd^^^^4e00^^^^0416^^^^05d0
+\tracinglostchars=@t \f@t ^^^^4e2d^^^^6587 \Uchar"3042 \tracinglostchars=0
+== otf-scripts
+{\pardir TRT\textdir TRT \f@t ^^^^0627^^^^0644^^^^0633^^^^0644^^^^0627^^^^0645 ^^^^0639^^^^0644^^^^064a^^^^0643^^^^0645\par}
+{\textdir TRT \f@t ^^^^0628^^^^0650^^^^0633^^^^0652^^^^0645^^^^0650 ^^^^0627^^^^0644^^^^0644^^^^0651^^^^0670^^^^0647 ^^^^0627^^^^0644^^^^0631^^^^0651^^^^064e^^^^062d^^^^0652^^^^0645^^^^064e^^^^0670^^^^0646^^^^0650}\par
+\f@t ^^^^0627^^^^0631^^^^062f^^^^0648 ^^^^06c1^^^^06d2 ^^^^06a9^^^^06cc^^^^0627 ^^^^067e^^^^0627^^^^06a9^^^^0633^^^^062a^^^^0627^^^^0646\par
+\f@t ^^^^0928^^^^092e^^^^0938^^^^094d^^^^0924^^^^0947 ^^^^0939^^^^093f^^^^0928^^^^094d^^^^0926^^^^0940 ^^^^0915^^^^094d^^^^0937^^^^0924^^^^094d^^^^0930^^^^093f^^^^092f ^^^^0936^^^^094d^^^^0930^^^^0940\par
+\f@t ^^^^03bb^^^^03cc^^^^03b3^^^^03bf^^^^03c2 ^^^^1f04^^^^03bd^^^^03b8^^^^03c1^^^^03c9^^^^03c0^^^^03bf^^^^03c2 ^^^^03b1^^^^0301^^^^0345 ^^^^03c9^^^^0313^^^^0342\par
+\f@t e^^^^0301 a^^^^0308^^^^0304 q^^^^0323^^^^0307 o^^^^0302^^^^0303 A^^^^030a^^^^0301 i^^^^0303 fi^^^^0301 f^^^^0301i\par
+\setbox@r\hbox{\textdir TRT \f@t ^^^^0644^^^^0627 ^^^^0644^^^^0644^^^^0647 ^^^^0645^^^^062d^^^^0645^^^^062f}\showbox@r \directlua{glyphs(@r)}
+\setbox@r\hbox{\f@t ^^^^0915^^^^094d^^^^0915 ^^^^0930^^^^094d^^^^0915 ^^^^0915^^^^094d^^^^0930 ^^^^0926^^^^094d^^^^0927 ^^^^0915^^^^093f}\showbox@r \directlua{glyphs(@r)}
+\setbox@r\hbox{\f@t ^^^^0628^^^^200d ^^^^200d^^^^0628^^^^200d ^^^^200d^^^^0628 ^^^^0628^^^^200c^^^^0628 ^^^^0644^^^^200c^^^^0627}\showbox@r
+\setbox@r\hbox{\f@t a^^^^0301^^^^0302^^^^0303 ^^^^0628^^^^064e^^^^0651 ^^^^0915^^^^093c^^^^094d x^^^^0323}\showbox@r \directlua{glyphs(@r)}
+{\textdir TRT \f@t ^^^^0627^^^^0644 123 abc ^^^^0661^^^^0662^^^^0663 ^^^^06f1^^^^06f2 (^^^^0628) [^^^^062c]}\par
+\f@t abc {\textdir TRT ^^^^0639^^^^0631^^^^0628^^^^064a} def {\textdir TRT\f@r ^^^^0627^^^^0631^^^^062f^^^^0648} ghi\par
+{\pardir TRT\textdir TRT \f@t ^^^^0643^^^^062a^^^^0627^^^^0628 ^^^^0643^^^^062a^^^^0627^^^^0628 ^^^^0643^^^^062a^^^^0627^^^^0628 ^^^^0645^^^^0643^^^^062a^^^^0628^^^^0629 ^^^^0645^^^^0643^^^^062a^^^^0628^^^^0629 ^^^^0642^^^^0644^^^^0645 ^^^^0642^^^^0644^^^^0645 ^^^^0642^^^^0644^^^^0645 ^^^^0648^^^^0631^^^^0642 ^^^^0648^^^^0631^^^^0642\par}
+\f@t ^^^^0915^^^^093e^^^^0930^^^^094d^^^^092f ^^^^0938^^^^0902^^^^0938^^^^094d^^^^0915^^^^0943^^^^0924 ^^^^0935^^^^093f^^^^0926^^^^094d^^^^092f^^^^093e^^^^0932^^^^092f ^^^^092a^^^^094d^^^^0930^^^^0936^^^^094d^^^^0928 ^^^^0909^^^^0924^^^^094d^^^^0924^^^^0930\par
+\f@t ^^^^0410^^^^0411^^^^0412 ^^^^0430^^^^0431^^^^0432 ^^^^0408^^^^0459 ^^^^05d0^^^^05d1^^^^05d2 ^^^^4e2d ^^^^3042 ^^^^0e01^^^^0e34\par
+{\textdir TRT \f@t ^^^^0644^^^^0627^^^^0644^^^^0627 ^^^^0644^^^^0623 ^^^^0644^^^^0625 ^^^^0644^^^^0622 ^^^^0640^^^^0640^^^^0640 ^^^^0633^^^^0640^^^^0633}\par
+\f@t\uppercase{^^^^03bb^^^^03cc^^^^03b3^^^^03bf^^^^03c2 e^^^^0301} \lowercase{^^^^0391^^^^0392 ^^^^0130I}\par
+{\f@t\hyphenchar\f@t=-1 ^^^^0928^^^^092e^^^^0938^^^^094d^^^^0924^^^^0947 ^^^^0627^^^^0644^^^^0633^^^^0644^^^^0627^^^^0645}\par
+\setbox@r\hbox to 1@s0pt{\textdir TRT \f@t ^^^^0633^^^^0644^^^^0627^^^^0645\hfil ^^^^0639^^^^0644^^^^064a^^^^0643^^^^0645}\showbox@r
+{\textdir TRT \f@t ^^^^06d6 ^^^^06dd ^^^^0660 ^^^^0628^^^^0650^^^^0633^^^^0652^^^^0645^^^^0650 ^^^^fdfd ^^^^fdf2}\par
+== otf-fallback-setup
+\directlua{luaotfload.add_fallback('fba', {'file:amiri-regular.ttf:mode=node', 'file:Rajdhani-Regular.ttf:mode=node', 'file:Philokalia-Regular.otf:mode=node'})}
+\directlua{luaotfload.add_fallback('fbb', {'file:Philokalia-Regular.otf:mode=harf', 'file:amiri-regular.ttf:mode=harf;script=arab'})}
+\directlua{luaotfload.add_fallback('fbc', {'file:nosuchfont.otf:mode=node', 'file:lmroman10-regular.otf:mode=base'})}
+\directlua{luaotfload.add_multiscript('msa', {arab = 'file:amiri-regular.ttf:mode=node;script=arab', deva = 'file:Rajdhani-Regular.ttf:mode=node;script=dev2', grek = 'file:Philokalia-Regular.otf:mode=node;script=grek'})}
+== otf-fallback
+\deffont{f@t}="file:lmroman10-regular.otf:mode=node;fallback=fba" at 1@spt
+\deffont{f@t}="file:lmroman10-italic.otf:mode=harf;fallback=fbb"
+\deffont{f@t}="file:texgyretermes-regular.otf:mode=base;fallback=fbc"
+\deffont{f@t}="file:lmsans10-regular.otf:mode=node;fallback=fba;+smcp" at 9pt
+\deffont{f@t}="file:lmroman10-regular.otf:mode=node;multiscript=msa"
+\deffont{f@t}="file:lmroman10-bold.otf:mode=node;multiscript=msa;fallback=fba"
+\deffont{f@t}="file:notocoloremoji-subset.ttf:mode=node" at 1@spt
+\deffont{f@t}="file:notocoloremoji-subset.ttf:mode=harf"
+\deffont{f@t}="file:TwitterColorEmoji-SVGinOT.ttf:mode=node"
+\deffont{f@t}="file:TwitterColorEmoji-SVGinOT.ttf:mode=harf"
+\deffont{f@t}="file:amiriquran-colored.ttf:mode=node;script=arab"
+\deffont{f@t}="file:amiriquran-colored.ttf:mode=harf;script=arab;colr=yes"
+\deffont{f@t}="file:mpchessfont.ttf:mode=node"
+\f@t abc ^^^^0627^^^^0644^^^^0633^^^^0644^^^^0627^^^^0645 def ^^^^0928^^^^092e^^^^0938^^^^094d^^^^0924^^^^0947 ^^^^03bb^^^^03cc^^^^03b3^^^^03bf^^^^03c2 xyz\par
+\f@t @w ^^^^03b1^^^^03b2^^^^03b3 @w ^^^^0915^^^^094d^^^^0937 @w ^^^^0639^^^^0631^^^^0628^^^^064a\par
+\setbox@r\hbox{\f@t a^^^^0628b^^^^0915c^^^^03b1d^^^^4e2de}\showbox@r \directlua{glyphs(@r)}
+\f@t ^^^^^^01f600 ^^^^^^01f603 ^^^^2764 ^^^^^^01f1fa^^^^^^01f1f8 ^^^^^^01f468^^^^200d^^^^^^01f469 ^^^^263a^^^^fe0f abc\par
+\setbox@r\hbox{\f@t ^^^^^^01f600^^^^^^01f601^^^^^^01f44d^^^^^^01f3fd x}\showbox@r \directlua{glyphs(@r)}
+\tracinglostchars=@t \f@t ^^^^4e2d^^^^6587 ^^^^3042 ^^^^0e01 \char"10FFFD \char"E000 x\tracinglostchars=0 \par
+\f@t KQRBNP kqrbnp 0O abcdefgh 12345678\par
+{\textdir TRT \f@t ^^^^0628^^^^0650^^^^0633^^^^0652^^^^0645^^^^0650 ^^^^06dd^^^^0661 ^^^^06d6 ^^^^0627^^^^0644^^^^0644^^^^0651^^^^064e^^^^0647^^^^0650}\par
+\directlua{luaotfload.add_fallback('fb@s', {'file:texgyrepagella-regular.otf:mode=node;+smcp', 'file:amiri-regular.ttf:mode=node'})}\deffont{f@t}="file:mpchessfont.ttf:mode=node;fallback=fb@s"
+\directlua{luaotfload.add_fallback('fx@s')}\deffont{f@t}="file:lmroman10-regular.otf:mode=node;fallback=fx@s"
+\directlua{luaotfload.add_fallback('fy@s', {})}\deffont{f@t}="file:lmroman10-regular.otf:mode=node;fallback=fy@s"
+\directlua{luaotfload.add_multiscript('ms@s', {latn = 'file:texgyreheros-regular.otf:mode=node', arab = 'file:nosuch.otf'})}\deffont{f@t}="file:lmroman10-regular.otf:mode=node;multiscript=ms@s"
+\directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.font_has_glyph(id, 0x628))..' '..show(luaotfload.aux.font_has_glyph(id, 0x1F600))..' '..show(luaotfload.aux.font_has_glyph(id, 0x4E2D)))}
+\directlua{local t = font.getfont(font.id('f@t')) if t then showtable('fonts', t.fonts or {}, 2) texio.write_nl(show(t.type)) end}
+== otf-spacing
+\f@t @w fi ffl AVA @w. @w, @w; @w efficient office\par
+\setbox@r\hbox{\f@t AVA fi ffl To @w}\showbox@r \directlua{glyphs(@r)}
+\setbox@r\vbox{\hsize=1@s0pt \f@t @w @w @w, @w. @w ``@w'' @w -- @w.\par}\showbox@r
+\setbox@r\vbox{\hsize=1@s5pt \tolerance=10000 \f@t @w @w @w @w @w @w\par}\showbox@r \directlua{glyphs(@r)}
+\adjustspacing=@t \protrudechars=@t
+\f@t\expandglyphsinfont\f@t @s0 @s0 5 @w @w
+\f@t\rpcode\f@t`.=@a \rpcode\f@t`,=@b \lpcode\f@t`A=@a \efcode\f@t`a=@b @w, @w.
+\message{[\the\lpcode\f@t@c,\the\rpcode\f@t@c,\the\efcode\f@t@c,\the\rpcode\f@t`.,\the\lpcode\f@t``]}
+\setbox@r\vbox{\hsize=1@s0pt \f@t @w @w @w.\par \unskip\unpenalty\setbox@r\lastbox \message{[\leftmarginkern@r,\rightmarginkern@r]}}
+{\f@t\letterspacefont\ls\f@t @s0 \ls @w fi}\par
+\setbox@r\hbox spread @e{\f@t @w @w fi}\showbox@r
+\setbox@r\hbox to 1@s0pt{\f@t @w @w @w}\showbox@r
+\f@t\directlua{local d = luaotfload.letterspace or {} texio.write_nl(table.concat(sorted(d), ' '))} @w
+\directlua{local t = font.getfont(font.id('f@t')) if t then texio.write_nl(show(t.extend)..' '..show(t.slant)..' '..show(t.squeeze)..' '..show(t.mode)..' '..show(t.width)..' '..show(t.stretch)..' '..show(t.shrink)..' '..show(t.step)) end}
+\directlua{local t = font.getfont(font.id('f@t')) if t then local c = t.characters[65] or {} texio.write_nl(show(c.left_protruding)..' '..show(c.right_protruding)..' '..show(c.expansion_factor)..' '..show((t.characters[46] or {}).right_protruding)) end}
+\directlua{for n in node.traverse(tex.box[@r] and tex.box[@r].head) do if n.id == node.id('whatsit') then texio.write_nl('whatsit '..n.subtype..' '..show(n.data)..' '..show(n.stack)..' '..show(n.command)) end end}
+\f@t @w {\f@r @w fi} \f@t AV\par
+\f@t A\kern@d V f\/i @w\par
+{\f@t\spaceskip=@e @w fi. @w}\par

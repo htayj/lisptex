@@ -1,0 +1,564 @@
+(in-package :lisptex.engine.tests)
+
+;;; The M8 families: plain TeX documents that read luaotfload.sty and set text in OpenType and
+;;; TrueType fonts. A program is what luatex.ini reads, luaotfload, five fonts \f0 to \f4 made
+;;; from atoms, fragments of otf-fragments.txt and a report. Both engines run at level 2, in DVI
+;;; mode, and the DVI files are compared octet by octet.
+;;;
+;;; Fonts and caches. Every run has its own cache, the directory "cache" under the run directory
+;;; (TEXMFCACHE and TEXMFVAR), so the engines never write to the same file and what a run
+;;; writes there is compared like its other files. The reference makes the name database and
+;;; the font caches once per session (WARM-CACHE); each run starts with a copy of the database
+;;; and of the caches of the fonts its program names. The database holds the fonts of TeX Live
+;;; and of LISPTEX_TEST_FONTS (OSFONTDIR), and not those of the host: the programs replace
+;;; luaotfload's reader of fonts.conf, and luaotfload.conf turns the rescan for unknown names off.
+;;; The family OTF-COLD starts without any of this, so there both engines write the database
+;;; and the caches themselves.
+
+(defparameter *otf-fragments*
+  (read-fragments "tests/engine/builder-fragments.txt" "tests/engine/otf-fragments.txt"))
+
+(defun otf-section (name)
+  (or (gethash name *otf-fragments*) (error "no fragments ~A" name)))
+
+(defun otf-fragment (name atom &optional (rotate 0))
+  (destructuring-bind (i a b) atom
+    (let ((numbers (list i a b)))
+      (fill-fragment (pick (otf-section name) (nth (mod rotate 3) numbers))
+                     (nth (mod (+ rotate 1) 3) numbers)
+                     (nth (mod (+ rotate 2) 3) numbers)))))
+
+(defparameter *otf-preamble*
+  '("\\input luatexconfig.tex"
+    "\\input luatexiniconfig.tex"
+    "\\input load-unicode-data.tex"
+    "\\input etex.src"
+    "\\outputmode=0"
+    "\\directlua{pdf = pdf or {}}"
+    "\\input luaotfload.sty"
+    "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}"))
+
+(defparameter *otf-fonts*
+  '(("lmroman10-regular.otf" "Latin Modern Roman")
+    ("lmroman10-bold.otf" "Latin Modern Roman/B")
+    ("lmroman10-italic.otf" "Latin Modern Roman/I")
+    ("lmroman10-bolditalic.otf" "Latin Modern Roman/BI")
+    ("lmroman12-regular.otf" "Latin Modern Roman/S=12")
+    ("lmroman7-regular.otf" "Latin Modern Roman/S=7")
+    ("lmromancaps10-regular.otf" "Latin Modern Roman Caps")
+    ("lmromanslant10-regular.otf" "Latin Modern Roman Slanted")
+    ("lmsans10-regular.otf" "Latin Modern Sans")
+    ("lmsans10-bold.otf" "Latin Modern Sans/B")
+    ("lmmono10-regular.otf" "Latin Modern Mono")
+    ("lmmonoprop10-regular.otf" "Latin Modern Mono Prop")
+    ("texgyretermes-regular.otf" "TeX Gyre Termes")
+    ("texgyretermes-bold.otf" "TeX Gyre Termes/B")
+    ("texgyretermes-italic.otf" "TeX Gyre Termes/I")
+    ("texgyretermes-bolditalic.otf" "TeX Gyre Termes/BI")
+    ("texgyrepagella-regular.otf" "TeX Gyre Pagella")
+    ("texgyrepagella-italic.otf" "TeX Gyre Pagella/I")
+    ("texgyreheros-regular.otf" "TeX Gyre Heros")
+    ("texgyreheroscn-bold.otf" "TeX Gyre Heros Cn/B")
+    ("texgyrebonum-regular.otf" "TeX Gyre Bonum")
+    ("texgyreschola-regular.otf" "TeX Gyre Schola")
+    ("texgyreadventor-regular.otf" "TeX Gyre Adventor")
+    ("texgyrecursor-regular.otf" "TeX Gyre Cursor")
+    ("texgyrechorus-mediumitalic.otf" "TeX Gyre Chorus")
+    ("Philokalia-Regular.otf" "Philokalia")
+    ("mpchessfont.ttf" nil)
+    ("amiri-regular.ttf" "Amiri")
+    ("notonastaliq.ttf" "Noto Nastaliq Urdu")
+    ("Rajdhani-Regular.ttf" "Rajdhani")
+    ("notocoloremoji-subset.ttf" nil)
+    ("TwitterColorEmoji-SVGinOT.ttf" nil)
+    ("amiriquran-colored.ttf" nil)
+    ("latinmodern-math.otf" "Latin Modern Math")
+    ("texgyretermes-math.otf" "TeX Gyre Termes Math")
+    ("texgyrepagella-math.otf" "TeX Gyre Pagella Math")
+    ("texgyrebonum-math.otf" "TeX Gyre Bonum Math")
+    ("texgyreschola-math.otf" "TeX Gyre Schola Math")
+    ("texgyredejavu-math.otf" "TeX Gyre DejaVu Math"))
+  "File and, where the name database has one, a request by name for the same font.")
+
+(defparameter *latin-fonts* (subseq *otf-fonts* 0 26))
+(defparameter *script-fonts*
+  (append (subseq *otf-fonts* 27 30) (subseq *otf-fonts* 27 30)
+          (list (nth 0 *otf-fonts*) (nth 12 *otf-fonts*) (nth 25 *otf-fonts*))))
+(defparameter *odd-fonts* (append (subseq *otf-fonts* 26 33) (subseq *otf-fonts* 0 4)))
+(defparameter *math-fonts* (subseq *otf-fonts* 33))
+
+(defparameter *otf-features*
+  #("+liga" "-liga" "+kern" "-kern" "+smcp" "+onum" "+lnum" "+pnum" "+tnum" "+ss01" "+ss02"
+    "+zero" "+c2sc" "+tlig" "-tlig" "+dlig" "+hlig" "+frac" "+sups" "+case" "+cpsp" "+trep"
+    "+itlc" "-itlc" "+anum" "+calt" "-calt" "+clig" "-clig" "+salt" "+swsh" "+ss03" "+cv01"
+    "+aalt" "+sinf" "+subs" "+numr" "+dnom" "+ordn" "+titl" "+locl" "-locl" "+mark" "-mark"
+    "+mkmk" "-mkmk" "+ccmp" "-ccmp" "+rlig" "-rlig" "+init" "+medi" "+fina" "+isol" "-curs"
+    "script=latn" "script=grek" "script=cyrl" "script=arab" "script=deva" "script=dev2"
+    "script=dflt" "script=auto" "language=dflt" "language=TRK" "language=ROM" "language=DEU"
+    "language=NLD" "language=URD" "language=HIN" "language=PLK" "onum=true" "liga=false"
+    "kern=yes" "smcp=no" "ss01=2" "salt=3" "tlig=true" "protrusion=default"
+    "expansion=default" "itlc=yes" "liga" "+pnum;+onum" "+smcp;+c2sc" "-liga;-kern"
+    "script=latn;language=TRK" "script=latn;language=ROM;+locl" "+liga;+liga" "+liga;-liga"))
+
+(defun otf-size (a b)
+  (case (mod (+ a b) 9)
+    ((0 1) "")
+    (2 (format nil " at ~Dpt" (+ 5 (mod a 12))))
+    (3 (format nil " at ~D.~Dpt" (+ 6 (mod b 9)) (mod a 10)))
+    (4 (format nil " scaled ~D" (+ 600 (* 50 (mod a 20)))))
+    (5 " at 10pt")
+    (6 (format nil " at ~Dsp" (+ 400000 (* 1009 a))))
+    (7 (format nil " at ~Dbp" (+ 6 (mod b 8))))
+    (t (format nil " scaled\\magstep~D" (mod a 4)))))
+
+(defun otf-request (entry form)
+  "How the font ENTRY is asked for: by file or, if it has one, by name."
+  (destructuring-bind (file name) entry
+    (if name
+        (case (mod form 8)
+          (0 (format nil "file:~A" file))
+          (1 (format nil "[~A]" file))
+          (2 (format nil "name:~A" name))
+          (3 name)
+          (4 (format nil "file:~A" (subseq file 0 (position #\. file :from-end t))))
+          (5 (format nil "[~A]" (subseq file 0 (position #\. file :from-end t))))
+          (6 name)
+          (t (format nil "kpse:~A" file)))
+        (if (evenp form) (format nil "file:~A" file) (format nil "[~A]" file)))))
+
+(defun otf-feature-list (modes atom &optional extra)
+  (destructuring-bind (i a b) atom
+    (let ((count (mod (+ i b) 5)))
+      (append (let ((mode (pick modes (+ i a))))
+                (and mode (list (format nil "mode=~A" mode))))
+              extra
+              (loop for k below count
+                    collect (pick *otf-features* (+ (* 31 k a) (* 7 b) k i)))))))
+
+(defun otf-definition (index fonts modes atom &optional extra)
+  "\\font for \\f INDEX: a font of FONTS in one of MODES with some features and a size."
+  (destructuring-bind (i a b) atom
+    (let* ((request (otf-request (pick fonts i) (+ a (floor i 7))))
+           (features (otf-feature-list modes atom extra))
+           (spec (format nil "~A~@[:~{~A~^;~}~]" request features)))
+      (format nil "\\deffont{f~D}=~A~A " index
+              (if (zerop (mod b 4)) (format nil "{~A}" spec) (format nil "\"~A\"" spec))
+              (otf-size a b)))))
+
+(defparameter *otf-setup*
+  '("\\tracingonline=1 \\showboxbreadth=10000 \\showboxdepth=100 "
+    "\\hsize=220pt \\vsize=300pt \\parindent=12pt \\tolerance=2000 \\baselineskip=13pt "
+    "\\def\\f#1{\\csname f#1\\endcsname}"
+    "\\def\\deffont#1{\\expandafter\\font\\csname #1\\endcsname}"
+    "\\directlua{"
+    " function sorted(t) local k = {} for n in pairs(t) do"
+    " if type(n) == 'string' or type(n) == 'number' then k[\\string#k+1] = n end end"
+    " table.sort(k, function(a, b) local ta, tb = type(a), type(b)"
+    " if ta == tb then return a < b end return ta < tb end) return k end"
+    " function show(v) local t = type(v) if t == 'number' then"
+    " if math.type(v) == 'integer' then return tostring(v) end return string.format('\\csstring\\%.6g', v)"
+    " elseif t == 'string' or t == 'boolean' or t == 'nil' then return tostring(v) end return t end"
+    " function showtable(label, t, depth) depth = depth or 1"
+    " if type(t) \\string~= 'table' then texio.write_nl(label..'='..show(t)) return end"
+    " local parts = {} for _, k in ipairs(sorted(t)) do local v = t[k]"
+    " if type(v) == 'table' and depth > 1 then showtable(label..'.'..tostring(k), v, depth - 1)"
+    " else parts[\\string#parts+1] = tostring(k)..'='..show(v) end end"
+    " texio.write_nl(label..': '..table.concat(parts, ' ')) end"
+    " function fontinfo(id) local t = font.getfont(id)"
+    " if not t then texio.write_nl('font '..tostring(id)..' is not a Lua font') return end"
+    " texio.write_nl('font '..show(t.name)..' / '..show(t.fullname)..' / '..show(t.psname)"
+    "..' / '..show(t.fontname)..' size '..show(t.size)..' design '..show(t.designsize)"
+    "..' format '..show(t.format)..' type '..show(t.type)..' embedding '..show(t.embedding)"
+    "..' bytes '..show(t.encodingbytes)..' units '..show(t.units_per_em))"
+    " showtable(' parameters', t.parameters)"
+    " showtable(' properties', t.properties)"
+    " showtable(' features', t.specification and t.specification.features"
+    " and t.specification.features.normal)"
+    " local n, w, h, d, k, l = 0, 0, 0, 0, 0, 0"
+    " for _, c in ipairs(sorted(t.characters or {})) do local ch = t.characters[c]"
+    " n = n + 1 w = w + (ch.width or 0) h = h + (ch.height or 0) d = d + (ch.depth or 0)"
+    " if ch.kerns then for _ in pairs(ch.kerns) do k = k + 1 end end"
+    " if ch.ligatures then for _ in pairs(ch.ligatures) do l = l + 1 end end end"
+    " texio.write_nl(' characters '..n..' widths '..show(w)..' heights '..show(h)"
+    "..' depths '..show(d)..' kerns '..k..' ligatures '..l) end"
+    " function glyphs(box) local parts = {}"
+    " local function walk(h) for n in node.traverse(h) do"
+    " if n.id == node.id('glyph') then parts[\\string#parts+1] = string.format("
+    "'\\csstring\\%d:\\csstring\\%d:\\csstring\\%d:\\csstring\\%d:\\csstring\\%d', n.font, n.char, n.width, n.xoffset, n.yoffset)"
+    " elseif n.id == node.id('hlist') or n.id == node.id('vlist') then walk(n.head)"
+    " elseif n.id == node.id('disc') then walk(n.replace) end end end"
+    " walk(tex.box[box] and tex.box[box].head) texio.write_nl('glyphs '..table.concat(parts, ' ')) end}"))
+
+(defparameter *otf-report*
+  '("\\def\\sample{AVA To fi ffl Wo. -- ``xy'' 1234 Office}"
+    "\\setbox3\\vbox{\\hsize=180pt \\f0 \\sample\\ \\f1 \\sample\\ \\f2 \\sample\\ \\f3 \\sample\\ \\f4 \\sample\\par}"
+    "\\showbox3"
+    "\\message{[\\fontname\\f0][\\fontname\\f1][\\fontname\\f2][\\fontname\\f3][\\fontname\\f4][\\fontname\\font]}"
+    "\\directlua{for i = 0, 4 do fontinfo(font.id('f'..i)) end}"
+    "\\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.name) .. ' '"
+    " .. tostring(f.size) .. ' ' .. tostring(f.used)) end}"
+    "\\shipout\\box3"))
+
+(defun otf-source (engine lines)
+  (format nil "%% engine: ~A~%~{~A~%~}"
+          engine (append *otf-preamble* *reserve-node-memory* *otf-setup* lines '("\\bye"))))
+
+(defun otf-engine (modes atoms)
+  "harf needs LuaHBTeX; the other modes run in either engine."
+  (cond ((member "harf" modes :test #'equal) "luahbtex")
+        ((oddp (reduce #'+ (first atoms))) "luahbtex")
+        (t "luatex")))
+
+(defun otf-program (fonts modes sections atoms &key (setup '()) extra (engine (otf-engine modes atoms)))
+  "The first five atoms define \\f0 to \\f4, the others pick fragments of SECTIONS."
+  (let* ((padded (append atoms (loop repeat 5 collect (first atoms))))
+         (definitions (loop for index below 5
+                            for atom in padded
+                            collect (otf-definition index fonts modes atom
+                                                    (and extra (funcall extra atom)))))
+         (body (nthcdr (min 5 (1- (length atoms))) atoms)))
+    (otf-source engine
+                (append definitions (list "\\f0 ") setup
+                        (loop for atom in body
+                              collect (otf-fragment (pick sections (third atom)) atom))
+                        (list "\\par")
+                        *otf-report*))))
+
+;;; Running a program.
+
+(defun source-engine (source)
+  (let* ((start (length "%% engine: "))
+         (end (position #\Newline source)))
+    (subseq source start end)))
+
+(defun otf-engines (name)
+  (let ((subject (harness:subject-engine)))
+    (values (harness:reference-engine name)
+            (harness:make-engine :name "lisptex"
+                                 :command (append (harness:engine-command subject)
+                                                  (list (format nil "--engine=~A" name)))
+                                 :dialect :lisptex))))
+
+(defun otf-environment ()
+  (list "TEXMFCACHE=cache" "TEXMFVAR=cache"
+        (format nil "OSFONTDIR=~A" (or (uiop:getenvp "LISPTEX_TEST_FONTS") ""))))
+
+(defparameter *otf-configuration* (format nil "[db]~%update-live = false~%"))
+
+(defvar *warm-cache* nil "The files of the session's cache as (NAME . PATHNAME).")
+
+(defun warm-source ()
+  (otf-source "luatex"
+              (append (list "\\font\\x={name:Latin Modern Roman} ")
+                      (loop for (file) in *otf-fonts*
+                            collect (format nil "\\font\\x={file:~A:mode=node} " file)))))
+
+(defun warm-cache ()
+  "The reference writes the name database and the cache of every font of *OTF-FONTS* once; the
+files are kept for the session."
+  (or *warm-cache*
+      (let* ((harness:*read-limit* (* 256 1024 1024))
+             (run (harness:run-engine (harness:reference-engine) (warm-source)
+                                      :level 1 :environment (otf-environment) :timeout 600))
+             (directory (uiop:ensure-directory-pathname
+                         (sb-posix:mkdtemp (uiop:native-namestring
+                                            (merge-pathnames "lisptex-otf-warm-XXXXXX"
+                                                             (uiop:temporary-directory)))))))
+        (setf *warm-cache*
+              (loop for (name . text) in (harness:run-files run)
+                    when (and (uiop:string-prefix-p "cache/" name)
+                              (not (search "lookup-cache" name)))
+                      collect (let ((path (merge-pathnames (uiop:parse-unix-namestring name)
+                                                           directory)))
+                                (with-open-file (out (ensure-directories-exist path)
+                                                     :direction :output :if-exists :supersede
+                                                     :external-format :latin-1)
+                                  (write-string text out))
+                                (cons name path))))
+        (unless (find "names" *warm-cache* :key #'car :test #'search)
+          (error "the reference wrote no name database:~%~A" (harness:run-terminal run)))
+        *warm-cache*)))
+
+(defun cache-file-font (name)
+  "The font file that the cache file NAME belongs to, or NIL for the name database."
+  (and (search "/fonts/" name)
+       (let ((base (pathname-name (uiop:parse-unix-namestring name))))
+         (first (find base *otf-fonts* :test #'string-equal
+                                       :key (lambda (entry) (pathname-name (first entry))))))))
+
+(defun font-mentioned-p (entry source)
+  (destructuring-bind (file name) entry
+    (or (search (pathname-name file) source)
+        (and name (search (subseq name 0 (or (position #\/ name) (length name))) source)))))
+
+(defun otf-inputs (source cold)
+  (cons (cons "luaotfload.conf" (if cold "" *otf-configuration*))
+        (unless cold
+          (loop for (name . path) in (warm-cache)
+                for font = (cache-file-font name)
+                when (or (null font)
+                         (font-mentioned-p (find font *otf-fonts* :key #'first :test #'string=)
+                                           source))
+                  collect (cons name path)))))
+
+(defun otf-verdict (source &key cold)
+  (multiple-value-bind (reference subject) (otf-engines (source-engine source))
+    (let* ((comparison (harness:compare source :level 2 :timeout *program-timeout*
+                                               :reference reference :subject subject
+                                               :environment (otf-environment)
+                                               :inputs (otf-inputs source cold)))
+           (reference (harness:comparison-reference comparison))
+           (subject (harness:comparison-subject comparison)))
+      (values (cond ((eq :timeout (harness:run-status reference)) :timed-out)
+                    ((and (eq :signaled (harness:run-status reference))
+                          (or (eq :signaled (harness:run-status subject))
+                              (and (eq :exited (harness:run-status subject))
+                                   (not (eql 0 (harness:run-code subject))))))
+                     :crashed)
+                    ((and (harness:clean-p comparison) (same-opaque-files-p comparison)) :agreed)
+                    (t :diverged))
+              comparison))))
+
+(defun otf-cold-verdict (source)
+  (otf-verdict source :cold t))
+
+(def-generator otf-atoms ()
+  (generator (tuple (builder-atoms) (builder-atoms))))
+
+(defmacro define-otf-family (name render &optional (verdict '#'otf-verdict))
+  `(define-test ,name
+     :parent parity
+     (cond ((and *only-families*
+                 (not (member ,(string name) *only-families* :test #'string=)))
+            (skip "not among LISPTEX_ENGINE_FAMILIES"))
+           ((engines-available-p)
+            (is = 0 (tally-diverged
+                     (check-generated ',name (generator (otf-atoms))
+                                      (lambda (parts) (,render (apply #'append parts)))
+                                      ,verdict))))
+           (t (skip "luatex or build/lisptex is not available")))))
+
+(defparameter *text-sections*
+  #("otf-text" "otf-text" "otf-queries" "otf-text" "otf-lua" "otf-text" "otf-queries"))
+
+(defun render-otf-base (atoms)
+  (otf-program *latin-fonts* '("base") *text-sections* atoms))
+
+(defun render-otf-node (atoms)
+  (otf-program *latin-fonts* '("node" "node" "node" nil) *text-sections* atoms))
+
+(defun render-otf-harf (atoms)
+  (otf-program *latin-fonts* '("harf") *text-sections* atoms))
+
+(defun render-otf-mixed (atoms)
+  (otf-program *latin-fonts* '("node" "base" "harf" nil "node" "base") *text-sections* atoms
+               :engine "luahbtex"))
+
+(defun render-otf-scripts (atoms)
+  (otf-program *script-fonts* '("node" "harf" "node" "harf" "base")
+               #("otf-scripts" "otf-scripts" "otf-queries" "otf-scripts" "otf-lua" "otf-text")
+               atoms :engine "luahbtex"))
+
+(defun render-otf-fallback (atoms)
+  (otf-program *odd-fonts* '("node" "harf" "node" "base")
+               #("otf-fallback" "otf-fallback" "otf-queries" "otf-text" "otf-fallback" "otf-scripts")
+               atoms :engine "luahbtex"
+               :setup (otf-section "otf-fallback-setup")))
+
+(defun spacing-feature (atom)
+  (destructuring-bind (i a b) atom
+    (list (pick #("letterspace=@s" "letterspace=-@t" "letterspace=1@s.@t" "kernfactor=0.@s"
+                  "color=@x" "color=0000FF" "expansion=default" "protrusion=default"
+                  "expansion=quality;protrusion=quality" "protrusion=punctuation"
+                  "extend=1.@s" "slant=0.@t" "embolden=@t" "squeeze=0.9" "upper" "lower"
+                  "letterspace=@s;-liga" "letterspace=@s;liga=true" "tlig;trep"
+                  "expansion=default;protrusion=default;letterspace=@t")
+                (+ i b))
+          a b)))
+
+(defun fill-feature (template a b)
+  (let ((text (fill-fragment template a b))
+        (colour (format nil "~6,'0X" (mod (* 65537 (+ a (* 1000 b))) #x1000000))))
+    (let ((at (search "@x" text)))
+      (if at
+          (concatenate 'string (subseq text 0 at) colour (subseq text (+ at 2)))
+          text))))
+
+(defun render-otf-spacing (atoms)
+  (otf-program *latin-fonts* '("node" "base" "node" "harf" nil)
+               #("otf-spacing" "otf-text" "otf-spacing" "otf-queries" "otf-text")
+               atoms :engine "luahbtex"
+               :setup (list "\\adjustspacing=2 \\protrudechars=2 ")
+               :extra (lambda (atom) (list (apply #'fill-feature (spacing-feature atom))))))
+
+(defun render-otf-errors (atoms)
+  (otf-program *latin-fonts* '("node" "base" "harf" nil)
+               #("otf-errors" "otf-errors" "otf-text" "otf-errors" "otf-queries" "otf-lua")
+               atoms :engine "luahbtex"))
+
+(defun render-otf-cold (atoms)
+  "Two of the same few fonts, so that a cold run stays short."
+  (otf-program (subseq *otf-fonts* 0 3) '("node" "base") #("otf-text" "otf-queries")
+               (subseq atoms 0 (min 7 (length atoms))) :engine "luatex"))
+
+(define-otf-family otf-base render-otf-base)
+(define-otf-family otf-node render-otf-node)
+(define-otf-family otf-harf render-otf-harf)
+(define-otf-family otf-mixed render-otf-mixed)
+(define-otf-family otf-scripts render-otf-scripts)
+(define-otf-family otf-fallback render-otf-fallback)
+(define-otf-family otf-spacing render-otf-spacing)
+(define-otf-family otf-errors render-otf-errors)
+(define-otf-family otf-cold render-otf-cold #'otf-cold-verdict)
+
+;;; OpenType math. The fonts of families 0 to 3 are one OpenType math font in three sizes, read
+;;; by luaotfload, with Unicode math codes set by hand as unicode-math would. The formulas are
+;;; those of math.lisp, grown from the numbers of the atoms, with the delimiters, accents and
+;;; radicals of Unicode in place of the Computer Modern ones.
+
+(defparameter *otf-math-delimiters*
+  #("(" ")" "[" "]" "|" "." "/" "<" ">" "\\Udelimiter 4 0 \"7B " "\\Udelimiter 5 0 \"7D "
+    "\\Udelimiter 4 0 \"230A " "\\Udelimiter 0 0 \"2016 " "\\Udelimiter 0 0 \"2191 "
+    "\\Udelimiter 4 0 \"27E6 " "\\Udelimiter 5 0 \"230B " "\\Udelimiter 0 0 \"21D5 "))
+
+(defparameter *otf-math-accents*
+  #("\\Umathaccent 0 0 \"302 " "\\Umathaccent 0 0 \"303 " "\\Umathaccent 0 0 \"20D7 "
+    "\\Umathaccent fixed 0 0 \"302 " "\\Umathaccent bottom 0 0 \"332 "
+    "\\Umathaccent both 0 0 \"302 0 0 \"330 " "\\Umathaccent overlay 0 0 \"338 "
+    "\\Umathaccent 0 0 \"305 " "\\Umathaccent 0 0 \"23DE " "\\Umathaccent bottom 0 0 \"23DF "
+    "\\Umathaccent 0 0 \"302 fraction 500 " "\\Umathaccent top fixed 0 0 \"30C "
+    "\\Umathaccent 0 0 \"307 " "\\Umathaccent both fixed 0 0 \"303 fixed 0 0 \"331 "))
+
+(defparameter *otf-math-radicals*
+  #("\\Uradical 0 \"221A " "\\Uradical width 20pt 0 \"221A " "\\Udelimiterover 0 \"23DE "
+    "\\Udelimiterunder 0 \"23DF " "\\Uoverdelimiter 0 \"23DE " "\\Uunderdelimiter 0 \"23DF "
+    "\\Udelimiterover width 30pt left 0 \"2192 " "\\Uhextensible width 25pt 0 \"2192 "
+    "\\Uroot 0 \"221A {3}" "\\Uroot 0 \"221A {n+1}" "\\Uunderdelimiter 0 \"2190 "
+    "\\Uoverdelimiter 0 \"23B4 " "\\Uhextensible middle width 40pt 0 \"21D2 "))
+
+(defparameter *otf-math-texts*
+  #("\\hbox{ab}" "\\hbox{}" "\\vcenter{\\hbox{x}}" "\\vcenter to 20pt{\\hbox{x}\\hbox{y}}"
+    "\\vbox{\\hbox{u}}" "\\raise2pt\\hbox{r}" "\\vcenter spread 3pt{\\hrule height 2pt}"
+    "\\hbox to 12pt{q\\hss}" "\\copy1 " "\\lower1pt\\hbox{$z$}" "\\vtop{\\hbox{t}}"
+    "\\char`\\x " "\\Umathchar 0 0 \"1D6FD " "\\Umathchar 1 0 \"220F " "\\Umathchar 1 0 \"222C "
+    "\\Udelimiter 4 0 \"28 " "\\hbox{\\f0 fi AV}" "\\Umathchar 3 0 \"2264 "
+    "\\Umathchar 2 0 \"2297 " "\\Umathchar 0 0 \"2202 " "\\Umathchar 0 0 \"210F "
+    "\\Umathchar 7 0 \"1D7CE " "\\Umathchar 0 0 \"2032 " "{\\fam4 ab}"))
+
+(defmacro with-otf-math (&body body)
+  `(let ((*math-delimiters* *otf-math-delimiters*)
+         (*math-accents* *otf-math-accents*)
+         (*math-radicals* *otf-math-radicals*)
+         (*math-texts* *otf-math-texts*))
+     ,@body))
+
+(defun otf-math-fonts (atom)
+  (destructuring-bind (i a b) atom
+    (let* ((file (first (pick *math-fonts* i)))
+           (size (pick #(10 10 12 9 11 14.4 8) a))
+           (text (pick *latin-fonts* b)))
+      (list (format nil "\\font\\mt=\"[~A]:mode=base;script=math\" at ~Apt " file size)
+            (format nil "\\font\\ms=\"[~A]:mode=base;script=math;ssty=1\" at ~,2Fpt " file (* 0.7 size))
+            (format nil "\\font\\mss=\"[~A]:mode=base;script=math;ssty=2\" at ~,2Fpt " file (* 0.5 size))
+            (format nil "\\deffont{f0}=\"[~A]:mode=~A\" at ~Apt "
+                    (first text) (pick #("node" "base") i) size)))))
+
+(defparameter *otf-math-setup*
+  '("\\textfont0=\\mt \\scriptfont0=\\ms \\scriptscriptfont0=\\mss "
+    "\\textfont1=\\mt \\scriptfont1=\\ms \\scriptscriptfont1=\\mss "
+    "\\textfont2=\\mt \\scriptfont2=\\ms \\scriptscriptfont2=\\mss "
+    "\\textfont3=\\mt \\scriptfont3=\\ms \\scriptscriptfont3=\\mss "
+    "\\textfont4=\\f0 \\scriptfont4=\\f0 \\scriptscriptfont4=\\f0 "
+    "\\directlua{for c = 0, 25 do tex.setmathcode(0x61 + c, {7, 0, c == 7 and 0x210E or 0x1D44E + c})"
+    " tex.setmathcode(0x41 + c, {7, 0, 0x1D434 + c}) end"
+    " for c = 0x30, 0x39 do tex.setmathcode(c, {7, 0, c}) end}"
+    "\\Umathcode`\\+=\"2 \"0 \"2B \\Umathcode`\\-=\"2 \"0 \"2212 \\Umathcode`\\==\"3 \"0 \"3D "
+    "\\Umathcode`\\<=\"3 \"0 \"3C \\Umathcode`\\>=\"3 \"0 \"3E \\Umathcode`\\(=\"4 \"0 \"28 "
+    "\\Umathcode`\\)=\"5 \"0 \"29 \\Umathcode`\\[=\"4 \"0 \"5B \\Umathcode`\\]=\"5 \"0 \"5D "
+    "\\Umathcode`\\,=\"6 \"0 \"2C \\Umathcode`\\;=\"6 \"0 \"3B \\Umathcode`\\.=\"0 \"0 \"2E "
+    "\\Umathcode`\\/=\"0 \"0 \"2F \\Umathcode`\\|=\"0 \"0 \"7C \\Umathcode`\\!=\"5 \"0 \"21 "
+    "\\Udelcode`\\(=\"0 \"28 \\Udelcode`\\)=\"0 \"29 \\Udelcode`\\[=\"0 \"5B \\Udelcode`\\]=\"0 \"5D "
+    "\\Udelcode`\\|=\"0 \"7C \\Udelcode`\\/=\"0 \"2F \\Udelcode`\\<=\"0 \"27E8 \\Udelcode`\\>=\"0 \"27E9 "
+    "\\Udelcode`\\.=-1 "
+    "\\Umathchardef\\alpha=\"0 \"0 \"1D6FC \\Umathchardef\\sum=\"1 \"0 \"2211 "
+    "\\Umathchardef\\int=\"1 \"0 \"222B \\Umathchardef\\times=\"2 \"0 \"D7 "
+    "\\Umathchardef\\in=\"3 \"0 \"2208 \\Umathchardef\\infty=\"0 \"0 \"221E "
+    "\\def\\sqrt{\\Uradical \"0 \"221A }"
+    "\\setbox1\\hbox{ab\\kern3pt\\hskip 2pt plus 1pt}"))
+
+(defparameter *otf-math-constants*
+  '("\\directlua{local t = font.getfont(font.id('mt')) or {} showtable('MathConstants', t.MathConstants or {})"
+    " showtable('mathparameters', t.mathparameters or {})"
+    " for _, c in ipairs{0x28, 0x221A, 0x2211, 0x222B, 0x302, 0x23DE, 0x7B, 0x1D453} do"
+    " local ch = (t.characters or {})[c] or {} showtable('char '..c, ch)"
+    " showtable(' vert '..c, ch.vert_variants or {}, 2) showtable(' horiz '..c, ch.horiz_variants or {}, 2)"
+    " showtable(' mathkern '..c, ch.mathkern or {}, 3) end}"
+    "\\message{[\\the\\Umathaxis\\textstyle,\\the\\Umathaxis\\scriptstyle,\\the\\Umathquad\\displaystyle,"
+    "\\the\\Umathfractionrule\\textstyle,\\the\\Umathradicalrule\\displaystyle,"
+    "\\the\\Umathoperatorsize\\displaystyle,\\the\\Umathsupshiftup\\crampedtextstyle,"
+    "\\the\\Umathsubshiftdown\\scriptscriptstyle,\\the\\Umathlimitabovevgap\\displaystyle,"
+    "\\the\\Umathstackvgap\\textstyle,\\the\\Umathradicalkern\\textstyle,"
+    "\\the\\Umathradicaldegreeraise\\textstyle,\\the\\Umathspaceafterscript\\textstyle,"
+    "\\the\\Umathconnectoroverlapmin\\textstyle,\\the\\Umathfractiondelsize\\displaystyle]}"
+    "\\message{[\\the\\fontdimen22\\mt,\\the\\fontdimen6\\ms,\\fontname\\mt,\\fontname\\mss]}"))
+
+(defun otf-math-program (atoms lines)
+  (otf-source (if (evenp (first (first atoms))) "luatex" "luahbtex")
+              (append (otf-math-fonts (first atoms)) *otf-math-setup* lines
+                      (and (zerop (mod (second (first atoms)) 3)) *otf-math-constants*)
+                      (list "\\showbox2" *box-report* "\\shipout\\box2"))))
+
+(defun render-otf-math-inline (atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
+    (declare (ignore second))
+    (with-otf-math
+      (otf-math-program
+       atoms
+       (list (format nil "\\setbox2\\hbox~A{~A$~A$~A}"
+                     (pick #("" "" " to 150pt" " spread 5pt") (second first))
+                     (pick #("" "a" "\\mathsurround=2pt " "\\f0 fi ") (third first))
+                     (math-formula rest)
+                     (pick #("" "b" "\\hfil" " c") (first first))))))))
+
+(defun render-otf-math-parameters (atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
+    (with-otf-math
+      (otf-math-program
+       atoms
+       (append (math-fragments "params" (list first second))
+               (math-fragments "params" (subseq atoms 0 (min 3 (length atoms))) 1)
+               (list (format nil "\\setbox2\\hbox{$~A$}" (math-formula rest))
+                     (math-fragment "param-reads" first 2)
+                     (math-fragment "param-reads" second 2)))))))
+
+(defun render-otf-math-displays (atoms)
+  (multiple-value-bind (first second rest) (math-atoms atoms)
+    (with-otf-math
+      (otf-math-program
+       atoms
+       (append (list "\\setbox2\\vbox{%")
+               (joined (math-fragments "display-params" (list first second)))
+               (list (format nil "~A$$~A~A~A$$~A\\par"
+                             (math-fragment "display-before" first 1)
+                             (math-fragment "display-inside" second 1)
+                             (math-formula rest)
+                             (math-fragment "display-eqno" first 2)
+                             (math-fragment "display-after" second 2))
+                     "\\showlists}"))))))
+
+(defun render-otf-math-styles (atoms)
+  "The same formula in the eight styles, so that every size of the font and its script variants
+are used."
+  (multiple-value-bind (first second rest) (math-atoms atoms)
+    (declare (ignore first second))
+    (with-otf-math
+      (let ((formula (math-formula rest)))
+        (otf-math-program
+         atoms
+         (list (format nil "\\setbox2\\vbox{~{\\hbox{$~A~A$}~}}"
+                       (loop for style across *math-styles* collect style collect formula))))))))
+
+(define-otf-family otf-math-inline render-otf-math-inline)
+(define-otf-family otf-math-parameters render-otf-math-parameters)
+(define-otf-family otf-math-displays render-otf-math-displays)
+(define-otf-family otf-math-styles render-otf-math-styles)
