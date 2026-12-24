@@ -87,7 +87,8 @@ Calls to make:
 - `addcharacters` adds math kerns to those a character has, and clears its name, tounicode, kerns,
   ligatures, variants and packet even if the new value is not a table.
 - `setfont` hides characters outside of the new range. Later writes to them go to the character that
-  stands for missing ones, whose dimensions the packer then uses.
+  stands for missing ones, whose dimensions the packer then uses. This includes packets: they do not
+  appear when a later `setfont` widens the range again.
 - Packets of `\letterspacefont` hold scaled points where fix words belong. `\copyfont` of a font with
   `lua` or `scale` commands ends the run ("vf: invalid DVI command (1)").
 - `font.read_vf` gives the checksum with a sign and character widths as fix words.
@@ -121,7 +122,8 @@ negative index, because it pushes values before it reads the type; the library p
     agent-job -- nix develop -c make test JOBS=1 SYSTEMS="lisptex-fontlib"
 
 Random programs define fonts (traditional, wide, math, virtual, partly malformed), change them with
-`setfont`, `addcharacters` and `setexpansion`, and set glyph runs with `node.ligaturing`, `node.kerning` and
+`setfont`, `addcharacters` and `setexpansion` (one kind of program does so to a single font again and again),
+and set glyph runs with `node.ligaturing`, `node.kerning` and
 `node.hpack`. luatex and a Lua state with our libraries run each program; all output, warnings and error
 messages must be equal. Other tests compare `read_tfm` and `read_vf` for fonts of TeX Live and damaged VF
 files, fixed programs, the formulas of lisptex-math's own suite with its table fonts defined through
@@ -134,14 +136,17 @@ On the branch with master merged in:
 
     === summary ===
     PASS      lisptex-fonts               4s
-    PASS      lisptex-pack                8s
-    PASS      lisptex-shape              32s
+    PASS      lisptex-pack                6s
+    PASS      lisptex-shape              36s
     PASS      lisptex-math                9s
-    PASS      lisptex-nodelib            31s
-    PASS      lisptex-shipout             7s
+    PASS      lisptex-nodelib            35s
+    PASS      lisptex-shipout             8s
     PASS      lisptex-pdfbackend          7s
-    PASS      lisptex-engine              5s
-    PASS      lisptex-fontlib            18s
+    PASS      lisptex-engine              4s
+    PASS      lisptex-fontlib            20s
 
-Before the merge, `FONTLIB_TRIALS=2000` compared 8000 programs without a difference
-(82 assertions passed, none failed).
+`FONTLIB_TRIALS=2000` with `FONTLIB_SEED` 533273, 1, 22, 333, 4444 and 55555 compared 60000 programs (five
+kinds, 10000 per seed) without a difference.
+
+Which fields `setfont` and `addcharacters` reset on characters a font has was found by comparing 149 programs
+with luatex, one field at a time, not by reading the source again.
