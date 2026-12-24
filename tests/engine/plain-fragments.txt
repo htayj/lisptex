@@ -1,0 +1,851 @@
+== plain-filler
+The quick brown fox jumps over the lazy dog while the manuscript editor checks every table.
+A demonstration of hyphenation needs supercalifragilistic words and a narrow measure, naturally.
+Typesetting is the composition of text by means of arranging physical types or their digital equivalents.
+Once upon a time, in a distant galaxy called \"O\"o\c c, there lived a computer named R.~J. Drofnats.
+Mr.~Drofnats---or ``R. J.,'' as he preferred to be called---was happiest when he was at work typesetting beautiful documents.
+Paragraphs are broken into lines by an algorithm that considers the paragraph as a whole; differences are noticeable.
+In olden times when wishing still helped one, there lived a king whose daughters were all beautiful.
+Whatsoever things are true, whatsoever things are honest, whatsoever things are just, think on these things.
+Representation of information by professional typographers requires consideration, experimentation and determination.
+@w @w @w @w, @w @w @w; @w @w @w. @w @w @w @w @w @w!
+It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.
+Short line.
+== plain-params
+\vsize=1@spc
+\vsize=2@spc
+\vsize=3@spc \hsize=2@tpc
+\hsize=1@spc
+\hsize=2@spc \parindent=@e
+\hsize=3@tpc
+\parskip=@e plus 1pt
+\parindent=@e
+\baselineskip=1@tpt
+\baselineskip=1@tpt plus 1pt \lineskiplimit=1pt
+\topskip=@e
+\maxdepth=@tpt
+\tolerance=@a
+\tolerance=10000 \hbadness=10000
+\pretolerance=-1
+\raggedbottom
+\raggedbottom \vsize=1@tpc
+\normalbottom
+\nopagenumbers
+\pageno=@s
+\pageno=-@s
+\pageno=@a
+\voffset=@d
+\hoffset=@d
+\voffset=-@e \hoffset=@e
+\magnification=\magstep1
+\magnification=\magstephalf
+\magnification=1@a
+\magnification=2000 \vsize=2@spc
+\headline={\hfil\tenrm @w\hfil}
+\headline={\tenrm\folio\hfil @w}
+\headline={\ifodd\pageno\hfil\tenbf\folio\else\tenbf\folio\hfil\fi}
+\headline={\hrulefill}
+\footline={\hfil}
+\footline={\hss\tenit page \folio\hss}
+\footline={\tenrm\folio\hfil\folio}
+\footline={\ifnum\pageno>1 \hfil\folio\hfil\else\hfil\fi}
+\headline={\tenrm\firstmark\hfil\botmark\hfil\topmark}
+\footline={\tenrm[\topmark][\firstmark][\botmark]\hfil}
+\skip\footins=@e plus 2pt
+\count\footins=5@s0
+\dimen\footins=@e
+\dimen\footins=2@spt
+\skip\topins=@e
+\dimen\topins=3@spt
+\count\topins=@a
+\widowpenalty=@n \clubpenalty=@n
+\interlinepenalty=@a
+\brokenpenalty=@n
+\hyphenpenalty=@n \exhyphenpenalty=@n
+\emergencystretch=@e
+\parfillskip=0pt plus @efil
+\leftskip=@e
+\rightskip=@e plus 1fil
+\lefthyphenmin=@t \righthyphenmin=@s
+\overfullrule=@e
+\hfuzz=@e \vfuzz=@e
+\vbadness=@a
+\frenchspacing
+\tracingpages=1
+\tracingparagraphs=1
+\tracingoutput=1
+\tracingonline=0
+\holdinginserts=1
+\maxdeadcycles=@s
+\abovedisplayskip=@e plus 2pt \belowdisplayskip=@e minus 1pt
+\jot=@d
+\smallskipamount=@e
+\bigskipamount=@e plus 3pt
+\normalbaselineskip=1@tpt \normalbaselines
+\output={\plainoutput}
+\output={\shipout\vbox{\makeheadline\pagebody\makefootline}\advancepageno}
+\output={\shipout\box255 \global\advance\pageno 1 }
+\output={\setbox0\vbox{\pagecontents}\shipout\vbox{\makeheadline\box0 \makefootline}\advancepageno \ifnum\outputpenalty>-20000 \else\dosupereject\fi}
+\output={\plainoutput\message{[out \the\outputpenalty]}}
+\everypar={\kern@e}
+\everymath={\displaystyle}
+\everydisplay={\tracingonline1 }
+\mathsurround=@e
+\uchyph=0
+\looseness=@t
+\spaceskip=@e plus 1pt \xspaceskip=@e
+\exhyphenchar=@c
+\language=1
+\showboxdepth=@t \showboxbreadth=@s
+\errorcontextlines=@s
+\newlinechar=@c
+\escapechar=@c
+\delimiterfactor=@a \delimitershortfall=@e
+\thinmuskip=@smu \medmuskip=@tmu plus 2mu
+\scriptspace=@e \nulldelimiterspace=@e
+== plain-text
+@w @w, @w. {\bf @w} and {\it @w\/} then {\sl @w\/} or {\tt @w}. @w @w @w.
+Accents \'e\`a\^o\"u\~n\=a\.c\u g\v s\H o\t oo\c c\d h\b k and \aa\AA\o\O\l\L\ss\ae\AE\oe\OE\i\j\ then ?`@w!`
+\noindent @w @w---@w--@w ``@w'' `@w' @w\dots\ @w.
+{\sevenrm @w @w} {\fiverm @w} \TeX\ @w \copyright\ \dag\ddag\S\P\ @w.
+\centerline{@w}
+\leftline{@w}\rightline{\it @w}
+\line{@w\hfil @w\hfill @w}
+{\narrower @w @w @w @w @w @w. @w @w @w.\par}
+{\narrower\narrower\noindent @w @w @w @w @w @w. @w @w @w @w.\par}
+\hang @w @w @w @w @w @w @w @w @w @w @w @w @w @w.
+\hangindent=@e \hangafter=-@t @w @w @w @w @w @w @w @w @w @w @w @w.
+\textindent{@s} @w @w @w
+{\raggedright @w @w @w @w @w @w @w @w @w @w @w @w\par}
+{\tt\ttraggedright @w @w @w @w @w @w @w @w @w @w @w\par}
+{\obeylines @w^^M@w @w^^M\quad @w^^M}
+\smallskip
+\medskip
+\bigskip
+\smallbreak
+\medbreak
+\bigbreak
+\goodbreak
+\filbreak
+\vskip@e
+\vskip@d plus 2pt minus 1pt
+\vglue@e
+\noindent\hglue@e @w
+\underbar{@w} \llap{@s}\rlap{@t}@w
+{\frenchspacing @w. @w. @w! @w? @w: @w.}
+\leavevmode\raise@e\hbox{@w}\lower@e\hbox{x}\kern@d y
+\noindent\vrule height@e width@e depth 1pt\ @w
+\hrule
+\hrule height@tpt \kern@e \hrule width@e
+\strut @w\/ hyph\-en\-ation \- @w
+\font\big=cmr10 scaled\magstep@t {\big @w @w}
+\font\huge=cmbx10 at 1@spt {\huge @w}
+\font\sf=cmss10 {\sf @w @w} \font\sc=cmcsc10 {\sc @w}
+\uppercase{@w} \lowercase{@w} \uppercase{\ae\oe\o\ss}
+\char@c\ @w \char`\\ \char"7B \char'175
+{\obeyspaces\tt a  b   c}
+@w\quad @w\qquad @w\enspace @w\thinspace @w\negthinspace @w\enskip @w
+@w\hfil\break @w
+@w\nobreak\ @w\allowbreak @w\penalty@n\ @w
+a\slash b @w~@w~@w
+\accent@c x \accent"7F a \accent'27 A
+\romannumeral@a\ \number@b\ \uppercase\expandafter{\romannumeral@s}
+\fmtname\ \fmtversion
+\count255=@s \loop\ifnum\count255>0 x\advance\count255-1 \repeat
+\newcount\cA \cA=@a \advance\cA by @b \multiply\cA 2 \the\cA
+\newif\ifflag \flagtrue \ifflag yes\else no\fi \flagfalse \ifflag yes\else no\fi
+\newdimen\dA \dA=@d \noindent\hskip\dA @w \the\dA
+\newskip\sA \sA=@e plus 1fil \noindent\hskip\sA @w \the\sA
+\newbox\bA \setbox\bA\hbox{@w}\copy\bA\ \the\wd\bA\ \box\bA
+\newtoks\tA \tA={@w} \the\tA\ \tA=\expandafter{\the\tA @s} \the\tA
+\newread\rA \newwrite\wA \newfam\fA \newlanguage\lA \newmuskip\mA \newinsert\iA
+\newhelp\hA{help text} \message{\the\hA}
+\phantom{x}\hphantom{@w}\vphantom{(}\smash{y}@w
+\oldstyle 0123456789 \rm @w
+{\it @w \rm @w \bf @w \sl @w \tt @w}
+$@a\over@b$ and $x^{@s}_{@t}$ in text @w.
+\noindent\hbox to @e{@w\hss}\hbox to 3em{\hfil @s}\hbox spread @e{@w}
+\vbox{\hsize=1@spc @w @w @w @w @w @w @w @w}
+\vtop{\hsize=8pc \noindent @w @w @w}\quad\vbox{\hsize=8pc \noindent @w @w @w @w}
+\noindent\hfil @w\par
+\rightline{\vbox{\hsize=1@tpc \raggedright @w @w @w @w}}
+\dimen0=@sex \dimen2=@tem \the\dimen0, \the\dimen2 {\it \dimen0=1ex \the\dimen0} {\bf\dimen0=1em \the\dimen0}
+\hskip@sem @w \kern@tex @w
+\mark{@w}
+\mark{@s}@w \mark{\the\pageno}
+\dotfill @w \hrulefill
+\line{@w\dotfill @s}
+\line{\leaders\hrule\hfil\ @w \leaders\hbox to 1em{\hss.\hss}\hfill}
+\item{@s.} @w @w
+\break
+\eject
+\vfill\eject
+\supereject
+\hyphenation{ban-di-coot nom-in-a-tive} @w @w @w
+\showhyphens{@w}
+\lccode@c=@c @w
+\pageno=@a
+\advancepageno
+\global\advance\pageno by @s
+\endgraf
+\null
+\noindent\rlap{@w}\hskip 5em\llap{@w}
+\ignorespaces   @w\space\space @w
+\leavevmode\hbox{\vrule\vbox{\hrule\kern3pt\hbox{\kern3pt @w\kern3pt}\kern3pt\hrule}\vrule}
+\nointerlineskip \hbox{@w}
+\offinterlineskip \hbox{@w}\hbox{@w} \normalbaselines
+\openup@tpt @w
+\vadjust{\kern@e}@w
+\vadjust{\smallskip\hrule\smallskip}@w
+\message{[\the\pageno:\the\pagetotal:\the\pagegoal]}
+\showthe\pagetotal
+\showlists
+\rlap{@w}\ooalign{a\cr\hidewidth b\hidewidth\cr}\oalign{x\cr y\cr}
+\beginsection @s. @w\par @w
+\proclaim Theorem @s. @w @w @w.\par
+\bye
+== plain-math
+$a+b=c$ $x^2+y^2=z^2$ $a_{@s}^{@t}$ ${a\over b}$ ${a+b\over c+d}$
+$\sqrt{x}$ $\sqrt{1+\sqrt{1+x}}$ $\root 3\of{x+y}$ $\root n\of{@a}$
+$\sum_{i=1}^n i$ $\int_0^\infty e^{-x}\,dx$ $\prod_{k=@s}^{@t} k$ $\oint\bigcup\bigcap\bigoplus\bigotimes$
+$\alpha\beta\gamma\delta\epsilon\varepsilon\zeta\eta\theta\vartheta\iota\kappa\lambda\mu\nu\xi\pi\varpi\rho\varrho\sigma\varsigma\tau\upsilon\phi\varphi\chi\psi\omega$
+$\Gamma\Delta\Theta\Lambda\Xi\Pi\Sigma\Upsilon\Phi\Psi\Omega$
+$\matrix{a&b\cr c&d\cr}$
+$\pmatrix{1&0\cr0&1\cr}$
+$$\pmatrix{a_{11}&\ldots&a_{1n}\cr\vdots&\ddots&\vdots\cr a_{m1}&\ldots&a_{mn}\cr}$$
+$$\bordermatrix{&1&2\cr 1&a&b\cr 2&c&d\cr}$$
+$$\eqalign{a&=b+c\cr d&=e\cr}$$
+$$\eqalign{x_{@s}&=@a\cr y&=\sqrt{@b}+z\cr w\cr}\eqno(@s)$$
+$$\eqalignno{a&=b&(1)\cr c&=d&(2)\cr}$$
+$$\leqalignno{a&=b&(i)\cr c+c&=d\cr}$$
+$$f(x)=\cases{1&if $x>0$\cr 0&otherwise\cr}$$
+$$|x|=\cases{x&for $x\geq0$,\cr -x&for $x<0$.\cr}\eqno(@s)$$
+$$\displaylines{a=b\cr c=d+e+f\cr}$$
+$$\displaylines{\hfill a=b\hfill\llap{(@s)}\cr}$$
+$$x=y\eqno(@s)$$
+$$x_{@s}=y^{@t}\leqno(@s)$$
+$$@a+@b=c$$
+$$\sum_{n=0}^\infty{x^n\over n!}=e^x$$
+$$\int_{-\infty}^{+\infty}e^{-x^2}\,dx=\sqrt\pi$$
+$\left(a\over b\right)$ $\left[\sum\right]$ $\left\{x\over y\right.$ $\left|{a\over b}\right|$
+$\bigl(\Bigl(\biggl(\Biggl(x\Biggr)\biggr)\Bigr)\bigr)$ $\bigl|\bigm|\bigr|$ $\big/\Big\backslash$
+$\overline{x+y}$ $\underline{x}$ $\hat a\tilde b\bar c\vec d\dot e\ddot f\check g\breve h\acute i\grave j$
+$\widehat{abc}\widetilde{xyz}$ $\skew6\hat{\bar A}$
+$$\overbrace{a+\cdots+z}^{26}\quad\underbrace{x+y}_{n}$$
+$\lim_{n\to\infty}a_n$ $\sin\theta\cos\phi\tan x\log x\ln y\exp z\max\min\sup\inf\det\gcd\Pr\arg\deg\dim\hom\ker\lg$
+$a\bmod b$ $a\equiv b\pmod n$
+${a\choose b}$ ${a\atop b}$ ${a\above 1pt b}$ ${n\brace k}{n\brack k}$
+${a\overwithdelims() b}$ ${a\atopwithdelims[] b}$ ${a\abovewithdelims\{\}@tpt b}$
+$\mathrel{\mathop{=}\limits^{\rm def}}$ $\buildrel\rm def\over=$ $\mathop{\rm lim\,sup}\limits_{n}$
+$\{a,b\}\ \langle x\rangle\ \lfloor y\rfloor\lceil z\rceil\ \|v\|\ \backslash$
+$a\leq b\geq c\neq d\equiv e\sim f\simeq g\approx h\subset i\in j\notin k\not=l\ll m\gg n$
+$a\times b\div c\pm d\mp e\cdot f\ast g\star h\circ i\bullet j\cap k\cup l\vee m\wedge n\oplus o\otimes p$
+$\ldots\cdots$ $a,\ldots,z$ $a+\cdots+z$
+$\cal A\cal B\cal Z$ ${\bf B}{\it C}{\rm D}{\mit\Gamma}{\oldstyle 12}{\sl s}{\tt t}$
+$\textstyle a\over b$ $\scriptstyle a+b$ $\displaystyle\sum_i^j$ $\scriptscriptstyle x$
+$f'$ $f''$ $x'^2$ $g'''_n$ $a\,b\>c\;d\!e\quad f\qquad g$
+$\hbox{text @w}$ $\mathstrut\phantom{a}\smash{b}\vphantom{\sum}\hphantom{xyz}$
+\hbox to 3cm{\rightarrowfill}\hbox to 2cm{\leftarrowfill} $\overrightarrow{AB}$ $\overleftarrow{CD}$
+$\mapsto\longmapsto\hookrightarrow\hookleftarrow\Longleftrightarrow\iff\cong\bowtie\models\doteq\angle\hbar\surd\dots$
+$\leftarrow\rightarrow\uparrow\downarrow\Leftarrow\Rightarrow\Uparrow\Downarrow\updownarrow\nearrow\searrow\longrightarrow\Longrightarrow\rightleftharpoons$
+$\forall x\exists y\neg z\partial\nabla\infty\emptyset\Re\Im\aleph\wp\ell\imath\jmath\top\bot\triangle\flat\natural\sharp\clubsuit\diamondsuit\heartsuit\spadesuit$
+$a\sp2\sb i$ $a\mid b\parallel c$ $\vert\Vert$ $\colon$ $a\ldotp b\cdotp c$ $\owns\ni\land\lor\lnot\gets\to\le\ge\ne$
+$$\left\lgroup a\over b\right\rgroup\left\lmoustache c\over d\right\rmoustache\left\arrowvert e\right\Arrowvert\left\bracevert f\right\uparrow$$
+\hbox to 5cm{\upbracefill}\hbox to 4cm{\downbracefill}
+$\mathhexbox27A$ \dag\ddag\S\P $\dagger\ddagger\amalg\diamond\bigtriangleup\bigtriangledown\triangleleft\triangleright\wr\oslash\odot\ominus\uplus\sqcup\sqcap\setminus$
+$$\halign{#\hfil&\quad#\cr a&b\cr c&d\cr}$$
+$$\vbox{\hbox{@w}\hbox{@w}}$$
+$$\left\{\vcenter{\hbox{a}\hbox{b}}\right.\qquad\vcenter{\halign{#\cr x\cr y\cr}}$$
+$$a=b\hbox{\quad and\quad}c=d$$
+$\joinrel\relbar\Relbar\longleftarrow\Longleftarrow\longleftrightarrow\leftrightarrow\Leftrightarrow\leftharpoonup\rightharpoondown$
+$\sqsubseteq\sqsupseteq\subseteq\supseteq\supset\prec\succ\preceq\succeq\asymp\smile\frown\propto\vdash\dashv\perp$
+$\mathord{a}\mathop{b}\mathbin{c}\mathrel{d}\mathopen{e}\mathclose{f}\mathpunct{g}\mathinner{h}$
+$\mathchoice{D}{T}{S}{s}^{\mathchoice{D}{T}{S}{s}}$ $\mathpalette\phantom{x}$ $\mathsurround=@e a$
+$$\openup@tpt\eqalign{a&=b\cr c&=d\cr}$$
+$$\displayindent=@e \displaywidth=1@spc x=y$$
+$$\predisplaypenalty=@n \postdisplaypenalty=@n a$$
+$a^{b^{c^d}}$ $a_{b_{c_d}}$ ${}^1_2X^3_4$ $x^{\sqrt y}_{\sum z}$
+$\sqrt{\matrix{a\cr b\cr c\cr}}$ $\sqrt{a\over b}$ $\root\alpha\of{\displaystyle\sum}$
+$\nonscript\;a\mathbin{\nonscript\!}b$ $\limits$ $\sum\nolimits_a^b\int\limits_c^d\sum\displaylimits_e$
+$\delimiter"4266308 x\delimiter"5267309$ $\mathchar"0141\mathaccent"7013 a\radical"270370 b$ $\fam0 abc\fam1 xyz$
+$1{,}000$ $a.b$ $x!y?z;w$ $f(x)[y]\{z\}$ $a<b>c=d-e+f/g*h|i$
+\noindent Text with $a=b$, $c<d$ and $e\over f$ breaking across lines: $a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z$ @w.
+$$\eqalign{\hbox{@w}&=\cr&=\int\!\!\!\int\cr}$$
+$\underline{\overline{\underline x}}$ $\vec{\vec x}$ $\hat{\hat{\hat x}}$
+\centerline{$\displaystyle{a\over b}+\sum_{i=1}^{@s}$}
+$${\partial^2u\over\partial x^2}+{\partial^2u\over\partial y^2}=0\eqno\rm(Laplace)$$
+$$a\leqno{(*)}$$
+== plain-tables
+\halign{#\hfil&\quad\hfil#\hfil&\quad\hfil#\cr @w&x&y\cr a&b&c\cr\noalign{\smallskip}d&e&f\cr}
+\halign to\hsize{#\hfil\tabskip 0pt plus 1fil&\hfil#\tabskip 0pt\cr left&right\cr @w&@w\cr}
+\halign spread @e{#&#\cr a&b\cr}
+\settabs 4\columns \+a&b&c&d\cr \+@w&x\cr
+\settabs @s\columns \+a&b&c\cr
+\settabs 3\columns \+one&two&three\cr \+\hfill right&\hfil center\hfil&left\cr
+\settabs\+\quad&\quad&\cr \+a&b&c\cr
+\settabs\+sample text\quad&more sample\quad&\cr \+one&two&three\cr
+\+@w&@w&@w&@w\cr
+\+a&\cleartabs b\quad&c\cr \+x&y&z\cr
+\+\it @w&\bf @w&@w\cr
+\+&&@w\cr
+\tabalign a&b\cr
+\vbox{\offinterlineskip\halign{\strut\vrule#&\quad#\hfil\quad&\vrule#\cr\noalign{\hrule}&@w&\cr\noalign{\hrule}}}
+\vbox{\tabskip=0pt \offinterlineskip\halign to 1@spc{\strut#&\vrule#\tabskip=1em plus 2em&\hfil#&\vrule#&\hfil#\hfil&\vrule#\tabskip=0pt\cr\noalign{\hrule}&&a&&b&\cr\noalign{\hrule}&&@a&&@b&\cr\noalign{\hrule}}}
+\halign{\hfil#\hfil&&\quad#\hfil\cr a&b&c&d\cr e&f\cr g&h&i&j&k&l\cr}
+\halign{#\hfil&#\hfil&#\hfil\cr\multispan2 \hrulefill&x\cr a&b&c\cr\multispan3\hfil @w\hfil\cr}
+\halign{#\hfil\cr\hidewidth @w @w\hidewidth\cr a\cr}
+\halign{[#]&(#)\cr\omit plain&b\cr a\span b\cr\omit\span\omit both\cr}
+\halign{\hbox to 3em{#\hfil}&$#$\hfil&\it#\cr a&x^2&c\cr @w&{a\over b}&@w\cr}
+\noindent\hbox{\valign{#\vfil\cr a\cr\noalign{\kern@e}b\cr}}
+\halign{#\hfil\quad&\vtop{\hsize=1@tpc \noindent#\strut}\cr @s.&@w @w @w @w @w @w @w @w\cr}
+\halign{\indent#\hfil\cr @w\cr\noalign{\penalty@n}@w\cr\noalign{\break}@w\cr}
+\halign{#\dotfill&\hfil#\cr @w&@a\cr @w&@b\cr}
+\halign{\tabskip@e#&#\tabskip 0pt\cr a&b\cr}
+\centerline{\vbox{\halign{#\hfil&&\quad\hfil#\cr Item&Qty\cr\noalign{\hrule\smallskip}@w&@s\cr @w&@t\cr}}}
+\halign{#\cr a\cr\noalign{\medskip\hrule\medskip}b\cr\noalign{\vfill\eject}c\cr}
+\halign{\hfil#:&\quad#\hfil\cr\cr x&y\crcr\noalign{\smallskip}z&w\cr}
+\everycr={\noalign{\kern@tpt}}\halign{#\cr a\cr b\cr}\everycr={}
+\halign{#&#\cr\noalign{\hrule}\strut a&b\cr\noalign{\hrule}}
+\settabs\+\indent&Horizontal lists\quad&\cr \+&Horizontal lists&Chapter 14\cr \+&@w&Chapter @s\cr
+\+\cleartabs @w\quad&@w\qquad&\cr \+a&b&c\cr
+\line{\vtop{\halign{#\hfil\cr @w\cr @w\cr}}\hfil\vtop{\halign{\hfil#\cr 1\cr 22\cr 333\cr}}}
+== plain-inserts
+@w\footnote{$^@s$}{@w @w @w.} @w
+@w\footnote*{@w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w.} @w @w
+@w\footnote\dag{Short.}
+@w\footnote{\ddag}{\it @w\/ @w $a\over b$.}\footnote{\S}{Another one right after.}
+\vfootnote{@s}{@w @w @w.}
+\vfootnote{$\star$}{\hsize=1@spc @w @w @w @w @w @w @w @w @w @w.}
+\topinsert\vbox to @e{\hrule\vfil\centerline{top @s}\vfil\hrule}\endinsert
+\topinsert @w @w @w @w\endinsert
+\topinsert\vskip@e\centerline{Figure @s}\endinsert
+\midinsert\vbox to @e{\hrule\vfil\centerline{mid @s}\vfil\hrule}\endinsert
+\midinsert @w @w\endinsert
+\midinsert\vskip 1@spc \centerline{Table @s}\endinsert
+\pageinsert\vfil\centerline{page insert @s}\vfil\endinsert
+\pageinsert\vbox to @e{\hrule\vfil}\endinsert
+\topinsert\vbox to 2@spc{\vfil\hbox{tall top}\vfil}\endinsert
+\midinsert\vbox to 3@spc{\vfil\hbox{tall mid}\vfil}\endinsert
+\insert\footins{\hbox{raw footnote material @s}}
+\insert\topins{\penalty100 \splittopskip=0pt \splitmaxdepth=\maxdimen \floatingpenalty=0 \hbox{raw top}}
+@w\footnote{1}{First line.\par Second paragraph of the note @w @w.}
+@w\footnote{2}{@w \footnote{3}{nested note} @w.}
+$$a=b\footnote*{In a display.}$$
+\vbox{@w\footnote{4}{Lost in a box.}}
+\centerline{@w\footnote{5}{From a line.}}
+\item{@s.} @w\footnote{6}{In an item.}
+@w\footnote{7}{\vrule height 3@spt depth@e @w} @w
+\skip\footins=@e \count\footins=@a
+\dimen\footins=@e
+\holdinginserts=1 @w\footnote{8}{held}
+\def\footnoterule{\kern-3pt\hrule width 1in height 1pt\kern2pt}
+\def\footnoterule{}
+\interfootnotelinepenalty=@n
+\topinsert\endinsert
+\midinsert\endinsert
+\topinsert\vbox to 1@spc{}\endinsert\topinsert\vbox to 1@tpc{\hrule}\endinsert
+\vadjust{\topinsert\hbox{in vadjust}\endinsert}@w
+\noindent @w\topinsert\hbox{top from a paragraph}\endinsert @w
+\noindent @w\midinsert\hbox{mid from a paragraph}\endinsert @w
+\newinsert\margin \dimen\margin=\maxdimen \count\margin=0 \skip\margin=0pt \insert\margin{\hbox{margin @s}}
+== plain-lists
+\item{@s.} @w @w @w
+\item{@s.} @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w.
+\itemitem{(a)} @w @w
+\itemitem{(b)} @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w.
+\item{$\bullet$} @w
+\item{} @w @w
+\item{\romannumeral@s.} @w
+\itemitem{---} @w\par\item{$\circ$} @w
+\beginsection @s. @w\par @w @w
+\beginsection @w @w @w @w @w @w @w @w @w @w @w @w @w\par
+\beginsection\it @w\par\noindent @w
+\proclaim Theorem @s. @w @w @w.\par
+\proclaim Lemma. If $a=b$ then $b=a$.\par @w
+\proclaim Corollary @s (@w). @w @w @w @w @w @w @w @w @w @w @w @w @w @w.\par
+\noindent\hang\textindent{@s} @w @w @w @w @w @w @w @w @w @w @w @w
+\narrower
+\parindent=@e
+\parindent=2@tpt
+\medbreak\item{@s.} @w
+\smallskip\item{1.} one\item{2.} two\item{3.} three\smallskip
+{\parindent=3@tpt \item{@s.} @w @w @w @w @w @w @w @w @w @w @w\par}
+\item{@s.} @w $$a=b$$ @w
+\item{@s.} @w\par\itemitem{@t.} @w\par\item{@s.} @w
+\hangindent=2\parindent \textindent{@s} @w @w @w @w @w @w @w @w @w @w @w @w @w @w
+\filbreak\beginsection @s. @w\par
+\bigbreak\centerline{\bf @w}\nobreak\medskip
+\leftline{\bf @s. @w}\nobreak\smallskip\noindent
+\item{[@s]} @w, {\it @w @w}, @w (@a), @b--@a.
+{\obeylines\item{a} one^^M\item{b} two^^M}
+\par\indent\llap{@s.\enspace}\ignorespaces @w @w
+\def\bull{\item{$\bullet$}}\bull @w\bull @w
+\everypar={\hangindent=@e \hangafter=1 } @w @w @w @w @w @w @w @w @w @w @w\par\everypar={}
+\noindent\llap{$\rightarrow$\ }@w @w
+\itemitem{} \itemitem{$\ast$} @w
+== plain-errors
+\undefinedmacro @w
+$a\over b\over c$
+\halign{#\cr a&b\cr}
+\endinsert
+\centerline{a\par b}
+$$a\eqno b\eqno c$$
+\eqalign{a&b\cr}
+\sqrt x
+x^2 y_3
+\matrix{a&b\cr}
+\hbox{\vskip 1pt}
+}
+\endgroup
+{ @w
+\begingroup @w
+\newcount 5
+\pageno=abc
+\hskip\relax
+\hskip 3qq
+\magnification=1200
+\topinsert @w
+$\left( a$
+$a\right)$
+$\cases{a&b}$
+\settabs 0\columns \+a&b\cr
+\def\x{\newcount\y}
+\proclaim Theorem. @w
+\noalign{}
+&
+#
+\hbox{$$}
+$a\par b$
+\the\undefined
+\char 300000000
+\font\x=nonexistentfont \x @w
+\raise 1pt x
+\vbox to 1pt{\vskip 100pt}
+\hbox to 10pt{@w @w @w}
+\vbox to @e{\hbox{a}\hbox{b}\hbox{c}}
+\hbox to 100pt{@w}
+\hyphenation{a-b-1}
+\showlists
+\showbox0
+\showthe\pageno
+\show\item
+\show\footnote
+\show\plainoutput
+\showthe\output
+\footnote @w
+\footnote{1}
+\vfootnote
+\item
+\item @w
+\itemitem{a
+\beginsection @w
+\+a&b\cr
+\+a&b
+\cr
+\crcr
+\span
+\omit
+\eqno(1)
+\leqno
+\over
+\left
+\right
+\limits
+^ _
+$$\halign{#\cr a\cr}x$$
+$$\eqalignno{a&b&c&d\cr}$$
+$\eqalign{a&b&c\cr}$
+\displaylines{a\cr}
+$$\displaylines{a&b\cr}$$
+$\pmatrix{a&b\cr c}$
+$\bordermatrix{a\cr}$
+$\root\of x$
+$\root 3 x$
+$\buildrel a b$
+$\mathpalette$
+$x''''^2'$
+$x^2^3$ $y_1_2$
+$x^'$
+$\big x\bigl\bigr$
+$\left\{a\right$
+$\skew$
+\underbar $x$
+\phantom
+\smash\par
+\hphantom{$$}
+\line{@w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w}
+\rlap\par
+\centerline
+\raggedright}
+\hang\hang
+\narrower}
+\obeylines @w
+\tracingall\tracingstats=0 @w
+\loop @w
+\repeat
+\iterate
+\body
+\next
+\newif\foo
+\newif\if
+\newbox\undefined \box\undefined
+\newinsert\x \newinsert\y \insert\x{a}
+\wlog{@w}
+\multispan@s
+\multispan x
+\hidewidth
+\magstep 9
+\magstep@t
+\dimen0=\magstep1pt
+\tabalign
+\cleartabs
+\sett@b
+\m@th
+\p@ \z@ \@ne
+\uncatcodespecials
+\dospecials
+\do
+\active
+\obeyspaces  a  b
+\bgroup @w
+\egroup
+\endgraf}
+\folio
+\pagebody
+\makeheadline
+\pagecontents
+\plainoutput
+\dosupereject
+\advancepageno}
+\nopagenumbers}
+\headline=x
+\footline={\undefinedmacro}
+\headline={\hbox to 2\hsize{@w}}
+\headline={$$}
+\footline={\vskip 1pt}
+\output={}
+\output={\unvbox255}
+\output={\shipout\box255 \undefinedmacro}
+\output={\global\setbox1\box255}
+\output=x
+\vsize=0pt
+\vsize=-@e
+\hsize=0pt @w
+\hsize=-@e @w
+\baselineskip=0pt \lineskip=-@e @w
+\parindent=\maxdimen @w
+\dimen0=\maxdimen \advance\dimen0 by \maxdimen
+\count0=2147483647 \advance\count0 by 1
+\dimen0=16384pt
+\divide\count1 by 0
+\multiply\dimen0 by 100000
+\skip0=1pt plus 1fillll
+\catcode@c=@s
+\catcode`\{=12 {
+\catcode`\\=12
+\endlinechar=-1
+\escapechar=-1 \show\par
+\let\par\relax @w
+\let\par\undefined
+\def\par{} @w
+\outer\def\x{} \message{\x}
+\long\outer\def\y#1{} \hbox{\y}
+\def\x#1{} \x}
+\def\x#1#2{} \x a\par
+\def\x#1.{} \x abc
+\x
+\csname\endcsname
+\csname undefinedname\endcsname @w
+\expandafter\show\csname @w\endcsname
+\string
+\number
+\romannumeral
+\uppercase @w
+\lowercase
+\the
+\the\hbox
+\showthe\everypar
+\message
+\errmessage{@w}
+\errhelp{A help text}\errmessage{with help}
+\write16{@w}
+\write-1{@w}
+\immediate\write16{[\the\pageno]}
+\openin1=nonexistentfile \ifeof1 eof\fi
+\read1 to\x
+\read16 to\x
+\input nonexistentfile
+\endinput
+\input
+\end
+\bye @w
+\accent
+\accent 65
+\char
+\discretionary{a}{b}
+\discretionary{a}{b}{\hskip 1pt}
+\-\-\-
+\/\/
+\vrule\hrule
+\hrule\vrule
+\unhbox0
+\unvbox0
+\box0
+\copy255
+\setbox0
+\setbox0\hbox
+\wd0=@e
+\ht\undefined
+\lastbox
+\unskip\unkern\unpenalty
+\vsplit0 to @e
+\vsplit 255
+\mark
+\vadjust
+\insert255{}
+\insert\footins x
+\vcenter{}
+\mathchar"8000
+\delimiter
+\radical
+\fam@a
+\textfont@a=\tenrm
+\scriptfont0=\undefined
+\skewchar
+\hyphenchar\tenrm=@c @w
+\fontdimen@s\tenrm=@e @w
+\fontdimen 99\tenrm=1pt
+\nullfont @w
+\patterns{a1b}
+\patterns{1}
+\language=@a @w
+\sfcode`a=0
+\lccode
+\prevdepth=@e
+\spacefactor=0
+\spacefactor=@a
+\prevgraf=-1
+\deadcycles=@a
+\pagegoal=@e
+\pagetotal
+\penalty
+\kern
+\vskip
+\hfil\hfill\hss\hfilneg
+\vfil\vfill\vss\vfilneg
+\leaders
+\leaders\hbox{a}
+\leaders\hrule\hskip
+\cleaders\copy0\hfil
+\xleaders\hbox{}\vskip 10pt
+\moveleft
+\moveleft@e\vbox{}
+\raise@e\hbox{}
+\lower
+\indent\indent
+\noindent\noindent\par
+\par\par\par
+\parshape 2 0pt
+\parshape=@t 1pt 2pt 3pt 4pt 5pt 6pt 7pt 8pt 9pt 10pt @w @w @w
+\hangindent=@e \hangafter=0 @w @w
+\looseness=-@s @w @w @w @w @w @w @w @w @w @w @w @w @w
+\afterassignment
+\aftergroup
+\afterassignment\x \count0=1
+\futurelet\x
+\expandafter
+\noexpand
+\ifx
+\if
+\ifnum 1
+\ifdim 1pt<
+\ifcase
+\ifcase @s a\or b\or c\else d\fi
+\ifodd @a yes\else no\fi
+\else
+\fi
+\or
+\iftrue @w
+\iffalse @w
+\ifhmode h\fi\ifvmode v\fi\ifmmode m\fi\ifinner i\fi
+\ifvoid0 v\fi\ifhbox0 h\fi\ifvbox0 b\fi
+\ifeof 99
+\ifcat
+\global
+\global\relax
+\long\relax
+\outer\global\long\def\x{}
+\chardef\x=256000000
+\mathchardef\x="8001
+\countdef\x=70000
+\toksdef
+\let
+\let\x
+\futurelet
+\def
+\def\x
+\def\x#
+\def\x#2{}
+\def\x#1#1{}
+\def\x{#}
+\def\x{#2}
+\edef\x{\x}
+\xdef\x{\undefinedmacro}
+\gdef\x#1#2#3#4#5#6#7#8#9#0{}
+\begingroup\endgroup\endgroup
+{\begingroup}
+\begingroup}
+$}$
+${$
+$\hbox{$}$
+$$}$$
+$$$
+$$a$ b
+$a$$
+\[
+~~~
+^^M
+^^@
+^^?
+^^zz
+\
+\@c
+== plain-tracing
+{\tracingall\tracingstats=0 @w @w.\par}
+{\tracingall\tracingstats=0 $a\over b$}
+{\tracingall\tracingstats=0 $$x=y\eqno(@s)$$}
+{\tracingall\tracingstats=0 \item{@s.} @w}
+{\tracingall\tracingstats=0 \centerline{@w}}
+{\tracingall\tracingstats=0 \halign{#\hfil&\quad#\cr a&b\cr}}
+{\tracingall\tracingstats=0 \settabs 2\columns \+a&b\cr}
+{\tracingall\tracingstats=0 @w\footnote*{@w}}
+{\tracingall\tracingstats=0 \topinsert\hbox{t}\endinsert}
+{\tracingall\tracingstats=0 \midinsert\hbox{m}\endinsert}
+{\tracingall\tracingstats=0 \beginsection @s. @w\par}
+{\tracingall\tracingstats=0 \proclaim Theorem. @w.\par}
+{\tracingall\tracingstats=0 $\sqrt{x}$ $\matrix{a\cr}$}
+{\tracingall\tracingstats=0 $$\eqalign{a&=b\cr}$$}
+{\tracingall\tracingstats=0 $f(x)=\cases{1&a\cr}$}
+{\tracingall\tracingstats=0 \'e\c c\"o\ae\ss}
+{\tracingall\tracingstats=0 {\bf @w} {\it @w\/}}
+{\tracingall\tracingstats=0 \loop\ifnum\count255<@t \advance\count255 1 \repeat}
+{\tracingall\tracingstats=0 \newcount\tc \tc=@a \advance\tc 1 }
+{\tracingall\tracingstats=0 \line{@w\hfil}\smallskip}
+{\tracingall\tracingstats=0 \vfill\eject}
+{\tracingall\tracingstats=0 \medbreak @w\par}
+{\tracingall\tracingstats=0 \narrower @w @w @w @w @w @w @w @w\par}
+{\tracingall\tracingstats=0 \obeylines a^^Mb^^M}
+{\tracingall\tracingstats=0 \underbar{@w}\phantom{x}\smash{y}}
+{\tracingall\tracingstats=0 $\bigl(\left(a\right)\bigr)$}
+{\tracingall\tracingstats=0 $\overbrace{a}^b\underbrace{c}_d$}
+{\tracingall\tracingstats=0 $\buildrel a\over=\root 3\of x$}
+{\tracingall\tracingstats=0 \mark{@w}\vadjust{\kern1pt}@w\par}
+{\tracingall\tracingstats=0 \hrule\vskip@e\hrule}
+{\tracingcommands=2 \tracingonline=1 @w $a+b$ \par}
+{\tracingmacros=2 \tracingonline=1 \item{@s.} @w \par}
+{\tracingmacros=1 \centerline{@w}}
+{\tracingparagraphs=1 \tracingonline=1 @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w\par}
+{\tracingrestores=1 \tracingonline=1 {\bf\parindent=@e \count1=@s } }
+{\tracinggroups=1 \tracingonline=1 {\begingroup\hbox{$a$}\endgroup}}
+{\tracingifs=1 \tracingonline=1 \ifdim\hsize>@e a\else b\fi \ifodd\pageno o\fi}
+{\tracingnesting=2 \tracingonline=1 \hbox{\vbox{$a$}}}
+{\tracinglostchars=1 \tracingonline=1 \nullfont @w}
+{\tracingscantokens=1 \tracingonline=1 \scantokens{@w}}
+{\tracingassigns=1 \tracingonline=1 \count1=@a \dimen2=@e \skip3=@e plus 1fil \def\x{@w}\let\y\x \font\z=cmr5 }
+\tracingpages=1
+\tracingoutput=1
+\tracingonline=1 \tracingpages=1 \tracingoutput=1
+\tracingparagraphs=1
+\tracingcommands=1 @w\par \tracingcommands=0
+\tracingmacros=2 \footnote*{@w}\tracingmacros=0
+\tracingonline=1 \tracingmacros=2 \tracingcommands=2 \eject \tracingmacros=0 \tracingcommands=0
+\showboxbreadth=\maxdimen \showboxdepth=\maxdimen \setbox0\hbox{@w $a\over b$}\showbox0
+\setbox0\vbox{\hsize=1@spc @w @w @w @w @w @w}\showbox0
+\setbox0\vbox{\item{@s.} @w}\showbox0
+\setbox0\vbox{\halign{#\hfil&\quad#\cr a&b\cr @w&c\cr}}\showbox0
+\setbox0\hbox{\'e\c c\"o}\showbox0
+\setbox0\vbox{$$\eqalign{a&=b\cr}\eqno(1)$$}\showbox0
+\setbox0\hbox{$\displaystyle\sum_{i=1}^n\sqrt{x_i}$}\showbox0
+\setbox0\hbox{$\left(\matrix{a&b\cr c&d\cr}\right)$}\showbox0
+\setbox0\vbox{\settabs 3\columns \+a&b&c\cr}\showbox0
+\showlists
+$a\over b\showlists$
+\hbox{\vbox{\showlists}}
+\showthe\pagetotal \showthe\pagegoal
+\show\item \show\footnote \show\eqalign
+\show\tenrm \show\TeX \show\bye \show\+
+\showthe\headline \showthe\output \showthe\everypar
+\message{\meaning\plainoutput}
+\message{\fontname\tenrm, \fontname\font, \the\fontdimen6\tenrm, \the\skewchar\teni}
+== roundtrip
+\count1@s=@a ||| \showthe\count1@s
+\global\dimen1@s=@d ||| \showthe\dimen1@s
+\skip1@s=@e plus @d minus 1fil ||| \showthe\skip1@s
+\muskip1@s=@smu plus 1fill ||| \showthe\muskip1@s
+\toks1@s={@w \par #} ||| \showthe\toks1@s
+\def\rtA#1#2{[#1|#2] @w} ||| \show\rtA \rtA xy
+\long\outer\def\rtB#1.{#1} ||| \show\rtB
+\edef\rtC{\the\count1 @w\noexpand\rtC} ||| \show\rtC
+\let\rtD=\hbox \let\rtE=a \let\rtF=\undefined ||| \show\rtD \show\rtE \show\rtF
+\chardef\rtG=@c \mathchardef\rtH="@t@s@t@s ||| \show\rtG \show\rtH
+\countdef\rtI=1@s \dimendef\rtJ=2@t \skipdef\rtK=3 \toksdef\rtL=4 ||| \show\rtI \show\rtJ \show\rtK \show\rtL
+\expandafter\def\csname rt @w\endcsname{@a} ||| \expandafter\show\csname rt @w\endcsname
+\expandafter\gdef\csname a.b-@a\endcsname{x} ||| \expandafter\show\csname a.b-@a\endcsname \expandafter\show\csname a.b-@b\endcsname
+\catcode`\|=13 \def|{bar @s} ||| \show| \showthe\catcode`\|
+\catcode`\!=@s ||| \showthe\catcode`\!
+\lccode`\A=@c \uccode`\b=@c \sfcode`\.=@a ||| \showthe\lccode`\A \showthe\uccode`\b \showthe\sfcode`\.
+\mathcode`\x="@t@s@t@s \delcode`\x="@s@t@s ||| \showthe\mathcode`\x \showthe\delcode`\x
+\font\rtM=cmr10 at 1@spt ||| \show\rtM \message{\fontname\rtM} \setbox0\hbox{\rtM @w}\showbox0
+\font\rtN=cmtt10 scaled 1@a \hyphenchar\rtN=@c \skewchar\rtN=@s ||| \showthe\hyphenchar\rtN \showthe\skewchar\rtN \message{\fontname\rtN}
+\fontdimen1@s\tenrm=@e ||| \showthe\fontdimen1@s\tenrm \showthe\fontdimen2\tenrm
+\fontdimen@s\tenit=@e ||| \showthe\fontdimen@s\tenit \setbox0\hbox{\tenit a b}\showbox0
+\textfont@s=\tenit \scriptfont1@t=\sevenbf ||| \showthe\textfont@s \showthe\scriptfont1@t \setbox0\hbox{$a^b$}\showbox0
+\language=1@s \patterns{1a 1e 1i 1o 1u 2b1b}\hyphenation{man-u-script}\language=0 ||| {\language=1@s \showhyphens{manuscript banana demonstration}}
+\hyphenation{su-per-cal-ifrag-ilis-tic @w} ||| \showhyphens{@w}
+\lefthyphenmin=@t \righthyphenmin=@s ||| \showthe\lefthyphenmin \showthe\righthyphenmin
+\everyjob={\message{[everyjob @w]}} ||| \relax
+\everyjob=\expandafter{\the\everyjob\count2@s=@a } ||| \showthe\count2@s
+\directlua{lua.bytecode[@s]=function() tex.print("bc@a") texio.write_nl("bytecode @s ran") end} ||| \directlua{if lua.bytecode[@s] then lua.bytecode[@s]() else texio.write_nl("no bytecode @s") end}
+\directlua{lua.bytecode[1@t]=load("return @a+@b")} ||| \directlua{texio.write_nl(tostring(lua.bytecode[1@t] and lua.bytecode[1@t]()))}
+\directlua{lua.setbytecode(2@s, function(...) return "x@a" end)} ||| \directlua{texio.write_nl(type(lua.getbytecode(2@s)))}
+\directlua{lua.bytecode[3]=function() return 1 end lua.bytecode[3]=nil lua.bytecode[4@s]=function() return @b end} ||| \directlua{texio.write_nl(tostring(lua.bytecode[3])..' '..tostring(lua.bytecode[4@s] and lua.bytecode[4@s]()))}
+\directlua{rtglobal = @a} ||| \directlua{texio.write_nl(tostring(rtglobal))}
+\directlua{tex.enableprimitives('rt',{'luaescapestring','Umathchar'})} ||| \show\rtluaescapestring \show\rtUmathchar
+\directlua{tex.enableprimitives('',tex.extraprimitives())} ||| \show\protected \show\Umathchar \showthe\luatexversion
+\setbox1@s=\hbox{@w $a\over b$} ||| \showbox1@s
+\global\setbox2@t=\vbox{\hsize=10pc @w @w @w @w} ||| \showbox2@t
+\newcount\rtO \rtO=@a \newbox\rtP \newinsert\rtQ ||| \show\rtO \showthe\rtO \show\rtP \show\rtQ \showthe\count10 \showthe\count14 \showthe\count19
+\tolerance=@a \hsize=@e \parindent=@d \baselineskip=@e plus 1pt ||| \showthe\tolerance \showthe\hsize \showthe\parindent \showthe\baselineskip
+\output={\shipout\box255 \message{rt out}} ||| \showthe\output @w\par
+\headline={@w} \footline={\hfil @s\hfil} ||| \showthe\headline \showthe\footline @w\par
+\parshape=2 1pt 2pt 3pt 4pt ||| \showthe\parshape
+\escapechar=@c \newlinechar=@c ||| \showthe\escapechar \showthe\newlinechar \show\par
+\pageno=@a ||| \showthe\pageno \folio
+\mag=1@a ||| \showthe\mag
+\year=@a \month=@s \day=@t \time=@b ||| \showthe\year \showthe\month \showthe\day \showthe\time
+\scrollmode ||| \showthe\count0
+\errorcontextlines=@s ||| \def\rtx{\undefinedrt}\rtx
+\language=1@t \hyphenchar\tenrm=@c ||| \showthe\language \showthe\hyphenchar\tenrm @w\par
+\uchyph=0 \exhyphenchar=@c ||| \showthe\uchyph \showthe\exhyphenchar
+\let\rtR=\tenbf \rtR ||| \show\rtR \message{\fontname\font}
+\tenit ||| \message{\fontname\font} @w\par
+\outer\def\rtS{} ||| \show\rtS
+\uppercase{\def\rtT{@w}} ||| \show\rtT
+\expandafter\let\csname rt\string\x\endcsname=\relax ||| \expandafter\show\csname rt\string\x\endcsname
+\global\let\bye=\end ||| \show\bye
+\skewchar\teni=@c ||| \showthe\skewchar\teni \setbox0\hbox{$\hat A$}\showbox0
+\directlua{tex.enableprimitives('',{'savecatcodetable','initcatcodetable','catcodetable'})}\savecatcodetable@s \initcatcodetable 1@t ||| {\catcodetable 1@t \showthe\catcode`\{}{\catcodetable@s \showthe\catcode`\{}\showthe\catcodetable
+\directlua{tex.attribute[@s]=@a tex.count[3@s]=@b tex.dimen[3@t]=@a} ||| \directlua{texio.write_nl(tostring(tex.attribute[@s])..' '..tex.count[3@s]..' '..tex.dimen[3@t])}
+\directlua{token.set_macro('rtU','@w')} ||| \show\rtU
+\mark{@w} ||| \message{[\botmark][\topmark]}
+\def\item{redefined @s} ||| \show\item \item
+\let\footnote=\undefined ||| \show\footnote
+\thinmuskip=@smu \abovedisplayskip=@e plus 1pt ||| \showthe\thinmuskip \showthe\abovedisplayskip \setbox0\vbox{\hsize=10pc $$a\,b$$}\showbox0
+\skip\footins=@e \count\footins=@a \dimen\topins=@e ||| \showthe\skip\footins \showthe\count\footins \showthe\dimen\topins
+\vsize=1@spc \hsize=2@tpc ||| @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w @w\par \showthe\vsize
+\begingroup\catcode`\Z=13 \gdef Z{active z @s}\endgroup ||| \catcode`\Z=13 \show Z
+\spaceskip=@e \xspaceskip=@d \mathsurround=@e ||| \showthe\spaceskip \showthe\xspaceskip \showthe\mathsurround
+\showboxdepth=@t \showboxbreadth=@s ||| \showthe\showboxdepth
+\def\rtV{\rtV} \let\rtW\rtV \def\rtV{@w} ||| \show\rtV \show\rtW
+\font\rtY=cmr10 \font\rtZ=cmr10 \fontdimen2\rtZ=@e ||| \showthe\fontdimen2\rtY \show\rtY \show\rtZ \message{\fontname\rtZ}
+\nullfont \fontdimen@s\nullfont=@e \hyphenchar\nullfont=@c ||| \showthe\fontdimen@s\nullfont \showthe\hyphenchar\nullfont \message{\fontname\font}

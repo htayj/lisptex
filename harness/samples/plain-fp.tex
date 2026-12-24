@@ -1,0 +1,16 @@
+\input plain
+\input fp
+\tracingonline=1
+\FPadd\a{1.5}{2.25} \message{[add \a]}
+\FPmul\b{3.14159}{2.71828} \message{[mul \b]}
+\FPdiv\c{22}{7} \message{[div \c]}
+\FProot\d{2}{2} \message{[root \d]}
+\FPpow\e{2}{10} \message{[pow \e]}
+\FPsin\f{1} \FPcos\g{1} \message{[sin \f][cos \g]}
+\FPexp\h{1} \FPln\i{10} \message{[exp \h][ln \i]}
+\FPeval\j{round(sin(pi/6)*100:4)} \message{[eval \j]}
+\FPupn\k{2 3 4 mul add 5 swap sub} \message{[upn \k]}
+\FPifgt{3}{2} \message{[3>2]}\else\message{[3<=2]}\fi
+\FPqsolve\l\m{1}{-3}{2} \message{[qsolve \l,\m]}
+Results: \a, \b, \c, \d, \e, \f, \g, \h, \i, \j, \k, \l, \m.
+\bye
