@@ -122,10 +122,10 @@
 \directlua{local id = font.nextid(true) local t = mini('reserved', 600000) font.define(id, t) tex.definefont('f@t', id)}
 \directlua{local t = mini('direct', @a*1000+300000) local id = font.define(t) tex.definefont(true, 'f@t', id) texio.write_nl(id)}
 \directlua{local id = font.define(mini('unnamedcs', 500000)) font.current(id) texio.write_nl(font.current())}
-\directlua{callback.register('define_font', function(name, size, id) texio.write_nl('define ' .. name .. ' ' .. size .. ' ' .. id) return font.read_tfm(name, size > 0 and size or 655360) end)}
+\directlua{callback.register('define_font', function(name, size, id) texio.write_nl('define ' .. name .. ' ' .. size .. ' ' .. id) local t = font.read_tfm(name, size > 0 and size or 655360) return t end)}
 \directlua{callback.register('define_font', function(name, size, id) return mini(name, size > 0 and size or 500000) end)}
 \directlua{callback.register('define_font', function(name, size, id) return font.id('tenit') end)}
-\directlua{callback.register('define_font', function(name, size, id) local t = font.read_tfm('cmr10', 655360) t.name = name return font.define(t) end)}
+\directlua{callback.register('define_font', function(name, size, id) local t = font.read_tfm('cmr10', 655360) t.name = name local id = font.define(t) return id end)}
 \directlua{callback.register('define_font', function(name, size, id) local t = font.read_tfm('cmss10', size > 0 and size or 655360) t.name = 'cb' .. id return t end)}
 \directlua{callback.register('define_font', nil)}
 \deffont{f@t}=cmr10 at 1@spt

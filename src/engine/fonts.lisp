@@ -98,8 +98,11 @@
   (<= (int-par +output-mode-code+) 0))
 
 (defmethod fl:font-warning ((table engine-font-table) tag message)
-  (when (string= tag "virtual font") (print-nlp))
-  (normal-warning tag message))
+  (cond ((string= tag "virtual font")
+         (print-nlp)
+         (normal-warning tag message)
+         (print-ln))
+        (t (normal-warning tag message))))
 
 (defmethod fl:font-notice ((table engine-font-table) message)
   (print-nlp)

@@ -1,0 +1,58 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{local kept = {}
+ for _, kind in ipairs{'hlist', 'rule', 'ins', 'mark', 'glue', 'kern', 'penalty',
+ 'glue_spec', 'temp', 'page_insert'} do
+ for i = 1, 2000 do kept[rawlen(kept) + 1] = node.new(kind) end end
+ for _, n in ipairs(kept) do node.free(n) end}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1 
+\def\f#1{\csname f#1\endcsname}\def\g#1{\csname g#1\endcsname}
+\def\deffont#1{\expandafter\font\csname #1\endcsname}
+\def\defcopy#1{\expandafter\copyfont\csname #1\endcsname}
+\def\defls#1{\expandafter\letterspacefont\csname #1\endcsname}
+\deffont{f0}=cmr10 \deffont{f1}=cmr7 \deffont{f2}=cmti10 \deffont{f3}=cmr10 at 12pt 
+\deffont{f4}=cmbx10 scaled 900 
+\deffont{g0}=cmr10 \deffont{g1}=cmr7 \deffont{g2}=cmti10 \deffont{g3}=cmtt10 
+\deffont{g4}=cmbx10 \deffont{g5}=cmr10 at 14.4pt \deffont{g6}=cmss10 
+\deffont{g7}=ptmr7t \deffont{g8}=aer10 \deffont{g9}=cmsy10 
+\font\tenrm=cmr10 \font\tenit=cmti10 \tenrm
+\baselineskip=12pt \hsize=200pt \parindent=15pt \tolerance=1000 \vsize=300pt 
+\count10=1000 \count11=1200 \count12=800 \count13=1500 \count14=2000 
+\count15=500 \count16=1100 \count17=1300 \count18=900 \count19=1000 
+\def\margins#1{\setbox0\vbox{\unvcopy#1 \unskip\unpenalty\setbox5\lastbox
+ \ifhbox5 \message{[\leftmarginkern5,\rightmarginkern5]}\fi}}
+\def\setall#1#2#3{\count255=33 \setallx{#1}{#2}{#3}}
+\def\gobblethree#1#2#3{}
+\def\setallx#1#2#3{\rpcode#1\count255=#2 \lpcode#1\count255=#3 \efcode#1\count255=#2 
+\advance\count255 1 \ifnum\count255<123 \expandafter\setallx\else
+\expandafter\gobblethree\fi{#1}{#2}{#3}}
+\directlua{function def(cs, t) local id = font.define(t) tex.definefont(cs, id) return id end
+ function mini(name, size) local function ch(w, h, d) return
+ { width = size*w, height = size*h, depth = size*d } end
+ local t = { name = name, size = size, designsize = 655360, type = 'real',
+ parameters = { slant = 0, space = size/3, space_stretch = size/6, space_shrink = size/9,
+ x_height = size/2, quad = size, extra_space = size/9 },
+ characters = { [97] = ch(0.5, 0.45, 0), [98] = ch(0.55, 0.7, 0), [99] = ch(0.45, 0.45, 0),
+ [100] = ch(0.55, 0.7, 0), [101] = ch(0.45, 0.45, 0), [103] = ch(0.5, 0.45, 0.2),
+ [45] = ch(0.33, 0.25, 0), [65] = ch(0.75, 0.68, 0), [86] = ch(0.75, 0.68, 0) } }
+ t.characters[97].kerns = { [98] = -size/10, [97] = size/20 }
+ t.characters[97].ligatures = { [99] = { char = 100, type = 0 } }
+ t.characters[98].italic = size/20
+ t.characters[65].kerns = { [86] = -size/8 } return t end
+ function vmini(name, size, cmds) local t = font.read_tfm('cmr10', size) t.name = name
+ t.type = 'virtual' t.fonts = { { name = 'cmr10', size = size }, { name = 'cmti10', size = size } }
+ for c, ch in pairs(t.characters) do ch.commands = cmds(c) end return t end}
+\noindent\f0 it it banana\par
+\expandglyphsinfont\g1 31 21 5
+\g1 Tomato of manuscript
+\shipout\hbox{\f3 paragraph of demonstration \g6 paragraph of demonstration}
+\shipout\hbox{\f0 typesetting typesetting banana}
+\begingroup\defcopy{f3}=\g8 \f3 x\endgroup
+\def\sample{AVA fi ffl Wo. -- ``xy'' }
+\setbox3\vbox{\hsize=150pt \f0 \sample \f1 \sample \f2 \sample \f3 \sample \f4 \sample\par}
+\showbox3
+\message{[\fontname\f0][\fontname\f1][\fontname\f2][\fontname\f3][\fontname\f4][\fontname\font]}
+\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.name) .. ' '
+ .. tostring(f.size) .. ' ' .. tostring(f.used)) end}
+\shipout\box3
+\end
