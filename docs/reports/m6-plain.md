@@ -68,7 +68,7 @@ and written files):
 | Sample | Content |
 |---|---|
 | `harness/samples/plain-story.tex` | `story.tex` of The TeXbook, twice |
-| `harness/samples/plain-gentle.tex` | six pages in the manner of a first plain manual: text, accents, lists, `\settabs`, `\halign`, displays, footnotes on every page, `\topinsert`, `\midinsert`, `\pageinsert`, running head from marks |
+| `harness/samples/plain-gentle.tex` | five pages in the manner of a first plain manual: text, accents, lists, `\settabs`, `\halign`, displays, footnotes on every page, `\topinsert`, `\midinsert`, `\pageinsert`, running head from marks |
 | `harness/samples/plain-manmac.tex` | `manmac.tex` (the macros of The TeXbook): chapter opening, dangerous bends, exercises with `answers.tex`, verbatim, syntax rules, index entries to `index.tex` |
 | `harness/samples/plain-fp.tex` | `fp.tex`: fixed point arithmetic by macro expansion |
 
@@ -103,6 +103,19 @@ Divergences the families found, all fixed in `src/engine`:
 - **Errors of several lines from `lisptex-eqtb`** (`Incompatible magnification (…);` and its
   second line) were printed as one string with a newline in it, so the line length was counted
   wrongly. `host-error` prints each line with `tprint_nl`.
+
+## `--file-line-error`
+
+Asked for by the lead during this work. The printer had the style but the engine's host had no
+`file-line` method, and the command line had no option. Now `--file-line-error` and
+`--file-line-error-style` begin an error with the name and line of the innermost file opened by
+`\input` (`print_file_line`: a `\scantokens` or `\read` level is passed over, the terminal
+gives `! `), and the log says ` file:line:error style messages enabled.`
+`--no-file-line-error` also turns the style on: LuaTeX stores −1 for it and tests for non-zero.
+Test `file-line-error` in `tests/engine/plain.lisp`: two programs (primitives only, and plain
+macros), each with errors in the main file, in an `\input` file, in `\scantokens`, in a macro,
+from `\errmessage`, from Lua and at the end of the run, under three option sets; all six runs
+agree at level 1.
 
 ## Step 3: `\dump` and format files
 
@@ -178,12 +191,28 @@ Tests:
 
 Timings, mean of 10 runs, wall clock, on the loaded test host:
 
-TIMINGS
+| Run | luatex | lisptex |
+|---|---|---|
+| `--ini '\end'` (start and stop) | 30 ms | 76 ms |
+| `--ini plain.tex '\dump'` | 65 ms | 160 ms |
+| `--ini`, `\input plain \end` | 48 ms | 134 ms |
+| `--fmt=plain`, empty document | 49 ms | 95 ms |
+| `--ini`, `plain-gentle.tex` | 52 ms | 153 ms |
+| `--fmt=plain`, `plain-gentle.tex` without its first line | 50 ms | 142 ms |
+
+Loading the plain format costs lisptex about 19 ms over starting and stopping (95 − 76), and
+LuaTeX the same (49 − 30); reading `plain.tex` instead costs 58 ms and 18 ms. The format
+therefore saves lisptex about 40 ms per run. What separates the engines on an empty document is
+the start of the process (76 against 30 ms), not the format. The table is from the final
+code; the same script on an earlier commit gave 35, 72, 50, 51, 55, 57 ms for LuaTeX and 82, 175,
+139, 103, 158, 156 ms for lisptex, so read the numbers to about ±10 ms: the host was running
+other jobs. The format is loaded into an engine that has first built
+the INITEX tables, which a loader that skips that step could save.
 
 ## Exported API
 
-`lisptex.engine` exports `job-format`, the format named by `--fmt`. `lisptex.main` passes
-`options-format` to it. Nothing else is new.
+`lisptex.engine` exports `job-format` (the format named by `--fmt`) and `job-file-line-error`;
+`lisptex.main` fills them from `options-format` and the new `options-file-line-error`.
 
 ## Edits to existing files
 
@@ -196,7 +225,9 @@ TIMINGS
 | `src/engine/scan.lisp` | `em`, `ex`; wrapping negation |
 | `src/engine/print.lisp` | `host-error` by lines; `host-print-token-list` honours its limit |
 | `src/engine/shipout.lisp` | `note-missing-glyph`; `\pdfvariable majorversion` starts at 1 |
-| `src/engine/package.lisp`, `src/main/engine.lisp` | `job-format` |
+| `src/engine/errors.lisp` | `pr:file-line` |
+| `src/engine/package.lisp`, `src/main/engine.lisp` | `job-format`, `job-file-line-error` |
+| `src/main/options.lisp`, `cli.lisp`, `package.lisp` | the `file-line-error` options |
 
 The font code in `fonts.lisp` is untouched. `dump.lisp` reads the engine's `fonts` vector and
 `font-table` only as objects to serialize, so a change of what a font is needs no change there,
