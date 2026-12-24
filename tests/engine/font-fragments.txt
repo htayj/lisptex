@@ -221,7 +221,8 @@
 \setbox@r\hbox{\f@t @w fi}\showbox@r
 \setbox@r\hbox{\f@t @w}\shipout\copy@r \shipout\box@r
 \noindent\f@t @w @w\par
-\tracinglostchars=@t
+\tracinglostchars=@s
+{\tracinglostchars=5 \setbox@r\hbox{\f@t\char2@a\char@c}}
 \message{\fontname\f@t,\the\fontcharwd\f@t @c}
 == expansion-params
 \adjustspacing=@t

@@ -1,0 +1,121 @@
+# m7-enginefonts: fonts in the engine
+
+Branch `w/m7-enginefonts`, master merged (fix-up batch 3 included). The engine's own font
+handling and the stub `font` table of `lisptex-texlib` are gone. `lisptex-engine` now owns one
+font table of `lisptex-fontlib`, and `\font`, the font primitives, the Lua `font` library, the
+packer, the shaper, the line breaker and shipout all work on it.
+
+## Gate result
+
+GATE_PLACEHOLDER
+
+## What exists
+
+`src/engine/fonts.lisp` is new from the first line; the rest are local edits.
+
+| File | Change |
+|---|---|
+| `fonts.lisp` | `engine-font-table`, a subclass of `fontlib:font-table`, with every generic function the library asks of its host: `current-font` and its setter on eqtb, `named-font`, the two default characters, `read-font-data` (callbacks `find_font_file`, `read_font_file`, `find_vf_file`, `read_vf_file`, else kpathsea and the file), `font-warning`, `font-notice`, `font-fatal-error`, the two TeX errors, `run-define-font-callback`, `dvi-output-p`. `\font` through `load-font`; `\copyfont`, `\letterspacefont`, `\expandglyphsinfont`; `\fontdimen` with LuaTeX's growth rules; `\hyphenchar`, `\skewchar`, `\lpcode`, `\rpcode`, `\efcode`, `\tagcode`, `\ignoreligaturesinfont` read and written; `\leftmarginkern`, `\rightmarginkern` |
+| `nodelua.lisp` | The Lua `font` library is opened after the node library and closed before it |
+| `scan.lisp`, `assign.lisp`, `io.lisp`, `convert.lisp` | The call sites; `scan_font_ident` marks a font as touched |
+| `shipout.lisp` | `char-packet` answers with the packets of virtual fonts, `run-packet-lua` runs `lua` commands, `note-missing-glyph` is `glyph_not_found` or the warning, the first DVI definition of a font marks it as used |
+| `build.lisp`, `state.lisp`, `package.lisp` | The shaper reads fonts and hyphen characters from the table; the vector of fonts is gone; nickname `fl` |
+| `src/eqtb/table.lisp` | `+one-inch+` is 4736287. `initialize-page-offsets` and `one-true-inch` are removed from the engine |
+
+In `lisptex-texlib`: `font.lisp` and `font.lua` are deleted. `tex.fontname`, `tex.fontidentifier`
+and `tex.definefont` work for every font, not only for font 0.
+
+All of `font.*` comes from `lisptex-fontlib`: `define`, `setfont`, `getfont`, `getcopy`,
+`getparameters`, `fonts`, `each`, `current`, `id`, `max`, `frozen`, `nextid`, `addcharacters`,
+`setexpansion`, `read_tfm`, `read_vf`.
+
+Font expansion and protrusion needed no change in `lisptex-linebreak` or `lisptex-pack`: both
+already read the codes and limits through the packer's font source, which is now the engine's
+table. `\adjustspacing` and `\protrudechars` were already passed on.
+
+Follow-ups of `x-fixes3.md`, all done: `with-shape-errors` around `new-ligkern` (the run of
+`\hbox{\boundary 0}` ends with exit code 134), `pg:` in `src/texlib/tex.lisp`,
+`finish-output-file` without `finalize-write-files`, `pr:exit-run` in the three places where
+LuaTeX calls `exit`. The test verdict "crashed" now asks for exit code 134 when the reference
+aborts.
+
+## How the pieces are joined
+
+- **Fatal errors inside `font.*`.** A fatal error in a library function must not leave through
+  Lua's frames, so the engine installs the functions again behind `call-guarded`.
+- **Names in Lua errors.** A function pushed through `lisptex-lua` loses its frame when it raises
+  an error. Each `font` function therefore gets a Lua frame of its own, in a chunk
+  `src/engine/traceback.lua` hides. Messages and tracebacks then name `font.define` and, for
+  `font.fonts[i] = t`, `__newindex`, as LuaTeX does.
+- **Font used.** The shipout host is asked for a font definition twice: for the scale of a virtual
+  character, and when the DVI file defines the font. Only the second is LuaTeX's `font_used`. The
+  engine tells them apart by the packet request that precedes the first.
+- **Names.** The library keeps names as text decoded from UTF-8; the engine converts at the border.
+
+## Tests
+
+```
+flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 env TMPDIR=/home/taylor/.cache/lisptex-tmp \
+  agent-job -- nix develop -c scripts/test/build.sh
+flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 env TMPDIR=/home/taylor/.cache/lisptex-tmp \
+  LISPTEX_ENGINE_TRIALS=300 LISPTEX_ENGINE_FAMILIES=font-queries,lua-fonts agent-job -- nix develop -c \
+  sbcl --dynamic-space-size 1500 --noinform --non-interactive --no-userinit \
+  --load scripts/test/run-system.lisp lisptex-engine
+```
+
+New: `tests/engine/fonts-families.lisp`, `tests/engine/font-fragments.txt` (FRAGMENT_COUNT
+fragments), seven pinned programs `tests/engine/programs/fonts-*.tex`. A program is the common
+setup (fonts `\f0` to `\f4` and `\g0` to `\g9`, among them `ptmr7t` and `aer10`, and Lua helpers),
+2 to 20 fragments, and a report: a paragraph in the five fonts shown with `\showbox`, the
+expansion of each glyph and kern, the margin kerns of its last line, all font names,
+`font.each` with `used`, and the paragraph shipped. DVI files are compared octet by octet.
+
+| Family | Fragments |
+|---|---|
+| `font-queries` | `\font` in all its forms, in groups, global, redefined; `\fontname`, `\fontid`, `\fontdimen` read, set and grown, `\hyphenchar`, `\skewchar`, `\fontcharwd` and relatives, `\iffontchar`, `\setfontid`, `\the\font`, family fonts as identifiers, `\tracingfonts`, `font.current`, `id`, `max`, `frozen`, `getfont`, `getcopy`, `getparameters`, `each`, `fonts`, `nextid`, `tex.definefont`, `tex.fontname`, `tex.fontidentifier`, glyph nodes from Lua |
+| `lua-fonts` | `font.define` of changed TFM tables and of a table written by hand (kerns, ligatures, italic), `setfont`, `addcharacters`, `setexpansion`, `nextid(true)`, the `define_font` callback returning a table, a number or a defined font, `find_font_file`, `read_font_file`, boxes and paragraphs in these fonts |
+| `font-copies` | `\copyfont`, `\letterspacefont` (positive, negative, `nolig`, of the null font, of virtual fonts), `\expandglyphsinfont`, the five codes read and written on originals and copies |
+| `virtual-fonts` | `ptmr7t`, `ptmrc7t`, `ptmr8t`, `ptmb7t`, `ptmri7t`, `zptmcm7t`, `aer10`, `aer7`; Lua virtual fonts with `char`, `slot`, `font`, `right`, `down`, `push`, `pop`, `rule`, `special`, `nop`, `comment`, `lua` (function and string), `pdf`, fonts by `id`, nested virtual fonts; `find_vf_file`, `read_vf_file`, `font.read_vf`; boxes shipped in both directions, raised and lowered, `\tracinglostchars` |
+| `font-expansion` | `\adjustspacing` and `\protrudechars` always set (mostly on), codes for all characters of every font, `\expandglyphsinfont` on all fonts; paragraphs with `\showbox`, margin kerns, `\protrusionboundary`, ghosts, discretionaries, `\tracingparagraphs`, `node.hpack` with `cal_expand_ratio`, expansion factors read from the lines |
+| `font-errors` | fonts that do not exist, bad `at` and `scaled`, `\suppressfontnotfounderror`, missing identifiers and control sequences, `\fontdimen` errors, bad arguments to every `font.*` function, `define_font` that fails, returns nil, false, a string, 0 or a table without characters, metric and VF data that is garbage, `glyph_not_found`; one program in three ends with an error that stops LuaTeX (the six fatal errors of `\expandglyphsinfont`, `marginkern`, fonts with different expansion in one paragraph, a font without a name, a bad packet command, a missing font of a virtual font) |
+
+SAMPLE_PLACEHOLDER
+
+## Known gaps
+
+- **`\knbscode`, `\stbscode`, `\shbscode`, `\knbccode`, `\knaccode`** are not primitives of
+  LuaTeX 1.22.0 (`commands.c` has `\lpcode`, `\rpcode`, `\efcode`, `\tagcode` and
+  `\ignoreligaturesinfont` only). Nothing was added.
+- **The Lua table `vf`** does not exist; `lisptex-fontlib` has none. `lua` commands of virtual
+  characters run, but cannot place anything themselves.
+- **Tail calls.** `return font.read_tfm(...)` from a Lua function loses that function's frame,
+  because every library function is a Lua function here. The position in an error message is
+  then missing and the traceback has a tail call line. The fragments avoid tail calls into
+  `font.*`. The cause is `wrap_fn` in `src/lua/state.lisp`.
+- **`define_font` returning a number that is no font**: LuaTeX keeps the number and reads
+  freed memory later. The engine selects the null font. Not generated.
+- **`\fontdimen` with a negative number on the left of an assignment** writes before the array
+  in LuaTeX. The engine reports the error and stores nothing. Not generated.
+- **A numeric string as result of `define_font`** is not a font in LuaTeX; fontlib's
+  `take-callback-result` was not checked for it.
+- **PDF mode**: nothing here was run with `\outputmode=1`; "font name too long for DVI" was
+  not provoked.
+- **OFM files**: TeX Live here has none.
+- **Errors of `glyph_not_found`**: LuaTeX prints a warning before the Lua error; the engine
+  reports the error only. Not generated.
+- **After an abort** (exit code 134) the texts are not compared, since LuaTeX loses what it had
+  not yet written.
+
+## Found in other modules, not changed there
+
+- `lisptex.fontlib`: the engine uses three internals, `*functions*` (to wrap the library
+  functions, see above), `decode-text` and `encode-text`. A wrapper argument to
+  `open-font-library` and two exports would remove them.
+- `lisptex.shipout`: the host cannot tell the two uses of `font-definition` apart; a hook for
+  the first definition of a font in the output would replace the engine's bookkeeping.
+- `lisptex.lua`: `wrap_fn`, as above and as `x-fixes3.md` says.
+
+## Environment
+
+The repo flake: LuaTeX 1.22.0 (TeX Live 2025), SBCL 2.6.8, parachute, check-it. All runs through
+the machine-wide slot with `TMPDIR=/home/taylor/.cache/lisptex-tmp`.

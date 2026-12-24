@@ -517,7 +517,8 @@ the new \\prevdepth or NIL."
 (defparameter *font-function-frames*
   "local font = ...
 local pcall, error, type, next, load = pcall, error, type, next, load
-local pack, unpack, find, sub = table.pack, table.unpack, string.find, string.sub
+local pack, unpack, find, sub, gsub = table.pack, table.unpack, string.find, string.sub, string.gsub
+local getinfo = type(debug) == 'table' and debug.getinfo
 local raw = {}
 for name, f in next, font do
   if type(f) == 'function' then raw[name] = f end
@@ -530,7 +531,14 @@ for name in next, raw do
     if ok then return unpack(r, 1, r.n) end
     if type(r) == 'string' then
       local a, b = find(r, '^%[texlib font%]:%d+: ')
-      if b then error(sub(r, b + 1), 2) end
+      if b then
+        r = sub(r, b + 1)
+        local info = getinfo and getinfo(1, 'n')
+        if info and info.namewhat == 'metamethod' then
+          r = gsub(r, \"to '\" .. name .. \"'\", \"to '\" .. info.name .. \"'\", 1)
+        end
+        error(r, 2)
+      end
     end
     error(r, 0)
   end

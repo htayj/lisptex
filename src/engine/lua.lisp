@@ -494,7 +494,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
         (write-sequence (string-octets text) out)
         (write-string text out))
     (finish-output out))
-  (error 'pr:engine-exit :code 1))
+  (pr:exit-run printer 1))
 
 (defun startup-file-path (given)
   "find_filename: GIVEN where it is, or under $LUATEXDIR."
@@ -569,7 +569,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
            (unless (= status lua:+lua-ok+)
              (quit-startup "~A~%" (failure-text)))))
        (when lua-only
-         (error 'pr:engine-exit :code 0))
+         (pr:exit-run printer 0))
        (apply-texconfig state)))))
 
 (defun start-lua ()

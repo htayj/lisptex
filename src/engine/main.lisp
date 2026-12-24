@@ -534,7 +534,7 @@ inside, as LuaTeX leaves them."
                (when (string= (string-left-trim " " terminal-line) "")
                  (pr:tprint printer (format nil "**~%! End of file on the terminal... why?~%"))
                  (update-terminal)
-                 (error 'pr:engine-exit :code 1))
+                 (pr:exit-run printer 1))
                (handler-bind
                    ((sb-sys:interactive-interrupt
                       (lambda (condition)

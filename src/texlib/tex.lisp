@@ -552,9 +552,9 @@ keeps what Lua gives it when the group ends."
   (let ((builder page-builder))
     (cond
       ((string= name "best_size")
-       (setf (pg::builder-best-size builder) (if (integerp value) (i32 value) 0)))
+       (setf (pg:builder-best-size builder) (if (integerp value) (i32 value) 0)))
       ((string= name "least_page_cost")
-       (setf (pg::builder-least-cost builder) (if (integerp value) (i32 value) 0)))
+       (setf (pg:builder-least-cost builder) (if (integerp value) (i32 value) 0)))
       (t
        (let ((node (lua-node-value value)))
          (cond ((string= name "page_ins_head")
@@ -568,17 +568,17 @@ keeps what Lua gives it when the group ends."
                   (when (null node)
                     (setf (ls-tail level) (ls-head level)))))
                ((string= name "best_page_break")
-                (setf (pg::builder-best-break builder) node))
+                (setf (pg:builder-best-break builder) node))
                ((string= name "page_head")
                 (setf (nd:node-next (pg:page-head builder)) node
-                      (pg::builder-page-tail builder)
+                      (pg:builder-page-tail builder)
                       (if node (nd:tail-of-list node) (pg:page-head builder))))
                ((string= name "page_discards_head")
-                (setf (pg::builder-page-discards builder) node
-                      (pg::builder-page-discards-tail builder)
+                (setf (pg:builder-page-discards builder) node
+                      (pg:builder-page-discards-tail builder)
                       (and node (nd:tail-of-list node))))
                ((string= name "split_discards_head")
-                (setf (pg::builder-split-discards builder) node))
+                (setf (pg:builder-split-discards builder) node))
                ((string= name "hold_head")
                 (setf (nd:node-next (pg:hold-head builder)) node))
                ((string= name "adjust_head") (setf (nd:node-next adjust-head) node))

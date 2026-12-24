@@ -63,10 +63,7 @@
   (char-warning font char))
 
 (defun char-warning (f c)
-  (pr:char-warning printer (font-name-of f) c)
-  (let ((level (int-par +tracing-lost-chars-code+)))
-    (when (or (= level 3) (> level 4))
-      (tex-error))))
+  (pr:char-warning printer (font-name-of f) c))
 
 (defmethod host-print-font-selector ((host environment) font stream)
   (write-string (font-name-of font) stream)

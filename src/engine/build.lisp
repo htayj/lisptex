@@ -110,9 +110,10 @@ stops with a failed assertion."
       (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate")))))
 
 (defun new-ligkern (head tail)
-  (sh:new-ligkern (current-shaper) head tail
-                  :ligaturing (list-callback "ligaturing")
-                  :kerning (list-callback "kerning")))
+  (with-shape-errors
+    (sh:new-ligkern (current-shaper) head tail
+                    :ligaturing (list-callback "ligaturing")
+                    :kerning (list-callback "kerning"))))
 
 ;;; Directions
 
