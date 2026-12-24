@@ -292,14 +292,17 @@ local cg_fn = base.collectgarbage
 local function check(ok, ...)
   if ok then
     return ...
-  else
-    return err_fn((...), 2)
   end
+  err_fn((...), 3)
 end
+
+-- Calling pass keeps check from being a tail call, which would take the frame of the library
+-- function, and with it its name, out of tracebacks.
+local function pass(...) return ... end
 
 local function wrap_fn(raw_c_closure)
   return function(...)
-    return check(raw_c_closure(...))
+    return pass(check(raw_c_closure(...)))
   end
 end
 

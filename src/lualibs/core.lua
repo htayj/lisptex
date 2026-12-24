@@ -137,6 +137,11 @@ if safer or shellescape ~= 1 then
   package.searchers[4] = nil
   package.searchers[3] = nil
   os.setenv = function() end
+  for name in next, ffi do
+    if name ~= "gc" then
+      ffi[name] = nil
+    end
+  end
   ffi = nil
   package.loaded.ffi = nil
   package.preload.ffi = error
@@ -149,12 +154,21 @@ local function hexadecimal(format)
   end
 end
 
+-- kpathsea has set this from the program's name by now, as ex_selfdir does for os.selfdir.
+if os.selfdir == "" then
+  os.selfdir = os.getenv("SELFAUTOLOC") or ""
+end
+
 md5.sumhexa = hexadecimal("%02x")
 md5.sumHEXA = hexadecimal("%02X")
 
 unpack = unpack or table.unpack
 package.loaders = package.loaders or package.searchers
 loadstring = loadstring or load
+
+for _, name in ipairs { "socket", "mime" } do
+  package.loaded[name] = package.loaded[name] or package.loaded[name .. ".core"]
+end
 
 local lfsattributes, symlinkattributes = lfs.attributes, lfs.symlinkattributes
 

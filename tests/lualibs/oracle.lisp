@@ -27,13 +27,18 @@
         (output (sb-ext:process-output (bench-process *bench*))))
     (format input "~D~%~A~%~A" (length source) (bench-reference-directory *bench*) source)
     (finish-output input)
-    (let ((size (read-line output nil)))
+    (let ((size (loop for line = (read-line output nil)
+                      while line
+                      when (and (plusp (length line)) (char= (code-char 1) (char line 0)))
+                        return (parse-integer line :start 1))))
       (if size
-          (let ((reply (make-string (parse-integer size))))
+          (let ((reply (make-string size)))
             (read-sequence reply output)
             reply)
-          (format nil "texlua died: ~A ~A" (sb-ext:process-status (bench-process *bench*))
-                  (sb-ext:process-exit-code (bench-process *bench*)))))))
+          (let ((process (sb-ext:process-wait (bench-process *bench*))))
+            (sb-ext:process-close process)
+            (format nil "texlua died: ~A ~A" (sb-ext:process-status process)
+                    (sb-ext:process-exit-code process)))))))
 
 (defun subject-transcript (source)
   (octet-string
@@ -96,16 +101,24 @@ empty(...)"
 (defmacro with-bench ((&rest options) &body body)
   `(call-with-bench (lambda () ,@body) ,@options))
 
+(defvar *crashes* nil
+  "NIL, or the number of cases left out so far because they crash texlua, and would crash us.")
+
 (defun compare-source (source &key clear)
   "Run SOURCE on both sides. Return true if they agree, else NIL and the first differing lines."
   (when clear
     (clear-directory (bench-reference-directory *bench*))
     (clear-directory (bench-subject-directory *bench*)))
-  (let ((reference (reference-transcript source))
-        (subject (subject-transcript source)))
-    (if (string= reference subject)
-        t
-        (values nil reference subject))))
+  (let ((reference (reference-transcript source)))
+    (if (and *crashes* (eql 0 (search "texlua died" reference)))
+        (progn
+          (format t "~&~A:~%~A~%" reference
+                  (subseq source (or (search "try(function() local r" source) 0)))
+          (incf *crashes*))
+        (let ((subject (subject-transcript source)))
+          (if (string= reference subject)
+              t
+              (values nil reference subject))))))
 
 (defparameter *trials* (parse-integer (or (uiop:getenvp "LUALIBS_TRIALS") "150")))
 

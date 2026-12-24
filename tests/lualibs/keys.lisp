@@ -3,21 +3,25 @@
 (defparameter *key-lister*
   "local seen, out = {}, {}
 local function add(line) out[#out + 1] = line end
-local function walk(prefix, t, depth)
-  for k, v in next, t do
-    if type(k) == 'string' then
+local function walk(prefix, t)
+  local keys = {}
+  for k in next, t do
+    if type(k) == 'string' then keys[#keys + 1] = k end
+  end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+      local v = rawget(t, k)
       local name = prefix .. k
       add(name .. ' ' .. type(v))
-      if type(v) == 'table' and not seen[v] and depth < 3 and name ~= 'os.env'
+      if type(v) == 'table' and not seen[v] and name ~= 'os.env'
          and name ~= 'package.loaded' then
         seen[v] = true
-        walk(name .. '.', v, depth + 1)
+        walk(name .. '.', v)
       end
-    end
   end
 end
 seen[_G] = true
-walk('', _G, 0)
+walk('', _G)
 for k in next, package.loaded do add('package.loaded.' .. k .. ' module') end
 for k, v in ipairs(package.searchers) do add('package.searchers[' .. k .. '] ' .. type(v)) end
 local function meta(name, v)
@@ -30,14 +34,18 @@ meta('lpeg', lpeg.P(1))
 meta('lua.name', lua.name)
 meta('lua.bytecode', lua.bytecode)
 meta('string', '')
+do
+  local ok, message = pcall(require, 'ffi')
+  add('require-ffi ' .. tostring(ok) .. ' ' .. (ok and '' or tostring(message)))
+end
 table.sort(out)
 KEYS = table.concat(out, '\\n')"
   "Lua source that leaves one line per name reachable from the globals in KEYS.")
 
 (defparameter *foreign-tables*
   ;; Everything here belongs to the engine or to a library outside this module.
-  '("callback" "ffi" "font" "fontloader" "img" "kpse" "lang" "ltn12" "mbox" "mime" "mplib" "node"
-    "pdf" "pdfe" "pdfscanner" "socket" "status" "tex" "texconfig" "texio" "token" "vf" "zip"))
+  '("callback" "font" "fontloader" "img" "kpse" "lang" "mplib" "node" "pdf" "pdfe" "pdfscanner"
+    "status" "tex" "texconfig" "texio" "token" "vf"))
 
 (defun foreign-key-p (line)
   (let* ((name (subseq line 0 (position #\Space line)))
@@ -123,6 +131,17 @@ tex = {}"
   :parent lisptex-lualibs-suite
   (check-keys (reference-keys "luatex" "--ini" "--interaction=batchmode" "--no-shell-escape")
               (engine-keys :shell-escape :disabled :debug-library nil)))
+
+(define-test keys-luatex-socket
+  :parent lisptex-lualibs-suite
+  (check-keys (reference-keys "luatex" "--ini" "--interaction=batchmode" "--socket")
+              (engine-keys :shell-escape :restricted :debug-library nil :socket t)))
+
+(define-test keys-luatex-no-socket
+  :parent lisptex-lualibs-suite
+  (check-keys (reference-keys "luatex" "--ini" "--interaction=batchmode" "--shell-escape"
+                              "--nosocket")
+              (engine-keys :shell-escape :unrestricted :socket nil)))
 
 (define-test keys-luatex-shell-escape
   :parent lisptex-lualibs-suite
