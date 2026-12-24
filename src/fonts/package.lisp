@@ -3,7 +3,7 @@
   (:export
    #:octets
    #:font-error #:font-error-reason #:tfm-error #:vf-error #:vf-error-font
-   #:vf-fatal-error #:font-size-too-large #:vf-warning #:vf-warning-reason
+   #:vf-fatal-error #:font-size-too-large #:vf-warning #:vf-warning-reason #:vf-warning-message
    #:ligature-loop
 
    #:xn-over-d #:make-scaler #:scale-fix #:+unity+
@@ -37,7 +37,27 @@
    #:vf #:vf-packets #:vf-local-fonts #:vf-header-comment #:local-font
    #:local-font-number #:local-font-id #:local-font-name #:local-font-area
    #:local-font-size #:local-font-checksum #:local-font-design-size
-   #:parse-vf #:run-packet))
+   #:parse-vf #:run-packet
+
+   #:char-info #:make-char-info #:char-info-name #:char-info-index #:char-info-vertical-italic
+   #:char-info-top-accent #:char-info-bottom-accent #:char-info-expansion-factor
+   #:char-info-left-protrusion #:char-info-right-protrusion #:char-info-used
+   #:char-info-to-unicode #:char-info-vertical-variants #:char-info-horizontal-variants
+   #:char-info-math-kerns #:math-kerns-at #:+no-accent+
+   #:texfont #:make-texfont #:texfont-area #:texfont-file-name #:texfont-full-name
+   #:texfont-ps-name #:texfont-encoding-name #:texfont-units-per-em #:texfont-encoding-bytes
+   #:texfont-stream-provider #:texfont-old-math #:texfont-to-unicode #:texfont-slant
+   #:texfont-extend #:texfont-squeeze #:texfont-line-width #:texfont-mode #:texfont-hyphen-char
+   #:texfont-skew-char #:texfont-used #:texfont-touched #:texfont-attributes #:texfont-type
+   #:texfont-format #:texfont-writing-mode #:texfont-identity #:texfont-embedding
+   #:texfont-sub-font #:texfont-cid-registry #:texfont-cid-ordering #:texfont-cid-version
+   #:texfont-cid-supplement #:texfont-math-constants #:texfont-max-stretch #:texfont-max-shrink
+   #:texfont-step #:texfont-cache #:texfont-ligatures-disabled #:texfont-notdef
+   #:+unknown-font+ #:+virtual-font+ #:+real-font+
+   #:complete-font #:ensure-char #:char-packet #:make-vf #:make-lig #:make-kern-pair #:make-metric
+   #:set-param-count #:set-param #:set-math-constant #:sp-to-fix
+   #:copy-texfont-data #:letter-space-font #:remove-ligatures #:fix-expand-value
+   #:set-expand-limits #:tag-code #:set-tag-code))
 (in-package :lisptex.fonts)
 
 (deftype octets () '(simple-array (unsigned-byte 8) (*)))
@@ -59,8 +79,12 @@
   (:report "Font scaled to 2048pt or higher"))
 
 (define-condition vf-warning (warning)
-  ((reason :initarg :reason :reader vf-warning-reason))
-  (:report (lambda (c s) (format s "virtual font: ~(~a~)" (vf-warning-reason c)))))
+  ((reason :initarg :reason :reader vf-warning-reason)
+   (message :initarg :message :initform nil :reader vf-warning-message))
+  (:documentation "MESSAGE is what LuaTeX prints.")
+  (:report (lambda (c s)
+             (format s "virtual font: ~a"
+                     (or (vf-warning-message c) (string-downcase (vf-warning-reason c)))))))
 
 (define-condition ligature-loop (error) ()
   (:report "ligature program does not terminate"))

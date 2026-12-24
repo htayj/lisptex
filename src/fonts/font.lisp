@@ -14,12 +14,12 @@
   (rep 0 :type (unsigned-byte 16)))
 
 (defstruct (lig (:constructor make-lig (next op replacement)))
-  (next 0 :type (integer -2 65535))
+  (next 0 :type scaled)
   (op 0 :type (integer -64 63))
-  (replacement 0 :type (unsigned-byte 16)))
+  (replacement 0 :type scaled))
 
 (defstruct (kern-pair (:constructor make-kern-pair (next amount)))
-  (next 0 :type (integer -2 65535))
+  (next 0 :type scaled)
   (amount 0 :type scaled))
 
 (defstruct metric
@@ -28,19 +28,20 @@
   (depth 0 :type scaled)
   (italic 0 :type scaled)
   (tag +no-tag+ :type (unsigned-byte 2))
-  (remainder 0 :type (unsigned-byte 16))
+  (remainder 0 :type scaled)
   (extensible nil :type (or null recipe))
   (ligatures nil :type list)
   (kerns nil :type list))
 
 (defstruct font
-  (name "" :type string)
+  "NAME is NIL only in a font that is still blank or whose Lua table gives it no name."
+  (name "" :type (or null string))
   (checksum 0 :type (unsigned-byte 32))
   (design-size 0 :type scaled)
   (size 0 :type scaled)
-  (bc 1 :type (unsigned-byte 17))
-  (ec 0 :type (unsigned-byte 16))
-  (direction 0 :type (unsigned-byte 31))
+  (bc 1 :type (unsigned-byte 31))
+  (ec 0 :type (unsigned-byte 31))
+  (direction 0 :type scaled)
   (chars (make-hash-table) :type hash-table)
   (left-boundary nil :type (or null metric))
   (right-boundary nil :type (or null metric))
@@ -52,7 +53,8 @@
   (declare (type font font) (type fixnum code))
   (cond ((= code +left-boundary+) (font-left-boundary font))
         ((= code +right-boundary+) (font-right-boundary font))
-        (t (values (gethash code (font-chars font))))))
+        ((<= (font-bc font) code (font-ec font))
+         (values (gethash code (font-chars font))))))
 
 (defun char-exists-p (font code)
   (and (find-char font code) t))
