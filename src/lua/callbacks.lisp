@@ -2,6 +2,11 @@
 
 (defvar *push-error-object-fn* nil)
 
+(defvar *return-to-lua-hook* nil
+  "A function called when a Lisp library function hands control back to Lua, or NIL. A host whose
+output is buffered apart from C's stdout flushes it here, so that what Lua writes with io.write
+comes after what the host printed before.")
+
 (defun %push-callback-error (state err-obj fallback-msg)
   (let ((l (lua-state-ptr state)))
     (%lua-checkstack l 2)
@@ -42,7 +47,8 @@
                       (%lua-pushstring l "Invalid or released Lisp callback handle")
                       (setf completed t)
                       (return-from callback-exit 2))
-                    (let ((nret (%with-lisp-float-modes (funcall fn state))))
+                    (let ((nret (unwind-protect (%with-lisp-float-modes (funcall fn state))
+                                  (when *return-to-lua-hook* (funcall *return-to-lua-hook*)))))
                       (unless (and (typep nret 'fixnum) (>= nret 0))
                         (%push-callback-error
                          state nil

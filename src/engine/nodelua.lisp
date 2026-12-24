@@ -42,6 +42,7 @@ sees the results on the stack. Returns true and what READER returned if the call
              (incf callback-count)
              (let ((count (funcall push-arguments state)))
                (incf lua-active)
+               (enter-lua)
                (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) count result-count 0)))
                  (decf lua-active)
                  (resume-pending-exit)
@@ -446,7 +447,8 @@ the new \\prevdepth or NIL."
         (glue "rightskip" lb:parameters-right-skip))
       (setf (nd:node-prev head) nil)
       (current-packer)
-      (let ((result (with-linebreak-errors
+      (let* ((pk:*character-language-data* (cur-lang-data))
+             (result (with-linebreak-errors
                       (lb:line-break head par (make-instance 'nest-builder)
                                      :final-par-glue final-par-glue))))
         (setf prev-graf (lb:result-prev-graf result))

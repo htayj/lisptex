@@ -107,6 +107,21 @@ token, callback, status, texio and node libraries reach the engine's state.")
         (normal-error "lua" message)
         (normal-warning "lua" message))))
 
+(defun unbuffer-c-stdout ()
+  "setvbuf(stdout, NULL, _IONBF, 0): what Lua writes to stdout appears at once, as it does in
+LuaTeX relative to the terminal, with which it shares the buffer there."
+  (sb-alien:alien-funcall
+   (sb-alien:extern-alien "setvbuf" (function sb-alien:int sb-alien:system-area-pointer
+                                              sb-alien:system-area-pointer sb-alien:int
+                                              sb-alien:unsigned-long))
+   (sb-alien:extern-alien "stdout" sb-alien:system-area-pointer) (sb-sys:int-sap 0) 2 0))
+
+(defun enter-lua ()
+  "LuaTeX's terminal is C's stdout, which Lua writes to as well. Ours is a stream of its own, so
+it is flushed whenever Lua gets control: here, and by LUA:*RETURN-TO-LUA-HOOK*."
+  (when (and (boundp '*e*) printer)
+    (update-terminal)))
+
 (defun lua-traced-pcall (argument-count)
   "lua_pcall of the function below its ARGUMENT-COUNT arguments, under lua_traceback. Returns the
 status; a failed call leaves its error value on the stack."
@@ -114,6 +129,7 @@ status; a failed call leaves its error value on the stack."
          (base (- (lua:lua-get-top state) argument-count)))
     (lua:lua-push-ref state lua-traceback)
     (lua:lua-insert state base)
+    (enter-lua)
     (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) argument-count 0 base)))
       (lua:lua-remove state base)
       (resume-pending-exit)
@@ -598,6 +614,8 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            :startup-file (job-lua-init job)
                            :arguments (job-arguments job)
                            :script-index (job-script-index job))))
+           (setf lua:*return-to-lua-hook* #'enter-lua)
+           (unbuffer-c-stdout)
            (setf lua-state state
                  lua-libraries libraries
                  lua-kpse (lk:install-kpse-library state libraries :instance (kpse-instance)))
@@ -694,6 +712,7 @@ Returns T and the list, or NIL."
     (dolist (argument arguments)
       (push-lua-value state argument))
     (incf lua-active)
+    (enter-lua)
     (let ((status (lua::%lua-pcall (lua:lua-state-ptr state)
                                    (+ argument-count (length arguments)) (length spec) 0)))
       (decf lua-active)

@@ -189,7 +189,7 @@
    #:lua-load-string
    #:lua-load-bytes
    #:lua-load-file
-   #:lua-pcall #:lua-raw-pcall
+   #:lua-pcall #:lua-raw-pcall #:*return-to-lua-hook*
    #:lua-call
    #:lua-eval
    #:lua-do-string

@@ -98,10 +98,11 @@ pre_shipout_filter, which only LaTeX has; the last lines give \\shipout what LaT
 (defparameter *math-fonts* (subseq *otf-fonts* 33))
 
 (defparameter *otf-features*
+  ;; No +aalt: with it, base mode does not finish for the TeX Gyre fonts in LuaTeX either.
   #("+liga" "-liga" "+kern" "-kern" "+smcp" "+onum" "+lnum" "+pnum" "+tnum" "+ss01" "+ss02"
     "+zero" "+c2sc" "+tlig" "-tlig" "+dlig" "+hlig" "+frac" "+sups" "+case" "+cpsp" "+trep"
     "+itlc" "-itlc" "+anum" "+calt" "-calt" "+clig" "-clig" "+salt" "+swsh" "+ss03" "+cv01"
-    "+aalt" "+sinf" "+subs" "+numr" "+dnom" "+ordn" "+titl" "+locl" "-locl" "+mark" "-mark"
+    "+sinf" "+subs" "+numr" "+dnom" "+ordn" "+titl" "+locl" "-locl" "+mark" "-mark"
     "+mkmk" "-mkmk" "+ccmp" "-ccmp" "+rlig" "-rlig" "+init" "+medi" "+fina" "+isol" "-curs"
     "script=latn" "script=grek" "script=cyrl" "script=arab" "script=deva" "script=dev2"
     "script=dflt" "script=auto" "language=dflt" "language=TRK" "language=ROM" "language=DEU"

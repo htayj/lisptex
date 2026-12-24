@@ -23,7 +23,7 @@
    #:put-fresh-line #:begin-diagnostic #:end-diagnostic
 
    #:char-stretch #:char-shrink #:kern-stretch #:kern-shrink #:expand-glyphs
-   #:margin-width #:new-margin-kern #:ignore-math-skip-p
+   #:margin-width #:new-margin-kern #:*character-language-data* #:ignore-math-skip-p
    #:hpack #:filtered-hpack #:vpack #:filtered-vpack
    #:natural-sizes #:range-sizes
    #:package-hbox #:package-vbox #:package-vtop

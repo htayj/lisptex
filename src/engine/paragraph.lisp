@@ -165,7 +165,8 @@
             (setf (nd:node-next temp-head) nil
                   (nd:node-prev first) nil)
             (current-packer)
-            (let ((result (with-linebreak-errors
+            (let* ((pk:*character-language-data* (cur-lang-data))
+                   (result (with-linebreak-errors
                             (lb:line-break first
                                            (line-break-parameters
                                             display (nd:local-par-direction first))
