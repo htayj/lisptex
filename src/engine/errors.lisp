@@ -129,9 +129,8 @@ is the first line of the terminal, which LuaTeX still has as its current input."
         do (tk:end-file-reading in)))
 
 (defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
-  (finish-shipping fatal-p)
-  (when fatal-p
-    (pr:finalize-write-files p)))
+  (declare (ignore p))
+  (finish-shipping fatal-p))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
   (when (plusp (int-par +tracing-stats-code+))

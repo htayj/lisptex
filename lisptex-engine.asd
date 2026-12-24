@@ -3,7 +3,8 @@
   :depends-on ("lisptex-arith" "lisptex-tokens" "lisptex-eqtb" "lisptex-commands" "lisptex-print"
                "lisptex-lua" "lisptex-lualibs" "lisptex-kpse" "lisptex-luakpse"
                "lisptex-nodes" "lisptex-fonts" "lisptex-hyph" "lisptex-pack" "lisptex-shape"
-               "lisptex-linebreak" "lisptex-nodelib" "lisptex-math" "lisptex-page" "lisptex-shipout")
+               "lisptex-linebreak" "lisptex-nodelib" "lisptex-math" "lisptex-page" "lisptex-shipout"
+               "lisptex-fontlib")
   :pathname "src/engine/"
   :serial t
   :components ((:file "package")
@@ -46,6 +47,7 @@
                (:file "builder")
                (:file "align")
                (:file "pages")
+               (:file "fonts-families")
                (:file "math")
                (:file "plain"))
   :perform (test-op (o c)

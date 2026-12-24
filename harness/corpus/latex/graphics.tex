@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{graphicx,xcolor}
+\begin{document}
+\includegraphics[width=3cm]{rgb.png}
+\includegraphics[height=2cm,angle=30]{alpha.png}
+\includegraphics[scale=.5]{photo.jpg}
+
+\includegraphics[page=2,width=4cm]{pages.pdf}\fbox{\includegraphics[trim=10 10 20 20,clip]{pages.pdf}}
+\includegraphics[width=3cm]{rgb.png} again.
+
+\rotatebox{45}{rotated} \scalebox{2}[1]{scaled} \reflectbox{mirror} \resizebox{3cm}{1cm}{resized}
+\textcolor{red}{red} \colorbox{yellow}{box} \fcolorbox{blue}{white!80!black}{frame}
+\textcolor[cmyk]{1,0,0,0.5}{cmyk}
+\end{document}

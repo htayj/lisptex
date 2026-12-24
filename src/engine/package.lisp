@@ -6,7 +6,7 @@
                     (#:kp #:lisptex.kpse)
                     (#:nd #:lisptex.nodes) (#:pk #:lisptex.pack) (#:sh #:lisptex.shape)
                     (#:lb #:lisptex.linebreak) (#:fn #:lisptex.fonts) (#:hy #:lisptex.hyph)
-                    (#:nl #:lisptex.nodelib)
+                    (#:nl #:lisptex.nodelib) (#:fl #:lisptex.fontlib)
                     (#:mt #:lisptex.math)
                     (#:pg #:lisptex.page) (#:so #:lisptex.shipout))
   (:import-from #:lisptex.print

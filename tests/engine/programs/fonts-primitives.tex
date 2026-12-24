@@ -1,0 +1,25 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\a=cmr10 \font\b=cmr10 at 12pt \font\c=cmti10 scaled 1200
+\message{\fontname\a, \fontname\b, \fontname\c, \fontid\a, \fontid\b, \fontid\c}
+\message{\the\fontdimen2\a, \the\fontdimen6\b, \the\hyphenchar\a, \the\skewchar\c}
+\message{\the\fontcharwd\a`A, \the\fontcharht\b`g, \the\fontchardp\c`g, \the\fontcharic\c`f}
+\message{\iffontchar\a 200 yes\else no\fi}
+\fontdimen12\a=3pt \message{\the\fontdimen12\a, \the\fontdimen11\a}
+\copyfont\d=\a \message{\fontname\d, \fontid\d}
+\letterspacefont\e=\a 100 \message{\fontname\e, \fontid\e, \the\fontcharwd\e`A}
+\letterspacefont\f=\b -50 nolig \message{\fontname\f, \the\fontcharwd\f`A}
+\expandglyphsinfont\a 30 20 10
+\lpcode\a`A=50 \rpcode\a`A=70 \efcode\a`A=500
+\message{\the\lpcode\a`A, \the\rpcode\a`A, \the\efcode\a`A, \the\efcode\a`B, \the\efcode\a 300, \the\tagcode\a`f, \the\tagcode\a 300}
+\message{\the\ignoreligaturesinfont\a}\ignoreligaturesinfont\a \message{\the\ignoreligaturesinfont\a}
+\tagcode\d`f=-1 \message{\the\tagcode\d`f}
+\directlua{texio.write_nl(font.current(), font.max(), font.id("a"), font.id("zz"), tostring(font.frozen(1)), font.getfont(1).name, font.fonts[2].size)}
+\directlua{for i, f in font.each() do texio.write_nl(i .. " " .. f.name .. " " .. tostring(f.type)) end}
+\setbox1\hbox{\a AV fi \e AV fi \f AV fi \d fi}
+\showbox1
+\the\font \setfontid 2 \showthe\font \showthe\fontid\font
+\directlua{texio.write_nl(tex.fontname(2), tex.fontidentifier(2), tex.fontname(5))}
+\shipout\box1
+\end

@@ -459,7 +459,7 @@ that is an ordinary boxed one, its index in the instance."
 ;;; whatever else holds on to them (the packer, the shaper, the tokenizer) sees the loaded state.
 
 (defun format-roots ()
-  (list eqtb catcodes languages font-table touched-lc-codes
+  (list eqtb catcodes languages touched-lc-codes
         (ll:libraries-bytecodes lua-libraries)))
 
 (defun format-externals ()
@@ -497,7 +497,8 @@ that is an ordinary boxed one, its index in the instance."
                    :interaction interaction
                    :max-used-attr max-used-attr
                    :biggest-used-mark biggest-used-mark
-                   :fonts (coerce fonts 'list)
+                   :fonts (loop for id from 0 to (fl:max-font-id font-table)
+                                collect (fl:find-texfont font-table id))
                    :contents (mapcar #'object-contents (format-roots)))
              (format-externals)))
 
@@ -558,8 +559,9 @@ the hash table with their octets, and the octets of the format."
     (print-ln)
     (print-int (tb:cs-count eqtb))
     (tprint " multiletter control sequences")
-    (let ((last (1- (fill-pointer fonts))))
+    (let ((last (fl:max-font-id font-table)))
       (loop for f from 0 to last
+            when (valid-font-p f)
             do (tprint-nl "\\font")
                (print-esc (or (font-id-text f) ""))
                (print-char 61)
@@ -616,9 +618,12 @@ the hash table with their octets, and the octets of the format."
     (loop for root in (format-roots)
           for contents in (getf data :contents)
           do (restore-contents root contents))
-    (setf (fill-pointer fonts) 0)
-    (dolist (font (getf data :fonts))
-      (vector-push-extend font fonts))
+    (loop for id from 0 to (fl:max-font-id font-table)
+          do (fl:delete-font font-table id))
+    (setf (fl:max-font-id font-table) 0)
+    (loop for font in (getf data :fonts)
+          for id from 0
+          when font do (fl:install-font font-table font id))
     (setf max-used-attr (getf data :max-used-attr)
           biggest-used-mark (getf data :biggest-used-mark)
           format-name (getf data :name)

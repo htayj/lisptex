@@ -3,12 +3,8 @@
 ;;; Shipping pages out through LISPTEX.SHIPOUT (pdfshipout.c, backend.c, dvigen.c, the whatsit
 ;;; parts of extensions.c and luastuff.c).
 
-(defclass engine-ship-host (so:shipout-host) ())
-
-(defmethod so:note-missing-glyph ((host engine-ship-host) font char)
-  (if (callback-function-p "glyph_not_found")
-      (run-callback "glyph_not_found" (list font char) "b")
-      (char-warning font char)))
+(defclass engine-ship-host (so:shipout-host)
+  ((packet-font :initform nil :accessor packet-font)))
 
 (defmethod so:parameter ((host engine-ship-host) name)
   (ecase name
@@ -78,14 +74,29 @@
   font-table)
 
 (defmethod so:font-definition ((host engine-ship-host) font)
+  "The shipper asks twice: for the scale of a virtual character, right after its packet, and when
+the DVI file gets the font. Only the second is the first use of dvi_place_glyph."
   (let ((metrics (font-metrics font)))
+    (if (eql (packet-font host) font)
+        (setf (packet-font host) nil)
+        (when (valid-font-p font)
+          (fl:mark-font-used font-table font)))
     (values (font-name-of font) (fn:font-checksum metrics) (fn:font-size metrics)
             (fn:font-design-size metrics))))
 
-(defmethod so:place-glyph :before ((backend so:dvi-backend) shipper font char expansion)
-  (declare (ignore char expansion))
-  (when (typep (so:shipper-host shipper) 'engine-ship-host)
-    (setf (ef-used (font-entry font)) t)))
+(defmethod so:char-packet ((host engine-ship-host) font char)
+  (let ((packet (fl:virtual-packet font-table font char)))
+    (setf (packet-font host) (and packet font))
+    packet))
+
+(defmethod so:note-missing-glyph ((host engine-ship-host) font char)
+  (case (callback-defined "glyph_not_found")
+    (:function (run-callback "glyph_not_found" (list font char)))
+    (:disabled nil)
+    (t (char-warning font char))))
+
+(defmethod so:run-packet-lua ((host engine-ship-host) function font char)
+  (fl:call-packet-function font-table function font char))
 
 (defmethod so:run-stream-whatsit ((host engine-ship-host) node)
   (wrapup-leader node))
@@ -124,7 +135,6 @@
   (make-instance 'so:dvi-backend))
 
 (defun initialize-shipper ()
-  (initialize-page-offsets)
   (setf ship-host (make-instance 'engine-ship-host)
         shipper (so:make-shipper ship-host)))
 
@@ -165,19 +175,6 @@
   "wrapup_backend"
   (with-shipout-errors
     (so:finish-shipping shipper :fatal fatal)))
-
-(defconstant +pdf-inch+ 4736287)
-
-(defun one-true-inch ()
-  "one_true_inch. The table of equivalents rounds the inch down where pdfgen.c rounds it."
-  (let ((inch (tb:true-inch eqtb)))
-    (if (= inch (1- +pdf-inch+)) +pdf-inch+ inch)))
-
-(defun initialize-page-offsets ()
-  (dolist (code (list +page-left-offset-code+ +page-top-offset-code+ +page-right-offset-code+
-                      +page-bottom-offset-code+))
-    (setf (dimen-par code) +pdf-inch+))
-  (setf (eq-word (+ +backend-int-base+ 5)) 1))
 
 ;;; Whatsits
 

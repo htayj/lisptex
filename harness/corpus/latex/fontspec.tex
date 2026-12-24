@@ -1,0 +1,17 @@
+\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,
+  BoldFont=*-bold,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros-regular.otf}
+\setmonofont{lmmono10-regular.otf}
+\newfontfamily\latin{lmroman10-regular.otf}[Numbers=OldStyle,Ligatures=TeX]
+\begin{document}
+Office affluent fjord --- ``quotes'' \textit{italic AVA} \textbf{bold} \textit{\textbf{both}}.
+\textsc{Small Caps} \textsf{Sans serif 0123} \texttt{mono  fi}.
+
+{\latin Latin Modern 0123456789 fi ffl; \addfontfeature{Numbers=Lining}0123456789
+\addfontfeature{LetterSpace=5}spaced \addfontfeature{Colour=AA0000}red.}
+
+{\addfontfeature{RawFeature=+zero;+frac}1/2 0} Ünïcödé čšž Ελλ łódź.
+{\fontsize{20}{24}\selectfont Large text that is long enough for a second line of its own.}
+\end{document}

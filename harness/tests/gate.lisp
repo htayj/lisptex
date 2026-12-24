@@ -37,6 +37,26 @@
       (is = 2 (count-matching "shipout "
                               (normalize (cdr (assoc "main.nodes" files :test #'string=))))))))
 
+(define-test documents-run-under-every-format
+  :parent gate
+  (let ((source '("Office $x^2$" "\\bye")))
+    (dolist (name '("ini-plain" "luatex" "luahbtex"))
+      (dolist (level '(1 2))
+        (let ((run (run-engine (reference-engine) source :level level :output :dvi
+                                                         :format (find-document-format name))))
+          (is = 0 (run-code run) "~A at level ~D: ~A" name level (run-terminal run))
+          (true (assoc "main.dvi" (run-files run) :test #'string=)))))
+    (is eq (find-document-format "none") nil)))
+
+(define-test a-seed-pins-the-random-numbers
+  :parent gate
+  (flet ((number-with (&rest options)
+           (apply #'run-engine (reference-engine) '("\\message{<\\the\\randomseed>}" "\\bye")
+                  :format (find-document-format "luatex") options)))
+    (dolist (level '(1 2))
+      (true (search "<42>" (run-terminal (number-with :seed 42 :level level)))))
+    (false (search "<42>" (run-terminal (number-with))))))
+
 (define-test stub-gives-a-red-diff
   :parent gate
   (call-with-stub

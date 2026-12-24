@@ -510,6 +510,7 @@ inside, as LuaTeX leaves them."
                                   (:scrollmode +scroll-mode+))))
     (initialize-prim-keys)
     (initialize-builder)
+    (setf (eq-word (+ +backend-int-base+ 5)) 1)
     (set-date-and-time)
     (setf random-seed (mod (get-universal-time) 1000000)
           rng (ar:make-random-generator random-seed))
@@ -545,7 +546,7 @@ inside, as LuaTeX leaves them."
                (when (string= (string-left-trim " " terminal-line) "")
                  (pr:tprint printer (format nil "**~%! End of file on the terminal... why?~%"))
                  (update-terminal)
-                 (error 'pr:engine-exit :code 1))
+                 (pr:exit-run printer 1))
                (handler-bind
                    ((sb-sys:interactive-interrupt
                       (lambda (condition)
@@ -566,6 +567,7 @@ inside, as LuaTeX leaves them."
              0)
       (dotimes (k 16) (close-read-file k))
       (update-terminal)
+      (close-font-library)
       (close-node-library)
       (stop-lua))))
 

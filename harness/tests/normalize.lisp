@@ -30,13 +30,16 @@
 
 (define-test addresses-are-masked-however-they-wrap
   :parent normalization
-  (property (integer 0 100)
-            (indent)
-    (flet ((render (address)
-             (wrap-at (format nil "~Atable: 0x~A) tail~%"
-                              (make-string indent :initial-element #\-) address)
-                      79)))
-      (equal (normalize (render "5c842c71bc60")) (normalize (render "7fd004de6fcb"))))))
+  (dolist (width '(79 80))
+    (is equal '()
+        (loop for indent from 0 to 100
+              unless (flet ((render (address)
+                              (wrap-at (format nil "~Atable: 0x~A) tail~%"
+                                               (make-string indent :initial-element #\-) address)
+                                       width)))
+                       (equal (normalize (render "5c842c71bc60")) (normalize (render "7fd004de6fcb"))))
+                collect indent)
+        "indents at width ~D" width)))
 
 (define-test ordinary-text-is-untouched
   :parent normalization

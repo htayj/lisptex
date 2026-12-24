@@ -32,12 +32,6 @@
 ;;; conversion, and what fixup_math_parameters and finalize_math_parameters set in the state is
 ;;; written back as assignments.
 
-(defmethod mt:find-font ((table engine-font-table) number)
-  (and (valid-font-p number) (/= number 0) (font-metrics number)))
-
-(defmethod mt:font-skew-char ((table engine-font-table) number)
-  (if (valid-font-p number) (ef-skew-char (font-entry number)) -1))
-
 (defvar *math-glue-specs* (make-hash-table :test 'eq :weakness :key)
   "The glue specification node that stands for a glue value in the math state.")
 
