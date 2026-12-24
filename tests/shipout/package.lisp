@@ -3,7 +3,8 @@
   (:local-nicknames (:p :parachute) (:arith :lisptex.arith) (:fonts :lisptex.fonts)
                     (:pack :lisptex.pack) (:dvi :lisptex.dvi))
   (:import-from :lisptex.nodes.tests
-                #:*difference* #:*lua-builders* #:agrees #:batch-generator #:between #:chance
+                #:*case-seconds* #:*lua-builders* #:agrees #:batch-generator #:between #:chance
+                #:every-case-right-p
                 #:lua-tree #:luatex-path #:log-octets #:log-offset #:log-printer #:pick
                 #:read-octet-text #:shorter-lists #:simpler-elements #:simpler-integers
                 #:with-scratch #:write-octet-text))

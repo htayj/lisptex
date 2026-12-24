@@ -215,6 +215,18 @@
 (defun (setf disc-post) (list disc) (fill-nesting (disc-post-head disc) list))
 (defun (setf disc-replace) (list disc) (fill-nesting (disc-replace-head disc) list))
 
+(defun attach-disc-part (disc part list)
+  "Fill PART (:PRE, :POST or :REPLACE) of DISC the way \\- and \\discretionary do: the first node
+points back at the head of its part, so that kerns and ligatures before it are kept. The SETF
+functions are set_disc_field, which Lua and the hyphenator use; it clears that link."
+  (let ((head (ecase part
+                (:pre (disc-pre-head disc))
+                (:post (disc-post-head disc))
+                (:replace (disc-replace-head disc)))))
+    (fill-nesting head list)
+    (when list (setf (node-prev list) head))
+    list))
+
 (define-node choice (attributed)
   (display nil (or null node))
   (text nil (or null node))

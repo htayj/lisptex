@@ -406,20 +406,20 @@ it, which is not done here: the second value says whether it would have found a 
     (all-formulas-agree-p formulas)))
 
 (defun all-formulas-agree-p (formulas)
-  (loop for formula in formulas
-        for theirs in (luatex-formulas formulas)
-        always (multiple-value-bind (ours errors)
-                   (handler-case (our-formula formula)
-                     (error (e) (values (format nil "~a" e) 0)))
-                 (or (cond ((eq theirs :gave-up)
-                            (when (>= errors 90)
-                              (start-new-run)
-                              t))
-                           ((eq ours :ligature) (incf *ligatured*))
-                           (t (equal ours theirs)))
-                     (progn (setf *difference* (list :formula formula :luatex theirs
-                                                     :lisptex ours :errors errors))
-                            nil)))))
+  (every-result-right-p
+   (lambda (formula theirs)
+     (multiple-value-bind (ours errors)
+         (handler-case (our-formula formula)
+           (error (e) (values (format nil "~a" e) 0)))
+       (cond ((and (eq theirs :gave-up) (>= errors 90))
+              (start-new-run)
+              nil)
+             ((and (eq ours :ligature) (not (eq theirs :gave-up)))
+              (incf *ligatured*)
+              nil)
+             ((not (equal ours theirs))
+              (list :case formula :luatex theirs :lisptex ours :errors errors)))))
+   formulas (luatex-formulas formulas)))
 
 (p:define-test formulas-typeset-as-in-luatex
   (let ((*ligatured* 0))

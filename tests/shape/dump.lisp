@@ -172,6 +172,10 @@ function run(items, with_head, tail_index, value, final_only)
   tex.attribute[0] = value or -0x7FFFFFFF
   local h, t = lang.hyphenate(head, tail)
   report('H', h, t)
+  if hyphenate_only then
+    report('E', nil)
+    return
+  end
   if with_head then
     local first = head.next
     if first then

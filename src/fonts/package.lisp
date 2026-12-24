@@ -18,7 +18,7 @@
    #:lk #:make-lk #:lk-skip #:lk-next #:lk-op #:lk-rem
    #:parse-tfm #:write-tfm
 
-   #:font #:font-name #:font-checksum #:font-design-size #:font-size #:font-bc #:font-ec
+   #:font #:make-font #:font-name #:font-checksum #:font-design-size #:font-size #:font-bc #:font-ec
    #:font-direction #:font-chars #:font-left-boundary #:font-right-boundary
    #:font-right-boundary-code #:font-params #:font-param #:font-vf
    #:metric #:metric-width #:metric-height #:metric-depth #:metric-italic

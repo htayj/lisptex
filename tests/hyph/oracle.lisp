@@ -593,3 +593,152 @@ which takes LuaTeX past the end of the word."
                 (when difference
                   (format t "~&~s~%" difference))
                 (not difference)))))))))
+
+;;; Patterns loaded in several steps. A case is a list of loads, each :CLEAR or a list of patterns,
+;;; and a list of words.
+
+(defparameter *load-letters* "abcdé")
+
+(defun random-element (sequence)
+  (elt sequence (random (length sequence))))
+
+(defun random-load-pattern ()
+  (flet ((digit () (if (zerop (random 2)) (string (random-element "1123459")) "")))
+    (format nil "~:[~;.~]~a~{~a~a~}~:[~;.~]" (zerop (random 8)) (digit)
+            (loop repeat (1+ (random 4)) collect (random-element *load-letters*) collect (digit))
+            (zerop (random 8)))))
+
+(defun random-load-case ()
+  (list (loop repeat (+ 2 (random 3))
+              collect (if (zerop (random 12))
+                          :clear
+                          (loop repeat (1+ (random 5)) collect (random-load-pattern))))
+        (loop repeat 6
+              collect (coerce (loop repeat (+ 2 (random 9)) collect (random-element *load-letters*))
+                              'string))))
+
+(defun simpler-load-cases (case)
+  (destructuring-bind (loads words) case
+    (flet ((without-each (list)
+             (loop for i below (length list)
+                   collect (append (subseq list 0 i) (nthcdr (1+ i) list)))))
+      (append (when (rest words) (loop for word in words collect (list loads (list word))))
+              (loop for fewer in (without-each loads) collect (list fewer words))
+              (loop for load in loads
+                    for i from 0
+                    when (and (consp load) (rest load))
+                      append (loop for fewer in (without-each load)
+                                   collect (list (append (subseq loads 0 i) (list fewer)
+                                                         (nthcdr (1+ i) loads))
+                                                 words)))
+              (when (= (length words) 1)
+                (loop for shorter in (without-each (coerce (first words) 'list))
+                      when shorter collect (list loads (list (coerce shorter 'string)))))))))
+
+(defun load-case-codes (case)
+  (remove-duplicates (string-to-codepoints (format nil "~{~a~}" (second case)))))
+
+(defun load-case-script (cases)
+  (with-output-to-string (out)
+    (write-lua-oracle-header out)
+    (loop for case in cases
+          with id = 0
+          do (format out "do~%  local l = lang.new()~%  for _, c in ipairs({~{~d~^,~}}) do ~
+                          lang.sethjcode(l, c, c) end~%"
+                     (coerce (load-case-codes case) 'list))
+             (dolist (load (first case))
+               (if (eq load :clear)
+                   (format out "  lang.clear_patterns(l)~%")
+                   (format out "  lang.patterns(l, ustr({~{~d~^,~}}))~%"
+                           (coerce (string-to-codepoints (format nil "~{~a~^ ~}" load)) 'list))))
+             (dolist (word (second case))
+               (format out "  run_word(~d, lang.id(l), {~{~d~^,~}}, 1, 1, 1, 50, 0)~%"
+                       (incf id) (coerce (string-to-codepoints word) 'list)))
+             (format out "end~%"))))
+
+(defun lisptex-load-case (case)
+  (let ((lang (lang-new nil (make-language-table))))
+    (loop for code in (coerce (load-case-codes case) 'list) do (lang-set-hjcode lang code code))
+    (dolist (load (first case))
+      (if (eq load :clear)
+          (lang-clear-patterns lang)
+          (lang-patterns lang (format nil "~{~a~^ ~}" load))))
+    (loop for word in (second case)
+          for codes = (coerce (string-to-codepoints word) 'list)
+          collect (serialize-expected-node-stream
+                   codes
+                   (hyphenate-word-discretionaries lang codes :left-hyphen-min 1 :right-hyphen-min 1
+                                                              :hyphen-penalty 50)))))
+
+(defun load-case-differences (luatex-bin cases)
+  (let ((lines (extract-oracle-lines
+                (run-luatex-oracle-script luatex-bin (load-case-script cases))))
+        (id 0))
+    (loop for case in cases
+          for theirs = (loop for nil in (second case) collect (gethash (incf id) lines))
+          for ours = (lisptex-load-case case)
+          unless (equal ours theirs)
+            collect (list case :lisptex ours :luatex theirs))))
+
+(defun shrink-load-case (luatex-bin case &key (seconds 60))
+  (loop with deadline = (+ (get-universal-time) seconds)
+        for simpler = (simpler-load-cases case)
+        for difference = (and simpler (< (get-universal-time) deadline)
+                              (first (load-case-differences luatex-bin simpler)))
+        while difference
+        do (setf case (first difference))
+        finally (return (first (load-case-differences luatex-bin (list case))))))
+
+(defun load-case-trials ()
+  (parse-integer (or (uiop:getenv "LISPTEX_HYPH_LOADS") "1000")))
+
+(defun random-parts (list count)
+  "LIST dealt out at random into COUNT lists."
+  (let ((parts (make-list count :initial-element '())))
+    (dolist (element list parts)
+      (push element (nth (random count) parts)))))
+
+(defparameter *pinned-loads*
+  '(((("1a" "1e" "1i" "1o" "1u" "2t1h") ("1t")) ("quixotic"))
+    ((("a1b") ("a2b")) ("ab"))
+    ((("a1b" "a2b")) ("ab"))
+    ((("a1b") :clear ("a2b")) ("ab"))
+    ((("a1b") ("b1a")) ("aba" "bab")))
+  "After the first load of the first case a t leads to the states of th for good.")
+
+(p:define-test patterns-loaded-in-steps-agree-with-luatex
+  :parent hyph-oracle
+  (let ((luatex-bin (find-luatex-program))
+        (hyph-dir (find-hyph-utf8-dir))
+        (*random-state* (make-random-state t)))
+    (if (not (and luatex-bin hyph-dir))
+        (p:skip "luatex or hyph-utf8 not available" (p:true t))
+        (progn
+          (p:is equal '("G:113;D:45|||50;G:117;D:45|||50;G:105;G:120;D:45|||50;G:111;G:116;D:45|||50;G:105;G:99")
+                (lisptex-load-case (first *pinned-loads*)))
+          (p:is equal '() (load-case-differences luatex-bin *pinned-loads*))
+          (let ((patterns (split-ascii-ws
+                           (uiop:read-file-string (merge-pathnames "hyph-en-us.pat.txt" hyph-dir)))))
+            (p:is equal '()
+                  (load-case-differences
+                   luatex-bin
+                   (loop for count in '(2 3 5)
+                         collect (list (random-parts patterns count)
+                                       (loop repeat 100
+                                             collect (remove-if-not
+                                                      #'alpha-char-p
+                                                      (format nil "~{~a~}"
+                                                              (loop repeat (1+ (random 3))
+                                                                    collect (random-element
+                                                                             patterns))))))))))
+          (loop for left = (load-case-trials) then (- left size)
+                for size = (min left 500)
+                while (plusp left)
+                do (let ((differences
+                           (load-case-differences
+                            luatex-bin (loop repeat size collect (random-load-case)))))
+                     (when differences
+                       (p:is equal nil (shrink-load-case luatex-bin (first (first differences))))
+                       (p:true nil "~d of ~d cases differ" (length differences) size)
+                       (return)))
+                finally (p:true t))))))

@@ -46,6 +46,17 @@
       'pack-error)
   (p:fail (new-margin-kern 0 (new-kern 0) :left) 'pack-error))
 
+(p:define-test glue-orders-without-a-total-are-errors
+  (loop for order in '(-1 5 6 70000)
+        do (loop for field in '("stretch_order" "shrink_order")
+                 for glue = `("glue" 0 ("width" . 1) (,field . ,order))
+                 do (p:fail (hpack (make-packer) (make-tree-list glue)) 'pack-error)
+                    (p:fail (vpack (make-packer) (make-tree-list glue)) 'pack-error)))
+  (p:is = 4 (box-glue-order (hpack (make-packer)
+                                   (make-tree-list '("glue" 0 ("stretch" . 1)
+                                                     ("stretch_order" . 4)))
+                                   :size 5))))
+
 (p:define-test an-excess-of-the-most-negative-integer-is-tight
   (p:is eql t
         (cases-agree-p

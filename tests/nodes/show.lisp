@@ -75,15 +75,13 @@ end
     (displays-in-log log (length cases))))
 
 (defun displays-agree-p (cases)
-  (loop for theirs in (luatex-displays cases)
-        for shown in cases
-        for ours = (our-display shown)
-        always (or (equal ours theirs)
-                   (progn (setf *difference*
-                                (if (and theirs (> (length theirs) 2000))
-                                    (first-difference theirs ours)
-                                    (list :luatex theirs :lisptex ours)))
-                          nil))))
+  (every-result-right-p (lambda (shown theirs)
+                          (let ((ours (our-display shown)))
+                            (cond ((equal ours theirs) nil)
+                                  ((and theirs (> (length theirs) 2000))
+                                   (list :case shown :lines (first-difference theirs ours)))
+                                  (t (list :case shown :luatex theirs :lisptex ours)))))
+                        cases (luatex-displays cases)))
 
 (defun check-displays (make &key (size 250) (trials 1))
   (agrees #'displays-agree-p

@@ -36,7 +36,6 @@ function run_chunks(name)
 end
 ")
 
-(defparameter *luatex-seconds* 120 "The wall-clock limit of one run of LuaTeX.")
 (defparameter *luatex-kilobytes* 2000000 "The limit on its address space.")
 
 (defun run-luatex (tex &rest files)
