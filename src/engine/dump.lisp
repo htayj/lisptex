@@ -533,6 +533,7 @@ the hash table with their octets, and the octets of the format."
     (loop until (setf stream (open-output-stream name))
           do (setf name (pr:prompt-file-name printer "format file name" ".fmt"
                                              :name job-name :extension ".fmt")))
+    (record-output name)
     (tprint-nl "Beginning to dump on file ")
     (tprint name)
     (tprint-nl "")
@@ -628,7 +629,9 @@ the hash table with their octets, and the octets of the format."
 
 (defun load-format-file (path)
   "load_fmt_file. True if the format was loaded; otherwise the complaint is on the terminal."
-  (handler-case (progn (restore-format (read-format-octets path)) t)
+  (handler-case (progn (restore-format (read-format-octets path))
+                       (record-input path)
+                       t)
     (error (condition)
       (when (uiop:getenv "LISPTEX_FORMAT_DEBUG")
         (format *error-output* "lisptex: ~A~%" condition))

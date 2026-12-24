@@ -101,6 +101,7 @@
       (let ((stream (open-output-stream name)))
         (when stream
           (close stream)
+          (record-output name)
           (return name)))
       (setf cur-area ""
             cur-name job-name

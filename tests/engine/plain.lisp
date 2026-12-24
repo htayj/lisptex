@@ -390,3 +390,45 @@ Returns the two runs, or NIL if an engine wrote no format."
               (harness:report-comparison comparison))
             (true (harness:clean-p comparison)))))
       (skip "luatex or build/lisptex is not available")))
+
+;;; --recorder: the files the engine itself opens, in the order it opens them.
+
+(defparameter *recorded-programs*
+  '(("\\catcode`\\{=1 \\catcode`\\}=2 "
+     "\\input inner"
+     "\\immediate\\openout3=side.aux \\immediate\\write3{x}\\immediate\\closeout3"
+     "\\openin1=inner \\read1 to\\x \\closein1 \\openin2=absent "
+     "\\font\\f=cmr17 \\font\\g=cmr17 at 5pt \\font\\h=nosuchfont "
+     "\\openout5=late.out \\shipout\\hbox{\\f a}"
+     "\\shipout\\hbox{\\openout6=later \\g b}"
+     "\\input inner"
+     "\\end")
+    ("\\input plain"
+     "\\newwrite\\w \\immediate\\openout\\w=notes.txt \\immediate\\write\\w{y}"
+     "Text\\footnote*{\\input inner } and \\write\\w{z}\\vfill\\eject more"
+     "\\bye")
+    ("\\input plain"
+     "\\input inner"
+     "\\dump")))
+
+(defun recorded-files (engine lines)
+  (let* ((run (harness:run-engine engine lines :timeout 30 :arguments '("--recorder")
+                                               :inputs '(("inner.tex" "\\relax"))))
+         (text (cdr (assoc "main.fls" (harness:run-files run) :test #'string=)))
+         (directory (string-right-trim "/" (namestring (harness:run-directory run)))))
+    (and text
+         (with-output-to-string (out)
+           (loop with start = 0
+                 for found = (search directory text :start2 start)
+                 do (write-string text out :start start :end found)
+                 while found
+                 do (write-string "<DIR>" out)
+                    (setf start (+ found (length directory))))))))
+
+(define-test recorded-files
+  (if (engines-available-p)
+      (dolist (lines *recorded-programs*)
+        (let ((reference (recorded-files (harness:reference-engine) lines)))
+          (true (and reference (search "INPUT ./inner.tex" reference)))
+          (is equal reference (recorded-files (harness:subject-engine) lines))))
+      (skip "luatex or build/lisptex is not available")))

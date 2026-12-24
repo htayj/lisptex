@@ -146,6 +146,7 @@
                            (with-open-file (in (native-path path) :element-type 'octet)
                              (let ((data (make-array (file-length in) :element-type 'octet)))
                                (read-sequence data in)
+                               (record-input path)
                                data))
                          (file-error () nil))))
            (and octets

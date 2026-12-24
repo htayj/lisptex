@@ -483,6 +483,19 @@
       (declare (ignorable level))
       (note-file-level))))
 
+(defun record-input (name)
+  "recorder_record_input, for a file the engine has opened to read."
+  (kp:kpse-record-input-file kpse name))
+
+(defun record-output (name)
+  "recorder_record_output of luatex_open_output: NAME under the output directory."
+  (kp:kpse-record-output-file
+   kpse
+   (if (and output-directory (not (uiop:string-prefix-p "/" name)))
+       (concatenate 'string (string-right-trim "/" (sb-ext:native-namestring output-directory))
+                    "/" name)
+       name)))
+
 (defun open-output-stream (name)
   (handler-case
       (open (merge-pathnames (sb-ext:parse-native-namestring name)

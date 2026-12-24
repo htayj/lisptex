@@ -106,7 +106,9 @@ is the first line of the terminal, which LuaTeX still has as its current input."
 
 (defmethod pr:open-output ((host environment) name stream-number)
   (declare (ignore stream-number))
-  (open-output-stream name))
+  (let ((stream (open-output-stream name)))
+    (when stream (record-output name))
+    stream))
 
 (defmethod pr:delete-tokens ((host environment) count)
   (let ((saved-tok cur-tok) (saved-cmd cur-cmd) (saved-chr cur-chr)
