@@ -162,7 +162,7 @@
          (printing (print-job-name)))
         (:formatname
          (unless job-name (open-log-file))
-         (printing nil))
+         (printing (tprint format-name)))
         (:luatexbanner (printing (tprint (string-right-trim " " banner))))
         (:luatexrevision (printing (tprint "0")))
         (:etexversion (printing (tprint "2.6")))
@@ -170,9 +170,37 @@
         (t (confusion "convert"))))
     (ins-list (str-toks octets))))
 
+(defparameter *pdf-variables*
+  (flet ((rows (kind names)
+           (loop for name in names
+                 for index from 0
+                 collect (list name kind index))))
+    (append
+     (rows :int '("compresslevel" "decimaldigits" "imageresolution" "pkresolution"
+                  "uniqueresname" "majorversion" "minorversion" "pagebox" "inclusionerrorlevel"
+                  "ignoreunknownimages" "gamma" "imageapplygamma" "imagegamma" "imagehicolor"
+                  "imageaddfilename" "objcompresslevel" "inclusioncopyfonts" "gentounicode"
+                  "pkfixeddpi" "suppressoptionalinfo" "omitcidset" "recompress" "omitcharset"
+                  "omitinfodict" "omitmediabox" "linking" "omitprocset" "ptexprefix"))
+     (rows :dimen '("horigin" "vorigin" "threadmargin" "destmargin" "linkmargin" "xformmargin"))
+     (rows :toks '("pageattr" "pageresources" "pagesattr" "xformattr" "xformresources" "pkmode"
+                   "trailerid"))))
+  "The keywords of \\pdfvariable in the order do_variable_pdf tries them.")
+
 (defun do-variable ()
-  (scan-keyword-name)
-  (ins-list (str-toks (string-octets "0"))))
+  (if (= cur-chr (tb:primitive-chr (tb:find-primitive eqtb "pdfvariable")))
+      (loop for (name kind index) in *pdf-variables*
+            when (scan-keyword name)
+              do (setf cur-tok (ecase kind
+                                 (:int (i32-token +assign-int-cmd+ (+ +backend-int-base+ index)))
+                                 (:dimen (i32-token +assign-dimen-cmd+
+                                                    (+ +backend-dimen-base+ index)))
+                                 (:toks (i32-token +assign-toks-cmd+
+                                                   (+ +backend-toks-base+ index)))))
+                 (back-input)
+                 (return)
+            finally (normal-warning "pdf backend" "unexpected use of \\pdfvariable"))
+      (normal-warning "dvi backend" "unexpected use of \\dvivariable")))
 
 (defun do-feedback ()
   (scan-keyword-name)

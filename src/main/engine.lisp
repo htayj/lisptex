@@ -39,6 +39,7 @@
     :halt-on-error (options-halt-on-error options)
     :lua-init (options-lua-init options)
     :lua-only (options-lua-only options)
+    :format (options-format options)
     :safer (options-safer options)
     :shell-escape (options-shell-escape options)
     :arguments (options-arguments options)

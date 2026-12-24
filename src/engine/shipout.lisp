@@ -165,7 +165,8 @@
 (defun initialize-page-offsets ()
   (dolist (code (list +page-left-offset-code+ +page-top-offset-code+ +page-right-offset-code+
                       +page-bottom-offset-code+))
-    (setf (dimen-par code) +pdf-inch+)))
+    (setf (dimen-par code) +pdf-inch+))
+  (setf (eq-word (+ +backend-int-base+ 5)) 1))
 
 ;;; Whatsits
 

@@ -297,6 +297,13 @@
                    cur-tok (+ +cs-token-flag+ +frozen-relax+)
                    cur-cs +frozen-relax+)))))
 
+(defun current-font-unit (n)
+  "Parameter N of the current font: the quad for em, the x-height for ex."
+  (let ((f (cur-font)))
+    (if (<= n (font-params-count f))
+        (font-parameter f n)
+        0)))
+
 (defun i32-token (cmd chr)
   (logand #xFFFFFFFF (+ (ash cmd 21) (if (integerp chr) chr 0))))
 
@@ -633,8 +640,8 @@
                         "two letters. (See Chapter 27 of The TeXbook.)")
                   (tex-error))
                 (go attach-fraction))
-               ((scan-keyword "em") (setf v 0))
-               ((scan-keyword "ex") (setf v 0))
+               ((scan-keyword "em") (setf v (current-font-unit 6)))
+               ((scan-keyword "ex") (setf v (current-font-unit 5)))
                ((scan-keyword "px") (setf v (dimen-par +px-dimen-code+)))
                (t (go pickup-unit)))
          (get-x-token)

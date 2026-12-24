@@ -17,7 +17,8 @@
   (arguments '())
   (script-index 0)
   (progname nil)
-  (lua-only nil))
+  (lua-only nil)
+  (format nil))
 
 (defun off-save ()
   (cond
@@ -442,7 +443,12 @@ inside, as LuaTeX leaves them."
                      cur-if (cond-cur-if record))))
     (pr:print-transcript-hint printer)
     (when (eql c 1)
-      (tprint-nl "(\\dump is not implemented by lisptex yet)"))))
+      (cond (ini
+             (dotimes (k (length disc-ptr))
+               (setf (aref disc-ptr k) nil))
+             (setf pseudo-files '())
+             (store-format-file))
+            (t (tprint-nl "(\\dump is performed only by INITEX)"))))))
 
 (defun set-date-and-time ()
   (let* ((epoch (let ((text (uiop:getenv "SOURCE_DATE_EPOCH")))
@@ -507,7 +513,8 @@ inside, as LuaTeX leaves them."
           rng (ar:make-random-generator random-seed))
     engine))
 
-(defun start-terminal-line ()
+(defun start-terminal-line (&optional (skip 0))
+  "Begin reading the first line, after the SKIP octets of it that named a format."
   (let ((level (tk:push-file in (make-terminal-source :pending (string-octets terminal-line))
                              :kind :terminal :name 0 :eager t)))
     (setf (tk:level-line level) 0)
@@ -515,8 +522,8 @@ inside, as LuaTeX leaves them."
   (fixup-selector)
   (let* ((level (input-level 0))
          (buffer (tk:input-buffer in))
-         (loc (tk:level-loc level))
-         (limit (tk:level-limit level)))
+         (limit (tk:level-limit level))
+         (loc (min limit (+ (tk:level-loc level) skip))))
     (loop while (and (< loc limit) (= (aref buffer loc) 32)) do (incf loc))
     (setf (tk:level-loc level) loc)
     (when (and (< loc limit)
@@ -546,7 +553,7 @@ inside, as LuaTeX leaves them."
                       (lambda (condition)
                         (declare (ignore condition))
                         (overflow "expansion depth" +expand-depth+))))
-                 (start-terminal-line)
+                 (start-terminal-line (open-format))
                  (setf history +spotless+)
                  (when (equiv +every-job-loc+)
                    (begin-token-list (equiv +every-job-loc+) +token-every-job-text+))

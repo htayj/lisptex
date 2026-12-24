@@ -22,6 +22,6 @@
            #:job-output-directory #:job-halt-on-error #:job-terminal #:job-banner
            #:job-stdin #:job-directory
            #:job-shell-escape #:job-safer #:job-lua-init #:job-arguments #:job-script-index
-           #:job-progname #:job-lua-only
+           #:job-progname #:job-lua-only #:job-format
            #:*lua-library-installers* #:register-lua-library #:lua-primitive
            #:run-lua-library-chunk #:run-lua-script))

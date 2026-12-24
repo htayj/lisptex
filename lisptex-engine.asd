@@ -28,6 +28,7 @@
                (:file "align")
                (:file "math")
                (:file "main")
+               (:file "dump")
                (:file "nodelua"))
   :in-order-to ((test-op (test-op "lisptex-engine/tests"))))
 
