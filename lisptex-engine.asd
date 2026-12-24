@@ -3,7 +3,7 @@
   :depends-on ("lisptex-arith" "lisptex-tokens" "lisptex-eqtb" "lisptex-commands" "lisptex-print"
                "lisptex-lua" "lisptex-lualibs" "lisptex-kpse" "lisptex-luakpse"
                "lisptex-nodes" "lisptex-fonts" "lisptex-hyph" "lisptex-pack" "lisptex-shape"
-               "lisptex-linebreak" "lisptex-nodelib")
+               "lisptex-linebreak" "lisptex-nodelib" "lisptex-math")
   :pathname "src/engine/"
   :serial t
   :components ((:file "package")
@@ -24,6 +24,7 @@
                (:file "build")
                (:file "paragraph")
                (:file "align")
+               (:file "math")
                (:file "main")
                (:file "nodelua"))
   :in-order-to ((test-op (test-op "lisptex-engine/tests"))))
@@ -40,7 +41,8 @@
                (:file "pinned")
                (:file "parity")
                (:file "builder")
-               (:file "align"))
+               (:file "align")
+               (:file "math"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

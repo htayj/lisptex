@@ -148,13 +148,19 @@
   (let ((save-cs cur-cs))
     (push-alignment)
     (setf align-state -1000000)
-    (when (= mode +mmode+)
-      (pop-alignment)
-      (unimplemented "an alignment in a display")
-      (return-from init-align))
+    (when (and (= mode +mmode+)
+               (or (not (eq cur-tail cur-head)) (ls-incompleat-noad cur-list)))
+      (error-with "Improper \\halign inside $$'s"
+                  "Displays can use special alignments (like \\eqalignno)"
+                  "only if nothing but the alignment itself is between $$'s."
+                  "So I've deleted the formulas that preceded this alignment.")
+      (flush-math))
     (push-nest)
-    (when (> mode 0)
-      (setf mode (- mode)))
+    (cond ((= mode +mmode+)
+           (setf mode (- +vmode+)
+                 prev-depth (ls-prev-depth (aref nest (- (nest-ptr) 2)))))
+          ((> mode 0)
+           (setf mode (- mode))))
     (scan-spec +align-group+)
     (setf scanner-status +status-aligning+
           warning-index save-cs
@@ -477,8 +483,9 @@
                            ((and (= order 0) (> (- natural target) shrink)) 1f0)
                            (t (ratio (- natural target) shrink))))))))))
 
-(defun set-row (row prototype horizontal)
-  "Set the glue of the unset ROW and of the unset boxes in it from the PROTOTYPE row."
+(defun set-row (row prototype horizontal offset)
+  "Set the glue of the unset ROW and of the unset boxes in it from the PROTOTYPE row. OFFSET is
+the \\displayindent of an alignment in a display."
   (nd:retype-node row (if horizontal nd:+hlist+ nd:+vlist+) +align-row-list+)
   (if horizontal
       (setf (nd:box-width row) (nd:box-width prototype))
@@ -489,7 +496,7 @@
     (setf (nd:box-glue-order row) order
           (nd:box-glue-sign row) sign
           (nd:box-glue-set row) set
-          (nd:box-shift row) 0)
+          (nd:box-shift row) offset)
     (let ((r (and (nd:box-list row) (nd:node-next (nd:box-list row))))
           (s (nd:node-next (nd:box-list prototype))))
       (unless (and r (= (nd:node-id r) nd:+unset+))
@@ -554,23 +561,40 @@
     (confusion "align0"))
   (tb:unsave eqtb)
   (let ((a cur-alignment)
-        (horizontal (= mode (- +vmode+))))
+        (horizontal (= mode (- +vmode+)))
+        (offset (if (= (ls-mode (aref nest (1- (nest-ptr)))) +mmode+)
+                    (dimen-par +display-indent-code+)
+                    0)))
     (settle-column-widths a)
     (decf (tb:save-ptr eqtb))
     (let ((prototype (package-preamble a (tb:saved-value eqtb 0)
-                                       (if (= (tb:saved-level eqtb 0) 0) :exactly :additional))))
-      (loop for q = (nd:node-next cur-head) then (nd:node-next q)
-            while q
+                                       (if (= (tb:saved-level eqtb 0) 0) :exactly :additional)))
+          (s cur-head)
+          (q (nd:node-next cur-head)))
+      (loop while q
             do (cond ((glyph-node-p q))
                      ((= (nd:node-id q) nd:+unset+)
-                      (set-row q prototype horizontal))
+                      (set-row q prototype horizontal offset))
                      ((= (nd:node-id q) nd:+rule+)
                       (when (= (nd:rule-width q) nd:+null-flag+)
                         (setf (nd:rule-width q) (nd:box-width prototype)))
                       (when (= (nd:rule-height q) nd:+null-flag+)
                         (setf (nd:rule-height q) (nd:box-height prototype)))
                       (when (= (nd:rule-depth q) nd:+null-flag+)
-                        (setf (nd:rule-depth q) (nd:box-depth prototype))))))
+                        (setf (nd:rule-depth q) (nd:box-depth prototype)))
+                      (when (/= offset 0)
+                        (let ((r (nd:node-next q)))
+                          (setf (nd:node-next q) nil
+                                (nd:node-prev q) nil)
+                          (setf q (with-pack-errors (pk:hpack (current-packer) q)))
+                          (note-badness)
+                          (setf (nd:box-shift q) offset
+                                (nd:node-subtype q) +align-cell-list+)
+                          (try-couple-nodes q r)
+                          (nd:couple-nodes s q)
+                          (when (null r) (setf cur-tail q))))))
+               (setf s q
+                     q (nd:node-next q)))
       (nd:flush-node-list prototype))
     (pop-alignment)
     (let ((depth prev-depth)
@@ -578,13 +602,16 @@
           (tail cur-tail))
       (setf (nd:node-next cur-head) nil)
       (pop-nest)
-      (setf prev-depth depth)
-      (when list
-        (nd:couple-nodes cur-tail list)
-        (setf cur-tail tail))
-      (when (= mode +vmode+)
-        (page-filter "alignment")
-        (build-page)))))
+      (cond ((= mode +mmode+)
+             (finish-display-alignment list tail depth))
+            (t
+             (setf prev-depth depth)
+             (when list
+               (nd:couple-nodes cur-tail list)
+               (setf cur-tail tail))
+             (when (= mode +vmode+)
+               (page-filter "alignment")
+               (build-page)))))))
 
 (defun do-endv ()
   "The end of a <v_j> template, which must be the innermost unfinished token list."
