@@ -1,0 +1,17 @@
+\input plain
+\tracingonline=1
+\fontdimen 12\tenbf=1pt
+\font\x=cmr12 \fontdimen 12\x=2pt
+A {\x a} {\tenbf b}\vfill\eject
+\fontdimen 99\tenrm=1pt
+\showthe\fontdimen99\tenrm
+\fontdimen 13\x=1pt \fontdimen 13\tenbf=1pt \fontdimen 13\tenit=1pt
+\showthe\fontdimen 14\x \showthe\fontdimen 14\tensl
+\setbox0\hbox{\tensl s}\fontdimen 15\tensl=1pt \shipout\copy0 \fontdimen 16\tensl=1pt
+\message
+Short line.
+
+\topinsert\endinsert
+Representation.
+
+\bye

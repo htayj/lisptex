@@ -40,6 +40,25 @@
 (defmethod backend:write-log ((host pdf-run-host) text)
   (setf (log-only host) (concatenate 'string (log-only host) text)))
 
+(defmethod backend:note-file ((host pdf-run-host) (kind (eql :image)) path)
+  "kpathsea finds the files that are in the directory of the run as ./name."
+  (let ((directory (concatenate 'string (getf (job host) :directory) "/")))
+    (nodes:put-text (shipout:host-printer host)
+                    (if (eql 0 (search directory path))
+                        (format nil "<./~a" (subseq path (length directory)))
+                        (format nil "<~a" path)))))
+(defmethod backend:note-file-end ((host pdf-run-host) (kind (eql :image)))
+  (nodes:put-text (shipout:host-printer host) ">"))
+
+(defmethod shipout:run-late-lua ((host pdf-run-host) node)
+  "The marker register calls pdf.registerannot."
+  (let ((text (nodes:late-lua-data node)))
+    (if (and (stringp text) (eql 0 (search "pdf.registerannot(" text)))
+        (backend:register-annotation (backend:host-backend host)
+                                     (parse-integer text :start (length "pdf.registerannot(")
+                                                         :junk-allowed t))
+        (call-next-method))))
+
 (defmethod backend:pdf-parameter ((host pdf-run-host) name)
   (getf (settings host) name (if (eq name :major-version) 1 0)))
 (defmethod backend:pdf-tokens ((host pdf-run-host) name) (getf (settings host) name))
@@ -74,6 +93,12 @@
 (defvar *extra-fonts* '()
   "Lists (number font details lua) of fonts besides those of lisptex-shipout/tests. LUA is a table
 for font.define.")
+
+(defvar *host-class* 'pdf-run-host)
+(defvar *host-made* #'identity "Called with each host once it has its shipper.")
+(defvar *extra-lua* "" "Lua text that LuaTeX runs before the fonts of *EXTRA-FONTS* are defined.")
+(defvar *extra-images* '() "Lists (name . source) of image files besides those of the commands.")
+(defvar *files-compared* 0)
 
 (defmethod backend:font-details-of ((host pdf-run-host) font)
   (let ((extra (assoc font *extra-fonts*)))
@@ -123,18 +148,24 @@ for font.define.")
 
 (defun results (kind pairs) (loop for (k . value) in pairs when (eq k kind) collect value))
 
+(defun make-host (settings job)
+  "A host with its shipper and the fonts."
+  (let ((host (st::install-fonts
+               (make-instance *host-class* :settings (append settings *default-settings*) :job job
+                                           :printer (make-instance 'st::terminal-and-log)))))
+    (setf (st::host-shipper host) (shipout:make-shipper host)
+          (shipout:simple-host-parameters host) (list :output-mode 1))
+    (loop for (number font) in *extra-fonts* do (shipout:install-font host number font))
+    (funcall *host-made* host)
+    host))
+
 (defun our-document (run job)
   "The file as a string, or the condition that stopped the run, and the log."
   (destructuring-bind (settings commands &rest pages) run
-    (let* ((host (st::install-fonts
-                  (make-instance 'pdf-run-host :settings (append settings *default-settings*)
-                                               :job job
-                                               :printer (make-instance 'st::terminal-and-log))))
+    (let* ((host (make-host settings job))
            (packer (pack:make-packer :fonts (shipout:host-metrics host)))
-           (shipper (setf (st::host-shipper host) (shipout:make-shipper host)))
+           (shipper (st::host-shipper host))
            (backend (backend:host-backend host)))
-      (loop for (number font) in *extra-fonts* do (shipout:install-font host number font))
-      (setf (shipout:simple-host-parameters host) (list :output-mode 1))
       (handler-case
           (let ((made (loop for command in commands
                             for result = (run-command backend shipper packer command
@@ -164,6 +195,10 @@ for font.define.")
              image:image-error)
             (condition)
           condition)))))
+
+(defun scratch-job (directory)
+  "The facts about a job in DIRECTORY that no LuaTeX was run for."
+  (list :directory (string-right-trim "/" (namestring (truename directory))) :banner ""))
 
 (defun our-log (host)
   (get-output-stream-string (st::log-octets (st::log-file (shipout:host-printer host)))))
@@ -289,9 +324,11 @@ function markers.image(f) return node.copy(images[f[2] + 1]) end
   "The file LuaTeX makes, or NIL, the terminal output, the facts about the job, and the log."
   (let ((packer (pack:make-packer :fonts (extended-metrics))))
     (write-image-files (second run) directory)
+    (loop for (name . source) in *extra-images*
+          do (st::write-octets (image-octets source) (merge-pathnames name directory)))
     (flet ((path (name) (merge-pathnames name directory)))
       (write-octet-text (concatenate 'string *lua-builders* *marker-lua* *driver-lua*
-                                     (extra-fonts-lua))
+                                     *extra-lua* (extra-fonts-lua))
                         (path "builders.lua"))
       (write-octet-text (format nil "~{~a~%~}"
                                 (loop for box in (run-boxes run)
@@ -324,8 +361,20 @@ function markers.image(f) return node.copy(images[f[2] + 1]) end
                  (remove "" (uiop:split-string (subseq log statistics) :separator '(#\Newline))
                          :test #'string=)))))
 
+(defun image-notes (log)
+  "The files of images as LuaTeX notes them, with what is printed while each is written. Lines are
+broken at other places on the two sides, for only LuaTeX's log has the rest of the output. The readjpg
+warnings are left out, as lisptex-pdfimage has none."
+  (let ((text (remove #\Newline log)))
+    (loop for start = (search "<./" text) then (search "<./" text :start2 end)
+          for end = (and start (position #\> text :start start))
+          while end
+          collect (let ((note (subseq text start end)))
+                    (subseq note 0 (search "warning  (readjpg)" note))))))
+
 (defun log-difference (ours theirs)
-  (let* ((ours (log-lines ours)) (theirs (log-lines theirs))
+  (let* ((ours (append (image-notes ours) (log-lines ours)))
+         (theirs (append (image-notes theirs) (log-lines theirs)))
          (at (mismatch ours theirs :test #'string=)))
     (when at (list :log at :ours (nth at ours) :luatex (nth at theirs)))))
 
@@ -336,6 +385,7 @@ error."
     (multiple-value-bind (theirs terminal job their-log) (reference-document run directory)
       (multiple-value-bind (ours our-log) (our-document run job)
         (cond ((and (stringp ours) theirs)
+               (incf *files-compared*)
                (or (document-difference ours theirs) (log-difference our-log their-log)))
               ((or (stringp ours) theirs)
                (list :ours (if (stringp ours) :a-file (princ-to-string ours))

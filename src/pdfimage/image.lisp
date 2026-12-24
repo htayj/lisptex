@@ -626,14 +626,15 @@
                    (t (write-char char out))))))
 
 (defun add-file-name (tokens context idict)
-  "Only included PDF pages have an entry for the file name. An empty visible name prevents it."
+  "pdf_dict_add_img_filename: only included PDF pages have an entry for the file name. An empty
+visible name prevents it. Without ptexprefix LuaTeX 1.22 uses the key of the info dictionary."
   (when (and (plusp (image-context-image-add-filename context))
              (zerop (logand (image-context-suppress-optional-info context)
                             +suppress-ptex-filename+))
              (member (image-dict-image-type idict) '(:pdf :pdfmemstream)))
     (let ((name (or (image-dict-visible-filename idict) (image-dict-filepath idict))))
       (when (plusp (length name))
-        (add-name-token tokens (pdf-prefix-name context "PTEX_FileName" "PTEX.FileName"))
+        (add-name-token tokens (pdf-prefix-name context "PTEX_FileName" "PTEX.InfoDict"))
         (add-raw-token tokens (format nil "(~a)" (escape-file-name name)))))))
 
 (defun call-with-image-tokens (writer idict type function)

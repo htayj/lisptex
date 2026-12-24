@@ -1,0 +1,19 @@
+\input plain
+\tracingonline1 \showboxdepth100 \showboxbreadth100
+\headline={\hfil\tenrm page \folio\hfil}
+\beginsection 1. Test
+
+This is a test of plain \TeX\ with accents \c c, \'e, \"o and math $a\over b$, $\sqrt{x^2+y^2}$.
+$$\eqalign{a&=b\cr c&=d+e\cr}\eqno(1)$$
+\item{1.} First item\footnote*{A footnote.} in a list.
+\item{2.} Second item with $\matrix{1&2\cr3&4\cr}$ and $f(x)=\cases{1&if $x>0$\cr0&otherwise\cr}$.
+
+\settabs 3\columns \+one&two&three\cr \+a&b&c\cr
+\halign{#\hfil\quad&\hfil#\cr left&right\cr l&r\cr}
+\topinsert\vbox to 1in{\hrule\vfil top insert\vfil\hrule}\endinsert
+\midinsert mid insert\endinsert
+\dimen0=1ex \showthe\dimen0 \dimen0=2em \showthe\dimen0
+\showhyphens{supercalifragilistic hyphenation}
+\vfill\eject
+Second page. \showthe\fontdimen2\font \message{\fmtname\space\fmtversion\space[\formatname]}
+\bye

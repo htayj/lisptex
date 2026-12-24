@@ -89,7 +89,7 @@
 (defun negate-cur-val ()
   (if (>= cur-val-level +glue-val+)
       (when (glue-p cur-val) (setf cur-val (negate-glue cur-val)))
-      (setf cur-val (- cur-val))))
+      (setf cur-val (i32 (- cur-val)))))
 
 (defun finish-internal (level negative)
   (loop while (> cur-val-level level) do (downgrade-cur-val))
@@ -298,6 +298,13 @@
                    cur-chr 0
                    cur-tok (+ +cs-token-flag+ +frozen-relax+)
                    cur-cs +frozen-relax+)))))
+
+(defun current-font-unit (n)
+  "Parameter N of the current font: the quad for em, the x-height for ex."
+  (let ((f (cur-font)))
+    (if (<= n (font-params-count f))
+        (font-parameter f n)
+        0)))
 
 (defun i32-token (cmd chr)
   (logand #xFFFFFFFF (+ (ash cmd 21) (if (integerp chr) chr 0))))
@@ -527,7 +534,7 @@
            (cond (vacuous (missing-number))
                  ((/= cur-cmd +spacer-cmd+) (back-input))))
          (return))))
-    (when negative (setf cur-val (- cur-val)))))
+    (when negative (setf cur-val (i32 (- cur-val))))))
 
 (defun prepare-mag ()
   (tb:prepare-magnification eqtb))
@@ -632,8 +639,8 @@
                         "two letters. (See Chapter 27 of The TeXbook.)")
                   (tex-error))
                 (go attach-fraction))
-               ((scan-keyword "em") (setf v 0))
-               ((scan-keyword "ex") (setf v 0))
+               ((scan-keyword "em") (setf v (current-font-unit 6)))
+               ((scan-keyword "ex") (setf v (current-font-unit 5)))
                ((scan-keyword "px") (setf v (dimen-par +px-dimen-code+)))
                (t (go pickup-unit)))
          (get-x-token)

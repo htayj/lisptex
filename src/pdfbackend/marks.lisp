@@ -115,15 +115,23 @@ the edges of BOX. SHIFT and INSET move the start and the end of a given WIDTH ba
         (setf (entry-data (entry document number)) mark)
         (add-resource document resources :annotation number)))))
 
+(defun register-annotation (backend number)
+  "pdf.registerannot: list the object NUMBER, of any type, among the annotations of the page."
+  (with-backend (document resources) backend
+    (add-resource document resources :annotation number)))
+
 (defun write-annotations (backend)
+  "Objects of other types were only registered, and whoever did that writes them. An annotation
+without a node was reserved and never placed; LuaTeX makes one of whatever is in its memory."
   (with-backend (document resources) backend
     (dolist (number (resource-list resources :annotation))
-      (let ((mark (entry-data (entry document number))))
-        (with-object (document number)
-          (with-dictionary (document)
-            (add-entry document "Type" :name "Annot")
-            (add-tokens backend (nodes:annotation-data (mark-node mark)))
-            (add-rectangle-entry backend mark)))))))
+      (let* ((entry (entry document number)) (mark (entry-data entry)))
+        (when (and mark (eq (entry-type entry) :annotation))
+          (with-object (document number)
+            (with-dictionary (document)
+              (add-entry document "Type" :name "Annot")
+              (add-tokens backend (nodes:annotation-data (mark-node mark)))
+              (add-rectangle-entry backend mark))))))))
 
 ;;; Destinations
 

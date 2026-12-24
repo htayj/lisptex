@@ -165,7 +165,7 @@
          (printing (print-job-name)))
         (:formatname
          (unless job-name (open-log-file))
-         (printing nil))
+         (printing (tprint format-name)))
         (:luatexbanner (printing (tprint (string-right-trim " " banner))))
         (:luatexrevision (printing (tprint "0")))
         (:etexversion (printing (tprint "2.6")))

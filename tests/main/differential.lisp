@@ -47,8 +47,8 @@
                               (elt *list-targets* target)
                               (map 'list (lambda (n) (elt *list-pieces* n)) pieces)))))
 
-(defparameter *traces-stop-at-limit* (equal "1" (uiop:getenvp "LISPTEX_TRACE_LIMIT"))
-  "To be made true once HOST-PRINT-TOKEN-LIST of lisptex.engine honours its LIMIT.")
+(defparameter *traces-stop-at-limit* t
+  "HOST-PRINT-TOKEN-LIST of lisptex.engine honours its LIMIT.")
 
 (define-differential-test long-token-lists-are-cut-in-traces
   (if *traces-stop-at-limit*

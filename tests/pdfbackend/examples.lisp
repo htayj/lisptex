@@ -172,6 +172,43 @@ draws the same pixels for both."
                    '((:image (:jpeg :width 8 :height 8 :sof-marker #xC2) nil nil nil))
                    (pdf-page (list (marker "image" 0))))))
 
+(p:define-test file-names-of-included-pages
+  (with-scratch (directory)
+    (let ((page (namestring (merge-pathnames "a (page).pdf" directory))))
+      (st::write-octets (image-octets '(:pdf :pages ((:media (0 0 200 100))))) page)
+      (loop for prefix in '(0 1)
+            do (loop for (added suppressed) in '((0 0) (1 0) (2 0) (1 2) (1 8))
+                     do (same-p (list :image-add-filename added :ptex-prefix prefix
+                                      :suppress-optional-info suppressed)
+                                (list (list :image page nil nil nil))
+                                (pdf-page (list (marker "image" 0)))))))))
+
+(p:define-test image-files-are-noted-when-they-are-written
+  (flet ((image (color-type &rest options)
+           (list* :image (cons :png (it::make-deterministic-png-spec
+                                     :width 3 :height 2 :color-type color-type :gama 45455))
+                  nil nil nil options)))
+    (let ((run (list '(:minor-version 4)
+                     (list (image 2) (image 0 :immediate t) (image 6))
+                     (pdf-page (list (marker "image" 0) (marker "image" 0)))
+                     (pdf-page (list (marker "image" 0) (marker "image" 1))))))
+      (p:is equal nil (run-difference run))
+      (p:is equal '("<./image1.png" "<./image0.png")
+            (loop for note in (image-notes (nth-value 1 (with-scratch (directory)
+                                                          (write-image-files (second run) directory)
+                                                          (our-document run (scratch-job directory)))))
+                  collect (subseq note 0 (+ 4 (search ".png" note))))))))
+
+(p:define-test registered-objects-are-not-written-as-annotations
+  (loop for settings in '(() (:minor-version 5 :object-compress-level 2))
+        do (same-p settings '((:object "<< /Type /Annot /Subtype /Text /Rect [ 0 0 9 9 ] >>" :immediate t)
+                              (:object "<< /Type /Annot /Subtype /Text /Rect [ 9 9 19 19 ] >>"))
+                   (pdf-page (append (list (marker "register" 0)
+                                           (marker "annotation" "r" "r" "r" "/Subtype /Text")
+                                           (marker "register" 1) (marker "object" 1))
+                                     (text "x")))
+                   (pdf-page (list (marker "register" 0))))))
+
 (p:define-test immediate-images-before-the-header
   (flet ((image (color-type immediate)
            (list :image (cons :png (it::make-deterministic-png-spec

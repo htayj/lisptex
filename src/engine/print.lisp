@@ -114,14 +114,29 @@
   (end-diagnostic nil))
 
 (defmethod tb:host-error ((host environment) message help)
-  (print-err message)
+  (let ((lines (uiop:split-string message :separator (string #\Newline))))
+    (print-err (first lines))
+    (dolist (line (rest lines))
+      (tprint-nl line)))
   (apply #'help help)
   (tex-error))
 
+(defun limited-token-text (tokens limit)
+  "The text show_token_list prints for TOKENS when it stops at LIMIT characters. The tally of
+the printer does not count what goes to a string, so the prefixes are measured here."
+  (let ((count (length tokens)))
+    (loop for shown from 0
+          for octets = (with-new-string () (show-token-list tokens 0 shown))
+          do (cond ((= shown count) (return (octets-string octets)))
+                   ((>= (length octets) limit)
+                    (return (concatenate 'string (octets-string octets)
+                                         (octets-string
+                                          (with-new-string () (tprint-esc "ETC."))))))))))
+
 (defmethod host-print-token-list ((host environment) value limit stream)
-  (declare (ignore limit))
   (when value
-    (let* ((text (octets-string (with-new-string () (token-show value))))
+    (let* ((tokens (if (macro-p value) (macro-tokens value) value))
+           (text (limited-token-text tokens limit))
            (arrow (and (macro-p value) (search "->" text))))
       (cond (arrow
              (write-string text stream :end arrow)

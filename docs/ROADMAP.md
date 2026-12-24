@@ -87,6 +87,19 @@ M0 -> M1 -> M2 -> M3 -+-> M4 -> M5 -> M6 -+-> M8 -> M9 -> M10
 - Performance: type declarations, allocation, format load time; target within a small constant factor of `luatex`.
 - Gate: published pass rates per corpus; work ends when the rate is acceptable to you, since "complete" is asymptotic.
 
+### Bonus, after M10: MetaPost and METAFONT in Common Lisp
+
+Not needed for parity: `mplib` is LuaTeX's C library, linked, and METAFONT is not part of LuaTeX.
+The aim is Lisp libraries that can be used and taken apart outside TeX, probably in their own
+repositories.
+
+- **B1 MetaPost (XL).** Number systems (scaled, double, decimal), the path solver, pens and
+  envelopes, pictures, the language, PostScript and figure output, each usable alone. Oracle: the
+  linked C `mplib` and `mpost`. lisptex's `mplib` Lua library can then sit on the port.
+- **B2 METAFONT (XL).** After B1, with which it shares numbers, paths and the equation solver.
+  Adds edge structures and the rasterizer, GF and TFM output, and GF to PK. Oracle: `mf` of the
+  pinned TeX Live, GF, TFM and log compared by octets.
+
 ## Risks
 - Size: LuaTeX is roughly 150k lines of C plus bundled libraries; M3 and M9 are each comparable to the whole of TeX82.
 - Parity with undocumented behaviour means reading C; error recovery paths are the worst case.

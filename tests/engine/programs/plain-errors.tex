@@ -1,0 +1,15 @@
+\input plain
+\tracingonline=1 \showboxbreadth=100 \showboxdepth=100 \vsize=14pc \hsize=20pc
+\centerline{a\par b}
+$a\over b\over c$ and \sqrt x then x^2.
+
+\halign{#\cr a&b\cr}
+\eqalign{a&b\cr}
+\def\x{\newcount\y}
+\footline={\undefinedmacro\hfil\folio}
+Text \footnote*{A note.} with \c c, {\it\dimen0=1ex \the\dimen0}, \hbox to 10pt{too wide a box}.
+\topinsert\vbox to 20pc{\hrule\vfil}\endinsert
+\endinsert
+\vfill\eject
+{\tracingall\tracingstats=0 \item{1.} One $a\over b$.\par}
+\bye
