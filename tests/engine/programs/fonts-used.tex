@@ -1,0 +1,18 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\font\a=cmr10 \font\b=cmti10 \font\c=cmbx10 \font\d=cmr10 at 7pt
+\fontdimen30\a=1pt \message{\the\fontdimen30\a}
+\fontdimen40\c=2pt \message{\the\fontdimen40\c}
+\shipout\hbox{\a A\b B}
+\fontdimen50\a=3pt \message{[\the\fontdimen50\a]}
+\fontdimen50\b=3pt \message{[\the\fontdimen50\b]}
+\fontdimen50\c=3pt \message{[\the\fontdimen50\c]}
+\fontdimen50\d=3pt \message{[\the\fontdimen50\d]}
+\setbox1\hbox{\d D}
+\fontdimen60\d=3pt \message{[\the\fontdimen60\d]}
+\shipout\box1
+\fontdimen70\d=3pt \message{[\the\fontdimen70\d]}
+\fontdimen3\d=3pt \message{[\the\fontdimen3\d]}
+\copyfont\e=\a \fontdimen80\e=1pt \message{[\the\fontdimen80\e]}
+\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.used)) end}
+\end

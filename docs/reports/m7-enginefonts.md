@@ -79,6 +79,14 @@ Ten sample programs per family were run in LuaTeX alone to see what they reach: 
 lines of transcript each, a DVI file of 460 to 1116 octets, except the `font-errors` programs
 that end with a fatal error.
 
+`font_used`: `so:font-definition` marks a font when the DVI file gets its definition, as
+`dvi_place_glyph` does, and `find-font-parameter` lets `\fontdimen` grow a font only while that
+mark is absent. `tests/engine/programs/fonts-used.tex` pins it: growth before any page, refusal
+after `\shipout` for the two fonts on the page, growth for a font that was only put into a box,
+refusal once that box is shipped, growth of a `\copyfont` of a used font, and `used` from
+`font.each`. The `font-queries` fragments mix `\fontdimen` beyond the last parameter with
+`\shipout`, which is what caught the two planted bugs on this path below.
+
 Planted bugs, one at a time, 15 programs per family, source restored after each:
 
 | Bug | Families with diverging programs |
