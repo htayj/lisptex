@@ -60,7 +60,8 @@
           (setf (font-details-extend details) (t1:map-entry-extend entry)))))))
 
 (defun font-use-of (backend font)
-  "pdf_init_font: the use of the font numbered FONT, set up at the first call."
+  "pdf_init_font: the use of the font numbered FONT, set up at the first call, which is also when the
+host learns that the font is used."
   (let ((uses (font-uses backend)))
     (or (gethash font uses)
         (let ((use (make-font-use font (font-details-of (backend-host backend) font))))
@@ -71,7 +72,10 @@
                 (setf (font-use-object use)
                       (create-object (pdf-backend-document backend) :font font)))
             (setf (font-use-page-font use) (page-font-for use base)))
-          (setf (gethash font uses) use)))))
+          (setf (font-use-attributes use) (gethash font (font-attributes backend))
+                (gethash font uses) use)
+          (font-used (backend-host backend) font)
+          use))))
 
 (defun base-font (use) (or (font-use-base use) use))
 
@@ -93,7 +97,11 @@
     (map nil (lambda (code) (mark-char use code)) codes)))
 
 (defun set-font-attributes (backend font tokens)
-  (setf (font-use-attributes (font-use-of backend font)) (text-of backend tokens)))
+  "\\pdfextension fontattr, which does not bring the font into use."
+  (let* ((text (text-of backend tokens)) (use (gethash font (font-uses backend)))
+         (attributes (and (plusp (length text)) text)))
+    (setf (gethash font (font-attributes backend)) attributes)
+    (when use (setf (font-use-attributes use) attributes))))
 
 (defun add-map-item (backend item type)
   "\\pdfextension mapfile (TYPE :FILE) and mapline (TYPE :LINE)"
@@ -323,11 +331,15 @@
 ;;; All fonts
 
 (defun merge-font-uses (backend)
-  "Fonts that share an object need the characters and attributes of each other."
+  "Fonts that share an object need the characters and attributes of each other. As in LuaTeX,
+characters that the font with the object lacks are lost."
   (dolist (use (sorted-uses backend))
     (let ((base (font-use-base use)))
       (when base
-        (loop for code being the hash-keys of (font-use-used use) do (mark-char base code))
+        (loop with metrics = (host-metrics (backend-host backend))
+              for code being the hash-keys of (font-use-used use)
+              when (pack:char-known-p metrics (font-use-number base) code)
+                do (mark-char base code))
         (let ((own (font-use-attributes use)) (shared (font-use-attributes base)))
           (cond ((null shared) (setf (font-use-attributes base) own))
                 ((and own (string/= own shared))

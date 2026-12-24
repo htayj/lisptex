@@ -37,6 +37,8 @@
                     :documentation "Octets given for :INFO, :CATALOG, :NAMES and :TRAILER.")
 
    (fonts :initform (make-hash-table) :reader font-uses)
+   (font-attributes :initform (make-hash-table) :reader font-attributes
+                    :documentation "By font number, also for fonts that are not in use.")
    (encodings :initform (make-hash-table :test #'equal) :reader encodings)
    (descriptors :initform (make-hash-table :test #'equal) :reader descriptors)
    (simple-fonts :initform '() :accessor simple-fonts)

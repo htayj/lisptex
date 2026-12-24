@@ -1,11 +1,9 @@
 (in-package :lisptex.pdfbackend)
 
 (defvar *current-file* nil
-  "The name of the image file being read or written, which LuaTeX's normal_warning puts in brackets
-before the tag, or NIL.")
-
-(defmacro with-current-file ((image) &body body)
-  `(let ((*current-file* (image:image-dict-filename (image:image-dict-of ,image)))) ,@body))
+  "cur_file_name: the name of the image file that \\saveimageresource is reading, which LuaTeX's
+normal_warning puts in brackets before the tag, or NIL. Images of Lua's img library and the writing of
+images do not set it.")
 
 (defun page-box (backend)
   (ecase (parameter-of backend :page-box)
@@ -41,7 +39,7 @@ before the tag, or NIL.")
   "Give IMAGE, an image of lisptex-pdfimage, an object and return its number."
   (with-backend (document images) backend
     (let* ((context (images-context backend)) (dictionary (image:image-dict-of image)))
-      (with-current-file (image) (image:scan-image context image))
+      (image:scan-image context image)
       (when (zerop (image:image-dict-objnum dictionary))
         (let ((index (incf (image:image-context-ximage-count context))))
           (setf (image:image-dict-objnum dictionary) (create-object document :image index)
@@ -51,9 +49,10 @@ before the tag, or NIL.")
 
 (defun define-image (backend file-name &rest options &key &allow-other-keys)
   "\\pdfextension ximage (\\saveimageresource). OPTIONS are those of lisptex-pdfimage's NEW-IMAGE."
-  (install-image backend (apply #'image:new-image (images-context backend)
-                                :filename file-name
-                                (append options (list :pagebox (page-box backend))))))
+  (let ((*current-file* file-name))
+    (install-image backend (apply #'image:new-image (images-context backend)
+                                  :filename file-name
+                                  (append options (list :pagebox (page-box backend)))))))
 
 (defun image-of (backend number)
   (gethash (entry-key (entry-of-type (pdf-backend-document backend) :image number))
@@ -75,21 +74,34 @@ index."
           (values (image:image-width image) (image:image-height image)
                   (image:image-depth image))))))
 
-(defun place-image (backend shipper rule)
-  (with-backend (document resources page-group images) backend
-    (let* ((image (or (gethash (nodes:rule-index rule) images)
-                      (fail "pdf backend" "no image ~d" (nodes:rule-index rule))))
-           (dictionary (image:image-dict-of image)))
-      (multiple-value-bind (matrix digits)
-          (image-matrix dictionary (nodes:rule-width rule) (nodes:rule-height rule)
-                        (nodes:rule-depth rule) (nodes:rule-transform rule)
-                        (shipper-h shipper) (shipper-v shipper))
-        (destructuring-bind (a b c d h v) matrix
-          (when (zerop page-group) (setf page-group (image:image-dict-group-ref dictionary)))
-          (page:place-xobject (pdf-backend-page-writer backend)
-                              (format nil "Im~d" (image:image-dict-index dictionary))
-                              (list a b c d) digits h v)))
-      (add-resource document resources :image (image:image-dict-objnum dictionary)))))
+(defun place-image-rule (backend shipper rule)
+  "pdf_place_image"
+  (place-image backend shipper
+               (image:image-dict-of (or (gethash (nodes:rule-index rule) (images backend))
+                                        (fail "pdf backend" "no image ~d"
+                                              (nodes:rule-index rule))))
+               (nodes:rule-width rule) (nodes:rule-height rule) (nodes:rule-depth rule)
+               (nodes:rule-transform rule)))
+
+(defun place-packet-image (backend shipper image)
+  "vf_out_image"
+  (install-image backend image)
+  (place-image backend shipper (image:image-dict-of image)
+               (image:image-width image) (image:image-height image) (image:image-depth image)
+               (image:image-transform image)))
+
+(defun place-image (backend shipper dictionary width height depth transform)
+  "place_img"
+  (with-backend (document resources page-group) backend
+    (multiple-value-bind (matrix digits)
+        (image-matrix dictionary width height depth transform
+                      (shipper-h shipper) (shipper-v shipper))
+      (destructuring-bind (a b c d h v) matrix
+        (when (zerop page-group) (setf page-group (image:image-dict-group-ref dictionary)))
+        (page:place-xobject (pdf-backend-page-writer backend)
+                            (format nil "Im~d" (image:image-dict-index dictionary))
+                            (list a b c d) digits h v)))
+    (add-resource document resources :image (image:image-dict-objnum dictionary))))
 
 (defconstant +hundred-points+ (truncate (* 7227 65536) 72) "one_hundred_bp")
 
@@ -135,9 +147,12 @@ value and the last two a position on the page."
         (setf object-writer (make-object-writer document (digits backend))))))
 
 (defun write-image (backend number)
-  (let ((image (image-of backend number)))
-    (with-current-file (image)
-      (image:write-image (images-context backend) (writer-of backend) image))))
+  "pdf_write_image"
+  (unless (draft-p backend)
+    (let ((image (image-of backend number)) (host (backend-host backend)))
+      (note-file host :image (or (image:image-dict-filepath (image:image-dict-of image)) ""))
+      (image:write-image (images-context backend) (writer-of backend) image)
+      (note-file-end host :image))))
 
 (defmacro with-initial-image-settings ((context) &body body)
   "Run BODY with what LuaTeX uses before it loads \\pdfvariable imagehicolor and imageapplygamma,

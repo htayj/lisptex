@@ -30,8 +30,8 @@
    #:width-to-end-direction
    #:ship-nested-form #:report-output
 
-   #:lua-packet #:packet-current #:lua-packet-char #:lua-packet-right #:lua-packet-down
-   #:lua-packet-rule #:lua-packet-push #:lua-packet-pop
+   #:shipper-packet #:lua-packet #:packet-current #:lua-packet-char #:lua-packet-right
+   #:lua-packet-down #:lua-packet-rule #:lua-packet-push #:lua-packet-pop
 
    #:make-place #:move-place #:place-h #:place-v #:horizontal-p #:parallel-p
    #:expanded-width #:box-setting #:set-width #:glyph-total #:kern-advance #:math-kern-p

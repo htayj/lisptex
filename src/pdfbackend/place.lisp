@@ -21,8 +21,12 @@
 (defconstant +last-math-rule+ 8)
 (defconstant +outline-rule+ 9)
 
+(defun rule-drawer (backend shipper)
+  "The process_rule callback, which LuaTeX does not pass on to the node lists of virtual characters."
+  (and (null (shipper-packet shipper)) (draw-user-rule (backend-host backend))))
+
 (defun place-drawn-rule (backend shipper rule width height)
-  (let ((draw (draw-user-rule (backend-host backend))))
+  (let ((draw (rule-drawer backend shipper)))
     (when draw
       (page:place-user-rule (pdf-backend-page-writer backend)
                             (shipper-h shipper) (shipper-v shipper)
@@ -31,10 +35,10 @@
 (defmethod place-rule ((backend pdf-backend) shipper rule width height)
   (let ((subtype (if rule (nodes:node-subtype rule) 0)))
     (when (<= +first-math-rule+ subtype +last-math-rule+)
-      (setf subtype (if (draw-user-rule (backend-host backend)) +user-rule+ 0)))
+      (setf subtype (if (rule-drawer backend shipper) +user-rule+ 0)))
     (case subtype
       (#.+form-rule+ (place-form backend shipper rule))
-      (#.+image-rule+ (place-image backend shipper rule))
+      (#.+image-rule+ (place-image-rule backend shipper rule))
       (#.+empty-rule+)
       (#.+user-rule+ (place-drawn-rule backend shipper rule width height))
       (t (let ((outline (= subtype +outline-rule+)))
@@ -69,7 +73,14 @@
               (put-literal backend shipper data (literal-mode mode))))
       (:pdf-mode (page:set-literal-mode (pdf-backend-page-writer backend)
                                         (literal-mode (first arguments))
-                                        (shipper-h shipper) (shipper-v shipper))))))
+                                        (shipper-h shipper) (shipper-v shipper)))
+      (:image (place-packet-image backend shipper
+                                  (packet-image (backend-host backend) (first arguments))))
+      ;; LuaTeX does not scale either, but has the font and the text matrix written again.
+      (:scale (let ((writer (pdf-backend-page-writer backend)))
+                (setf (page::page-writer-need-font-p writer) t
+                      (page::page-writer-need-matrix-p writer) t)))
+      (t (shipout-error "vf" "invalid DVI command (2)")))))
 
 (defparameter *color-actions* #(:set :push :pop :current))
 

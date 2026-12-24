@@ -74,8 +74,10 @@ returns. ID is :HUGE-PAGE."))
   (:documentation "The name, checksum, size and design size of the font numbered FONT."))
 
 (defgeneric font-used (host font)
-  (:documentation "Called once per font, after its definition went into the output with its first
-character: the place of LuaTeX's font_used. FONT-DEFINITION is also asked at other times.")
+  (:documentation "Called once per font, where LuaTeX sets font_used: in DVI mode after the
+definition went into the output with the first character, in PDF mode when the font gets its object,
+which is at its first character or earlier if its number is asked for. A virtual font whose
+characters all have packets is never used. FONT-DEFINITION is also asked at other times.")
   (:method (host font) (declare (ignore host font)) nil))
 
 (defgeneric char-packet (host font char)

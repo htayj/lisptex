@@ -9,7 +9,8 @@
    #:pdfbackend-error
 
    #:pdf-parameter #:pdf-tokens #:pdf-table-string #:tokens-octets #:job-property
-   #:read-data-file #:font-details-of #:page-list-of #:draw-user-rule #:notify #:note-file
+   #:read-data-file #:font-details-of #:page-list-of #:draw-user-rule #:packet-image #:notify
+   #:note-file #:note-file-end
    #:next-descriptor-number
    #:font-details #:make-font-details #:tfm-font-details
 
@@ -17,7 +18,7 @@
    #:pdf-host #:host-backend
 
    #:reserve-object #:define-object #:refer-to-object #:write-object-now
-   #:reserve-annotation #:define-annotation #:reserve-link
+   #:reserve-annotation #:define-annotation #:register-annotation #:reserve-link
    #:check-destination #:write-log #:*current-file*
    #:define-form #:write-form-now #:form-dimensions #:form-rule
    #:define-image #:install-image #:image-rule #:write-image-now #:image-pages
