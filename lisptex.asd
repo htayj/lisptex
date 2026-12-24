@@ -1,11 +1,12 @@
 (defsystem "lisptex"
   :description "LuaLaTeX-parity TeX engine: umbrella system and command line."
   :version "0.0.1"
-  :depends-on ("lisptex-engine" "lisptex-texlib")
+  :depends-on ("lisptex-engine" "lisptex-texlib" "lisptex-pdfe")
   :pathname "src/main/"
   :serial t
   :components ((:file "package")
                (:file "options")
+               (:file "libraries")
                (:file "engine")
                (:file "cli"))
   :in-order-to ((test-op (test-op "lisptex/tests"))))

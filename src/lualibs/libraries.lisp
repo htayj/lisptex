@@ -136,10 +136,13 @@
   (lua-pcall state (length arguments) 1))
 
 (defparameter *open-modules*
-  "local path = ...
+  "local path, socket = ...
 local loadlib, loaded = package.loadlib, package.loaded
+local function symbol(name)
+  return assert(loadlib(path, name))
+end
 local function open(name)
-  return assert(loadlib(path, 'luaopen_' .. name))
+  return symbol('luaopen_' .. name)
 end
 local function require_f(name, opener)
   local result = opener(name)
@@ -147,13 +150,26 @@ local function require_f(name, opener)
   _G[name] = result
 end
 local openers = {}
-for _, name in ipairs { 'base', 'math', 'bit32', 'lpeg', 'unicode', 'md5', 'sha2', 'lfs',
-                        'zlib', 'gzip', 'package' } do
+for _, name in ipairs { 'base', 'math', 'bit32', 'lpeg', 'unicode', 'zip', 'md5', 'sha2', 'lfs', 'ffi',
+                        'socket_core', 'mime_core', 'zlib', 'gzip', 'package' } do
   openers[name] = open(name)
 end
 openers.base('_G')
-for _, name in ipairs { 'math', 'bit32', 'lpeg', 'unicode', 'md5', 'sha2', 'lfs' } do
+for _, name in ipairs { 'math', 'bit32', 'lpeg', 'unicode', 'zip', 'md5', 'sha2', 'lfs', 'ffi' } do
   require_f(name, openers[name])
+end
+local preloads
+if socket then
+  loaded['socket.core'] = openers.socket_core()
+  loaded.socket = nil
+  preloads = { 'mbox', 'headers', 'socket', 'ltn12', 'mime', 'url', 'tp', 'smtp', 'http', 'ftp' }
+else
+  preloads = { 'ltn12', 'mime' }
+end
+loaded['mime.core'] = openers.mime_core()
+loaded.mime = nil
+for _, name in ipairs(preloads) do
+  symbol('luatex_' .. name .. '_lua_open')()
 end
 openers.zlib()
 openers.gzip()
@@ -170,9 +186,12 @@ require_f('package', openers.package)")
 
 (defun open-libraries (state &key (shell-escape :unrestricted) safer (debug-library t) kpse-used
                                (command-filter (constantly 0)) module-finder
+                               (socket (and (eq shell-escape :unrestricted) (not safer)))
                                startup-file (self-directory "") (arguments '()) (script-index 0))
   "Open LuaTeX's non-TeX libraries in STATE and return the LIBRARIES object that controls them.
-Call FINISH-LIBRARIES when the engine's own libraries are in place."
+Call FINISH-LIBRARIES when the engine's own libraries are in place. SOCKET is whether the socket
+library is there: --socket asks for it, --nosocket and --safer forbid it, and otherwise only
+unrestricted shell escape turns it on. mime and ltn12 are always there."
   (let ((libraries (%make-libraries :shell-escape shell-escape
                                     :safer-p (and safer t)
                                     :debug-library-p (and debug-library t)
@@ -183,7 +202,7 @@ Call FINISH-LIBRARIES when the engine's own libraries are in place."
     (dolist (entry '("LC_CTYPE=C" "LC_COLLATE=C" "LC_NUMERIC=C" "engine=luatex"))
       (put-environment entry))
     (with-lua-stack-guard (state 0)
-      (lua-eval state *open-modules* :args (list (modules-path)))
+      (lua-eval state *open-modules* :args (list (modules-path) (if socket t :false)))
       (run-chunk state "support")
       (let ((support (lua-ref state))
             (host (progn (push-host state libraries) (lua-ref state)))
