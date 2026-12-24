@@ -3,21 +3,25 @@
 (defparameter *key-lister*
   "local seen, out = {}, {}
 local function add(line) out[#out + 1] = line end
-local function walk(prefix, t, depth)
-  for k, v in next, t do
-    if type(k) == 'string' then
+local function walk(prefix, t)
+  local keys = {}
+  for k in next, t do
+    if type(k) == 'string' then keys[#keys + 1] = k end
+  end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+      local v = rawget(t, k)
       local name = prefix .. k
       add(name .. ' ' .. type(v))
-      if type(v) == 'table' and not seen[v] and depth < 3 and name ~= 'os.env'
+      if type(v) == 'table' and not seen[v] and name ~= 'os.env'
          and name ~= 'package.loaded' then
         seen[v] = true
-        walk(name .. '.', v, depth + 1)
+        walk(name .. '.', v)
       end
-    end
   end
 end
 seen[_G] = true
-walk('', _G, 0)
+walk('', _G)
 for k in next, package.loaded do add('package.loaded.' .. k .. ' module') end
 for k, v in ipairs(package.searchers) do add('package.searchers[' .. k .. '] ' .. type(v)) end
 local function meta(name, v)

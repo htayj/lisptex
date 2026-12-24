@@ -12,7 +12,7 @@
 
 ## Census
 
-`tests/lualibs/census.lua` lists every name reachable from the globals, `package.loaded`, `package.preload`, the searchers and the metatables in the registry. texlua has 1881 lines. At the start 806 fewer were present here; now 282 are missing and 24 are extra.
+`tests/lualibs/census.lua` lists every name reachable from the globals, `package.loaded`, `package.preload`, the searchers and the metatables in the registry. texlua has 1880 lines. At the start 806 fewer were present here; now 278 are missing and 21 are extra.
 
 | Library | Names | Missing | Extra |
 |---|---|---|---|
@@ -32,10 +32,10 @@
 
 The counts include nested names and the library's own line. `font` is m7-enginefonts' work; mplib and fontloader are separate tasks.
 
-The other 105 missing names and all 24 extra ones are in the registry, which only `debug.getregistry` shows:
+The other 101 missing names and all 21 extra ones are in the registry, which only `debug.getregistry` shows:
 
 - Metatables of mplib, fontloader, `img` and `tex`, and the tables `lua.functions`, `lua.bytecodes.indirect` and `pdf.data`.
-- The metatable of `pdfscanner` keeps its methods under `__index` instead of in itself, and that of node properties has another place.
+- The metatable of `pdfscanner` keeps its methods under `__index` instead of in itself.
 - Our `lang`, `nest` and `pdfe` metatables have a `__gc`.
 
 The key sets are also equal to luatex's with `--shell-escape`, `--no-shell-escape`, `--socket`, `--shell-escape --nosocket` and by default. `--safer` is covered by a probe of what is left.
@@ -56,6 +56,8 @@ The key sets are also equal to luatex's with `--shell-escape`, `--no-shell-escap
 
 ## Tests
 
+After merging master (bba26e1):
+
     lisptex-lualibs   Passed: 142  Failed: 0     (also with LUALIBS_TRIALS=1500)
     lisptex-lua       Passed: 161  Failed: 0
     lisptex-luakpse   Passed:  36  Failed: 0
@@ -64,7 +66,7 @@ The key sets are also equal to luatex's with `--shell-escape`, `--no-shell-escap
     lisptex-pdfe      Passed:  46  Failed: 0
     lisptex-texlib    Passed:  16  Failed: 0
     lisptex           Passed:  55  Failed: 0
-    lisptex-engine    Passed:  95  Failed: 0     (LISPTEX_ENGINE_TRIALS=10)
+    lisptex-engine    Passed: 110  Failed: 0     (LISPTEX_ENGINE_TRIALS=10)
 
 - New properties for mime, ltn12, socket (only the loopback address), zip and ffi, with wrong arguments and error messages. The existing properties cover the other libraries.
 - Tracebacks: every function of `font` and `pdfe` with four kinds of wrong arguments. 52 calls raise an error in texlua, and all agree. With the old `wrap_fn` all 52 fail.
@@ -96,17 +98,19 @@ It loads lualibs and the 15 fontloader files of `luaotfload-tool`, unmodified, a
     identical    25842420 bytes  LibertinusSans-Bold.otf
     identical    72955208 bytes  LibertinusMath-Regular.otf
     identical     1974829 bytes  LibertinusKeyboard-Regular.otf
-    identical   105189432 bytes  STIXTwoMath-Regular.otf
+    identical   105189432 bytes  STIXTwoMath-Regular.otf (texlua run 2)
     identical    60666695 bytes  STIXTwoText-Regular.otf
     identical   365267692 bytes  HaranoAjiMincho-Regular.otf
     identical   155309859 bytes  InterVariable.ttf
     identical   155888910 bytes  InterVariable.ttf::weight=650
     identical   152501756 bytes  Inter.ttc
-    identical       52387 bytes  lualibs merged: 1242 names
-    identical       52389 bytes  lualibs separate: 1242 names
+    identical      523870 bytes  lualibs merged, 10 runs: 1242 names
+    identical      523890 bytes  lualibs separate, 10 runs: 1242 names
 
 - **Fonts from outside the dev shell.** Its TeX Live has only Latin Modern, Philokalia and mpchess. The script fetches TeX Gyre, Libertinus, STIX Two and Haranoaji (CJK) from TeX Live in the pinned nixpkgs, and Inter (variable font and collection) from nixpkgs itself. The first run needs the network.
-- **STIX Two Math varies between runs of texlua.** The reader orders the features of a lookup with `next` over script names, which depends on the hash seed of the process. Six runs of texlua gave two different dumps. The gate therefore accepts a dump that equals one of up to eight texlua runs in every byte, and prints which run it was. In the run above the first one matched.
+- **STIX Two Math varies between runs of texlua.** The reader orders the features of a lookup with `next` over script names, which depends on the hash seed of the process. Six runs of texlua gave two different dumps. The gate therefore accepts a dump that equals one of up to eight texlua runs in every byte, and prints which run it was if not the first.
+- **The lualibs census runs ten times per engine and mode**, and all runs have to give the same names. Its first version could report 1242 or 1333 names, in both engines and both modes: it recorded the tables that exist before lualibs is loaded only down to a fixed depth, in the order of `next`. If it reached `socket.headers.canonic` by the longer path through `package.loaded`, the 91 names in it counted as new. That was a fault of the census, not a difference between the engines. It now records every table. Before the fix, 32 of 120 runs gave 1333 names; after it, none of 120.
+- The key lister of the test suite (`keys.lisp`) had the same limit, and `census.lua` read the registry unsorted. Both are fixed; `census.lua` gives the same output in 15 runs of each engine.
 - `math.initialseed`, which lualibs sets at random, is left out of the comparison.
 
 ## ffi

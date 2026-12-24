@@ -53,10 +53,15 @@ walk("_G", _G)
 walk("package.loaded", package.loaded)
 walk("package.preload", package.preload)
 visit("string<meta>", getmeta(""))
-for k, v in next, debug.getregistry() do
+local registry, kinds = debug.getregistry(), {}
+for k, v in next, registry do
   if type(k) == "string" and k:sub(1, 1) ~= "_" and type(v) == "table" and not k:find("^lisptex%.") then
-    visit("registry[" .. k .. "]", v)
+    kinds[#kinds + 1] = k
   end
+end
+table.sort(kinds)
+for _, k in ipairs(kinds) do
+  visit("registry[" .. k .. "]", registry[k])
 end
 
 table.sort(out)
