@@ -8,7 +8,7 @@
 ;;; Fonts and caches. Every run has its own cache, the directory "cache" under the run directory
 ;;; (TEXMFCACHE and TEXMFVAR), so the engines never write to the same file and what a run
 ;;; writes there is compared like its other files. The reference makes the name database and
-;;; the font caches once per session (WARM-CACHE); each run starts with a copy of the database
+;;; the cache of a font when a program first names it (WARM); each run starts with a copy of the database
 ;;; and of the caches of the fonts its program names. The database holds the fonts of TeX Live
 ;;; and of LISPTEX_TEST_FONTS (OSFONTDIR), and not those of the host: the programs replace
 ;;; luaotfload's reader of fonts.conf, and luaotfload.conf turns the rescan for unknown names off.
@@ -245,46 +245,54 @@
 
 (defparameter *otf-configuration* (format nil "[db]~%update-live = false~%"))
 
-(defvar *warm-cache* nil "The files of the session's cache as (NAME . PATHNAME).")
+(defvar *warm-directory* nil "Where the session keeps the caches the reference wrote.")
+(defvar *warm-files* (make-hash-table :test #'equal)
+  "For :NAMES and for every font file warmed so far, its cache files as (NAME . PATHNAME).")
 
-(defun warm-source ()
-  (otf-source "luatex"
-              (append (list "\\font\\x={name:Latin Modern Roman} ")
-                      (loop for (file) in *otf-fonts*
-                            collect (format nil "\\font\\x={file:~A:mode=node} " file)))))
+(defun warm-directory ()
+  (or *warm-directory*
+      (setf *warm-directory*
+            (uiop:ensure-directory-pathname
+             (sb-posix:mkdtemp (uiop:native-namestring
+                                (merge-pathnames "lisptex-otf-warm-XXXXXX"
+                                                 (uiop:temporary-directory))))))))
 
-(defun warm-cache ()
-  "The reference writes the name database and the cache of every font of *OTF-FONTS* once; the
-files are kept for the session."
-  (or *warm-cache*
-      (let* ((harness:*read-limit* (* 256 1024 1024))
-             (run (harness:run-engine (harness:reference-engine) (warm-source)
-                                      :level 1 :environment (otf-environment) :timeout 600))
-             (directory (uiop:ensure-directory-pathname
-                         (sb-posix:mkdtemp (uiop:native-namestring
-                                            (merge-pathnames "lisptex-otf-warm-XXXXXX"
-                                                             (uiop:temporary-directory)))))))
-        (setf *warm-cache*
-              (loop for (name . text) in (harness:run-files run)
-                    when (and (uiop:string-prefix-p "cache/" name)
-                              (not (search "lookup-cache" name)))
-                      collect (let ((path (merge-pathnames (uiop:parse-unix-namestring name)
-                                                           directory)))
-                                (with-open-file (out (ensure-directories-exist path)
-                                                     :direction :output :if-exists :supersede
-                                                     :external-format :latin-1)
-                                  (write-string text out))
-                                (cons name path))))
-        (unless (find "names" *warm-cache* :key #'car :test #'search)
-          (error "the reference wrote no name database:~%~A" (harness:run-terminal run)))
-        *warm-cache*)))
+(defun cache-files-under (directory)
+  "The files below DIRECTORY/cache/ as names relative to DIRECTORY."
+  (let ((root (uiop:native-namestring directory)))
+    (loop for path in (directory (merge-pathnames "cache/**/*.*" directory))
+          unless (uiop:directory-pathname-p path)
+            collect (subseq (uiop:native-namestring path) (length root)))))
 
-(defun cache-file-font (name)
-  "The font file that the cache file NAME belongs to, or NIL for the name database."
-  (and (search "/fonts/" name)
-       (let ((base (pathname-name (uiop:parse-unix-namestring name))))
-         (first (find base *otf-fonts* :test #'string-equal
-                                       :key (lambda (entry) (pathname-name (first entry))))))))
+(defun warm (key line)
+  "Let the reference run LINE after the preamble, with the caches made so far, and keep the cache
+files it adds under KEY. One run per font keeps the reference and this process small."
+  (if (nth-value 1 (gethash key *warm-files*))
+      (gethash key *warm-files*)
+      (let ((harness:*read-limit* 65536)
+            (before (loop for files being the hash-values of *warm-files* append files)))
+        (harness:call-with-runs
+         (lambda (runs)
+           (let ((directory (uiop:ensure-directory-pathname
+                             (uiop:parse-native-namestring
+                              (harness:run-directory (first runs))))))
+             (setf (gethash key *warm-files*)
+                   (loop for name in (cache-files-under directory)
+                         unless (or (search "lookup-cache" name)
+                                    (assoc name before :test #'string=))
+                           collect (let ((target (merge-pathnames (uiop:parse-unix-namestring name)
+                                                                  (warm-directory))))
+                                     (uiop:copy-file (merge-pathnames
+                                                      (uiop:parse-unix-namestring name) directory)
+                                                     (ensure-directories-exist target))
+                                     (cons name target))))))
+         (list (harness:reference-engine)) (otf-source "luatex" (list line))
+         :level 1 :environment (otf-environment) :timeout 300 :inputs before)
+        (gethash key *warm-files*))))
+
+(defun names-database ()
+  (or (warm :names "\\font\\x={name:Latin Modern Roman} ")
+      (error "the reference wrote no name database")))
 
 (defun font-mentioned-p (entry source)
   (destructuring-bind (file name) entry
@@ -294,12 +302,12 @@ files are kept for the session."
 (defun otf-inputs (source cold)
   (cons (cons "luaotfload.conf" (if cold "" *otf-configuration*))
         (unless cold
-          (loop for (name . path) in (warm-cache)
-                for font = (cache-file-font name)
-                when (or (null font)
-                         (font-mentioned-p (find font *otf-fonts* :key #'first :test #'string=)
-                                           source))
-                  collect (cons name path)))))
+          (append (names-database)
+                  (loop for entry in *otf-fonts*
+                        when (font-mentioned-p entry source)
+                          append (warm (first entry)
+                                       (format nil "\\font\\x={file:~A:mode=node} "
+                                               (first entry))))))))
 
 (defun otf-verdict (source &key cold)
   (multiple-value-bind (reference subject) (otf-engines (source-engine source))

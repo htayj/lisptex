@@ -639,3 +639,12 @@ ends the run without a Lisp exit through Lua's frames."
                                       :escape-char (int-par +escape-char-code+)
                                       :tracing-fonts (int-par +tracing-fonts-code+))
                        value)))
+
+(defmethod nd:put-glyph ((p node-printer) glyph)
+  "print_character_info"
+  (if (callback-function-p "glyph_info")
+      (multiple-value-bind (ok results) (run-callback "glyph_info" (list glyph) "R")
+        (if (and ok (first results))
+            (tprint (first results))
+            (print-hex (nd:glyph-char glyph))))
+      (print-code (nd:glyph-char glyph))))
