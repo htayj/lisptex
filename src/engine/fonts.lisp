@@ -142,6 +142,7 @@
                     (and opened (plusp size)
                          (coerce (subseq data 0 (min size (length data))) 'octets))))))
           (t (let ((data (file-octets path)))
+               (when data (record-input path))
                (and data (plusp (length data)) data))))))
 
 (defmethod fl:run-define-font-callback ((table engine-font-table) name size id)

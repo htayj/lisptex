@@ -42,7 +42,6 @@
     (check-outer-validity)))
 
 (defmethod tk:tokenizer-error ((env environment) kind &rest arguments)
-  (declare (ignore arguments))
   (ecase kind
     (:invalid-character
      (setf deletions-allowed nil)
@@ -60,6 +59,7 @@
     (:six-hex-digits-end-of-input (error-with "^^^^^^ needs six hex digits, end of input"))
     (:four-hex-digits (error-with "^^^^ needs four hex digits"))
     (:four-hex-digits-end-of-input (error-with "^^^^ needs four hex digits, end of input"))
+    (:input-stack-full (overflow "input stack size" (first arguments)))
     (:interwoven-alignment-preambles
      (fatal-error "(interwoven alignment preambles are not allowed)"))))
 
@@ -175,20 +175,21 @@
 
 (defun get-next ()
   (declare (optimize speed))
-  (let ((input in))
-    (loop
-      (setf (tk:input-cur-cs input) 0)
-      (let ((level (tk:current-level input)))
-        (cond ((null level)
-               (fatal-error "*** (job aborted, no legal \\end found)"))
-              ((/= (tk:level-state level) tk:+state-token-list+)
-               (when (if (eq (tk:level-kind level) :lua)
-                         (lua-get-next-file input level)
-                         (tk::get-next-file input level))
-                 (return)))
-              ((>= (the fixnum (tk:level-loc level)) (the fixnum (tk:level-tend level)))
-               (tk:end-token-list input))
-              ((tk::get-next-token-list input level) (return)))))
+  (let* ((input in)
+         (from-list
+           (loop
+             (setf (tk:input-cur-cs input) 0)
+             (let ((level (tk:current-level input)))
+               (cond ((null level)
+                      (fatal-error "*** (job aborted, no legal \\end found)"))
+                     ((/= (tk:level-state level) tk:+state-token-list+)
+                      (when (if (eq (tk:level-kind level) :lua)
+                                (lua-get-next-file input level)
+                                (tk::get-next-file input level))
+                        (return nil)))
+                     ((>= (the fixnum (tk:level-loc level)) (the fixnum (tk:level-tend level)))
+                      (tk:end-token-list input))
+                     ((tk::get-next-token-list input level) (return t)))))))
     (let ((cs (tk:input-cur-cs input))
           (cmd (tk:input-cur-cmd input)))
       (declare (type fixnum cs cmd))
@@ -212,7 +213,11 @@
                          (t (setf cur-chr (equiv cur-cs))))))
                 ((and (<= cmd +end-template-cmd+)
                       (zerop (the fixnum (int-par +suppress-outer-error-code+))))
-                 (check-outer-validity))))))
+                 (check-outer-validity)
+                 ;; get_next_tokenlist takes cur_chr from equiv(cur_cs) after the check, and
+                 ;; the check has cleared cur_cs: the blank it leaves is character 0.
+                 (when (and from-list (= cur-cs 0))
+                   (setf cur-chr 0)))))))
     (when (and (<= +tab-mark-cmd+ cur-cmd +car-ret-cmd+)
                (zerop (tk:input-align-state input)))
       (insert-vj-template)
@@ -482,6 +487,19 @@
                                          :name (cond (textokens 19) (traced 20) (t 18)))))
       (declare (ignorable level))
       (note-file-level))))
+
+(defun record-input (name)
+  "recorder_record_input, for a file the engine has opened to read."
+  (kp:kpse-record-input-file kpse name))
+
+(defun record-output (name)
+  "recorder_record_output of luatex_open_output: NAME under the output directory."
+  (kp:kpse-record-output-file
+   kpse
+   (if (and output-directory (not (uiop:string-prefix-p "/" name)))
+       (concatenate 'string (string-right-trim "/" (sb-ext:native-namestring output-directory))
+                    "/" name)
+       name)))
 
 (defun open-output-stream (name)
   (handler-case

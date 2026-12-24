@@ -117,6 +117,7 @@ the DVI file gets the font. Only the second is the first use of dvi_place_glyph.
       (let ((stream (open-output-stream name)))
         (when stream
           (close stream)
+          (record-output name)
           (return name)))
       (setf cur-area ""
             cur-name job-name

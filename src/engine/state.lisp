@@ -131,6 +131,7 @@
   (expr-nesting 0 :type fixnum)
   (ini t)
   (banner "")
+  (format-name "")
   (stuck-arith-error nil)
   (last-cs-tested 0 :type fixnum)
   (in-open-names '())

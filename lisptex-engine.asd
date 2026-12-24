@@ -29,6 +29,7 @@
                (:file "align")
                (:file "math")
                (:file "main")
+               (:file "dump")
                (:file "nodelua"))
   :in-order-to ((test-op (test-op "lisptex-engine/tests"))))
 
@@ -47,7 +48,8 @@
                (:file "align")
                (:file "pages")
                (:file "fonts-families")
-               (:file "math"))
+               (:file "math")
+               (:file "plain"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

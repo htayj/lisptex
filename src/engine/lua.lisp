@@ -859,5 +859,6 @@ has the limit of its previous line, so an error context printed now shows the mi
                     (stream (and path
                                  (open (native-path path) :element-type 'octet
                                                           :if-does-not-exist nil))))
-               (and stream
-                    (values (tk:make-stream-source stream :close t) path)))))))
+               (when stream
+                 (record-input path)
+                 (values (tk:make-stream-source stream :close t) path)))))))

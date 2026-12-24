@@ -42,6 +42,13 @@
 (defmethod host-line ((host environment))
   (current-line))
 
+(defmethod pr:file-line ((host environment))
+  "print_file_line: the innermost file that \\input opened, with the line it is at."
+  (loop for i from (1- (tk:input-depth in)) downto 0
+        for level = (input-level i)
+        when (and (level-file-p level) (stringp (tk:level-name level)))
+          return (values (tk:level-name level) (tk:level-line level))))
+
 ;;; What the printer asks of the engine.
 
 (defmethod pr:new-line-char ((host environment)) (int-par +new-line-char-code+))
@@ -99,7 +106,9 @@ is the first line of the terminal, which LuaTeX still has as its current input."
 
 (defmethod pr:open-output ((host environment) name stream-number)
   (declare (ignore stream-number))
-  (open-output-stream name))
+  (let ((stream (open-output-stream name)))
+    (when stream (record-output name))
+    stream))
 
 (defmethod pr:delete-tokens ((host environment) count)
   (let ((saved-tok cur-tok) (saved-cmd cur-cmd) (saved-chr cur-chr)

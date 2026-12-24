@@ -27,7 +27,10 @@
   (is = 100 (badness 1 1))
   (is = 800 (badness 2 1))
   (is = 10000 (badness 5 1))
-  (is = 12 (badness 1 2)))
+  (is = 12 (badness 1 2))
+  (is = 10000 (badness -5 0))
+  (is = 1042 (badness -2144075776 1000))
+  (is = -1037 (badness -655360 300000)))
 
 (define-test half-negative-odd
   (is = -1 (half -3))

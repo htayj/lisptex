@@ -61,8 +61,12 @@
   (let ((level (current-level in)))
     (and level (level-state level))))
 
+(defconstant +stack-size+ 10000)
+
 (defun push-level (in)
   (declare (type input in))
+  (when (> (input-depth in) +stack-size+)
+    (tokenizer-error (input-env in) :input-stack-full +stack-size+))
   (let ((levels (input-levels in)))
     (when (= (input-depth in) (length levels))
       (vector-push-extend (%make-level) levels))

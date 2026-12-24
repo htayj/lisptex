@@ -180,14 +180,15 @@ warns that the number is too big. D must not be zero."
     (values (double-to-int r)
             (>= (abs r) (coerce +infinity+ 'double-float)))))
 
-(declaim (ftype (function ((integer 0 2147483647) scaled) (values (integer 0 10000) &optional))
+(declaim (ftype (function ((signed-byte 32) (signed-byte 32)) (values (integer -8192 10000) &optional))
                 badness))
 (defun badness (excess total)
+  "badness. A negative EXCESS, which a total that has overflowed gives, goes the way of C's int."
   (cond ((zerop excess) 0)
         ((<= total 0) +inf-bad+)
-        (t (let ((r (cond ((<= excess 7230584) (truncate (* excess 297) total))
+        (t (let ((r (cond ((<= excess 7230584) (truncate (wrap32 (* excess 297)) total))
                           ((>= total 1663497) (truncate excess (truncate total 297)))
                           (t excess))))
              (if (> r 1290)
                  +inf-bad+
-                 (values (truncate (+ (* r r r) #x20000) #x40000)))))))
+                 (values (truncate (wrap32 (+ (* r r r) #x20000)) #x40000)))))))

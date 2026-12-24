@@ -1,0 +1,98 @@
+\input plain
+% A document in the manner of a first plain TeX manual: several pages of text, fonts,
+% accents, lists, tables, mathematics, footnotes and floating insertions.
+\hsize=30pc \vsize=40pc \parskip=3pt plus 1pt
+\headline={\ifnum\pageno>1 \tenit A gentle sample\hfil\tenrm\folio\else\hfil\fi}
+\footline={\ifnum\pageno=1 \hfil\tenrm\folio\hfil\else\hfil\fi}
+\font\title=cmbx10 scaled\magstep2
+\font\sc=cmcsc10
+\def\section#1\par{\bigbreak\mark{#1}\leftline{\bf#1}\nobreak\medskip\noindent\ignorespaces}
+\centerline{\title Getting Started with Plain \TeX}
+\medskip
+\centerline{\sc an anonymous sample}
+\bigskip
+\section 1. Text
+
+Every document begins with ordinary words. They are gathered into paragraphs, and the
+paragraphs are broken into lines of equal width by an algorithm that looks at the
+paragraph as a whole. Hyphenation is used only when it helps: incomprehensibilities,
+supercalifragilistic, counterrevolutionaries, disestablishmentarianism, pneumonoultramicroscopic.
+
+Fonts change {\it by declaration\/} inside {\bf groups}, {\sl slanted\/} or {\tt typewriter},
+and accents are placed over letters: na\"\i ve, r\'esum\'e, fa\c cade, sm\o rrebr\o d,
+\AA ngstr\"om, Erd\H os, Dvo\v r\'ak, \ae sthetic, \OE uvre, stra\ss e, \L\'od\'z, ?`qu\'e?
+Dashes come in three sizes: hyphen-ated, 1--2, and---the longest---an em-dash. Ties
+keep Dr.~Knuth and Fig.~7 together, and ``quotes'' are `curly'.\footnote*{A footnote sits at
+the bottom of the page, set in the same font unless told otherwise, and it may run over
+more than one line when it is as talkative as this one.}
+
+\section 2. Lists
+
+\item{1.} The first item of a list hangs from its label.
+\item{2.} The second one is long enough to need more than a single line, so that the
+hanging indentation of the item can be seen to work on the continuation lines too.
+\itemitem{(a)} A subitem is indented twice.
+\itemitem{(b)} Another subitem.\footnote\dag{A second footnote, marked with a dagger.}
+\item{3.} The last item.
+
+\proclaim Theorem 1. Every sample document contains a theorem set in slanted type.
+
+\topinsert
+\centerline{\vbox{\offinterlineskip\halign{\strut\vrule\quad#\hfil\quad&\vrule\quad\hfil#\quad\vrule\cr
+\noalign{\hrule}Planet&Moons\cr\noalign{\hrule}
+Mercury&0\cr Earth&1\cr Mars&2\cr Jupiter&95\cr\noalign{\hrule}}}}
+\smallskip\centerline{\bf Table 1.} \endinsert
+
+\section 3. Tables
+
+\settabs 4\columns
+\+\bf Name&\bf Type&\bf Value&\bf Unit\cr
+\+length&dimension&12.5&pt\cr
+\+count&integer&42&---\cr
+\+glue&skip&3 plus 1&pt\cr
+\medskip
+\halign to\hsize{#\hfil\tabskip=0pt plus 1fil&\hfil#\hfil&\hfil#\tabskip=0pt\cr
+left&center&right\cr\noalign{\smallskip\hrule\smallskip}
+one&two&three\cr a longer entry&b&c\cr\multispan3\hfil spanning all three columns\hfil\cr}
+
+\section 4. Mathematics
+
+Formulas appear in text, like $e^{i\pi}+1=0$ or $\sqrt{a^2+b^2}$ or ${n\choose k}={n!\over k!\,(n-k)!}$,
+and in displays:
+$$\sum_{k=1}^n k={n(n+1)\over2},\qquad\int_0^\infty e^{-x^2}\,dx={\sqrt\pi\over2}.\eqno(1)$$
+Aligned equations use {\tt\char`\\eqalign}:
+$$\eqalign{(a+b)^2&=a^2+2ab+b^2\cr (a+b)(a-b)&=a^2-b^2\cr}\eqno(2)$$
+$$\eqalignno{x&=r\cos\theta&(3)\cr y&=r\sin\theta&(4)\cr}$$
+and matrices, cases and large delimiters:
+$$A=\pmatrix{a_{11}&a_{12}&\ldots&a_{1n}\cr a_{21}&a_{22}&\ldots&a_{2n}\cr
+\vdots&\vdots&\ddots&\vdots\cr a_{m1}&a_{m2}&\ldots&a_{mn}\cr},\qquad
+|x|=\cases{x,&if $x\ge0$;\cr -x,&otherwise.\cr}$$
+$$\left(\sum_{i=1}^n a_ib_i\right)^{\!2}\le\left(\sum_{i=1}^n a_i^2\right)\left(\sum_{i=1}^n b_i^2\right)
+\leqno(5)$$
+$$\underbrace{\overbrace{a+\cdots+a}^{m\rm\;times}+\overbrace{b+\cdots+b}^{n\rm\;times}}_{m+n\rm\;terms}
+\qquad\root 3\of{x+\sqrt{y}}\qquad\lim_{n\to\infty}\Bigl(1+{1\over n}\Bigr)^n=e$$
+
+\midinsert\centerline{\vbox to 5pc{\hrule width 10pc\vfil\centerline{Figure 1 would go here.}\vfil\hrule width 10pc}}\endinsert
+
+\section 5. More text
+
+\count255=0
+\loop\ifnum\count255<12 \advance\count255 by 1
+Paragraph \number\count255\ of the filler: the quick brown fox jumps over the lazy dog, and
+then the five boxing wizards jump quickly, while a manuscript of considerable length waits
+for its typesetter.\footnote{$^{\number\count255}$}{Note number \number\count255.}
+Sphinx of black quartz, judge my vow!\endgraf
+\repeat
+
+\pageinsert\vfil\centerline{\title A full-page insertion}\vfil\endinsert
+
+{\narrower\smallskip\noindent\it This paragraph is narrower than its neighbours and set in
+italics; it shows that parameters set inside a group are restored afterwards.\smallskip}
+
+{\obeylines\parindent=2pc
+\indent Roses are red,
+\indent Violets are blue,
+\indent Rhymes can be typeset,
+\indent And so can you.
+}
+\bye

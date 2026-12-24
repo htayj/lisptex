@@ -35,6 +35,8 @@
    :progname (effective-progname options)
    :output-directory (options-output-directory options)
    :halt-on-error (options-halt-on-error options)
+   :format (options-format options)
+   :after-format (lambda () (apply-parameter-options options))
    :lua-init (options-lua-init options)
    :lua-only (options-lua-only options)
    :safer (options-safer options)
