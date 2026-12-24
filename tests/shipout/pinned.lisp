@@ -160,7 +160,7 @@
                   (let* ((host (host-with :parameters (list :output-mode 0)))
                          (shipper (make-shipper host)))
                     (ship-out shipper (rule-box))
-                    (setf (lisptex.shipout::simple-host-parameters host) '(:output-mode 1))
+                    (setf (lisptex.shipout:simple-host-parameters host) '(:output-mode 1))
                     (ship-out shipper (rule-box))))))))
 
 (p:define-test a-fatal-error-inside-a-page-leaves-a-valid-file

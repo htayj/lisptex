@@ -10,7 +10,14 @@
                (:file "numbers")
                (:file "objects")
                (:file "writer")
-               (:file "parser"))
+               (:file "tokens")
+               (:file "parser")
+               (:file "crypt")
+               (:file "pplib-objects")
+               (:file "pplib-scan")
+               (:file "pplib-filters")
+               (:file "pplib-crypt")
+               (:file "pplib-load"))
   :in-order-to ((test-op (test-op "lisptex-pdfobj/tests"))))
 
 (defsystem "lisptex-pdfobj/tests"

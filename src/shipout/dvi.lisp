@@ -103,15 +103,17 @@ left corner of the page upwards; INCH-H and INCH-V are the origin in page coordi
 (defun space-only-rule-p (rule)
   (and rule (<= 1 (node-subtype rule) 4)))
 
+(defun four-octets (n)
+  (loop for position from 24 downto 0 by 8 collect (ldb (byte 8 position) n)))
+
 (defmethod place-rule ((backend dvi-backend) shipper rule width height)
   (with-dvi-position (h v writer) (backend shipper)
     (cond ((space-only-rule-p rule)
            ;; LuaTeX omits the opcode of these rules but still writes their two dimensions.
-           (dvi:move-to writer h v)
-           (dvi::out-four writer height)
-           (dvi::out-four writer width)
-           (when (advances-p shipper)
-             (setf (dvi::dvi-writer-h writer) (int+ h width))))
+           (dvi:put-raw-octets writer h v
+                               (concatenate '(vector (unsigned-byte 8))
+                                            (four-octets height) (four-octets width))
+                               :advance (if (advances-p shipper) width 0)))
           (t (dvi:set-rule writer h v width height :advance-p (advances-p shipper))))))
 
 (defmethod place-special ((backend dvi-backend) shipper node)

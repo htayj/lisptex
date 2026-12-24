@@ -18,7 +18,7 @@
 (defun width-to-link-end (shipper first box)
   "calculate_width_to_endlink: the width from the node FIRST of BOX to the end of the link, and the
 widths of the \\leftskip and \\rightskip on the way, which it leaves out."
-  (let ((setting (shipout::box-setting box))
+  (let ((setting (box-setting box))
         (host (shipper-host shipper))
         (direction (nodes:box-direction box))
         (width 0) (left 0) (right 0) (level 0))
@@ -26,32 +26,32 @@ widths of the \\leftskip and \\rightskip on the way, which it leaves out."
       (nodes:do-nodes (node first)
         (typecase node
           (nodes:glyph
-           (add (if (shipout::horizontal-p direction)
-                    (shipout::expanded-width
+           (add (if (horizontal-p direction)
+                    (expanded-width
                      (values (pack:char-dimensions (host-metrics host) (nodes:glyph-font node)
                                                    (nodes:glyph-char node)))
                      (nodes:glyph-expansion node))
-                    (shipout::glyph-total host node))))
+                    (glyph-total host node))))
           (nodes:box
            (when (<= (nodes:node-id node) nodes:+vlist+)
-             (add (if (shipout::parallel-p direction (nodes:box-direction node))
+             (add (if (parallel-p direction (nodes:box-direction node))
                       (nodes:box-width node)
                       (+ (nodes:box-depth node) (nodes:box-height node))))))
           (nodes:rule (add (nodes:rule-width node)))
           (nodes:margin-kern (add (nodes:margin-kern-width node)))
-          (nodes:kern (add (shipout::kern-advance node)))
-          (nodes:math (add (if (shipout::math-kern-p node)
+          (nodes:kern (add (kern-advance node)))
+          (nodes:math (add (if (math-kern-p node)
                                (nodes:math-surround node)
-                               (shipout::set-width setting node))))
+                               (set-width setting node))))
           (nodes:glue
-           (let ((amount (shipout::set-width setting node)))
+           (let ((amount (set-width setting node)))
              (case (nodes:node-subtype node)
                (#.+left-skip-glue+ (setf left amount))
                (#.+right-skip-glue+ (setf right amount))
                (t (add amount)))))
           (nodes:disc
            (when (nodes:disc-replace node)
-             (add (shipout::simple-width shipper (nodes:disc-replace-head node)))))
+             (add (simple-width shipper (nodes:disc-replace-head node)))))
           (nodes:whatsit
            (case (nodes:node-subtype node)
              (#.+end-link+ (if (zerop level) (return) (decf level)))

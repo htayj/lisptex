@@ -31,6 +31,7 @@
                (:file "generators")
                (:file "properties")
                (:file "keys")
+               (:file "traceback")
                (:file "tables")
                (:file "unit"))
   :perform (test-op (o c)

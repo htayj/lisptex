@@ -1146,6 +1146,20 @@ function expression(text)
   guarded(function() report(text, pcall(run)) end)
 end
 
+function step_results(text, count, kinds) write(text .. ' = ' .. count .. ' ' .. kinds) end
+
+-- The traceback of an error in a chunk that does not tail-call, down to the line of the chunk.
+function traced(text)
+  local run = assert(load('local r = ' .. text .. ' return r', '=text', 't'))
+  local ok, message = xpcall(run, debug.traceback)
+  message = tostring(message)
+  local fatal = message:match('FATAL ([^\n]*)')
+  if fatal then return write('fatal ' .. fatal) end
+  if ok then return write(text .. ' => true') end
+  local _, stop = message:find('\n\ttext:1: in [^\n]*')
+  write(text .. ' => ' .. (message:sub(1, stop):gsub('\n%s*', ' | ')))
+end
+
 return function(writer)
   write, roots, written, names, count, highest = writer, {}, {}, {}, 0, 0
   registers = {}

@@ -77,7 +77,7 @@ the diversion number N modulo DIVERSIONS."
                             ("\\(x" "(x") ("a\\\\" "a\\") ("\\q" "q") ("<61626>" "<61626>")
                             ("<>" "") ("\\7x" #(7 120)))
         do (p:is equal (map 'string (lambda (x) (if (integerp x) (code-char x) x)) key)
-                 (backend::name-key nil name) "~s" name)))
+                 (values (backend::name-key name)) "~s" name)))
 
 (p:define-test large-name-trees-are-balanced
   (let* ((document (backend:make-document))

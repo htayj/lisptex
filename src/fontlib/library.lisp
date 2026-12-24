@@ -15,12 +15,12 @@ number."
   "luaL_checktype for tables"
   (unless (lua:lua-table-p state index)
     (argument-error state index
-                    (format nil "table expected, got ~a" (nodelib::type-error-name state index)))))
+                    (format nil "table expected, got ~a" (nodelib:type-error-name state index)))))
 
 (defun top-type (state)
   "The type name in the error for the argument -1. An empty stack shows the function itself."
   (let ((top (lua:lua-get-top state)))
-    (if (zerop top) "function" (nodelib::type-error-name state top))))
+    (if (zerop top) "function" (nodelib:type-error-name state top))))
 
 (defun check-top-table (state)
   (unless (and (plusp (lua:lua-get-top state)) (lua:lua-table-p state -1))
@@ -212,7 +212,7 @@ character or a string of Lua code. Errors come out as conditions of lisptex-lua.
              (lua:lua-push-integer state char)
              (lua:lua-pcall state 2 0))
             (t
-             (let ((code (nodelib::octets-argument state -1)))
+             (let ((code (nodelib:octets-argument state -1)))
                (lua:lua-pop state 1)
                (when (plusp (length code))
                  (lua:lua-load-bytes state code :chunk-name "=[vf command]")

@@ -101,7 +101,7 @@ the one after this command."
           ((is "down") (emit :down (distance 2)))
           ((is "special")
            (command-operand -2 2)
-           (emit :special (nodelib::octets-argument state -1))
+           (emit :special (nodelib:octets-argument state -1))
            (drop *p* 1))
           ((is "pdf") (read-literal state emit))
           ((is "lua")
@@ -116,7 +116,7 @@ the one after this command."
              (unless library (error "node commands need a node library"))
              (let ((node (if (lua:lua-nil-p state -1)
                              nil
-                             (nodelib::check-node library state -1))))
+                             (nodelib:check-node library state -1))))
                (emit :node (and node (nodes:copy-node-list node)))))
            (drop *p* 1))
           ((is "scale")
@@ -133,7 +133,7 @@ the one after this command."
            (prog1 (text-at state -1) (drop *p* 1)))
          (octets (n)
            (command-operand -2 n)
-           (prog1 (nodelib::octets-argument state -1) (drop *p* 1)))
+           (prog1 (nodelib:octets-argument state -1) (drop *p* 1)))
          ;; Numbers are not recognized: LuaTeX has turned them into strings before it looks.
          (category (word) (or (position word *literal-modes* :test #'string=) +set-origin+)))
     (cond ((/= (%raw-length *p* -2) 3) (funcall emit :pdf +set-origin+ (octets 2)))
@@ -158,5 +158,5 @@ there. Pops it."
                  (lua:lua-get-field state lua:+lua-registryindex+ "image.meta")
                  (prog1 (lua:lua-raw-equal-p state -1 -2) (lua:lua-pop state 2))))
     (argument-error state -1 (format nil "image.meta expected, got ~a"
-                                     (nodelib::type-error-name state -1))))
+                                     (nodelib:type-error-name state -1))))
   (lua:lua-raw-ref state))

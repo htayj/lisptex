@@ -1,7 +1,7 @@
 (defpackage :lisptex.shape.tests
   (:use :common-lisp :lisptex.nodes :lisptex.shape)
   (:import-from :lisptex.nodes.tests
-                #:batch-generator #:agrees #:holds-p #:*difference*
+                #:batch-generator #:agrees #:every-case-right-p #:holds-p #:*difference*
                 #:shorter-lists #:simpler-elements #:simpler-integers
                 #:pick #:chance #:between
                 #:with-scratch #:write-octet-text #:read-octet-text #:luatex-path #:lua-string)

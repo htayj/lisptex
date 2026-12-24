@@ -1,14 +1,18 @@
 (in-package #:lisptex.pdfimage)
 
+;;; Pages of other PDF files, as in pdftoepdf.c: everything a page refers to is copied token by
+;;; token, with names and strings as they are written in the file.
+
 (defstruct epdf-writer-state
+  "What has been copied from a document into the file of one writer. The queue has the references
+whose objects are still to be written, with their new numbers."
   (obj-map (make-hash-table :test #'eql) :type hash-table)
   (queue-head nil :type list)
   (queue-tail nil :type list))
 
 (defstruct epdf-document
   (filepath "" :type string)
-  (parsed nil :type (or null parsed-pdf))
-  (pages #() :type simple-vector)
+  (parsed nil :type (or null pp-document))
   (is-mem nil :type boolean)
   (occurrences 0 :type fixnum)
   (writer-states (make-hash-table :test #'eq) :type hash-table))
@@ -21,102 +25,18 @@
             (make-epdf-writer-state))))
 
 (defun enqueue-epdf-obj (state src-num dst-num)
-  (declare (type epdf-writer-state state)
-           (type fixnum src-num dst-num))
+  (declare (type epdf-writer-state state))
   (let ((cell (list (cons src-num dst-num))))
     (if (null (epdf-writer-state-queue-head state))
-        (setf (epdf-writer-state-queue-head state) cell
-              (epdf-writer-state-queue-tail state) cell)
-        (setf (cdr (epdf-writer-state-queue-tail state)) cell
-              (epdf-writer-state-queue-tail state) cell))))
+        (setf (epdf-writer-state-queue-head state) cell)
+        (setf (cdr (epdf-writer-state-queue-tail state)) cell))
+    (setf (epdf-writer-state-queue-tail state) cell)))
 
 (defun dequeue-epdf-obj (state)
   (declare (type epdf-writer-state state))
-  (let ((head (epdf-writer-state-queue-head state)))
-    (when head
-      (let ((item (car head))
-            (next (cdr head)))
-        (setf (epdf-writer-state-queue-head state) next)
-        (when (null next)
-          (setf (epdf-writer-state-queue-tail state) nil))
-        item))))
+  (pop (epdf-writer-state-queue-head state)))
 
-(defun collect-pdf-pages (parsed)
-  (declare (type parsed-pdf parsed))
-  (let* ((trailer (parsed-pdf-trailer parsed))
-         (root (parsed-pdf-resolve parsed (pdf-dict-get trailer "Root")))
-         (pages-root (when (pdf-dict-p root)
-                       (parsed-pdf-resolve parsed (pdf-dict-get root "Pages"))))
-         (result nil)
-         (visited (make-hash-table :test #'eql)))
-    (labels ((walk (node ref-num)
-               (when (and ref-num (gethash ref-num visited))
-                 (return-from walk))
-               (when ref-num
-                 (setf (gethash ref-num visited) t))
-               (when (pdf-dict-p node)
-                 (let ((tp (pdf-dict-get node "Type")))
-                   (cond
-                     ((and (pdf-name-p tp) (string= (pdf-name-value tp) "Pages"))
-                      (let ((kids (parsed-pdf-resolve parsed (pdf-dict-get node "Kids"))))
-                        (when (pdf-array-p kids)
-                          (loop for kid across (pdf-array-elements kids)
-                                for knum = (if (pdf-ref-p kid) (pdf-ref-num kid) nil)
-                                for kobj = (parsed-pdf-resolve parsed kid)
-                                do (walk kobj knum)))))
-                     ((and (pdf-name-p tp) (string= (pdf-name-value tp) "Page"))
-                      (push node result)))))))
-      (walk pages-root nil))
-    (coerce (nreverse result) 'simple-vector)))
-
-(defun lookup-inherited-page-entry (parsed page-dict key &key (resolve t))
-  (declare (type parsed-pdf parsed)
-           (type pdf-dict page-dict)
-           (type string key))
-  (let ((cur page-dict)
-        (visited (make-hash-table :test #'eq)))
-    (loop while (and (pdf-dict-p cur) (not (gethash cur visited)))
-          do (setf (gethash cur visited) t)
-             (let ((raw (pdf-dict-get cur key)))
-               (when raw
-                 (return-from lookup-inherited-page-entry
-                   (if resolve (parsed-pdf-resolve parsed raw) raw))))
-             (let ((parent-ref (pdf-dict-get cur "Parent")))
-               (if parent-ref
-                   (setf cur (parsed-pdf-resolve parsed parent-ref))
-                   (return nil))))))
-
-(defun pdf-number-value (obj)
-  (cond
-    ((pdf-int-p obj) (coerce (pdf-int-value obj) 'double-float))
-    ((pdf-real-p obj) (coerce (pdf-real-value obj) 'double-float))
-    (t nil)))
-
-(defun extract-pdf-box (parsed page-dict key)
-  (let ((box (lookup-inherited-page-entry parsed page-dict key :resolve t)))
-    (when (and (pdf-array-p box) (>= (length (pdf-array-elements box)) 4))
-      (let* ((el (pdf-array-elements box))
-             (x0 (pdf-number-value (parsed-pdf-resolve parsed (aref el 0))))
-             (y0 (pdf-number-value (parsed-pdf-resolve parsed (aref el 1))))
-             (x1 (pdf-number-value (parsed-pdf-resolve parsed (aref el 2))))
-             (y1 (pdf-number-value (parsed-pdf-resolve parsed (aref el 3)))))
-        (when (and x0 y0 x1 y1)
-          (list x0 y0 x1 y1))))))
-
-(defun get-pdf-pagebox (parsed page-dict pagebox-spec)
-  (let ((box (or (extract-pdf-box parsed page-dict "MediaBox")
-                 (list 0.0d0 0.0d0 0.0d0 0.0d0))))
-    (when (eq pagebox-spec :media)
-      (return-from get-pdf-pagebox box))
-    (let ((crop (extract-pdf-box parsed page-dict "CropBox")))
-      (when crop (setf box crop)))
-    (when (member pagebox-spec '(:crop :none))
-      (return-from get-pdf-pagebox box))
-    (let ((spec-key (ecase pagebox-spec
-                      (:bleed "BleedBox")
-                      (:trim "TrimBox")
-                      (:art "ArtBox"))))
-      (or (extract-pdf-box parsed page-dict spec-key) box))))
+;;; Opening documents
 
 (defun djb2-hex (bytes)
   (declare (type octet-vector bytes))
@@ -132,52 +52,59 @@
   (let* ((uri (format nil "~A~A~A" *pdf-memstream-prefix* file-id (djb2-hex bytes)))
          (table (image-context-epdf-docs context)))
     (unless (gethash uri table)
-      (let* ((parsed (parse-pdf bytes))
-             (pages (collect-pdf-pages parsed))
-             (doc (make-epdf-document :filepath uri
-                                      :parsed parsed
-                                      :pages pages
-                                      :is-mem t
-                                      :occurrences 1)))
-        (setf (gethash uri table) doc)))
+      (setf (gethash uri table)
+            (make-epdf-document :filepath uri
+                                :parsed (or (pp-load-octets bytes)
+                                            (error 'image-read-error
+                                                   :message "pdf inclusion: reading pdf Stream failed"))
+                                :is-mem t
+                                :occurrences 1)))
     uri))
 
-(defun ref-epdf-document (context filepath &key (is-mem nil))
-  (declare (type image-context context)
-           (type string filepath))
-  (let* ((table (image-context-epdf-docs context))
-         (doc (gethash filepath table)))
-    (cond
-      (doc
-       (unless (epdf-document-parsed doc)
-         (when is-mem
-           (error 'image-read-error :message "pdf inclusion: memstream document is empty"))
-         (let ((parsed (parse-pdf-file filepath)))
-           (setf (epdf-document-parsed doc) parsed
-                 (epdf-document-pages doc) (collect-pdf-pages parsed))))
-       (incf (epdf-document-occurrences doc))
-       doc)
-      (is-mem
-       (error 'image-read-error
-              :message (format nil "pdf inclusion: memstream '~A' not initialized" filepath)))
-      (t
-       (let* ((parsed (handler-case (parse-pdf-file filepath)
-                        (error (e)
-                          (error 'image-read-error
-                                 :message (format nil "pdf inclusion: reading '~A' failed: ~A"
-                                                  filepath e)))))
-              (pages (collect-pdf-pages parsed))
-              (new-doc (make-epdf-document :filepath filepath
-                                           :parsed parsed
-                                           :pages pages
-                                           :is-mem nil
-                                           :occurrences 1)))
-         (setf (gethash filepath table) new-doc)
-         new-doc)))))
+(defun unlock-document (document path user owner)
+  "Try the passwords, strings or NIL, if DOCUMENT is encrypted."
+  (flet ((locked-p () (member (pp-document-status document) '(:pass :fail)))
+         (octets (password) (and password (ascii-octets password)))
+         (fail (reason)
+           (error 'image-read-error
+                  :message (format nil "pdf inclusion: the pdf file '~A' is encrypted, ~A"
+                                   path reason))))
+    (when (and (locked-p) (null user)) (fail "passwords wrong"))
+    (when (locked-p) (pp-unlock document (octets user) nil))
+    (when (and (locked-p) owner) (pp-unlock document nil (octets owner)))
+    (when (locked-p) (fail "provide proper passwords"))
+    document))
+
+(defun open-pdf-file (path user owner)
+  (unlock-document (or (pp-load-file path)
+                       (error 'image-read-error
+                              :message (format nil "pdf inclusion: reading '~A' failed" path)))
+                   path user owner))
+
+(defun ref-epdf-document (context idict)
+  "The document of IDICT, opened if it is not open. UNREF-EPDF-DOCUMENT closes it again."
+  (let* ((filepath (image-dict-filepath idict))
+         (memory-p (eq (image-dict-image-type idict) :pdfmemstream))
+         (table (image-context-epdf-docs context))
+         (doc (or (gethash filepath table)
+                  (if memory-p
+                      (error 'image-read-error
+                             :message (format nil "pdf inclusion: memstream '~A' not initialized"
+                                              filepath))
+                      (make-epdf-document :filepath filepath)))))
+    (unless (epdf-document-parsed doc)
+      (when memory-p
+        (error 'image-read-error :message "pdf inclusion: memstream document is empty"))
+      (setf (epdf-document-parsed doc)
+            (open-pdf-file filepath (image-dict-user-password idict)
+                           (image-dict-owner-password idict))))
+    (setf (gethash filepath table) doc)
+    (incf (epdf-document-occurrences doc))
+    doc))
 
 (defun unref-epdf-document (context filepath)
   (let ((doc (gethash filepath (image-context-epdf-docs context))))
-    (when (and doc (> (epdf-document-occurrences doc) 0))
+    (when (and doc (plusp (epdf-document-occurrences doc)))
       (decf (epdf-document-occurrences doc))
       (when (and (zerop (epdf-document-occurrences doc))
                  (not (epdf-document-is-mem doc)))
@@ -191,287 +118,307 @@
   (when (and (image-dict-keepopen idict) (image-dict-filepath idict))
     (unref-epdf-document context (image-dict-filepath idict))))
 
+;;; Reading the size of a page
+
+(defun find-page-dict (document number)
+  "The dictionary of page NUMBER, counted from 1."
+  (loop for ref = (pp-first-page document) then (pp-next-page document)
+        for i from 1
+        while ref
+        when (= i number) return (pp-ref-object ref)))
+
+(defun get-pdf-pagebox (page pagebox-spec)
+  (let ((box (or (pp-box page "MediaBox") (list 0.0d0 0.0d0 0.0d0 0.0d0))))
+    (unless (eq pagebox-spec :media)
+      (setf box (or (pp-box page "CropBox") box))
+      (let ((key (ecase pagebox-spec
+                   ((:crop :none) nil)
+                   (:bleed "BleedBox") (:trim "TrimBox") (:art "ArtBox"))))
+        (when key (setf box (or (pp-box page key) box)))))
+    box))
+
+(defun version-digit (version index)
+  (if (< index (length version)) (- (char-code (char version index)) 48) -48))
+
+(defun check-pdf-version (context idict document)
+  (let* ((version (pp-document-version document))
+         (major (version-digit version 0))
+         (minor (version-digit version 2))
+         (allowed-major (image-dict-pdf-major-version idict))
+         (allowed-minor (image-dict-pdf-minor-version idict)))
+    (when (> (+ (* 100 major) minor) (+ (* 100 allowed-major) allowed-minor))
+      (let ((text (format nil "PDF inclusion: found PDF version '~D.~D', but at most version '~D.~D' allowed"
+                          major minor allowed-major allowed-minor)))
+        (if (plusp (image-dict-errorlevel idict))
+            (error 'image-format-error :message text)
+            (warn-about-image context "pdf inclusion" "~A" text))))))
+
+(defun read-page-rotation (context idict page)
+  (let ((angle (of-type integer (pp-dict-get page "Rotate"))))
+    (when angle
+      (let ((turns (position (mod angle 360) '(0 270 180 90))))
+        (if turns
+            (setf (image-dict-rotation idict) turns)
+            (warn-about-image context "pdf inclusion"
+                              "/Rotate parameter in PDF file not multiple of 90 degrees"))))))
+
 (defun read-pdf-info (idict context)
   (declare (type image-dict idict)
            (type image-context context))
-  (let* ((is-mem (eq (image-dict-image-type idict) :pdfmemstream))
-         (epdf-doc (ref-epdf-document context (image-dict-filepath idict) :is-mem is-mem))
-         (parsed (epdf-document-parsed epdf-doc))
-         (found-maj (parsed-pdf-major-version parsed))
-         (found-min (parsed-pdf-minor-version parsed))
-         (allow-maj (image-dict-pdf-major-version idict))
-         (allow-min (image-dict-pdf-minor-version idict)))
-    (when (> (+ (* 100 found-maj) found-min) (+ (* 100 allow-maj) allow-min))
-      (when (> (image-dict-errorlevel idict) 0)
-        (error 'image-format-error
-               :message (format nil "PDF inclusion: found PDF version '~D.~D', but at most '~D.~D' allowed"
-                                found-maj found-min allow-maj allow-min))))
-    (when (and (image-dict-page-name idict) (> (length (image-dict-page-name idict)) 0))
+  (let* ((document (epdf-document-parsed (ref-epdf-document context idict)))
+         (total (pp-page-count document))
+         (number (image-dict-page-num idict)))
+    (check-pdf-version context idict document)
+    (setf (image-dict-total-pages idict) total)
+    (when (plusp (length (image-dict-page-name idict)))
       (error 'image-read-error :message "pdf inclusion: named pages are not supported"))
-    (let* ((pages (epdf-document-pages epdf-doc))
-           (total (length pages))
-           (pnum (image-dict-page-num idict)))
-      (setf (image-dict-total-pages idict) total)
-      (when (or (<= pnum 0) (> pnum total))
+    (unless (<= 1 number total)
+      (error 'image-read-error
+             :message (format nil "pdf inclusion: required page '~D' does not exist" number)))
+    (let ((page (find-page-dict document number)))
+      (unless page
         (error 'image-read-error
-               :message (format nil "pdf inclusion: required page '~D' does not exist (total ~D)"
-                                pnum total)))
-      (let* ((page-dict (aref pages (1- pnum)))
-             (box (get-pdf-pagebox parsed page-dict (image-dict-pagebox idict))))
-        (destructuring-bind (lx ly rx ry) box
-          (let ((xorig (min lx rx))
-                (xsize (abs (- rx lx)))
-                (yorig (min ly ry))
-                (ysize (abs (- ry ly))))
-            (setf (image-dict-xsize idict) (bp-to-sp xsize)
-                  (image-dict-ysize idict) (bp-to-sp ysize)
-                  (image-dict-xorig idict) (bp-to-sp xorig)
-                  (image-dict-yorig idict) (bp-to-sp yorig))))
-        (let ((rot-obj (lookup-inherited-page-entry parsed page-dict "Rotate" :resolve t)))
-          (when (pdf-int-p rot-obj)
-            (let ((angle (mod (pdf-int-value rot-obj) 360)))
-              (case angle
-                (0 (setf (image-dict-rotation idict) 0))
-                (90 (setf (image-dict-rotation idict) 3))
-                (180 (setf (image-dict-rotation idict) 2))
-                (270 (setf (image-dict-rotation idict) 1))))))
-        (let ((grp (parsed-pdf-resolve parsed (pdf-dict-get page-dict "Group"))))
-          (when (pdf-dict-p grp)
-            (setf (image-dict-group-p idict) t)))
-        (setf (image-dict-format-data idict) epdf-doc)
-        (unless (image-dict-keepopen idict)
-          (unref-epdf-document context (image-dict-filepath idict)))
-        idict))))
+               :message (format nil "pdf inclusion: unable to retrive dictionary for page '~D'"
+                                number)))
+      (destructuring-bind (lx ly rx ry) (get-pdf-pagebox page (image-dict-pagebox idict))
+        (setf (image-dict-xsize idict) (bp-to-sp (abs (- rx lx)))
+              (image-dict-ysize idict) (bp-to-sp (abs (- ry ly)))
+              (image-dict-xorig idict) (bp-to-sp (min lx rx))
+              (image-dict-yorig idict) (bp-to-sp (min ly ry))))
+      (read-page-rotation context idict page)
+      (when (of-type pp-dict (pp-dict-get page "Group"))
+        (setf (image-dict-group-p idict) t)))
+    (setf (image-dict-format-data idict)
+          (gethash (image-dict-filepath idict) (image-context-epdf-docs context)))
+    (unless (image-dict-keepopen idict)
+      (unref-epdf-document context (image-dict-filepath idict)))
+    idict))
+
+;;; Copying objects
 
 (defun map-epdf-ref (writer state ref)
-  (declare (type pdf-writer writer)
-           (type epdf-writer-state state)
-           (type pdf-ref ref))
-  (let* ((src-num (pdf-ref-num ref))
-         (obj-map (epdf-writer-state-obj-map state))
-         (existing (gethash src-num obj-map)))
-    (if existing
-        (pdf-ref existing 0)
-        (let ((dst-num (pdf-new-objnum writer)))
-          (setf (gethash src-num obj-map) dst-num)
-          (enqueue-epdf-obj state src-num dst-num)
-          (pdf-ref dst-num 0)))))
+  "The number the object of REF has in the file of WRITER."
+  (let* ((number (pp-ref-number ref)) (obj-map (epdf-writer-state-obj-map state)))
+    (when (zerop number)
+      (error 'image-write-error :message "pdf inclusion: reference to invalid object (broken pdf)"))
+    (or (gethash number obj-map)
+        (let ((new (pdf-new-objnum writer)))
+          (setf (gethash number obj-map) new)
+          (enqueue-epdf-obj state number new)
+          new))))
 
-(defun copy-pdf-object (writer state obj)
-  (cond
-    ((pdf-ref-p obj)
-     (map-epdf-ref writer state obj))
-    ((pdf-array-p obj)
-     (let* ((els (pdf-array-elements obj))
-            (n (length els))
-            (out (make-array n)))
-       (dotimes (i n)
-         (setf (aref out i) (copy-pdf-object writer state (aref els i))))
-       (make-pdf-array out)))
-    ((pdf-dict-p obj)
-     (let ((pairs nil))
-       (dolist (pair (pdf-dict-entries obj))
-         (push (cons (car pair) (copy-pdf-object writer state (cdr pair))) pairs))
-       (make-pdf-dict (nreverse pairs))))
-    (t obj)))
+(defun string-token (string)
+  (destructuring-bind (open close)
+      (ecase (pp-string-kind string)
+        (:plain '((40) (41)))
+        (:base16 '((60) (62)))
+        (:base85 '((60 126) (126 62))))
+    (concatenate 'octet-vector open (pp-string-data string) close)))
 
-(defun copy-pdf-dict-filtering (writer state dict excluded-keys)
-  (let ((pairs nil))
-    (dolist (pair (pdf-dict-entries dict))
-      (unless (member (car pair) excluded-keys :test #'string=)
-        (push (cons (car pair) (copy-pdf-object writer state (cdr pair))) pairs)))
-    (make-pdf-dict (nreverse pairs))))
+(defun wrap-int (n) (- (ldb (byte 32 0) (+ n #x80000000)) #x80000000))
 
-(defun stream-recompressible-flate-p (parsed stream)
-  (let ((flt (parsed-pdf-resolve parsed (pdf-dict-get (pdf-stream-dict stream) "Filter"))))
-    (and (pdf-name-p flt)
-         (string= (pdf-name-value flt) "FlateDecode"))))
+(defun copy-object (tokens writer state object)
+  (flet ((copy (item) (copy-object tokens writer state item)))
+    (etypecase object
+      (null)
+      ((eql :null) (add-raw-token tokens "null"))
+      ((eql :true) (add-raw-token tokens "true"))
+      ((eql :false) (add-raw-token tokens "false"))
+      (integer (add-integer-token tokens (wrap-int object)))
+      (double-float (add-real-token tokens object))
+      (pp-name (add-name-token tokens (pp-name-data object)))
+      (pp-string (add-raw-token tokens (string-token object)))
+      (pp-array (open-array tokens)
+       (map nil #'copy (pp-array-items object))
+       (close-array tokens))
+      (pp-dict (open-dictionary tokens)
+       (copy-entries tokens writer state object)
+       (close-dictionary tokens))
+      (pp-ref (add-reference-token tokens (map-epdf-ref writer state object))))))
 
-(defun write-copied-stream (context parsed writer state stream dst-objnum)
-  (let* ((sdict (pdf-stream-dict stream))
-         (recomp (or (zerop (pdf-writer-compress-level writer))
-                     (not (zerop (image-context-recompress context))))))
-    (if (and recomp (stream-recompressible-flate-p parsed stream))
-        (let* ((decoded (decode-pdf-stream stream))
-               (new-dict (copy-pdf-dict-filtering writer state sdict
-                                                  '("Filter" "DecodeParms" "Length" "DL"))))
-          (pdf-write-stream-object writer
-                                   (pdf-stream new-dict decoded :compress :auto)
-                                   :objnum dst-objnum))
-        (let ((new-dict (copy-pdf-dict-filtering writer state sdict '("Length"))))
-          (pdf-write-stream-object writer
-                                   (pdf-stream new-dict (pdf-stream-data stream) :compress :never)
-                                   :objnum dst-objnum)))))
+(defun copy-entries (tokens writer state dict &optional omitted)
+  (loop for key across (pp-dict-keys dict) for value across (pp-dict-values dict)
+        unless (member (pp-name-data key) omitted :test #'string=)
+          do (add-name-token tokens (pp-name-data key))
+             (copy-object tokens writer state value)))
 
-(defun drain-epdf-refs (context parsed writer state)
+(defun stream-text (stream decode-p)
+  "The data of STREAM. LuaTeX gets nothing if a filter fails."
+  (multiple-value-bind (data failed) (pp-stream-octets stream decode-p)
+    (if failed (make-array 0 :element-type 'octet) data)))
+
+(defun recompress-p (context writer)
+  (or (zerop (pdf-writer-compress-level writer))
+      (plusp (image-context-recompress context))))
+
+(defun copy-stream (context tokens writer state stream)
+  (let* ((dict (pp-stream-dict stream))
+         (filter (of-type pp-name (pp-dict-get dict "Filter"))))
+    (open-dictionary tokens)
+    (cond ((and (recompress-p context writer)
+                filter
+                (member (pp-name-data filter)
+                        '("ASCIIHexDecode" "ASCII85Decode" "RunLengthDecode" "FlateDecode"
+                          "LZWDecode")
+                        :test #'string=))
+           (copy-entries tokens writer state dict '("Filter" "DecodeParms" "Length" "DL"))
+           (finish-tokens-stream tokens (stream-text stream t) :deflate t))
+          (t (copy-entries tokens writer state dict)
+             (finish-tokens-stream tokens (stream-text stream nil))))))
+
+(defun write-copied-object (context writer state number object)
+  (if (typep object 'pp-stream)
+      (write-tokens-object writer number nil
+                           (lambda (tokens) (copy-stream context tokens writer state object)))
+      (write-tokens-object writer number 2
+                           (lambda (tokens) (copy-object tokens writer state object)))))
+
+(defun drain-epdf-refs (context document writer state)
   (loop for item = (dequeue-epdf-obj state)
         while item
-        do (destructuring-bind (src-num . dst-num) item
-             (let ((obj (parsed-pdf-get-object parsed src-num :decode-stream nil)))
-               (cond
-                 ((pdf-stream-p obj)
-                  (write-copied-stream context parsed writer state obj dst-num))
-                 ((pdf-ref-p obj)
-                  (let ((resolved (parsed-pdf-resolve parsed obj :decode-stream nil)))
-                    (if (pdf-stream-p resolved)
-                        (write-copied-stream context parsed writer state resolved dst-num)
-                        (pdf-write-indirect-object writer
-                                                   (copy-pdf-object writer state resolved)
-                                                   :objnum dst-num
-                                                   :compress-obj t))))
-                 (t
-                  (pdf-write-indirect-object writer
-                                             (copy-pdf-object writer state obj)
-                                             :objnum dst-num
-                                             :compress-obj t)))))))
+        do (destructuring-bind (source . number) item
+             (let ((ref (pp-find-ref document source)))
+               (if ref
+                   (write-copied-object context writer state number (pp-ref-object ref))
+                   (warn-about-image context "pdf inclusion"
+                                     "ignoring missing object ~D, case 1~%" source))))))
 
-(defun concat-stream-list-with-spaces (octet-list)
-  (if (null octet-list)
-      (make-array 0 :element-type 'octet)
-      (let* ((count (length octet-list))
-             (total (+ (reduce #'+ octet-list :key #'length) (max 0 (1- count))))
-             (out (make-array total :element-type 'octet))
-             (pos 0))
-        (loop for chunk in octet-list
-              for idx from 0
-              do (when (> idx 0)
-                   (setf (aref out pos) 32)
-                   (incf pos))
-                 (replace out chunk :start1 pos)
-                 (incf pos (length chunk)))
-        out)))
+;;; Writing a page
+
+(defun find-resources (page)
+  "The resources of PAGE and whether it has any. LuaTeX follows /Parent only once if it is a
+reference, as it should be."
+  (multiple-value-bind (resources found) (pp-dict-resolve page "Resources")
+    (loop with node = (pp-dict-resolve page "Parent")
+          until (or found (not (typep node 'pp-dict)))
+          do (multiple-value-setq (resources found) (pp-dict-resolve node "Resources"))
+             (setf node (pp-dict-get node "Parent")))
+    (values resources found)))
+
+(defun bbox-points (idict)
+  (map 'list #'sp-to-bp (image-dict-bbox idict)))
+
+(defun add-bbox (tokens numbers)
+  (add-name-token tokens "BBox")
+  (open-array tokens)
+  (dolist (number numbers) (add-real-token tokens number))
+  (close-array tokens))
+
+(defun add-page-origin (tokens context writer state document idict)
+  (let ((suppress (image-context-suppress-optional-info context)))
+    (add-file-name tokens context idict)
+    (when (zerop (logand suppress +suppress-ptex-pagenumber+))
+      (add-entry-tokens tokens (pdf-prefix-name context "PTEX_PageNumber" "PTEX.PageNumber")
+                        :integer (image-dict-page-num idict)))
+    (let ((info (pp-info document)))
+      (when (and info (zerop (logand suppress +suppress-ptex-infodict+)))
+        (add-name-token tokens (pdf-prefix-name context "PTEX_InfoDict" "PTEX.InfoDict"))
+        (copy-object tokens writer state info)))))
+
+(defun add-page-entries (tokens context writer state page)
+  (let ((metadata (pp-dict-get page "Metadata")))
+    (when (and metadata (not (typep metadata 'pp-ref)))
+      (warn-about-image context "pdf inclusion" "/Metadata must be indirect object")))
+  (dolist (key '("Group" "LastModified" "Metadata" "PieceInfo" "SeparationInfo"))
+    (multiple-value-bind (value found) (pp-dict-get page key)
+      (when found
+        (add-name-token tokens key)
+        (copy-object tokens writer state value))))
+  (multiple-value-bind (resources found) (find-resources page)
+    (cond (found (add-name-token tokens "Resources")
+                 (copy-object tokens writer state resources))
+          (t (warn-about-image context "pdf inclusion" "Page /Resources missing")))))
+
+(defun joined-contents (array)
+  "The data of the streams in ARRAY with spaces between them."
+  (let ((parts (loop for item across (pp-array-items array)
+                     for stream = (loop for object = item then (pp-ref-object object)
+                                        while (typep object 'pp-ref)
+                                        finally (return object))
+                     when (typep stream 'pp-stream) collect (stream-text stream t))))
+    (apply #'concatenate 'octet-vector
+           (loop for (part . more) on parts
+                 collect part when more collect '(32)))))
+
+(defun finish-with-contents (tokens context writer state page)
+  (let ((contents (pp-dict-resolve page "Contents")))
+    (typecase contents
+      (pp-stream
+       (let ((dict (pp-stream-dict contents)))
+         (multiple-value-bind (length length-p) (pp-dict-resolve dict "Length")
+           (cond ((or (recompress-p context writer) (not length-p))
+                  (finish-tokens-stream tokens (stream-text contents t) :deflate t))
+                 (t
+                  (add-name-token tokens "Length")
+                  (copy-object tokens writer state length)
+                  (multiple-value-bind (filter filter-p) (pp-dict-resolve dict "Filter")
+                    (when filter-p
+                      (add-name-token tokens "Filter")
+                      (copy-object tokens writer state filter)))
+                  (finish-tokens-stream tokens (stream-text contents nil)))))))
+      (pp-array (finish-tokens-stream tokens (joined-contents contents) :deflate t))
+      (t (finish-tokens-stream tokens (make-array 0 :element-type 'octet) :deflate t)))))
+
+(defun call-with-epdf (context idict writer function)
+  "Call FUNCTION with the document of IDICT and what has been copied from it."
+  (let ((doc (ref-epdf-document context idict)))
+    (unwind-protect
+         (funcall function (epdf-document-parsed doc) (get-epdf-writer-state doc writer))
+      (unless (image-dict-keepopen idict)
+        (unref-epdf-document context (image-dict-filepath idict))))))
 
 (defun write-epdf (context writer idict)
   (declare (type image-context context)
            (type pdf-writer writer)
            (type image-dict idict))
-  (let* ((is-mem (eq (image-dict-image-type idict) :pdfmemstream))
-         (epdf-doc (ref-epdf-document context (image-dict-filepath idict) :is-mem is-mem))
-         (parsed (epdf-document-parsed epdf-doc))
-         (state (get-epdf-writer-state epdf-doc writer))
-         (pages (epdf-document-pages epdf-doc))
-         (pnum (image-dict-page-num idict))
-         (suppress (image-context-suppress-optional-info context)))
-    (unwind-protect
-         (progn
-           (when (or (<= pnum 0) (> pnum (length pages)))
-             (error 'image-write-error
-                    :message (format nil "pdf inclusion: unable to retrieve page '~D'" pnum)))
-           (let* ((page-dict (aref pages (1- pnum)))
-                  (dict (make-pdf-dict (list (cons "Type" (pdf-name "XObject"))
-                                             (cons "Subtype" (pdf-name "Form"))
-                                             (cons "FormType" (pdf-int 1))))))
-             (maybe-add-img-filename dict context idict)
-             (when (zerop (logand suppress +suppress-ptex-pagenumber+))
-               (pdf-dict-set dict
-                             (pdf-prefix-name context "PTEX_PageNumber" "PTEX.PageNumber")
-                             (pdf-int pnum)))
-             (when (zerop (logand suppress +suppress-ptex-infodict+))
-               (let ((info-obj (parsed-pdf-resolve parsed (pdf-dict-get (parsed-pdf-trailer parsed) "Info"))))
-                 (when (pdf-dict-p info-obj)
-                   (pdf-dict-set dict
-                                 (pdf-prefix-name context "PTEX_InfoDict" "PTEX.InfoDict")
-                                 (copy-pdf-object writer state info-obj)))))
-             (let ((bbox (if (image-dict-bbox-set-p idict)
-                             (let ((bb (image-dict-bbox idict)))
-                               (list (sp-to-bp (aref bb 0))
-                                     (sp-to-bp (aref bb 1))
-                                     (sp-to-bp (aref bb 2))
-                                     (sp-to-bp (aref bb 3))))
-                             (get-pdf-pagebox parsed page-dict (image-dict-pagebox idict)))))
-               (pdf-dict-set dict "BBox"
-                             (make-pdf-array (mapcar (lambda (v) (pdf-real v)) bbox))))
-             (dolist (key '("Group" "LastModified" "Metadata" "PieceInfo" "SeparationInfo"))
-               (let ((val (pdf-dict-get page-dict key)))
-                 (when val
-                   (pdf-dict-set dict key (copy-pdf-object writer state val)))))
-             (let ((res (lookup-inherited-page-entry parsed page-dict "Resources" :resolve nil)))
-               (when res
-                 (pdf-dict-set dict "Resources" (copy-pdf-object writer state res))))
-             (parse-attr-into-dict dict (image-dict-attr idict))
-             (let* ((contents-raw (parsed-pdf-resolve parsed (pdf-dict-get page-dict "Contents")
-                                                      :decode-stream nil))
-                    (recomp (or (zerop (pdf-writer-compress-level writer))
-                                (not (zerop (image-context-recompress context))))))
-               (cond
-                 ((pdf-stream-p contents-raw)
-                  (if recomp
-                      (let ((decoded (decode-pdf-stream contents-raw)))
-                        (pdf-write-stream-object writer
-                                                 (pdf-stream dict decoded :compress :auto)
-                                                 :objnum (image-dict-objnum idict)))
-                      (let* ((sdict (pdf-stream-dict contents-raw))
-                             (flt (parsed-pdf-resolve parsed (pdf-dict-get sdict "Filter"))))
-                        (when flt
-                          (pdf-dict-set dict "Filter" (copy-pdf-object writer state flt))
-                          (let ((dp (parsed-pdf-resolve parsed (pdf-dict-get sdict "DecodeParms"))))
-                            (when dp
-                              (pdf-dict-set dict "DecodeParms" (copy-pdf-object writer state dp)))))
-                        (pdf-write-stream-object writer
-                                                 (pdf-stream dict (pdf-stream-data contents-raw)
-                                                             :compress :never)
-                                                 :objnum (image-dict-objnum idict)))))
-                 ((pdf-array-p contents-raw)
-                  (let ((chunks nil))
-                    (loop for el across (pdf-array-elements contents-raw)
-                          for stm = (parsed-pdf-resolve parsed el :decode-stream t)
-                          when (pdf-stream-p stm)
-                            do (push (pdf-stream-data stm) chunks))
-                    (let ((joined (concat-stream-list-with-spaces (nreverse chunks))))
-                      (pdf-write-stream-object writer
-                                               (pdf-stream dict joined :compress :auto)
-                                               :objnum (image-dict-objnum idict)))))
-                 (t
-                  (pdf-write-stream-object writer
-                                           (pdf-stream dict (make-array 0 :element-type 'octet)
-                                                       :compress :auto)
-                                           :objnum (image-dict-objnum idict)))))
-             (drain-epdf-refs context parsed writer state)
-             (image-dict-objnum idict)))
-      (unless (image-dict-keepopen idict)
-        (unref-epdf-document context (image-dict-filepath idict))))))
+  (call-with-epdf
+   context idict writer
+   (lambda (document state)
+     (let ((page (or (find-page-dict document (image-dict-page-num idict))
+                     (error 'image-write-error
+                            :message (format nil "pdf inclusion: unable to retrive dictionary for page '~D'"
+                                             (image-dict-page-num idict))))))
+       (with-image-tokens (tokens writer idict "Form")
+         (add-entry-tokens tokens "FormType" :integer 1)
+         (add-page-origin tokens context writer state document idict)
+         (add-bbox tokens (if (image-dict-bbox-set-p idict)
+                              (bbox-points idict)
+                              (get-pdf-pagebox page (image-dict-pagebox idict))))
+         (add-page-entries tokens context writer state page)
+         (add-attributes tokens (image-dict-attr idict))
+         (finish-with-contents tokens context writer state page))
+       (drain-epdf-refs context document writer state)
+       (image-dict-objnum idict)))))
 
 (defun write-epdf-object (context writer idict src-objnum)
+  "Copy object SRC-OBJNUM of the document of IDICT and return its new number, 0 if there is no
+such object."
   (declare (type image-context context)
            (type pdf-writer writer)
            (type image-dict idict)
            (type (integer 1 *) src-objnum))
   (unless (member (image-dict-image-type idict) '(:pdf :pdfmemstream))
     (error 'image-write-error :message "write-epdf-object: image is not a PDF document"))
-  (let* ((is-mem (eq (image-dict-image-type idict) :pdfmemstream))
-         (epdf-doc (ref-epdf-document context (image-dict-filepath idict) :is-mem is-mem))
-         (parsed (epdf-document-parsed epdf-doc))
-         (state (get-epdf-writer-state epdf-doc writer)))
-    (unwind-protect
-         (let ((obj (parsed-pdf-get-object parsed src-objnum :decode-stream nil)))
-           (when (pdf-null-p obj)
-             (return-from write-epdf-object 0))
-           (let ((ref (map-epdf-ref writer state (pdf-ref src-objnum 0))))
-             (drain-epdf-refs context parsed writer state)
-             (pdf-ref-num ref)))
-      (unless (image-dict-keepopen idict)
-        (unref-epdf-document context (image-dict-filepath idict))))))
+  (call-with-epdf
+   context idict writer
+   (lambda (document state)
+     (let ((ref (pp-find-ref document src-objnum)))
+       (cond (ref (let ((number (pdf-new-objnum writer)))
+                    (write-copied-object context writer state number (pp-ref-object ref))
+                    (drain-epdf-refs context document writer state)
+                    number))
+             (t (warn-about-image context "pdf inclusion"
+                                  "ignoring missing image ~D, case 1~%" src-objnum)
+                0))))))
 
 (defun write-pdfstream (context writer idict)
   (declare (ignore context)
            (type pdf-writer writer)
            (type image-dict idict))
-  (let ((dict (make-pdf-dict nil)))
-    (unless (image-dict-notype idict)
-      (pdf-dict-set dict "Type" (pdf-name "XObject"))
-      (pdf-dict-set dict "Subtype" (pdf-name "Form"))
-      (pdf-dict-set dict "FormType" (pdf-int 1)))
-    (unless (image-dict-nobbox idict)
-      (let ((bb (image-dict-bbox idict)))
-        (pdf-dict-set dict "BBox"
-                      (pdf-array (pdf-real (sp-to-bp (aref bb 0)))
-                                 (pdf-real (sp-to-bp (aref bb 1)))
-                                 (pdf-real (sp-to-bp (aref bb 2)))
-                                 (pdf-real (sp-to-bp (aref bb 3)))))))
-    (parse-attr-into-dict dict (image-dict-attr idict))
-    (let ((payload (or (image-dict-stream-data idict)
-                       (make-array 0 :element-type 'octet))))
-      (pdf-write-stream-object writer
-                               (pdf-stream dict payload :compress :auto)
-                               :objnum (image-dict-objnum idict))
-      (image-dict-objnum idict))))
+  (with-image-tokens (tokens writer idict (if (image-dict-notype idict) nil "Form"))
+    (unless (image-dict-notype idict) (add-entry-tokens tokens "FormType" :integer 1))
+    (unless (image-dict-nobbox idict) (add-bbox tokens (bbox-points idict)))
+    (add-attributes tokens (image-dict-attr idict))
+    (finish-tokens-stream tokens
+                          (or (image-dict-stream-data idict) (make-array 0 :element-type 'octet))
+                          :deflate (not (image-dict-nolength idict)))))
