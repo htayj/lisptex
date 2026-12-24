@@ -247,11 +247,14 @@ write more than fits into the heap.")
   (let* ((engine (format-engine engine format))
          (program (executable-path engine))
          (inputs (engine-inputs level source inputs))
+         (texts '())
          (input (uiop:parse-native-namestring (concatenate 'string directory ".stdin"))))
     (ensure-directories-exist (native directory ""))
     (loop for (name . content) in inputs
           do (write-input (ensure-directories-exist (native directory name)) content))
     (write-text input (or stdin ""))
+    (setf texts (loop for (name) in inputs
+                      collect (cons name (read-octets (native directory name)))))
     (start-process
      (make-job
       :engine engine :directory directory :input input
@@ -260,18 +263,7 @@ write more than fits into the heap.")
                        (rest (engine-command engine))
                        (engine-arguments level format interaction output arguments))
       :environment environment :timeout timeout :passes passes
-      :inputs (loop for (name) in inputs
-                    collect (cons name (read-octets (native directory name))))))))
-
-(defun await-process (process deadline)
-  "Return true if PROCESS ended before DEADLINE; otherwise kill its process group."
-  (loop while (sb-ext:process-alive-p process)
-        do (when (> (get-internal-real-time) deadline)
-             (sb-ext:process-kill process sb-posix:sigkill :process-group)
-             (sb-ext:process-wait process)
-             (return nil))
-           (sleep 0.002)
-        finally (return t)))
+      :inputs texts :state (input-state texts)))))
 
 (defun directory-files (directory)
   "The files under DIRECTORY as a list of (NAME . PATH)."
@@ -310,38 +302,58 @@ error, as latexmk does without -f."
        (let ((state (auxiliary-state (job-directory job))))
          (not (equalp state (shiftf (job-state job) state))))))
 
-(defun finish-job (job)
-  (when (< 1 (job-passes job))
-    (setf (job-state job) (loop for (name . text) in (job-inputs job)
-                                collect (cons name (sb-md5:md5sum-string
-                                                    text :external-format :latin-1))
-                                  into state
-                                finally (return (sort state #'string< :key #'car)))))
-  (loop
-    (let* ((process (job-process job))
-           (in-time (await-process process (job-deadline job)))
-           (status (cond ((not in-time) :timeout)
-                         ((eq :signaled (sb-ext:process-status process)) :signaled)
-                         (t :exited))))
-      (unless (and (eq status :exited) (rerun-needed-p job))
-        (return
-          (make-run :by (job-engine job)
-                    :status status
-                    :code (sb-ext:process-exit-code process)
-                    :terminal (read-output (job-output job))
-                    :files (collect-files (job-directory job) (job-inputs job))
-                    :directory (job-directory job)
-                    :location (job-directory job)
-                    :passes (job-pass job)
-                    :seconds (/ (float (- (get-internal-real-time) (job-start job)) 1.0)
-                                internal-time-units-per-second))))
-      (incf (job-pass job))
-      (start-process job))))
+(defun kill-process (process)
+  (sb-ext:process-kill process sb-posix:sigkill :process-group)
+  (sb-ext:process-wait process))
+
+(defun ended-status (job)
+  "How the current pass of JOB ended, or NIL while it runs. A pass that is out of time is killed."
+  (let ((process (job-process job)))
+    (cond ((not (sb-ext:process-alive-p process))
+           (if (eq :signaled (sb-ext:process-status process)) :signaled :exited))
+          ((> (get-internal-real-time) (job-deadline job))
+           (kill-process process)
+           :timeout))))
+
+(defun step-job (job)
+  "The RUN of JOB if it has ended, after starting another pass if that is needed, or NIL."
+  (let ((status (ended-status job)))
+    (cond ((null status) nil)
+          ((and (eq status :exited) (rerun-needed-p job))
+           (incf (job-pass job))
+           (start-process job)
+           nil)
+          (t
+           (let ((seconds (/ (float (- (get-internal-real-time) (job-start job)) 1.0)
+                             internal-time-units-per-second)))
+             (make-run :by (job-engine job)
+                       :status status
+                       :code (sb-ext:process-exit-code (job-process job))
+                       :terminal (read-output (job-output job))
+                       :files (collect-files (job-directory job) (job-inputs job))
+                       :directory (job-directory job)
+                       :location (job-directory job)
+                       :passes (job-pass job)
+                       :seconds seconds))))))
+
+(defun finish-jobs (jobs)
+  "The runs of JOBS, in order."
+  (let ((runs (make-list (length jobs) :initial-element nil)))
+    (loop
+      (loop for job in jobs
+            for cell on runs
+            unless (car cell) do (setf (car cell) (step-job job)))
+      (when (every #'identity runs) (return runs))
+      (sleep 0.002))))
+
+(defun input-state (inputs)
+  (sort (loop for (name . text) in inputs
+              collect (cons name (sb-md5:md5sum-string text :external-format :latin-1)))
+        #'string< :key #'car))
 
 (defun abandon-job (job)
   (when (sb-ext:process-alive-p (job-process job))
-    (sb-ext:process-kill (job-process job) sb-posix:sigkill :process-group)
-    (sb-ext:process-wait (job-process job))))
+    (kill-process (job-process job))))
 
 (defun call-with-scratch-directory (function &key keep)
   (let* ((base (string-right-trim
@@ -372,13 +384,14 @@ taken from and put into the reference cache."
                                       (let ((job (apply #'start-job engine source directory options)))
                                         (push job jobs)
                                         (cons key job))))))
-              (funcall function
-                       (loop for start in starts
-                             collect (if (run-p start)
-                                         start
-                                         (destructuring-bind (key . job) start
-                                           (let ((run (finish-job job)))
-                                             (when key (store-run key run))
+              (let ((runs (finish-jobs (loop for start in starts
+                                             unless (run-p start) collect (cdr start)))))
+                (funcall function
+                         (loop for start in starts
+                               collect (if (run-p start)
+                                           start
+                                           (let ((run (pop runs)))
+                                             (when (car start) (store-run (car start) run))
                                              run))))))
          (mapc #'abandon-job jobs)))
      :keep keep)))
