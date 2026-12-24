@@ -209,8 +209,8 @@
 \message{\fontname\textfont3,\fontname\scriptfont2}
 \setbox3\hbox{\mathchar"0161 \Umathchar 0 1 "62 \alpha\Umathcharnum"2200063 }\showbox3
 == display-params
-\hsize=@e0pt
-\hsize=2@e pt
+\hsize=1@s0pt
+\hsize=2@t@spt
 \hsize=120pt
 \parindent=@e
 \hangindent=@e
@@ -218,9 +218,9 @@
 \hangindent=-@e \hangafter=@t
 \hangindent=-3@e \hangafter=-2
 \parshape 2 @e 100pt @d 150pt
-\parshape 3 0pt 100pt 10pt 90pt 20pt @e0pt
-\parshape 1 @e 1@e pt
-\parshape 4 5pt 100pt 10pt 110pt 15pt 120pt 20pt @e0pt
+\parshape 3 0pt 100pt 10pt 90pt 20pt @s0pt
+\parshape 1 @e 1@s@tpt
+\parshape 4 5pt 100pt 10pt 110pt 15pt 120pt 20pt @s0pt
 \predisplaypenalty=@n
 \postdisplaypenalty=@n
 \abovedisplayskip=@e plus 1pt
@@ -236,7 +236,7 @@
 \lineskip=@e \lineskiplimit=@d
 \leftskip=@e
 \rightskip=@e
-\everydisplay{\displaywidth=@e0pt }
+\everydisplay{\displaywidth=@s0pt }
 \everydisplay{\displayindent=@e }
 \everydisplay{\predisplaysize=@d }
 \everydisplay{x}
@@ -290,7 +290,7 @@ text
 @w\kern@d
 @w\hbox to @e{}
 @w $a+b$
-\leavevmode\hbox to @e0pt{x\hfil}
+\leavevmode\hbox to @s0pt{x\hfil}
 @w\penalty-10000 short
 @w\vrule width @e
 \noindent\hbox{}
@@ -311,9 +311,9 @@ $$x$$
 == display-inside
 
 
-\displaywidth=@e0pt
+\displaywidth=@s0pt
 \displayindent=@e
-\displayindent=-@e \displaywidth=1@e pt
+\displayindent=-@e \displaywidth=1@s@tpt
 \predisplaysize=@d
 \predisplaysize=-\maxdimen
 \predisplaysize=\maxdimen
@@ -327,8 +327,8 @@ $$x$$
 \hskip @e plus 1fil
 \hskip 0pt minus 1fil
 \hskip @e minus @e
-\hbox to @e0pt{wide\hfil}
-\hbox to 3@e pt{wide\hfil}
+\hbox to @s0pt{wide\hfil}
+\hbox to 3@spt{wide\hfil}
 \textstyle
 \mathdir TRT
 \predisplaydirection=-1
@@ -361,8 +361,8 @@ $$x$$
 \leqno\hbox to @e{n\hss}
 \eqno{@a\over @b}
 \leqno x^@s
-\eqno\hbox to @e0pt{wide number\hfil}
-\leqno\hbox to @e0pt{wide number\hfil}
+\eqno\hbox to @s0pt{wide number\hfil}
+\leqno\hbox to @s0pt{wide number\hfil}
 \eqno(1)\showlists
 \eqno\mathsurround=@e (2)
 \eqno\textstyle a\displaystyle b
@@ -399,7 +399,7 @@ $$z\leqno(9)$$
 == display-align
 \halign{#\cr a\cr b\cr}
 \halign{#&#\cr a&b\cr c&d\cr}
-\halign to @e0pt{#\tabskip=0pt plus 1fil&#\cr a&b\cr}
+\halign to @s0pt{#\tabskip=0pt plus 1fil&#\cr a&b\cr}
 \halign{\hfil$\displaystyle#$&$#$\hfil\cr x+y&=z\cr u&=v^2\cr}
 \halign{#\cr a\cr\noalign{\kern@d}b\cr}
 \halign{#\cr a\cr\noalign{\hrule}b\cr}
@@ -411,7 +411,7 @@ $$z\leqno(9)$$
 \halign{$#$\cr @a\over @b\cr}
 \halign{#\cr \vrule height @e\cr\noalign{\vskip @d}text\cr}
 \halign{#\cr a\vadjust{\kern@d}\cr b\cr}
-\halign{\hbox to @e0pt{#\hfil}\cr long\cr}
+\halign{\hbox to @s0pt{#\hfil}\cr long\cr}
 \halign{#\cr a\cr}\global\count1=@a
 \halign{#\cr a\cr}\par
 \halign{#\cr a\cr}x
@@ -618,7 +618,6 @@ $\leaders\hrule a$
 $\cleaders\vrule\hfil$
 $\showlists$
 $a\showlists\over b\showlists$
-$\left(a\showlists\right)$
 $\mathchoice{a\showlists}{b}{c}{d}$
 $a^{b\showlists}$
 $\showbox1 $

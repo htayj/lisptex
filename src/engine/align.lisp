@@ -591,8 +591,7 @@ the \\displayindent of an alignment in a display."
                           (setf (nd:box-shift q) offset
                                 (nd:node-subtype q) +align-cell-list+)
                           (try-couple-nodes q r)
-                          (nd:couple-nodes s q)
-                          (when (null r) (setf cur-tail q))))))
+                          (nd:couple-nodes s q)))))
                (setf s q
                      q (nd:node-next q)))
       (nd:flush-node-list prototype))
