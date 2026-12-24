@@ -14,7 +14,7 @@
    #:open-output #:write-output #:output-comment #:make-output-backend
 
    #:simple-host #:install-font #:simple-host-output #:simple-host-warnings
-   #:simple-host-errors #:simple-host-whatsits #:simple-host-hooks #:simple-host-counts
+   #:simple-host-errors #:simple-host-whatsits #:simple-host-hooks #:simple-host-counts #:simple-host-parameters
 
    #:backend #:open-document #:write-header #:reference-point #:begin-page #:end-page
    #:push-list #:pop-list #:place-glyph #:place-rule #:place-special #:place-whatsit
@@ -23,10 +23,15 @@
    #:shipper #:make-shipper #:shipper-host #:shipper-backend #:shipper-output-mode
    #:shipper-total-pages #:shipper-max-h #:shipper-max-v #:shipper-shipping
    #:shipper-doing-leaders #:shipper-depth #:shipper-page-width #:shipper-page-height
-   #:shipper-output-name
+   #:shipper-output-name #:shipper-place
    #:shipper-h #:shipper-v #:shipper-direction #:shipper-last-h #:shipper-last-v
    #:shipper-origin-h #:shipper-origin-v
    #:ship-out #:ensure-header-written #:finish-shipping #:hlist-out #:vlist-out
    #:width-to-end-direction
+   #:ship-nested-form #:report-output
+
+   #:make-place #:move-place #:place-h #:place-v #:horizontal-p #:parallel-p
+   #:expanded-width #:box-setting #:set-width #:glyph-total #:kern-advance #:math-kern-p
+   #:simple-width
 
    #:dvi-backend #:dvi-backend-writer))

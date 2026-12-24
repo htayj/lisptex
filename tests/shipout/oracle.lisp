@@ -145,7 +145,7 @@ on."
          (shipper (setf (host-shipper host) (make-shipper host))))
     (loop for (parameters counts box) in (rest run)
           for inch = 4736287 then (true-inch (first run))
-          do (setf (lisptex.shipout::simple-host-parameters host)
+          do (setf (lisptex.shipout:simple-host-parameters host)
                    (list* :page-top-offset (+ inch (getf parameters :v-offset 0)) parameters)
                    (online printer) (plusp (getf parameters :tracing-online)))
              (replace (simple-host-counts host) counts)
