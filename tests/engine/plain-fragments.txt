@@ -518,7 +518,7 @@ $\skew$
 \dosupereject
 \advancepageno}
 \nopagenumbers}
-\headline=x
+\headline=x @w}
 \footline={\undefinedmacro}
 \headline={\hbox to 2\hsize{@w}}
 \headline={$$}
@@ -527,7 +527,7 @@ $\skew$
 \output={\unvbox255}
 \output={\shipout\box255 \undefinedmacro}
 \output={\global\setbox1\box255}
-\output=x
+\output=\shipout\box255}
 \vsize=0pt
 \vsize=-@e
 \hsize=0pt @w
