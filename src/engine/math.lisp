@@ -1001,7 +1001,9 @@ without a save stack entry, so that the paragraph after the display sees the oth
               (scan-math q old-style))))))))
 
 (defun math-left-right ()
-  (let ((side cur-chr)
+  ;; LuaTeX freezes \right just after defining \Uvextensible, which leaves the location of
+  ;; \Umiddle in cur_val: the \right that off_save inserts acts as \Umiddle.
+  (let ((side (if (eql cur-cs +frozen-right+) (+ 10 +middle-noad-side+) cur-chr))
         (height 0) (depth 0) (options 0) (class -1))
     (when (> side 10)
       (decf side 10)

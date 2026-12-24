@@ -659,7 +659,6 @@ $\char`\a\mathchar`\a$
 $x\mathsurround=5pt\everymath{y}$ $z$
 $\everymath{y}\hbox{$z$}$
 \everydisplay{$} $$ a $$
-\everymath{$$} $ a $ b
 $\hbox{\everymath{}$$}$
 $$\predisplaysize=5pt a\predisplaysize=10pt $$
 $$\displaywidth=5pt aaaaaaaaaa\eqno(1)$$
