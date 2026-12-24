@@ -526,6 +526,14 @@ files it adds under KEY. One run per font keeps the reference and this process s
                       (and (zerop (mod (second (first atoms)) 3)) *otf-math-constants*)
                       (list "\\showbox2" *box-report* "\\shipout\\box2"))))
 
+(defun otf-math-formula (atoms)
+  "A formula with a list of items for each of up to twelve atoms; the lists of math.lisp alone
+are a symbol or two for most programs."
+  (let ((atoms (subseq atoms 0 (min 12 (length atoms)))))
+    (format nil "~{~A~}"
+            (loop for tail on atoms
+                  collect (math-formula (list (first tail) (or (second tail) (first tail))))))))
+
 (defun render-otf-math-inline (atoms)
   (multiple-value-bind (first second rest) (math-atoms atoms)
     (declare (ignore second))
@@ -535,7 +543,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
        (list (format nil "\\setbox2\\hbox~A{~A$~A$~A}"
                      (pick #("" "" " to 150pt" " spread 5pt") (second first))
                      (pick #("" "a" "\\mathsurround=2pt " "\\f0 fi ") (third first))
-                     (math-formula rest)
+                     (otf-math-formula rest)
                      (pick #("" "b" "\\hfil" " c") (first first))))))))
 
 (defun render-otf-math-parameters (atoms)
@@ -545,7 +553,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
        atoms
        (append (math-fragments "params" (list first second))
                (math-fragments "params" (subseq atoms 0 (min 3 (length atoms))) 1)
-               (list (format nil "\\setbox2\\hbox{$~A$}" (math-formula rest))
+               (list (format nil "\\setbox2\\hbox{$~A$}" (otf-math-formula rest))
                      (math-fragment "param-reads" first 2)
                      (math-fragment "param-reads" second 2)))))))
 
@@ -559,7 +567,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
                (list (format nil "~A$$~A~A~A$$~A\\par"
                              (math-fragment "display-before" first 1)
                              (math-fragment "display-inside" second 1)
-                             (math-formula rest)
+                             (otf-math-formula rest)
                              (math-fragment "display-eqno" first 2)
                              (math-fragment "display-after" second 2))
                      "\\showlists}"))))))
@@ -570,7 +578,7 @@ are used."
   (multiple-value-bind (first second rest) (math-atoms atoms)
     (declare (ignore first second))
     (with-otf-math
-      (let ((formula (math-formula rest)))
+      (let ((formula (otf-math-formula rest)))
         (otf-math-program
          atoms
          (list (format nil "\\setbox2\\vbox{~{\\hbox{$~A~A$}~}}"
