@@ -288,7 +288,6 @@
           (image-dict-xres idict) (truncate (+ (* (coerce (jbig2-page-info-xres pip) 'double-float) 0.0254d0) 0.5d0))
           (image-dict-yres idict) (truncate (+ (* (coerce (jbig2-page-info-yres pip) 'double-float) 0.0254d0) 0.5d0))
           (image-dict-color-depth idict) 1
-          (image-dict-procset idict) (logior (image-dict-procset idict) +procset-image-b+)
           (image-dict-format-data idict) fip)
     idict))
 
@@ -327,14 +326,16 @@
     (image-dict-objnum idict)))
 
 (defun flush-jbig2-page0-objects (context writer)
-  "Write the shared segments of the files, in the order of their names."
+  "Write the shared segments of the files, in the order of their names. For a file of which no image
+is written LuaTeX writes an empty object with the number 0; a writer without a sink cannot do so."
   (declare (type image-context context)
            (type pdf-writer writer))
   (dolist (fip (sort (loop for fip being the hash-values of (image-context-jbig2-files context)
                            collect fip)
                      #'string< :key #'jbig2-file-info-filepath))
     (let ((page0 (jbig2-file-info-page0 fip))
-          (number (gethash writer (jbig2-file-info-writer-page0-objnums fip)))
+          (number (or (gethash writer (jbig2-file-info-writer-page0-objnums fip))
+                      (and (pdf-writer-sink writer) 0)))
           (flushed (jbig2-file-info-writer-page0-flushed fip)))
       (when (and page0 number (not (gethash writer flushed)))
         (setf (gethash writer flushed) t)

@@ -63,6 +63,7 @@
                 #:pdf-reserve-objnum
                 #:pdf-write-indirect-object
                 #:pdf-write-stream-object
+                #:pdf-writer-sink
                 #:write-tokens-object
                 #:add-name-token
                 #:add-integer-token

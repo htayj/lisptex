@@ -93,6 +93,7 @@
    #:pdf-write-to-file
 
    #:object-sink
+   #:pdf-writer-sink
    #:allocate-object-number
    #:open-object
    #:finish-object
