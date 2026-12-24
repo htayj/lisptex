@@ -10,10 +10,10 @@
 
 (defun font-text (string)
   "An engine string as lisptex-fontlib keeps names."
-  (fl::decode-text (string-octets string)))
+  (fl:decode-text (string-octets string)))
 
 (defun font-text-octets (text)
-  (fl::encode-text text))
+  (fl:encode-text text))
 
 (defun valid-font-p (f)
   (fl:valid-font-p font-table f))
@@ -106,7 +106,9 @@
   (tprint message))
 
 (defmethod fl:font-fatal-error ((table engine-font-table) tag message)
-  (normal-error tag message))
+  (cond ((string= tag "overflow") (overflow message 0))
+        ((string= tag "confusion") (confusion message))
+        (t (normal-error tag message))))
 
 (defmethod fl:report-oversized-font ((table engine-font-table))
   (error-with "Font scaled to 2048pt or higher" "I will ignore the scaling factor."))

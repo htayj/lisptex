@@ -4,7 +4,7 @@
 ;;; parts of extensions.c and luastuff.c).
 
 (defclass engine-ship-host (pb:pdf-host)
-  ((packet-font :initform nil :accessor packet-font)))
+  ())
 
 (defmethod so:parameter ((host engine-ship-host) name)
   (ecase name
@@ -77,29 +77,41 @@
   font-table)
 
 (defmethod so:font-definition ((host engine-ship-host) font)
-  "The shipper asks twice: for the scale of a virtual character, right after its packet, and when
-the DVI file gets the font. Only the second is the first use of dvi_place_glyph."
   (let ((metrics (font-metrics font)))
-    (if (eql (packet-font host) font)
-        (setf (packet-font host) nil)
-        (when (valid-font-p font)
-          (fl:mark-font-used font-table font)))
     (values (font-name-of font) (fn:font-checksum metrics) (fn:font-size metrics)
             (fn:font-design-size metrics))))
 
+(defmethod so:font-used ((host engine-ship-host) font)
+  (when (valid-font-p font)
+    (fl:mark-font-used font-table font)))
+
 (defmethod so:char-packet ((host engine-ship-host) font char)
-  (let ((packet (fl:virtual-packet font-table font char)))
-    (setf (packet-font host) (and packet font))
-    packet))
+  (fl:virtual-packet font-table font char))
 
 (defmethod so:note-missing-glyph ((host engine-ship-host) font char)
   (case (callback-defined "glyph_not_found")
-    (:function (run-callback "glyph_not_found" (list font char)))
+    (:function
+     (with-lua-call ()
+       (lua:lua-push-ref lua-state lua-callbacks)
+       (lua:lua-get-field lua-state -1 "glyph_not_found")
+       (incf callback-count)
+       (let ((failure (fl:call-glyph-not-found font-table font char)))
+         (when failure
+           (lua:lua-push-nil lua-state)
+           (luatex-error (eq failure :fatal)))))
+     (resume-pending-exit))
     (:disabled nil)
     (t (char-warning font char))))
 
 (defmethod so:run-packet-lua ((host engine-ship-host) function font char)
-  (fl:call-packet-function font-table function font char))
+  "luacall_vf"
+  (with-lua-call ()
+    (multiple-value-bind (arguments code)
+        (fl:push-packet-function font-table function font char)
+      (cond (arguments (lua-run-pushed arguments))
+            ((and (plusp (length code)) (lua-load-chunk code "=[vf command]"))
+             (lua-run-pushed 0)))))
+  (resume-pending-exit))
 
 (defmethod so:run-stream-whatsit ((host engine-ship-host) node)
   (wrapup-leader node))
