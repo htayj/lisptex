@@ -3,7 +3,7 @@
 ;;; Shipping pages out through LISPTEX.SHIPOUT (pdfshipout.c, backend.c, dvigen.c, the whatsit
 ;;; parts of extensions.c and luastuff.c).
 
-(defclass engine-ship-host (so:shipout-host)
+(defclass engine-ship-host (pb:pdf-host)
   ((packet-font :initform nil :accessor packet-font)))
 
 (defmethod so:parameter ((host engine-ship-host) name)
@@ -62,7 +62,10 @@
   (tex-error))
 
 (defmethod so:report-warning ((host engine-ship-host) tag message)
-  (normal-warning tag message))
+  (let ((outer (pr:printer-current-file-name printer)))
+    (setf (pr:printer-current-file-name printer) (or pb:*current-file* outer))
+    (unwind-protect (normal-warning tag message)
+      (setf (pr:printer-current-file-name printer) outer))))
 
 (defmethod so:print-error-line ((host engine-ship-host) text)
   (print-err text))
@@ -129,13 +132,16 @@ the DVI file gets the font. Only the second is the first use of dvi_place_glyph.
       (write-sequence octets stream)
       (close stream))))
 
-(defmethod so:make-output-backend ((host engine-ship-host) mode)
-  (declare (ignore mode))
+(defmethod so:make-output-backend ((host engine-ship-host) (mode (eql :dvi)))
   (make-instance 'so:dvi-backend))
 
 (defun initialize-shipper ()
   (setf ship-host (make-instance 'engine-ship-host)
-        shipper (so:make-shipper ship-host)))
+        shipper (so:make-shipper ship-host)
+        pdf-state (make-pdf-state))
+  (when ini
+    (setf (backend-integer :major-version) 1
+          (backend-integer :minor-version) 0)))
 
 (defun too-many-pages ()
   "dvi_end_page at page 65536: the message is out, and LuaTeX ends the run as it is."
@@ -160,20 +166,19 @@ the DVI file gets the font. Only the second is the first use of dvi_place_glyph.
 (defun ship-out (box)
   "ship_out of a page"
   (cond ((null box))
-        ((and (plusp (int-par +output-mode-code+)) (null (so:shipper-output-mode shipper)))
-         (unimplemented "PDF output")
-         (nd:flush-node-list box)
-         (setf dead-cycles 0))
         (t
          (with-pack-errors
            (current-packer)
            (with-shipout-errors
-             (so:ship-out shipper box))))))
+             (with-backend-errors
+               (so:ship-out shipper box)))))))
 
 (defun finish-shipping (fatal)
   "wrapup_backend"
+  (apply-font-attributes)
   (with-shipout-errors
-    (so:finish-shipping shipper :fatal fatal)))
+    (with-backend-errors
+      (so:finish-shipping shipper :fatal fatal))))
 
 ;;; Whatsits
 

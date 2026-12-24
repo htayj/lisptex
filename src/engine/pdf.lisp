@@ -1,0 +1,165 @@
+(in-package #:lisptex.engine)
+
+;;; What LISPTEX.PDFBACKEND asks of the engine (pdfgen.c, pdftables.c, texfileio.c), and the state
+;;; of the PDF primitives.
+
+(defun backend ()
+  (pb:host-backend ship-host))
+
+(defun backend-integer (name)
+  (int-par (+ +backend-int-base-code+ (position name *backend-integers*))))
+
+(defun (setf backend-integer) (value name)
+  (setf (int-par (+ +backend-int-base-code+ (position name *backend-integers*))) value))
+
+(defun backend-dimension-code (name)
+  (+ (- +backend-dimen-base+ +dimen-base+) (position name *backend-dimensions*)))
+
+(defun backend-dimension (name)
+  (dimen-par (backend-dimension-code name)))
+
+(defun (setf backend-dimension) (value name)
+  (setf (dimen-par (backend-dimension-code name)) value))
+
+(defun backend-token-list (name)
+  (equiv (+ +backend-toks-base+ (position name *backend-token-lists*))))
+
+(defun pdf-output-p ()
+  "get_o_mode() == OMODE_PDF"
+  (plusp (int-par +output-mode-code+)))
+
+(defmethod pb:pdf-parameter ((host engine-ship-host) name)
+  (cond ((eq name :draft-mode) (int-par +draft-mode-code+))
+        ((find name *backend-integers*) (backend-integer name))
+        ((find name *backend-dimensions*) (backend-dimension name))
+        (t 0)))
+
+(defmethod pb:pdf-tokens ((host engine-ship-host) name)
+  (let ((tokens (and (find name *backend-token-lists*) (backend-token-list name))))
+    (and tokens (plusp (length tokens)) tokens)))
+
+(defmethod pb:pdf-table-string ((host engine-ship-host) name)
+  (values (gethash name (pdf-table-strings pdf-state))))
+
+(defmethod pb:tokens-octets ((host engine-ship-host) (tokens vector))
+  (cond ((stringp tokens) (call-next-method))
+        ((typep tokens '(array (unsigned-byte 32) (*))) (tokenlist-to-cstring tokens t))
+        (t tokens)))
+
+(defun start-time ()
+  "get_start_time: seconds since 1970, from SOURCE_DATE_EPOCH if that is set."
+  (or (pdf-start-time pdf-state)
+      (setf (pdf-start-time pdf-state)
+            (let ((text (uiop:getenv "SOURCE_DATE_EPOCH")))
+              (or (and text (ignore-errors (parse-integer text)))
+                  (- (get-universal-time) (encode-universal-time 0 0 0 1 1 1970 0)))))))
+
+(defun utc-offset ()
+  "The minutes local time is ahead of UTC at the start of the job."
+  (multiple-value-bind (second minute hour date month year day daylight zone)
+      (decode-universal-time (+ (start-time) (encode-universal-time 0 0 0 1 1 1970 0)))
+    (declare (ignore second minute hour date month year day))
+    (round (* -60 (- zone (if daylight 1 0))))))
+
+(defun reference-banner ()
+  "What LuaTeX writes as PTEX.FullBanner. A PDF file is compared with the reference by octets, so
+this is the banner of the pinned TeX Live binary and not our own."
+  (or (uiop:getenvp "LISPTEX_PDF_BANNER")
+      (format nil "This is ~a, Version 1.22.0 (TeX Live 2025/nixos.org)"
+              (if (eq ll:*engine* :luahbtex) "LuaHBTeX" "LuaTeX"))))
+
+(defmethod pb:job-property ((host engine-ship-host) name)
+  (ecase name
+    (:start-time (start-time))
+    (:utc-offset (utc-offset))
+    (:directory (string-right-trim "/" (sb-ext:native-namestring
+                                         (or work-directory *default-pathname-defaults*))))
+    (:job-name (or job-name "texput"))
+    (:format-ident (if ini " (INITEX)" ""))
+    (:banner (reference-banner))
+    (:version "1.22.0")))
+
+;;; Files
+
+(defparameter *file-kinds*
+  '((:map "find_map_file" "read_map_file" :map)
+    (:encoding "find_enc_file" "read_enc_file" :enc)
+    (:type1 "find_type1_file" "read_type1_file" :type1)
+    (:truetype "find_truetype_file" "read_truetype_file" :truetype)
+    (:opentype "find_opentype_file" "read_opentype_file" :opentype)
+    (:data "find_data_file" "read_data_file" :tex)
+    (:image "find_image_file" nil :tex)))
+
+(defun callback-path (callback name)
+  (multiple-value-bind (ok results) (run-callback callback (list (string-octets name)) "R")
+    (and ok (first results) (octets-string (c-string-octets (first results))))))
+
+(defun find-backend-file (kind name)
+  "luatex_find_file"
+  (destructuring-bind (find-callback read-callback format) (rest (assoc kind *file-kinds*))
+    (declare (ignore read-callback))
+    (cond ((callback-function-p find-callback) (callback-path find-callback name))
+          ((eq kind :opentype) (or (kpse-find name :opentype nil) (kpse-find name :truetype nil)))
+          ((eq kind :data)
+           (or (and output-directory
+                    (let ((path (merge-pathnames (sb-ext:parse-native-namestring name)
+                                                 output-directory)))
+                      (and (probe-file path) (sb-ext:native-namestring path))))
+               (kpse-find name :tex t)))
+          (t (kpse-find name format (eq kind :image))))))
+
+(defun read-backend-file (kind path)
+  (let ((callback (third (assoc kind *file-kinds*))))
+    (if (and callback (callback-function-p callback))
+        (multiple-value-bind (ok results) (run-callback callback (list (string-octets path)) "bSd")
+          (and ok (first results) (second results)
+               (let ((data (second results)) (size (third results)))
+                 (if (and (integerp size) (< size (length data))) (subseq data 0 size) data))))
+        (file-octets path))))
+
+(defmethod pb:read-data-file ((host engine-ship-host) kind name)
+  (let ((path (find-backend-file kind name)))
+    (when (and path (plusp (length path)))
+      (let ((octets (read-backend-file kind path)))
+        (and octets (values octets path))))))
+
+(defmethod pb:note-file ((host engine-ship-host) kind path)
+  (let ((type (ecase kind
+                ((:map :encoding) :map)
+                (:font-subset :subset)
+                ((:font :data) :font)
+                (:image :image))))
+    (pr:report-start-file printer type path)
+    (pr:report-stop-file printer type)))
+
+(defmethod pb:write-log ((host engine-ship-host) text)
+  (when (or (plusp term-offset) (plusp file-offset)) (print-ln))
+  (when log-opened
+    (write-sequence (string-octets text) (pr::printer-log printer))))
+
+(defmethod pb:font-details-of ((host engine-ship-host) font)
+  (fl:font-details font-table font))
+
+;;; Callbacks
+
+(defmethod pb:notify ((host engine-ship-host) event)
+  (let ((name (ecase event
+                (:page-finished "finish_pdfpage")
+                (:form-finished "finish_pdfpage")
+                (:file-finished "finish_pdffile"))))
+    (when (callback-function-p name)
+      (if (eq event :file-finished)
+          (run-callback name '())
+          (run-callback name (list (eq event :page-finished)) "b")))))
+
+(defmethod pb:page-list-of ((host engine-ship-host) page)
+  (if (callback-function-p "page_order_index")
+      (multiple-value-bind (ok results) (run-callback "page_order_index" (list page) "d")
+        (if (and ok (integerp (first results))) (first results) 0))
+      0))
+
+(defmethod pb:next-descriptor-number ((host engine-ship-host) font-name)
+  (when (callback-function-p "font_descriptor_objnum_provider")
+    (multiple-value-bind (ok results)
+        (run-callback "font_descriptor_objnum_provider" (list (string-octets font-name)) "d")
+      (and ok (integerp (first results)) (first results)))))

@@ -175,6 +175,7 @@
   (page-host nil)
   (shipper nil)
   (ship-host nil)
+  (pdf-state nil)
   (last-line-fill nil)
   (just-box nil)
   (touched-lc-codes (make-hash-table))

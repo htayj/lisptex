@@ -173,14 +173,6 @@
         (t (confusion "convert"))))
     (ins-list (str-toks octets))))
 
-(defun do-variable ()
-  (scan-keyword-name)
-  (ins-list (str-toks (string-octets "0"))))
-
-(defun do-feedback ()
-  (scan-keyword-name)
-  (normal-error "pdf backend" "unexpected use of \\pdffeedback"))
-
 (defun scan-keyword-name ()
   (loop do (get-x-token) while (= cur-cmd +spacer-cmd+))
   (loop while (and (= cur-cs 0) (= cur-cmd +letter-cmd+))
