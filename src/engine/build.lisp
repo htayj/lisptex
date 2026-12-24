@@ -53,8 +53,8 @@
         node-printer (make-instance 'node-printer)
         packer (pk:make-packer :fonts font-table)
         shaper (sh:make-shaper
-                :find-font (lambda (f) (and (valid-font-p f) (font-metrics f)))
-                :hyphen-char (lambda (f) (ef-hyphen-char (font-entry f)))
+                :find-font (fl:shaper-font font-table)
+                :hyphen-char #'font-hyphen-char
                 :languages languages)
         text-dir-ptr (new-dir 0)
         adjust-head (nd:new-node nd:+temp+)
@@ -110,9 +110,10 @@ stops with a failed assertion."
       (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate")))))
 
 (defun new-ligkern (head tail)
-  (sh:new-ligkern (current-shaper) head tail
-                  :ligaturing (list-callback "ligaturing")
-                  :kerning (list-callback "kerning")))
+  (with-shape-errors
+    (sh:new-ligkern (current-shaper) head tail
+                    :ligaturing (list-callback "ligaturing")
+                    :kerning (list-callback "kerning"))))
 
 ;;; Directions
 

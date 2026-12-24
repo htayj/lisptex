@@ -137,8 +137,11 @@
                        (tprint "pt")))))
         ((:leftmarginkern :rightmarginkern)
          (scan-int)
-         (normal-error "marginkern" "a non-empty hbox expected")
-         (return-from conv-toks))
+         (let ((kern (margin-kern-of-box cur-val (eq key :leftmarginkern))))
+           (printing (if kern
+                         (print-scaled (nd:margin-kern-width kern))
+                         (print-char 48))
+                     (tprint "pt"))))
         (:uniformdeviate
          (scan-int)
          (let ((value (ar:uniform-deviate rng cur-val)))

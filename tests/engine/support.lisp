@@ -54,7 +54,8 @@ presence."
 (defun verdict (source)
   "One of :AGREED, :DIVERGED, :TIMED-OUT or :CRASHED, with the comparison as second value. A
 program is timed out when the reference does not finish in time, and crashed when a signal ends
-the reference and the subject stops with a failure too; neither can be compared further."
+the reference and the subject stops with a failure too; neither can be compared further. Where
+the reference aborts (signal 6), the subject has to end with the exit code of an abort, 134."
   (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout*))
          (reference (harness:comparison-reference comparison))
          (subject (harness:comparison-subject comparison)))
@@ -63,7 +64,9 @@ the reference and the subject stops with a failure too; neither can be compared 
                   ((and (eq :signaled (harness:run-status reference))
                         (or (eq :signaled (harness:run-status subject))
                             (and (eq :exited (harness:run-status subject))
-                                 (not (eql 0 (harness:run-code subject))))))
+                                 (if (eql 6 (harness:run-code reference))
+                                     (eql 134 (harness:run-code subject))
+                                     (not (eql 0 (harness:run-code subject)))))))
                    :crashed)
                   ((and (harness:clean-p comparison) (same-opaque-files-p comparison))
                    :agreed)

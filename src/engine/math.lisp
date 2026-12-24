@@ -32,12 +32,6 @@
 ;;; conversion, and what fixup_math_parameters and finalize_math_parameters set in the state is
 ;;; written back as assignments.
 
-(defmethod mt:find-font ((table engine-font-table) number)
-  (and (valid-font-p number) (/= number 0) (font-metrics number)))
-
-(defmethod mt:font-skew-char ((table engine-font-table) number)
-  (if (valid-font-p number) (ef-skew-char (font-entry number)) -1))
-
 (defvar *math-glue-specs* (make-hash-table :test 'eq :weakness :key)
   "The glue specification node that stands for a glue value in the math state.")
 
@@ -1001,9 +995,7 @@ without a save stack entry, so that the paragraph after the display sees the oth
               (scan-math q old-style))))))))
 
 (defun math-left-right ()
-  ;; LuaTeX freezes \right just after defining \Uvextensible, which leaves the location of
-  ;; \Umiddle in cur_val: the \right that off_save inserts acts as \Umiddle.
-  (let ((side (if (eql cur-cs +frozen-right+) (+ 10 +middle-noad-side+) cur-chr))
+  (let ((side cur-chr)
         (height 0) (depth 0) (options 0) (class -1))
     (when (> side 10)
       (decf side 10)
