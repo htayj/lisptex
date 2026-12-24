@@ -73,9 +73,10 @@
 (defun random-pdf-run ()
   (let* ((settings (random-settings))
          (commands (append (random-commands) (random-image-commands settings))))
-    (list* settings commands
-           (loop repeat (between 1 (st::trials "LISPTEX_PDFBACKEND_PAGES" "14"))
-                 collect (random-pdf-page commands)))))
+    (without-wrong-splits
+     (list* settings commands
+            (loop repeat (between 1 (st::trials "LISPTEX_PDFBACKEND_PAGES" "14"))
+                  collect (random-pdf-page commands))))))
 
 (defun without-settings (settings)
   (loop for (name) on settings by #'cddr
@@ -99,7 +100,7 @@
                                                     (nthcdr (1+ i) commands))
                                    pages))
             (loop for simpler in (without-settings settings)
-                  collect (list* simpler commands pages))
+                  collect (without-wrong-splits (list* simpler commands pages)))
             (loop for simpler in (simpler-elements pages #'st::simpler-page)
                   collect (list* settings commands simpler))
             (loop for simpler in (simpler-elements commands #'simpler-command)
@@ -111,7 +112,8 @@
         (progn (setf *difference* (list :run run :difference difference)) nil))))
 
 (p:define-test random-documents-are-those-of-luatex
-  (let ((lisptex.nodes.tests::*shrink-limit* 120))
-    (agrees (lambda (runs) (every #'pdf-run-agrees-p runs))
-            (make-instance 'batch-generator :make #'random-pdf-run :simplify #'simpler-pdf-run
-                                            :size (st::trials "LISPTEX_PDFBACKEND_RUNS" "25")))))
+  (loop with lisptex.nodes.tests::*shrink-seconds* = 30
+        repeat (st::trials "LISPTEX_PDFBACKEND_RUNS" "25")
+        do (agrees (lambda (runs) (every #'pdf-run-agrees-p runs))
+                   (make-instance 'batch-generator :make #'random-pdf-run
+                                                   :simplify #'simpler-pdf-run :size 1))))

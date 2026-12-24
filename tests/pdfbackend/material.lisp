@@ -208,7 +208,10 @@ end
 
 (defun random-extent () (if (chance 0.4) "r" (st::random-length -2 30)))
 (defun random-size () (list (random-extent) (random-extent) (random-extent)))
-(defun random-name () (pick "alpha" "beta" "gamma" "<616263>" "with space" "a\\142c" "(paren)"))
+(defun random-name ()
+  "No other name stands for the same octets as the hexadecimal one, for LuaTeX's warning about such
+names shows what follows them in memory."
+  (pick "alpha" "beta" "gamma" "abc" "a\\142c" "<646566>" "with space" "(paren)"))
 
 (defun random-identifier ()
   "Whether it is a name, and the identifier."

@@ -20,7 +20,8 @@
     (:suppress-optional-info "suppressoptionalinfo") (:unique-resource-names "uniqueresname")
     (:ptex-prefix "ptexprefix") (:image-resolution "imageresolution")
     (:recompress "recompress") (:page-box "pagebox") (:image-hicolor "imagehicolor")
-    (:image-add-filename "imageaddfilename")))
+    (:image-add-filename "imageaddfilename") (:image-apply-gamma "imageapplygamma")
+    (:gamma "gamma") (:image-gamma "imagegamma")))
 
 (defparameter *token-settings*
   '((:page-attributes "pageattr") (:page-resources "pageresources")
@@ -159,7 +160,8 @@ for font.define.")
             (shipout:finish-shipping shipper)
             (values (map 'string #'code-char (shipout:simple-host-output host))
                     (concatenate 'string (our-log host) (log-only host))))
-        ((or backend:pdfbackend-error shipout:shipout-error lisptex.pdfpage:pdfpage-error)
+        ((or backend:pdfbackend-error shipout:shipout-error lisptex.pdfpage:pdfpage-error
+             image:image-error)
             (condition)
           condition)))))
 

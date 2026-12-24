@@ -6,7 +6,8 @@
 ;;;
 ;;; Left out is what LuaTeX makes of memory it has not written to or overwrites by mistake: PNG rows
 ;;; that end within an octet, unless they are copied, and JBIG2 segments of page 0 that refer to
-;;; others of that page.
+;;; others of that page. An immediate 16-bit image with alpha before the header is left out too:
+;;; LuaTeX prepares its samples for one value of imagehicolor and splits them for another.
 
 (defparameter *image-kinds* '((:png "png") (:jpeg "jpg") (:jp2 "jp2") (:jbig2 "jb2") (:pdf "pdf")))
 
@@ -83,6 +84,26 @@
                        collect (random-image-source (getf settings :minor-version 0)))))
     (loop for source in (append sources (when (and sources (chance 0.4)) (list (first sources))))
           collect (random-image-command source))))
+
+(defun split-wrongly-p (command)
+  (destructuring-bind (kind source &rest options) command
+    (and (eq kind :image) (consp source) (eq (first source) :png)
+         (getf (nthcdr 3 options) :immediate)
+         (= (getf (rest source) :bit-depth) 16)
+         (member (getf (rest source) :color-type) '(4 6)))))
+
+(defun without-wrong-splits (run)
+  "RUN with such images not immediate unless imagehicolor is set."
+  (destructuring-bind (settings commands &rest pages) run
+    (if (plusp (getf settings :image-hicolor 0))
+        run
+        (list* settings
+               (loop for command in commands
+                     collect (if (split-wrongly-p command)
+                                 (append (subseq command 0 5)
+                                         (list* :immediate nil (nthcdr 5 command)))
+                                 command))
+               pages))))
 
 (defparameter *simple-images*
   (list (cons :png (it::make-deterministic-png-spec :width 2 :height 2))

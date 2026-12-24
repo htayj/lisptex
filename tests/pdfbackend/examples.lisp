@@ -155,6 +155,42 @@ draws the same pixels for both."
                                 (pdf-page (list (marker "image" 0))))
                         (check-with-tools (image-document settings path)))))))
 
+(p:define-test shared-segments-of-unused-images
+  (flet ((image (width)
+           (list :image (list :jbig2 :chained-globals nil :has-globals t
+                              :pages (list (list width 8 2835 2835 nil)))
+                 nil nil nil)))
+    (loop for settings in '((:minor-version 4) (:minor-version 5 :object-compress-level 2)
+                            (:minor-version 4 :compress-level 9))
+          do (same-p settings (list (image 8)) (pdf-page '()))
+             (same-p settings (list (image 8) (image 9) (image 10))
+                     (pdf-page (list (marker "image" 1)))))))
+
+(p:define-test progressive-photographs-need-a-new-version
+  (loop for version in '(2 3)
+        do (same-p (list :minor-version version)
+                   '((:image (:jpeg :width 8 :height 8 :sof-marker #xC2) nil nil nil))
+                   (pdf-page (list (marker "image" 0))))))
+
+(p:define-test immediate-images-before-the-header
+  (flet ((image (color-type immediate)
+           (list :image (cons :png (it::make-deterministic-png-spec
+                                    :width 3 :height 2 :color-type color-type :bit-depth 16
+                                    :gama 45455))
+                 nil nil nil :immediate immediate))
+         (same-with (settings &rest commands)
+           (same-p (append settings '(:minor-version 7)) commands
+                   (pdf-page (list (marker "image" 0))))))
+    (loop for color-type in '(0 2)
+          do (loop for settings in '(() (:image-hicolor 1)
+                                     (:image-apply-gamma 1 :gamma 1000 :image-gamma 2200))
+                   do (same-with settings (image color-type t))
+                      (same-with settings '(:object "x") (image color-type t)))
+             (same-with '() (image color-type nil) (image color-type t)))
+    (loop for color-type in '(4 6)
+          do (same-with '(:image-hicolor 1) (image color-type t))
+             (same-with '() '(:object "x" :immediate t) (image color-type t)))))
+
 (defun sample-png ()
   "An RGB image of 5 by 4 pixels."
   (let ((rows (coerce (loop for row below 4
