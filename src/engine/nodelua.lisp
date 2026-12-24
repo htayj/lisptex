@@ -514,6 +514,35 @@ the new \\prevdepth or NIL."
     (nl:close-node-library node-library)
     (setf node-library nil)))
 
+(defun guard-font-functions (state)
+  "Put the functions of the font table behind CALL-GUARDED, so that a fatal error in one of them
+ends the run without a Lisp exit through Lua's frames."
+  (lua:with-lua-stack-guard (state 0)
+    (lua:lua-get-global state "font")
+    (loop for (name . function) in fl::*functions*
+          do (let ((function function))
+               (lua:lua-push-function
+                state (guarded-function (lambda (state) (funcall function font-table state))))
+               (lua:lua-set-field state -2 name)))
+    (lua:lua-get-field state lua:+lua-registryindex+ "tex.fonts")
+    (lua:lua-get-field state -2 "getfont")
+    (lua:lua-set-field state -2 "__index")
+    (lua:lua-get-field state -2 "setfont")
+    (lua:lua-set-field state -2 "__newindex")
+    (lua:lua-pop state 2)))
+
+(defun install-font-library (state libraries)
+  (declare (ignore libraries))
+  (setf (fl:font-table-node-library font-table) node-library)
+  (fl:open-font-library font-table state)
+  (guard-font-functions state))
+
+(register-lua-library "font" 'install-font-library)
+
+(defun close-font-library ()
+  (when (and font-table (fl:font-table-state font-table))
+    (fl:close-font-library font-table)))
+
 ;;; Small pieces the scanner and the assignments ask for
 
 (defun visible-last-node-type (node)
@@ -534,19 +563,6 @@ the new \\prevdepth or NIL."
     (:wd (setf (nd:box-width box) value))
     (:ht (setf (nd:box-height box) value))
     (:dp (setf (nd:box-depth box) value))))
-
-(defun set-font-code (f n c value)
-  (case (prim-key +assign-font-int-cmd+ n)
-    (:lpcode (pk:set-char-protrusion font-table f c :left value))
-    (:rpcode (pk:set-char-protrusion font-table f c :right value))
-    (:efcode (pk:set-char-expansion font-table f c value))))
-
-(defun get-font-code (f n c)
-  (case (prim-key +assign-font-int-cmd+ n)
-    (:lpcode (pk:char-protrusion font-table f c :left))
-    (:rpcode (pk:char-protrusion font-table f c :right))
-    (:efcode (pk:char-expansion font-table f c))
-    (t 0)))
 
 (defun hyphenation-text ()
   (let* ((save-status scanner-status)

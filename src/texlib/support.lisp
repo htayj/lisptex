@@ -1,7 +1,7 @@
 (in-package #:lisptex.texlib)
 
 (defparameter *sources*
-  (loop for name in '("common" "tex" "token" "callback" "status" "texio" "font")
+  (loop for name in '("common" "tex" "token" "callback" "status" "texio")
         collect (cons name
                       (uiop:read-file-string
                        (asdf:system-relative-pathname

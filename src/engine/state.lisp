@@ -161,7 +161,6 @@
   (function-callback-count 0 :type fixnum)
   (nest (make-array 16 :adjustable t :fill-pointer 0))
   (cur-list nil)
-  (fonts (make-array 8 :adjustable t :fill-pointer 0))
   (font-table nil)
   (packer nil)
   (shaper nil)

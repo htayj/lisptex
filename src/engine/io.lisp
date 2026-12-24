@@ -299,4 +299,5 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
          (setf (nd:late-lua-kind node) 2)
          (scan-int)
          (setf (nd:late-lua-data node) cur-val)))
+      (:expandglyphsinfont (read-expand-font))
       (t (unimplemented "this command")))))

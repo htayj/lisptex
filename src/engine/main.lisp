@@ -555,6 +555,7 @@ inside, as LuaTeX leaves them."
              0)
       (dotimes (k 16) (close-read-file k))
       (update-terminal)
+      (close-font-library)
       (close-node-library)
       (stop-lua))))
 

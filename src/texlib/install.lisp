@@ -6,7 +6,6 @@
   (register-lua-library "token" #'install-token-library)
   (register-lua-library "callback" #'install-callback-library)
   (register-lua-library "status" #'install-status-library)
-  (register-lua-library "texio" #'install-texio-library)
-  (register-lua-library "font" #'install-font-library))
+  (register-lua-library "texio" #'install-texio-library))
 
 (install-libraries)
