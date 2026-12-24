@@ -139,10 +139,25 @@ value and the last two a position on the page."
     (with-current-file (image)
       (image:write-image (images-context backend) (writer-of backend) image))))
 
+(defmacro with-initial-image-settings ((context) &body body)
+  "Run BODY with what LuaTeX uses before it loads \\pdfvariable imagehicolor and imageapplygamma,
+which it does when it writes the header."
+  `(let ((hicolor (image:image-context-image-hicolor ,context))
+         (apply-gamma (image:image-context-image-apply-gamma ,context)))
+     (setf (image:image-context-image-hicolor ,context) 1
+           (image:image-context-image-apply-gamma ,context) 0)
+     (unwind-protect (progn ,@body)
+       (setf (image:image-context-image-hicolor ,context) hicolor
+             (image:image-context-image-apply-gamma ,context) apply-gamma))))
+
 (defun write-image-now (backend shipper number)
-  "\\immediate\\pdfextension ximage"
-  (ensure-header-written shipper)
-  (unless (written-p (pdf-backend-document backend) number) (write-image backend number)))
+  "\\immediate\\pdfextension ximage. LuaTeX decides how to convert an image before it writes the
+header the object needs."
+  (unless (written-p (pdf-backend-document backend) number)
+    (cond ((shipper-header-written shipper) (write-image backend number))
+          (t (ensure-header-written shipper)
+             (with-initial-image-settings ((images-context backend))
+               (write-image backend number))))))
 
 (defun write-pending-images (backend)
   (with-backend (document resources) backend
@@ -151,5 +166,4 @@ value and the last two a position on the page."
 
 (defun flush-shared-image-objects (backend)
   "The page 0 objects of JBIG2 files."
-  (when (object-writer backend)
-    (image:flush-pending-images (images-context backend) (writer-of backend))))
+  (image:flush-pending-images (images-context backend) (writer-of backend)))

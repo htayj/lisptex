@@ -26,7 +26,7 @@
    #:shipper-output-name #:shipper-place
    #:shipper-h #:shipper-v #:shipper-direction #:shipper-last-h #:shipper-last-v
    #:shipper-origin-h #:shipper-origin-v
-   #:ship-out #:ensure-header-written #:finish-shipping #:hlist-out #:vlist-out
+   #:ship-out #:ensure-header-written #:shipper-header-written #:finish-shipping #:hlist-out #:vlist-out
    #:width-to-end-direction
    #:ship-nested-form #:report-output
 
