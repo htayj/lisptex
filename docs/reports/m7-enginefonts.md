@@ -1,13 +1,94 @@
 # m7-enginefonts: fonts in the engine
 
-Branch `w/m7-enginefonts`, master merged (fix-up batch 3 included). The engine's own font
+Branch `w/m7-enginefonts`, master `927cc37` merged. The engine's own font
 handling and the stub `font` table of `lisptex-texlib` are gone. `lisptex-engine` now owns one
 font table of `lisptex-fontlib`, and `\font`, the font primitives, the Lua `font` library, the
 packer, the shaper, the line breaker and shipout all work on it.
 
 ## Gate result
 
-GATE_PLACEHOLDER
+Run on `4721472` (master `927cc37` merged: math mode, standalone Lua libraries, MetaPost, luaharfbuzz,
+command line), level 1 against `luatex --ini`, DVI compared octet by octet, 300 programs per
+family, in chunks of two or three families with `LISPTEX_ENGINE_FAMILIES`. 44 engine families,
+13200 programs, 0 diverged over engine and texlib. Every chunk ended with `Failed: 0`. The only later
+commit adds the pinned program `fonts-used.tex` and text in this report.
+
+The new families:
+
+```
+GATE FONT-QUERIES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE LUA-FONTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE FONT-COPIES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE VIRTUAL-FONTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE FONT-EXPANSION: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE FONT-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+```
+
+The existing engine families, the math families included:
+
+```
+GATE MACROS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE CONDITIONALS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE EXPRESSIONS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE REGISTERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE CSNAMES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE GROUPS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE TOKEN-LISTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE FILES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MIXED: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE HBOX-MATERIAL: programs=300 agreed=298 transient=0 diverged=0 timed-out=0 crashed=2
+GATE VBOX-MATERIAL: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PARAGRAPHS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE HYPHENATION: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE UNBOXING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE LUA-NODE-ACCESS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE NODE-CALLBACKS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE HALIGN: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE VALIGN: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PERIODIC-PREAMBLES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-CELLS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-MACROS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-CALLBACKS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PAGE-BREAKING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE INSERTIONS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MARKS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OUTPUT-ROUTINES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE WHATSITS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PAGE-TRACING: programs=300 agreed=299 transient=0 diverged=0 timed-out=1 crashed=0
+GATE MATH-PAGES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-PARAMETERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-DISPLAYS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-ALIGNMENTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-MACROS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-LISTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MATH-LUA: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+```
+
+- `HBOX-MATERIAL crashed=2`: LuaTeX ends with signal 6 on `\hbox{\boundary 0}` material, the
+  engine ends with exit code 134 on the same programs; the harness counts that as a crash of the
+  reference, not as a divergence.
+- `PAGE-TRACING timed-out=1`: an output routine that puts a box back on the page; LuaTeX and the
+  engine both run until the 20 s cap. Rerun alone three times with a 60 s cap: both still running.
+
+`lisptex-texlib` (`LISPTEX_TEXLIB_TRIALS=300`):
+
+```
+KEYS reference=544 subject=544 missing=0 extra=0
+LOOKUP files=203 disagreements=0
+GATE REGISTERS: programs=300 agreed=300 transient=0 diverged=0
+GATE PRINTING: programs=300 agreed=300 transient=0 diverged=0
+GATE TOKENS: programs=300 agreed=300 transient=0 diverged=0
+GATE CALLBACKS: programs=300 agreed=300 transient=0 diverged=0
+GATE ERRORS: programs=300 agreed=300 transient=0 diverged=0
+GATE MISCELLANY: programs=300 agreed=300 transient=0 diverged=0
+GATE MIXED: programs=300 agreed=300 transient=0 diverged=0
+```
+
+Other suites: `lisptex` (tests/main) Passed: 218, Failed: 0; `lisptex-eqtb` Passed: 756, Failed: 0;
+`lisptex-fontlib` Passed: 87, Failed: 0; `lisptex-texlib` Passed: 16, Failed: 0.
 
 ## What exists
 
@@ -59,8 +140,8 @@ flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 env TMPDIR=/home/taylor/.c
   --load scripts/test/run-system.lisp lisptex-engine
 ```
 
-New: `tests/engine/fonts-families.lisp`, `tests/engine/font-fragments.txt` (FRAGMENT_COUNT
-fragments), seven pinned programs `tests/engine/programs/fonts-*.tex`. A program is the common
+New: `tests/engine/fonts-families.lisp`, `tests/engine/font-fragments.txt` (374
+fragments), eight pinned programs `tests/engine/programs/fonts-*.tex`. A program is the common
 setup (fonts `\f0` to `\f4` and `\g0` to `\g9`, among them `ptmr7t` and `aer10`, and Lua helpers),
 2 to 20 fragments, and a report: a paragraph in the five fonts shown with `\showbox`, the
 expansion of each glyph and kern, the margin kerns of its last line, all font names,
