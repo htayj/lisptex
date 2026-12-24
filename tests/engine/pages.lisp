@@ -61,7 +61,7 @@ rest of a split insertion (docs/reports/x-pagehang.md). Free nodes of every size
 (defun render-page-breaking (atoms)
   (multiple-value-bind (params body) (split-atoms atoms)
     (page-program (fragments "page-params" params) (output-routine (first atoms) 3)
-                  (mixed-items #("page-items") body)
+                  (mixed-items #("page-items" "page-items" "align-items" "page-items") body)
                   :tracing (evenp (first (first atoms))))))
 
 (defun render-insertions (atoms)
@@ -92,7 +92,7 @@ rest of a split insertion (docs/reports/x-pagehang.md). Free nodes of every size
   (multiple-value-bind (params body) (split-atoms atoms)
     (page-program (fragments "page-params" params) (output-routine (first atoms) 2)
                   (mixed-items #("page-items" "insert-items" "mark-items" "whatsit-items"
-                                 "page-lua" "page-items")
+                                 "page-lua" "page-items" "align-items")
                                body)
                   :tracing t)))
 

@@ -270,3 +270,16 @@ a\insert100{\line{pi}}b\vadjust{\kern@d} @w\par
 \directlua{tex.pagetotal = @s*65536 tex.deadcycles = @t}
 \directlua{callback.register("stop_run", function() texio.write_nl("stopped") end)}
 \directlua{local p = tex.lists.page_discards_head texio.write_nl("pd "..(p and node.length(p) or 0))}
+== align-items
+\halign{#\hfil&\hskip 10pt#\cr a&b\cr c&d\cr}
+\halign{#\hfil\tabskip=@e&\hfil#\cr @w&x\cr\noalign{\kern@d}y&z\cr}
+\halign to 100pt{#\tabskip 0pt plus 10pt&#\cr a&b\cr c&d\cr e&f\cr}
+\halign{#\cr one\cr\noalign{\penalty@n}two\cr three\cr four\cr}
+\halign{#\cr a\vadjust{\kern@d}\cr b\cr}
+\halign{\hbox to 50pt{#\hfil}&#\cr @w&\mark{am@s}m\cr \omit o&p\cr}
+\halign{#&#\cr \span a\cr b&c\cr\noalign{\line{na}\line{nb}}d\cr}
+\noindent\valign{#\vfil\cr \hbox{a}\cr \hbox{b}\hbox{c}\cr}\par
+\halign{#\cr a\cr b\cr c\cr d\cr e\cr f\cr g\cr}
+\halign spread @e{#\tabskip 0pt plus 1fil&#\cr l&r\cr\noalign{\break}m&n\cr}
+\halign{#\cr\noalign{\insert100{\line{ai}}}x\cr\noalign{\write-1{in align \the\count0}}y\cr}
+\everycr{\noalign{\penalty@n}}\halign{#\cr p\cr q\cr r\cr}\everycr{}
