@@ -1,9 +1,11 @@
 (in-package :lisptex.linebreak.tests)
 
 ;;; Fonts 1 and 2 are cmr10 at 10pt and 12pt, with protrusion and expansion codes that the
-;;; reference gets from *FONT-SETUP*.
+;;; reference gets from *FONT-SETUP*. Font 3 is a font made in Lua from the hyphen and the
+;;; letters a to m of cmr10.
 
-(defparameter *font-sizes* '((1 . 655360) (2 . 786432)))
+(defparameter *font-sizes* '((1 . 655360) (2 . 786432) (3 . 655360)))
+(defparameter *lua-font-chars* (cons 45 (loop for c from 97 to 109 collect c)))
 (defparameter *expansion* '(10 30 20) "Step, stretch and shrink of both fonts.")
 (defparameter *coded-chars* (cons 45 (loop for c from 97 to 122 collect c)))
 
@@ -17,13 +19,23 @@
 (defvar *test-fonts* nil)
 (defvar *metrics* (make-hash-table) "The fonts of the fonts module by number.")
 
-(defun make-test-fonts (&key (expansions (list *expansion* *expansion*)))
-  (let ((table (make-instance 'pack:font-table))
+(defclass recording-fonts (pack:font-table)
+  ((lost :initform '() :accessor lost
+         :documentation "The characters reported missing, latest first.")))
+
+(defmethod pack:note-lost-char ((fonts recording-fonts) font char)
+  (push (list (if (= font 3) "luafont" "cmr10") char) (lost fonts)))
+
+(defun make-test-fonts (&key (expansions (list *expansion* *expansion* *expansion*)))
+  (let ((table (make-instance 'recording-fonts))
         (octets (read-octets (kpsewhich "cmr10.tfm"))))
     (loop for (id . size) in *font-sizes*
           for (step stretch shrink) in expansions
           for font = (fonts:load-tfm octets :name "cmr10" :size size)
-          do (setf (gethash id *metrics*) font)
+          do (when (= id 3)
+               (loop for c being the hash-keys of (fonts:font-chars font)
+                     unless (member c *lua-font-chars*) do (remhash c (fonts:font-chars font))))
+             (setf (gethash id *metrics*) font)
              (pack:add-font table id font)
              (pack:set-font-expansion table id stretch shrink step)
              (dolist (c *coded-chars*)
@@ -42,7 +54,12 @@
 (defun font-setup ()
   (with-output-to-string (s)
     (format s "\\font\\ten=cmr10 \\font\\twelve=cmr10 at 12pt~%")
-    (loop for (id name) in '((1 "ten") (2 "twelve"))
+    (format s "\\directlua{local f = font.read_tfm('cmr10', 655360) ~
+               local all = f.characters f.characters = {} ~
+               for _, c in ipairs{~{~d~^,~}} do f.characters[c] = all[c] end ~
+               f.name = 'luafont' ~
+               tex.definefont('three', font.define(f))}~%" *lua-font-chars*)
+    (loop for (id name) in '((1 "ten") (2 "twelve") (3 "three"))
           do (format s "\\expandglyphsinfont\\~a ~d ~d ~d~%" name
                      (second *expansion*) (third *expansion*) (first *expansion*))
              (dolist (c *coded-chars*)
@@ -246,7 +263,7 @@ function BND(s, v) local n = node.new('boundary', s) n.value = v return n end
 
 (defparameter *default-parameters*
   '(:pardir 0 :pretolerance -1 :tolerance 10000 :emergency-stretch 0 :looseness 0
-    :adjust-spacing 0 :par-shape nil :adj-demerits 0 :protrude-chars 0 :line-penalty 10
+    :adjust-spacing 0 :tracing-lost-chars 0 :par-shape nil :adj-demerits 0 :protrude-chars 0 :line-penalty 10
     :last-line-fit 0 :double-hyphen-demerits 0 :final-hyphen-demerits 0 :hang-indent 0
     :hsize 6553600 :hang-after 1 :left-skip (0 0 0 0 0) :right-skip (0 0 0 0 0)
     :inter-line-penalty 0 :club 0 :widow 0 :broken-penalty 0 :tracing 0))
@@ -506,6 +523,19 @@ break discards while breakpoints still refer to them."
 (defun random-case (&rest overrides)
   (list :items (random-items (between 1 14))
         :params (append overrides (random-parameters))))
+
+(defun without-some-chars (items)
+  "ITEMS with some glyphs replaced by characters their font lacks, or set in the Lua font."
+  (loop for item in items
+        collect (case (first item)
+                  (:g (case (random 9)
+                        ((0 1) (list :g (pick 1 2) (pick 128 200 255 256 8211 #x1F600)))
+                        ((2 3) (list :g 3 (third item)))
+                        (t item)))
+                  (:disc
+                   (destructuring-bind (subtype penalty &rest texts) (rest item)
+                     (list* :disc subtype penalty (mapcar #'without-some-chars texts))))
+                  (t item))))
 
 (defun case-items (case) (getf case :items))
 (defun case-params (case) (getf case :params))
