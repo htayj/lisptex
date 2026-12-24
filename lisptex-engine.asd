@@ -23,6 +23,7 @@
                (:file "io")
                (:file "build")
                (:file "paragraph")
+               (:file "align")
                (:file "main")
                (:file "nodelua"))
   :in-order-to ((test-op (test-op "lisptex-engine/tests"))))
@@ -38,7 +39,8 @@
                (:file "unit")
                (:file "pinned")
                (:file "parity")
-               (:file "builder"))
+               (:file "builder")
+               (:file "align"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

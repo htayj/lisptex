@@ -1,0 +1,645 @@
+== spec
+
+ to @d
+ spread @e
+ to 150pt
+ to 30pt
+ spread -@e
+ to 300pt
+ spread 0pt
+
+== h-params
+\tabskip=@e
+\tabskip=@e plus 1fil
+\tabskip=0pt plus @s pt minus @t pt
+\tabskip=-@e
+\everycr{\noalign{\kern@d}}
+\everycr{\noalign{\penalty@n}}
+\everycr{}
+\baselineskip=@e
+\lineskip=@e \lineskiplimit=@d
+\hfuzz=@e
+\hbadness=@n
+\overfullrule=@e
+\tenit
+\sevenrm
+\parindent=@e
+\offinterlineskip
+\prevdepth=@d
+\hrule
+\hbox{before}
+\kern@d
+\penalty@n
+\tabskip=1pt plus 1fill minus 1fil
+\tabskip=@d plus -@e
+\boxmaxdepth=@e
+== h-preamble
+#
+#\hfil
+\hfil#
+\hfil#\hfil
+[#]
+\tenit#
+u#v
+#\tabskip=@e
+\tabskip=@e plus 1fil#
+\hskip@e#\hskip@d
+\vrule#
+#\vrule height @e depth @s pt
+\tabskip=0pt #\quad
+\hbox to @e{#\hss}
+\hbox{#}
+#\kern@d
+\big#
+#\tabskip=@d minus @e
+#\hskip 0pt plus @s fil
+\hss#\hss
+ #
+#\tabskip @e plus @s fill minus @t fil
+\strut#
+\global\tabskip=@e #
+\penalty@n#\penalty5
+== h-cell
+a
+bb
+@w
+x y
+
+\kern@d
+\hskip @e plus @d minus 2pt
+\hfil
+\hfill c
+\vrule
+\vrule width @e
+\vrule height @e depth @s pt
+\char@c
+\hbox{in}
+\hbox to @e{c\hfil}
+\raise@d\hbox{r}
+\copy1
+\tenit f\/
+\big Q
+\hss ov
+\hskip 0pt minus @e
+\hskip 0pt plus @s fil minus @t fill
+\discretionary{a}{b}{c}
+\penalty@n
+\mark{m@s}
+\vadjust{\kern@d}
+\vadjust pre {\hbox{p}}
+\insert100{\hbox{i}}
+\leaders\hrule\hfil
+\xleaders\copy1\hskip @e plus 1fil
+\tabskip=@e
+\hfilneg
+{\tenit g}
+\sevenrm s
+fi AV
+\spacefactor @s 00 . x
+\accent@c e
+\unskip
+\
+\relax
+\lastbox
+\setbox3\lastbox
+\count1=@a
+\showlists
+\textdir TRT x
+\attribute1=@s z
+\hrulefill
+\noindent
+\indent
+\global\tabskip=@e
+\message{[\the\tabskip]}
+\showgroups
+\dimen0=\lastkern
+\unkern
+\vbox{\hbox{u}\hbox{v}}
+\vtop{\hbox{p}\kern@d\hbox{q}}
+== h-sep
+&
+&
+&
+&\omit
+\span
+\span\omit
+ &
+&\omit\hfil
+&\relax
+\span\relax
+== h-rowend
+\cr
+\cr
+\cr
+\crcr
+\cr\crcr
+\cr\noalign{\kern@d}
+\cr\noalign{\penalty@n}
+\cr\noalign{\hrule}
+\cr\noalign{\hrule height @e depth @s pt}
+\cr\noalign{\hbox{n@s}}
+\cr\noalign{\vskip @e plus 1pt}
+\cr\noalign{text @w\par}
+\cr\noalign{\tabskip=@e}
+\cr\noalign{\global\tabskip=@e}
+\cr\noalign{\mark{n}\penalty@n}
+\cr\noalign{\prevdepth=@d}
+\cr\noalign{\moveright@e\hbox{mv}}
+\cr\noalign{\showlists}
+\cr \noalign {\kern@d} \noalign{\kern@e}
+\cr\noalign{}
+\cr\omit
+\cr \omit\hfil
+\cr\noalign{\unskip\unpenalty\unkern}
+\cr\noalign{\baselineskip=@e}
+\cr\noalign{\global\baselineskip=@e}
+\cr\noalign{\setbox3\lastbox}
+\cr\noalign{\showgroups}
+== v-params
+\tabskip=@e
+\tabskip=@e plus 1fil
+\tabskip=0pt plus @s pt minus @t pt
+\everycr{\noalign{\kern@d}}
+\everycr{\noalign{\penalty@n}}
+\baselineskip=@e
+\vfuzz=@e
+\vbadness=@n
+\maxdepth=@e
+\boxmaxdepth=@e
+x y
+\kern@d
+\vrule
+\hbox{before}
+\spacefactor @s 000
+\lineskip=@e \lineskiplimit=@d
+\tenit
+\splitmaxdepth=@e
+== v-preamble
+#
+#\vfil
+\vfil#
+\vfil#\vfil
+\hbox{u}#
+#\hbox{v}
+\tabskip=@e#
+#\tabskip=@e plus 1fil
+\vskip@e#\vskip@d
+\hrule#
+#\hrule height @e depth @s pt
+#\kern@d
+\vss#\vss
+#\vskip 0pt plus @s fil
+\hsize=@e #
+\tenit#
+#\tabskip=@d minus @e
+\penalty@n#
+\parindent=@e #\par
+\hsize=50pt\noindent#
+== v-cell
+\hbox{a}
+\hbox{bb}\hbox{c}
+
+\kern@d
+\vskip @e plus @d minus 2pt
+\vfil
+\vfill\hbox{c}
+\hrule
+\hrule height @e
+\hrule width @e depth @s pt
+\copy1
+\moveright@d\hbox{r}
+\vbox{\hbox{u}\hbox{v}}
+\vtop{\hbox{p}\kern@d\hbox{q}}
+\vss\hbox{ov}
+\vskip 0pt minus @e
+\vskip 0pt plus @s fil minus @t fill
+\penalty@n
+\mark{m@s}
+\insert100{\hbox{i}}
+x
+@w\par
+\noindent @w
+\hsize=40pt @w
+\leaders\vrule\vfil
+\tabskip=@e
+\vfilneg
+\unskip
+\relax
+\setbox3\lastbox
+\showlists
+\prevdepth=@d
+\baselineskip=@e\hbox{d}\hbox{e}
+\hbox{\vrule height @e}
+\message{[\the\prevdepth]}
+\showgroups
+\par
+== v-sep
+&
+&
+&
+&\omit
+\span
+\span\omit
+ &
+&\relax
+== v-rowend
+\cr
+\cr
+\cr
+\crcr
+\cr\noalign{\kern@d}
+\cr\noalign{\penalty@n}
+\cr\noalign{\vrule}
+\cr\noalign{\vrule width @e height @d}
+\cr\noalign{n@s}
+\cr\noalign{\hskip @e plus 1pt}
+\cr\noalign{\hbox{n}\ }
+\cr\noalign{\tabskip=@e}
+\cr\noalign{\spacefactor @s 000 . z}
+\cr\noalign{\showlists}
+\cr\noalign{}
+\cr\omit
+\cr\noalign{\unskip\unpenalty\unkern}
+\cr\noalign{\vadjust{\kern@d}}
+\cr\noalign{\discretionary{a}{b}{c}}
+== p-defs
+\def\pre{##\hfil&&\hfil##}
+\def\tail{\quad&x##}
+\def\twocols{##&[##]}
+\def\gap{ plus 1fil}
+\def\hash{##}
+\def\and{&}
+\def\loopmark{&&}
+\def\skipper{\tabskip=3pt}
+\def\last{\cr}
+\def\empty{}
+\def\deep{\span\pre}
+\dimen3=4pt \skip3=2pt plus 3pt minus 1pt
+== p-preamble
+&#\cr
+&#&[#]\cr
+#&&[#]\cr
+#&&#\hfil&\hfil#\cr
+a#&&\tabskip=@e b#&c#\cr
+\span\pre\cr
+#\span\tail\cr
+\tabskip=@e#&\span\twocols&#\tabskip=0pt\cr
+&\tabskip=@e plus 1fil #\hskip 1pt&#\tabskip=@d \cr
+#&\global\tabskip=@e #&&#\cr
+\span\iftrue#\else x\fi&#\cr
+\tabskip=@e\gap#&&#\cr
+\tabskip=\skip3 #&\tabskip=\dimen3 #&&\tabskip=@s\dimen3 #\cr
+\span\hash&\span\hash\span\hash\cr
+#\span\and#\cr
+#\span\loopmark(#)\cr
+\span\skipper#&#\cr
+#&#\span\last
+\span\empty#&\span\empty&#\span\empty\cr
+\span\deep\cr
+#\span\tail\span\tail\cr
+\span\expandafter\hash\empty&&#\cr
+#\tabskip=@e\span\gap&&#\tabskip=@d\span\gap\cr
+&\hfil#&#\hfil\tabskip=@e\cr
+&\tabskip=@e#\cr
+#&&\tabskip=@e plus @s pt#&\tabskip=@d#\cr
+&&#\cr
+#&&&#\cr
+&#&&#\cr
+\span\number@s#&#\cr
+\span\romannumeral@s #&&#\cr
+\span\ifnum@s>4 #&\fi#\cr
+\span\csname pre\endcsname\cr
+\span\the\count1 #&&\span\the\skip3 #\cr
+\span\noexpand\pre#&#\cr
+\span\relax#&&#\cr
+\span\span\pre\cr
+{#}&{#\span\empty}\cr
+\span\string##&#\cr
+\span\jobname#\cr
+== e-defs
+\outer\def\outerx{}
+\def\amp{&}
+\def\row{a&b\cr}
+\def\badbody{\halign{##&##\cr x&y&z\cr}}
+== errors
+\halign{#&#\cr a&b&c\cr}
+\halign{#&#\cr a&b&c&d\cr e\cr}
+\halign{&\cr a\cr}
+\halign{#&\cr a&b\cr}
+\halign{##\cr a\cr}
+\halign{#&###\cr a&b\cr}
+\halign{\cr a\cr}
+\halign{#&#\cr a&b}
+\halign{#\cr a}
+a&b
+\cr
+\crcr
+\span
+\noalign{x}
+\omit
+\halign{#\cr a\noalign{b}\cr}
+\halign{#\cr a\omit b\cr}
+\halign{#\cr {a&b}\cr}
+\halign{#\cr a}b\cr}
+\halign{#\cr \omit\omit\cr}
+\halign{#\cr a\cr\omit\noalign{x}\cr}
+\halign to 10pt{#\cr long text@s\cr}
+\halign to 100pt{#\cr a\cr}
+\halign to @e{#\tabskip=0pt plus 1pt&#\cr @w&b\cr}
+\halign spread @e{#\tabskip=@d plus 1pt minus 2pt&#\tabskip=0pt\cr @w&b\cr}
+\halign{\hbox to 5pt{#}\cr wide text\cr}
+\halign{# \tabskip=1pt minus 1fil&#\cr a&b\cr}
+\halign{#\cr a\span\cr}
+\halign{#\cr a\span b\span c\cr}
+\halign{#\outerx\cr a\cr}
+\halign{#&#\cr \amp x\cr}
+\halign{#\amp&#\cr x&y\cr}
+\halign{\amp#&#\cr x&y\cr}
+\halign{#\cr\row}
+\badbody
+\halign{#\cr a\cr\noalign x}
+\halign{#\cr a\cr\noalign{x}y\cr}
+\halign{#\cr a\cr\noalign{x}\omit\cr}
+\halign{#\cr a\par b\cr}
+\halign{#\cr \hbox{a&b}\cr}
+\halign{#\cr \hbox{a\cr}\cr}
+\halign{#\cr \vbox{a&b}\cr}
+\halign{#\cr a\endgroup b\cr}
+\halign{#\cr a\begingroup b\cr}
+\halign{#\cr a\begingroup b&c\endgroup\cr}
+\halign{#\cr a\cr\noalign{b\begingroup}\cr}
+\hbox{\valign{#\cr a\cr}}
+\hbox{\valign{#&#\cr \hbox{a}&\hbox{b}&\hbox{c}\cr}}
+\hbox{\valign to 5pt{#\cr \hbox{a}\hbox{b}\cr}}
+\hbox{\valign to 50pt{#\cr \hbox{a}\cr}}
+\hbox{\valign{#\cr \hbox{a}\cr\noalign{\par}}}
+\hbox{\halign{#\cr a\cr}}
+\valign{#\cr \hbox{a}\cr}
+text\halign{#\cr a\cr}more
+\halign{#\cr a\cr}}
+\halign{#\cr a&\omit\cr}
+\halign{&#\cr\span\cr}
+\halign{#\cr\span a\cr}
+\halign{#\cr&\cr}
+\halign{#&#\cr\omit\span\omit\span\omit\cr}
+\halign{#\hfil\cr a\cr\noalign\relax{b}\cr}
+\halign{#\cr#\cr}
+\halign{#\cr a#\cr}
+\halign\relax to 30pt\relax{#\cr a\cr}
+\halign to{#\cr a\cr}
+\halign width 3pt{#\cr a\cr}
+\halign#\cr a\cr}
+\halign{#\cr a\cr\par b\cr}
+\halign{#\cr \vskip 3pt\cr}
+\halign{#\cr a\hrule\cr}
+\halign{#\cr \unvbox1\cr}
+\halign{#\cr $a$\cr}
+\halign{#\cr a\vrule\cr\noalign{\vrule}\cr}
+\halign{#\cr a\cr\noalign{\halign{#\cr}&}\cr}
+\halign{#&#\cr a\span&b\cr}
+\halign{#&#\cr a&\span b\cr}
+\halign{\tabskip#\cr 3pt\cr}
+\halign{#\tabskip\cr a\cr}
+\halign{#\cr \tabskip\cr}
+\halign{#\cr\noalign{\cr}}
+\halign{#\cr\noalign{&}a\cr}
+\halign{#\cr\noalign{\span}\cr}
+\halign{#\cr a\cr\omit&\cr}
+\everycr{\noalign{\kern@d}}\halign{#\cr a\cr b\cr}\everycr{}
+\everycr{\crcr\noalign{\penalty@n}}\halign{#\cr a\cr b\cr}\everycr{}
+\halign{#\cr a\cr\crcr\crcr\noalign{\kern@d}\crcr}
+\halign{}
+\halign{#}
+\halign{#\cr}
+\halign{\cr}
+\halign{&\cr}
+\halign{#\cr\cr\cr}
+\halign{#\cr\omit\cr\omit\cr}
+\halign{#\cr a\cr\relax\noalign{x}}
+\halign{#\cr a\cr\relax\omit\cr}
+== c-params
+\tabskip=@e
+\tabskip=@e plus 1fil
+\everycr{\noalign{\kern@d}}
+\baselineskip=@e
+\hsize=@a pt
+\parindent=@e
+\tolerance=@a 0
+\lineskip=@e \lineskiplimit=@d
+\parskip=@e plus 1pt
+\leftskip=@e
+\rightskip=0pt plus @e
+\hbadness=@n
+\vbadness=@n
+\everypar{[}
+\tenit
+\hangindent=@e \hangafter=@t
+\looseness=@t
+\interlinepenalty=@n
+\clubpenalty=@n
+\widowpenalty=@n
+== c-preamble
+\vtop{\hsize=@a pt #}
+\vbox{\hsize=60pt #\par}
+\vtop{\hsize=@e\noindent#\par}
+\hbox to @e{#\hss}
+\vbox{#}
+\vtop{\hsize=50pt\parindent=0pt #\par\kern@d}
+\vbox to @e{\hsize=70pt #\vss}
+\vcenterless{#}
+#
+\vtop{\hsize=45pt\rightskip=0pt plus 1fil #}
+\vbox{\hsize=80pt\leftskip=@e #\par}
+\hfil#
+\vtop{\hsize=55pt\raggedright #}
+\vbox spread @e{\hsize=65pt #}
+\vtop{\hsize=90pt\tolerance=10000 #\par}\tabskip=@e
+== c-cell
+@w
+@w @w
+@w\par @w
+\hbox{@w}
+\vrule
+\noindent @w
+\indent\indent x
+@w \vadjust{\kern@d} @w
+@w \mark{m@s} @w
+@w \insert100{\hbox{i}} @w
+\vbox{\halign{#\cr a\cr b@s\cr}}
+\vbox{\halign{#&\hfil#\cr a&b\cr c@s&d\cr}}
+\vtop{\hsize=40pt @w}
+\vbox{\hsize=30pt @w\par\penalty@n @w}
+\hbox{\valign{#\cr\hbox{a}\cr\hbox{b}\cr}}
+@w \valign{#\vfil\cr\hbox{v}\hbox{w}\cr\hbox{x}\cr} @w
+@w \penalty@n @w
+@w \discretionary{a}{b}{c} @w
+@w\hfil\break @w
+\hrule
+\kern@d
+\vskip @e
+\hbox to @e{\hfil x}
+\hsize=@e @w
+\parindent=@e @w
+\leftskip=@e @w \par
+\everypar{} @w
+\tenit @w
+{\sevenrm @w}
+@w \par\halign{#\cr in\cr}@w
+@w \halign{#\cr in\cr\noalign{\kern@d}}@w
+\halign{#&#\cr @w&in\cr}
+@w \vrule height @e depth @s pt
+@w\par\showlists
+\showgroups @w
+@w\par\message{[\the\prevgraf,\the\prevdepth]}
+\vbox{@w}
+\copy1
+\raise@d\hbox{r}
+\strut @w
+\noindent\hbox to @e{@w\hss}\par
+\penalty@n
+\par
+\hangindent=@e @w @w
+\looseness=1 @w @w
+@w \hfill\penalty-10000 @w
+\lastbox
+@w \unskip\unskip
+\setbox3\vbox{\halign{#\cr q\cr}}\unvbox3
+== c-sep
+&
+&
+&\omit
+\span
+ &
+== c-rowend
+\cr
+\cr
+\crcr
+\cr\noalign{\kern@d}
+\cr\noalign{\penalty@n}
+\cr\noalign{\hrule}
+\cr\noalign{@w\par}
+\cr\noalign{\hsize=@a pt @w}
+\cr\noalign{\vbox{\hsize=50pt @w}}
+\cr\noalign{\halign{#\cr nested\cr}}
+\cr\noalign{\noindent\valign{#\cr\hbox{nv}\cr}}
+\cr\noalign{@w\vadjust{\kern@d}}
+== m-defs
+\def\amp{&}
+\def\endrow{\cr}
+\def\two#1{#1&#1}
+\def\row#1#2{#1&#2\cr}
+\def\sp{\span}
+\let\tab=&
+\let\finish=\cr
+\def\cond#1{\ifnum#1>5 a&b\else c\fi}
+\protected\def\pamp{&}
+\protected\def\pomit{\omit}
+\protected\def\pcr{\cr}
+\protected\def\pnoalign{\noalign{\kern2pt}}
+\def\om{\omit}
+\def\na{\noalign{\kern2pt}}
+\def\rep#1{\ifnum#1>0 x&\expandafter\rep\expandafter{\number\numexpr#1-1\expandafter}\fi}
+\def\lbrace{\iffalse}\fi}
+\def\cell#1{[#1]}
+\def\ampamp{&&}
+\def\crcrcr{\cr\noalign{\kern1pt}\omit}
+\def\spanomit{\span\omit}
+\def\gobble#1{}
+\def\id#1{#1}
+\def\pre{[}
+\def\nested{\vbox{\halign{##\amp##\cr p\amp q\endrow}}}
+\long\def\ifskip#1#2{\ifx#1#2 same&\else diff&\fi}
+\def\emptyrow{\cr}
+\def\crna{\cr\noalign}
+\def\ampomit{&\omit}
+\def\spacer{ }
+== m-preamble
+#&#\cr
+#\hfil&&\hfil#\cr
+\pre#]&#\cr
+#&#&#\cr
+&#\cr
+\cell{#}&\cell{#}\cr
+#\tabskip=@e&&#\cr
+\id{#}&\gobble{#}x\cr
+#\spacer&\spacer#\cr
+== m-row
+\row{a@s}{b}
+a\amp b\endrow
+\two{x@s}\cr
+\cond{@s}\cr
+\ifnum@s>4 a&b\else c\fi\cr
+a\tab b\cr
+a\tab b\finish
+\om a&b\cr
+\pomit a\cr
+a\pamp b\cr
+a\pcr
+\ifodd@s \omit\fi a&\ifodd@t\omit\fi b\cr
+a\sp b\cr
+\uppercase{a&b}\cr
+\edef\x{a&b}\x\cr
+\expandafter\amp\two x\cr
+a&b\cr\na
+a&b\cr\pnoalign
+a&b\cr \relax\na
+\hbox{\amp}\cr
+a\iffalse{\fi&b\iffalse}\fi\cr
+\rep{@t}y\cr
+\nested&z\cr
+\scantokens{a&b}\cr
+\directlua{tex.sprint("a&b")}\cr
+\directlua{tex.sprint("a\\cr")}
+\directlua{tex.print("a", "&", "b")}\cr
+\csname amp\endcsname x\cr
+\afterassignment\amp\count1=5 z\cr
+{\aftergroup\amp x}y\cr
+\noexpand\amp x\cr
+\futurelet\nxt\relax&y\cr
+a\ampamp b\cr
+a\crcrcr b\cr
+a\spanomit b\cr
+\ifskip ab c\cr
+\ifskip aa c\cr
+\ifx ab x&\else y&\fi z\cr
+\ifx aa x\else y&&&\fi z\cr
+\iftrue a\else &\cr\fi\cr
+\iffalse &\cr\else a\fi\cr
+\ifcase@t a\or b&c\or d\cr e\else f\span g\fi\cr
+\ifnum@s<5 \expandafter\amp\fi x\cr
+\ifnum@s<5 \expandafter\endrow\fi \crcr
+\emptyrow
+a\crna{\kern@d}
+a\ampomit b\cr
+\expandafter\omit\gobble xa\cr
+\expandafter\noalign\expandafter{\gobble x\kern@d}
+\gobble{&}a\cr
+\gobble&a\cr
+\id{a&b}\cr
+\id{a\cr}
+\expandafter\id\expandafter{\amp}x\cr
+\def\loc{a&b}\loc\cr
+\def\loc#1{#1&#1}\loc{q}\cr
+\toks0={a&b}\the\toks0\cr
+\toks0={\cr}a\the\toks0
+\romannumeral@s\amp x\cr
+\number@s\tab\number@t\cr
+\string&\cr
+\string\cr\cr
+\detokenize{a&b}\cr
+\unexpanded{a&b}\cr
+\begingroup\def\amp{+}a\amp b\endgroup\amp c\cr
+\let\save=\amp \def\amp{!}a\amp\save b\cr \let\amp=\save
+\lowercase{A\amp B}\cr
+\message{\amp}a\cr
+\catcode`\!=4 a!b\cr \catcode`\!=12
+\catcode`\&=12 a&b\cr \catcode`\&=4
+\lbrace a\cr
+\ifnum0=`{\fi a&b\ifnum0=`}\fi\cr
+\omit\lbrace\cr
+\hbox{\iffalse{\fi}\amp x\cr
+\relax\om a\cr
+\spacer\om a& \spacer \om b\cr
+\spacer\na
+\expandafter\na\spacer
+a\cr\spacer\spacer\na

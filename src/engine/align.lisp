@@ -29,6 +29,7 @@
   (cur-align nil)
   (cur-span nil)
   (cur-loop nil)
+  (template nil)
   (saved-align-state 0 :type fixnum)
   (adjust-head nil)
   (adjust-tail nil)
@@ -91,8 +92,13 @@
 (defun align-delimiter-p ()
   (and (<= +tab-mark-cmd+ cur-cmd +car-ret-cmd+) (= align-state -1000000)))
 
+(defun template-in-progress ()
+  "What a runaway preamble shows: the template that was being scanned."
+  (and cur-alignment (al-template cur-alignment)))
+
 (defun scan-u-template (a last)
   (let ((buffer (make-token-buffer)))
+    (setf (al-template a) buffer)
     (loop
       (get-preamble-token)
       (cond ((= cur-cmd +mac-param-cmd+) (return))
@@ -111,8 +117,9 @@
              (store-token buffer cur-tok))))
     (buffer-tokens buffer)))
 
-(defun scan-v-template ()
+(defun scan-v-template (a)
   (let ((buffer (make-token-buffer)))
+    (setf (al-template a) buffer)
     (loop
       (get-preamble-token)
       (cond ((align-delimiter-p) (return))
@@ -167,8 +174,9 @@
                (column (make-column :node (nd:new-node nd:+unset+) :u u)))
           (setf last (append-column a last column)
                 (al-cur-align a) column
-                (col-v column) (scan-v-template)))))
-    (setf scanner-status +status-normal+)
+                (col-v column) (scan-v-template a)))))
+    (setf scanner-status +status-normal+
+          (al-template cur-alignment) nil)
     (tb:new-save-level eqtb +align-group+)
     (begin-every-cr)
     (align-peek)))

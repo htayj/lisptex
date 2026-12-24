@@ -1,0 +1,21 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\tenrm=cmr10 \tenrm \baselineskip=12pt
+\tabskip 2pt plus 3pt
+\setbox2\vbox{\halign to 300pt{u1#v1&
+\hskip 50pt \tabskip 1pt plus 1fil u2#v2&
+\hskip 50pt u3#v3\cr
+a1&\omit a2&\vrule\cr
+\noalign{\vskip 3pt}
+b1\span b2\cr
+\omit&c2\span\omit\cr}}
+\showbox2
+\setbox3\hbox{\valign{#\vfil&&\hbox{x#}\tabskip 3pt\cr a\par b&c&d&e\cr\noalign{\hskip 3pt\vrule}f\span g&&&\cr}}
+\showbox3
+\setbox4\vbox{\hsize 100pt \everycr{\noalign{\penalty7}} text \halign spread 10pt{#\hfil&&[#]\cr a&b&c&d&e\cr \vadjust{\kern1pt} aaa\span\span b&x\cr\omit\span\omit\span\omit\hrulefill\cr}more text
+ \valign{#\cr\hbox{q}\cr} end\par}
+\showbox4
+\setbox5\vbox{\halign{#&#\cr a&b&c\cr & \cr d}\halign{&\cr x#y#z\cr 1&2}}
+\showbox5
+\end
