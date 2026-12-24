@@ -25,6 +25,7 @@
                (:file "page")
                (:file "shipout")
                (:file "paragraph")
+               (:file "align")
                (:file "main")
                (:file "nodelua"))
   :in-order-to ((test-op (test-op "lisptex-engine/tests"))))
@@ -41,6 +42,7 @@
                (:file "pinned")
                (:file "parity")
                (:file "builder")
+               (:file "align")
                (:file "pages"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call

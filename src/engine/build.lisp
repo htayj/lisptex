@@ -436,7 +436,7 @@ stops with a failed assertion."
          (cond ((par-first 1) (insert-par-token))
                (t (end-graf +no-align-group+)
                   (tb:unsave eqtb)
-                  (unimplemented "alignments"))))
+                  (align-peek))))
         ((= group +vcenter-group+)
          (cond ((par-first 0) (insert-par-token))
                (t (end-graf +vcenter-group+)
@@ -1283,9 +1283,6 @@ stops with a failed assertion."
 
 (defun init-math ()
   (unimplemented "math mode"))
-
-(defun init-align ()
-  (unimplemented "alignments"))
 
 (defun math-command ()
   (unimplemented "math mode"))
