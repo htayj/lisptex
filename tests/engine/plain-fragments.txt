@@ -545,9 +545,9 @@ $\skew$
 \catcode`\\=12
 \endlinechar=-1
 \escapechar=-1 \show\par
-\let\par\relax @w
+{\let\par\relax @w\endgraf}
 \let\par\undefined
-\def\par{} @w
+{\def\par{} @w\endgraf}
 \outer\def\x{} \message{\x}
 \long\outer\def\y#1{} \hbox{\y}
 \def\x#1{} \x}

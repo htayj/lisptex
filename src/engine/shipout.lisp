@@ -82,6 +82,11 @@
     (values (font-name-of font) (fn:font-checksum metrics) (fn:font-size metrics)
             (fn:font-design-size metrics))))
 
+(defmethod so:place-glyph :before ((backend so:dvi-backend) shipper font char expansion)
+  (declare (ignore char expansion))
+  (when (typep (so:shipper-host shipper) 'engine-ship-host)
+    (setf (ef-used (font-entry font)) t)))
+
 (defmethod so:run-stream-whatsit ((host engine-ship-host) node)
   (wrapup-leader node))
 

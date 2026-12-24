@@ -121,6 +121,8 @@
       (find-font-parameter n f)
       (scan-optional-equals)
       (scan-normal-dimen)
+      (when (> n (font-params-count f))
+        (set-font-params-count f n))
       (set-font-parameter f n cur-val))))
 
 (defun get-font-dimen ()
