@@ -155,7 +155,7 @@
            (tb:eq-word-define eqtb (+ +int-base+ +no-local-whatsits-code+)
                               (1+ (int-par +no-local-whatsits-code+))))))
       ((and (>= p +dimen-base+) (<= p +eqtb-size+))
-       (let ((inch (one-true-inch)))
+       (let ((inch (tb:true-inch eqtb)))
          (cond ((= p (+ +dimen-base+ +page-left-offset-code+))
                 (word-define (+ +dimen-base+ +h-offset-code+) (- value inch)))
                ((= p (+ +dimen-base+ +h-offset-code+))

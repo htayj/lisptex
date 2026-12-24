@@ -113,7 +113,6 @@
   (make-instance 'so:dvi-backend))
 
 (defun initialize-shipper ()
-  (initialize-page-offsets)
   (setf ship-host (make-instance 'engine-ship-host)
         shipper (so:make-shipper ship-host)))
 
@@ -154,18 +153,6 @@
   "wrapup_backend"
   (with-shipout-errors
     (so:finish-shipping shipper :fatal fatal)))
-
-(defconstant +pdf-inch+ 4736287)
-
-(defun one-true-inch ()
-  "one_true_inch. The table of equivalents rounds the inch down where pdfgen.c rounds it."
-  (let ((inch (tb:true-inch eqtb)))
-    (if (= inch (1- +pdf-inch+)) +pdf-inch+ inch)))
-
-(defun initialize-page-offsets ()
-  (dolist (code (list +page-left-offset-code+ +page-top-offset-code+ +page-right-offset-code+
-                      +page-bottom-offset-code+))
-    (setf (dimen-par code) +pdf-inch+)))
 
 ;;; Whatsits
 

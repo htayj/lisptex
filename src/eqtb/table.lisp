@@ -1,6 +1,6 @@
 (in-package #:lisptex.eqtb)
 
-(defconstant +one-inch+ 4736286)
+(defconstant +one-inch+ 4736287)
 (defconstant +word-count+ (- (1+ +eqtb-size+) +int-base+))
 (defconstant +max-level+ 65535)
 (defconstant +cat-code-table-max+ 32767)
