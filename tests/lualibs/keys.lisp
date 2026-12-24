@@ -30,14 +30,18 @@ meta('lpeg', lpeg.P(1))
 meta('lua.name', lua.name)
 meta('lua.bytecode', lua.bytecode)
 meta('string', '')
+do
+  local ok, message = pcall(require, 'ffi')
+  add('require-ffi ' .. tostring(ok) .. ' ' .. (ok and '' or tostring(message)))
+end
 table.sort(out)
 KEYS = table.concat(out, '\\n')"
   "Lua source that leaves one line per name reachable from the globals in KEYS.")
 
 (defparameter *foreign-tables*
   ;; Everything here belongs to the engine or to a library outside this module.
-  '("callback" "ffi" "font" "fontloader" "img" "kpse" "lang" "ltn12" "mbox" "mime" "mplib" "node"
-    "pdf" "pdfe" "pdfscanner" "socket" "status" "tex" "texconfig" "texio" "token" "vf" "zip"))
+  '("callback" "font" "fontloader" "img" "kpse" "lang" "mplib" "node" "pdf" "pdfe" "pdfscanner"
+    "status" "tex" "texconfig" "texio" "token" "vf"))
 
 (defun foreign-key-p (line)
   (let* ((name (subseq line 0 (position #\Space line)))
@@ -123,6 +127,17 @@ tex = {}"
   :parent lisptex-lualibs-suite
   (check-keys (reference-keys "luatex" "--ini" "--interaction=batchmode" "--no-shell-escape")
               (engine-keys :shell-escape :disabled :debug-library nil)))
+
+(define-test keys-luatex-socket
+  :parent lisptex-lualibs-suite
+  (check-keys (reference-keys "luatex" "--ini" "--interaction=batchmode" "--socket")
+              (engine-keys :shell-escape :restricted :debug-library nil :socket t)))
+
+(define-test keys-luatex-no-socket
+  :parent lisptex-lualibs-suite
+  (check-keys (reference-keys "luatex" "--ini" "--interaction=batchmode" "--shell-escape"
+                              "--nosocket")
+              (engine-keys :shell-escape :unrestricted :socket nil)))
 
 (define-test keys-luatex-shell-escape
   :parent lisptex-lualibs-suite
