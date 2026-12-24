@@ -1,0 +1,400 @@
+== pdf-text
+\line{\f0 Hello world \f1 small \f2 italic \f3 bold \f4 typewriter}
+\line{\f@t @w \f@s\ @w}
+\line{\f0 fi ffl -- ``quoted'' \f2 fi ff \char@c \char@c}
+\line{\f5 Times @w \f0 and \f6 Bold @w}
+\line{\f7 Italic @w \f5 fi fl \char@c}
+\line{\f8 OpenType @w \f9 TrueType @w}
+\line{\f8 AVA \char@c\char@c \f0 x\kern@d y}
+\line{\f@s a\kern@d b\hskip@e c\raise@e\hbox{d}\lower2pt\hbox{e}}
+\line{\f1 @w\hfil\f3 @w\hfil\f@t @w}
+\vskip@e
+\line{\f0 \hbox to 1@s0pt{@w\hss}\f2\hbox spread @e{@w}}
+\line{\f@t\vbox{\hsize=80pt \noindent @w @w\par}\vtop{\hsize=70pt \noindent\f0 @w\par}}
+\line{\f0 A\leaders\hbox to 5pt{\hss.\hss}\hfil B}
+\line{\f4 \char@c\char@c\char@c \f0 \char`\^^Z\char`\^^K\char`\^^L}
+\line{\f0 \pdfextension glyphtounicode{a}{0041}\pdfvariable gentounicode=1 a@s}
+\line{\f5 \special{ignored @a}@w}
+\line{\textdirection1 \f0 @w \f2 @w}
+\line{\f@s\hbox dir TRT{@w} \hbox{\bodydirection0 @w}}
+\break
+\line{\f0\vrule height@e depth1pt width@d\ @w}
+== pdf-rules
+\line{\vrule height@e width@d depth 2pt \hskip@e \vrule width 1@spt height 4pt}
+\hrule height@d
+\hrule height 0.@spt width 1@s0pt depth 0.@tpt
+\line{\hskip@e\vrule height 1pt width -@spt X}
+\line{A\leaders\hrule height 2pt depth 0.@spt\hfil B}
+\line{A\leaders\vrule width @tpt\hskip 3@spt B}
+\line{A\cleaders\hbox to 1@spt{\hss\vrule height 3pt width 2pt\hss}\hfil B}
+\line{A\xleaders\hbox to 7pt{.\hss}\hskip 4@spt B}
+\line{A\gleaders\hbox to 9pt{\hss x\hss}\hfil B}
+\leaders\vbox to 4pt{\hrule width 2@spt\vss}\vskip 1@tpt
+\line{\pdfextension save\pdfextension setmatrix{1 0 0 1}X\pdfextension restore Y}
+\line{\pdfextension save\pdfextension setmatrix{0.@s 0.@t -0.@t 0.@s}\rlap{@w}\pdfextension restore Z}
+\line{\pdfextension save\pdfextension setmatrix{-1 0 0 1}\rlap{mirror}\pdfextension restore\hskip@e Z}
+\line{\pdfextension save\pdfextension setmatrix{1.@s 0 0.@t 1}\rlap{\vrule height 5pt width@e}\pdfextension restore Q}
+\line{\pdfextension colorstack 0 push{1 0 0 rg 1 0 0 RG}red @w\pdfextension colorstack 0 pop black}
+\line{\pdfextension colorstack 0 push{0.@s g}A\pdfextension colorstack 0 push{0 0.@s 1 rg}B\pdfextension colorstack 0 pop C\pdfextension colorstack 0 pop D}
+\line{\pdfextension colorstack 0 set{0.@t 0.@s 0 rg}set \pdfextension colorstack 0 current now}
+\line{\pdfextension colorstack \stacka push{@s w}\vrule height 5pt width 20pt\pdfextension colorstack \stacka pop @w}
+\line{\pdfextension colorstack \stackb push{0 1 0 rg}green\pdfextension colorstack \stackb set{0 0 1 rg}blue\pdfextension colorstack \stackb pop}
+\line{\pdfextension literal{q 0.@s 0 0 0.@s 0 0 cm}X\pdfextension literal{Q}Y}
+\line{\pdfextension literal direct{0.@s g}A\pdfextension literal page{q @s w 0 0 m 10 @a l S Q}B\pdfextension literal direct{0 g}}
+\line{A\pdfextension literal text{@t Tr}B\pdfextension literal text{0 Tr}C}
+\line{A\pdfextension literal raw{ET BT}B\pdfextension literal origin{0 0 m 5 5 l S}C}
+\pdfextension literal{1 0 0 1 @s @t cm}
+\line{\rotatedbox{@w}\hskip@e\scaledbox{@w}}
+\line{\hbox dir TRT{\vrule height 3pt width@e A}\hbox dir LTL{\vrule width 2pt height@e}}
+\line{\vbox dir RTT{\hrule height 2pt width 20pt}\vbox{\hrule height 1pt \kern@e \hrule}}
+\pdfextension colorstack 0 push{0 0 1 rg}
+\pdfextension colorstack 0 pop
+\break
+\line{\vrule height 3pt width 3pt\special{@w}\vrule height 2pt width 2pt}
+== pdf-links
+\line{\pdfextension startlink user{/Subtype /Link /A << /S /URI /URI (http://example.org/@a) >>}link @w\pdfextension endlink}
+\line{\pdfextension startlink attr{/Border [0 0 @s]} goto name{dest@t}named @w\pdfextension endlink}
+\line{\pdfextension startlink goto num @s numbered\pdfextension endlink\ and \pdfextension startlink goto page @s {/Fit}page\pdfextension endlink}
+\line{\pdfextension startlink height 1@spt depth @tpt goto file{other.pdf} name{x@s}file\pdfextension endlink}
+\line{\pdfextension startlink width 4@spt goto file{o.pdf} page @s {/FitH 100} newwindow nw\pdfextension endlink}
+\line{\pdfextension startlink thread name{th@t}to thread\pdfextension endlink\ \pdfextension startlink thread num @s to\pdfextension endlink}
+\line{\pdfextension startlink goto name{dest@s}\vbox{\hbox{@w}\hbox{two lines}}\pdfextension endlink}
+\noindent\pdfextension startlink goto name{dest@t}@w @w @w @w @w @w @w @w @w\pdfextension endlink\par
+\line{\pdfvariable linkmargin=@spt \pdfextension startlink goto num @t margin\pdfextension endlink}
+\line{\pdfextension dest name{dest@s} xyz\ @w}
+\line{\pdfextension dest name{dest@t} xyz zoom @s00\ @w}
+\line{\pdfextension dest num @s fit\ @w}
+\line{\pdfextension dest num 1@t fith\ \pdfextension dest name{v@s} fitv\ @w}
+\line{\pdfextension dest name{b@s} fitb\ \pdfextension dest name{bh@s} fitbh\ \pdfextension dest name{bv@s} fitbv}
+\line{\pdfextension dest name{r@s} fitr width 5@spt height 1@tpt depth 2pt\ @w}
+\pdfextension dest name{vert@s} fith
+\line{\pdfvariable destmargin=@spt \pdfextension dest name{m@a} fitr width 20pt height 10pt depth 0pt x}
+\line{\pdfextension annot width 2@spt height 1@tpt depth 2pt {/Subtype /Text /Contents (note @a)}\ @w}
+\line{\pdfextension annot reserveobjnum \edef\held{\pdffeedback lastannot}\pdfextension annot useobjnum \held\space width 10pt height 10pt depth 0pt {/Subtype /Square}x}
+\line{\pdfextension annot {/Subtype /Circle}\message{[annot \pdffeedback lastannot]}@w}
+\pdfextension outline goto name{dest@s} {Chapter @a}
+\pdfextension outline goto name{dest@t} count @s {Section @a}
+\pdfextension outline attr{/C [1 0 0] /F @t} goto num @s count -@t {Closed @b}
+\pdfextension outline user{<< /S /URI /URI (http://example.org/o@a) >>} {User (action) \string\\ @b}
+\pdfextension outline goto page @s {/XYZ 0 @a null} {Page @s}
+\line{\pdfextension thread name{th@t}\ thread @w}
+\line{\pdfextension thread width 5@spt height 1@spt depth 3pt attr{/I << /Title (t@a) >>} num @s\ @w}
+\line{\pdfvariable threadmargin=@tpt \pdfextension thread num @s x}
+\line{\pdfextension linkstate @t\ \pdfextension startlink goto num 1 state\pdfextension endlink}
+\break
+\message{[\pdffeedback lastlink,\pdffeedback lastannot,\pdffeedback pageref @s]}
+== pdf-objects
+\immediate\pdfextension obj{<< /Kind /Immediate /N @a >>}\edef\lastone{\pdffeedback lastobj}
+\pdfextension obj{<< /Kind /Deferred /N @b >>}\pdfextension refobj \pdffeedback lastobj
+\pdfextension obj{<< /Kind /Unreferenced /N @a >>}
+\immediate\pdfextension obj stream{stream data @a}
+\immediate\pdfextension obj stream attr{/Type /Custom /K @s}{BT @w ET}
+\pdfextension obj stream attr{/X @t}{later stream @b}\pdfextension refobj \pdffeedback lastobj
+\pdfextension obj reserveobjnum \edef\held{\pdffeedback lastobj}\immediate\pdfextension obj useobjnum \held{[@a @b \held\space 0 R]}
+\pdfextension obj reserveobjnum \edef\held{\pdffeedback lastobj}\pdfextension obj useobjnum \held{(@w)}\line{\pdfextension refobj\held\space x}
+\immediate\pdfextension obj uncompressed{<< /U @s >>}
+\immediate\pdfextension obj file{main.tex}
+\immediate\pdfextension obj stream file{main.tex}
+\pdfextension obj stream attr{/F 1} file{main.tex}\pdfextension refobj \pdffeedback lastobj
+\line{\pdfextension refobj \lastone\space ref @w}
+\message{[\pdffeedback lastobj]}
+\directlua{local n = pdf.immediateobj('<< /Lua @a >>') texio.write_nl('obj ' .. n .. ' ' .. pdf.getlastobj() .. ' ' .. tostring(pdf.objtype(n)))}
+\directlua{local n = pdf.immediateobj('stream', 'lua stream @b', '/L @s') texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.immediateobj('stream', 'no attr @a') texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.immediateobj('file', 'main.tex') texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.immediateobj('streamfile', 'main.tex', '/SF @t') texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.obj('<< /Late @a >>') pdf.refobj(n) texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.obj('stream', 'late stream @a', '/LS @s') pdf.refobj(n) texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.obj('file', 'main.tex') pdf.refobj(n) local m = pdf.obj('streamfile', 'main.tex') pdf.refobj(m)}
+\directlua{local n = pdf.reserveobj() pdf.immediateobj(n, '[@a @b]') texio.write_nl('obj ' .. n .. ' ' .. pdf.maxobjnum())}
+\directlua{local n = pdf.reserveobj() pdf.obj(n, '(@w)') pdf.refobj(n)}
+\directlua{local n = pdf.reserveobj('annot') texio.write_nl('annot ' .. n .. ' ' .. pdf.getlastannot() .. ' ' .. tostring(pdf.objtype(n)))}
+\directlua{local n = pdf.obj{type = 'raw', string = '<< /T @a >>', immediate = true} texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.obj{type = 'stream', string = 'table stream @b', attr = '/TS @s', immediate = true} texio.write_nl('obj ' .. n)}
+\directlua{local n = pdf.obj{type = 'stream', string = 'bare @b', attr = '/Length 6', immediate = true, nolength = true}}
+\directlua{local n = pdf.obj{type = 'raw', string = '<< /T @b >>'} pdf.refobj(n)}
+\directlua{local n = pdf.obj{type = 'stream', string = 'deferred table @a', attr = '/D @t'} pdf.refobj(n)}
+\directlua{local n = pdf.obj{type = 'raw', file = 'main.tex', immediate = true} local m = pdf.obj{type = 'stream', file = 'main.tex'} pdf.refobj(m)}
+\directlua{local n = pdf.reserveobj() pdf.obj{type = 'raw', objnum = n, string = '@a', immediate = true}}
+\directlua{local n = pdf.obj{type = 'stream', string = 'level @s', compresslevel = @s, immediate = true}}
+\directlua{local n = pdf.obj{type = 'raw', string = '<< /NC @a >>', objcompression = false, immediate = true}}
+\line{\latelua{pdf.print('@s w ') pdf.print('direct', '0.@s g ') pdf.print('page', 'q Q ') pdf.print('text', '0 Tr ') pdf.print('raw', 'ET BT ')}@w}
+\line{\latelua{pdf.print('origin', 'q 0 0 m @s @t l S Q') texio.write_nl('pos ' .. table.concat({pdf.getpos()}, ' ') .. ' ' .. pdf.gethpos() .. ' ' .. pdf.getvpos())}@w}
+\line{\hskip@e\latelua{pdf.refobj(\lastone) texio.write_nl('late ' .. tostring(pdf.getpageref(1)) .. ' ' .. tostring(pdf.hasmatrix()))}x}
+\line{\pdfextension save\pdfextension setmatrix{0.@s 0 0 0.@t}\latelua{texio.write_nl('matrix ' .. tostring(pdf.hasmatrix()) .. ' ' .. table.concat({pdf.getmatrix()}, ' '))}\pdfextension restore x}
+\directlua{texio.write_nl('max ' .. pdf.getmaxobjnum() .. ' ' .. table.concat({pdf.getnofobjects()}, ' '))}
+\directlua{texio.write_nl('type ' .. tostring(pdf.objtype(@s)) .. ' ' .. tostring(pdf.getobjtype(@a)) .. ' ' .. tostring(pdf.objtype(1)))}
+\directlua{texio.write_nl('font ' .. tostring(pdf.getfontname(font.id('f@t'))) .. ' ' .. tostring(pdf.getfontobjnum(font.id('f@t'))) .. ' ' .. tostring(pdf.getfontsize(font.id('f@t'))))}
+\message{[\pdffeedback fontname\f@t,\pdffeedback fontobjnum\f@t,\pdffeedback fontsize\f@t]}
+\directlua{texio.write_nl('stack ' .. pdf.newcolorstack('@s g', 'direct', true) .. ' ' .. pdf.newcolorstack('0 g'))}
+\line{\latelua{pdf.registerannot(pdf.reserveobj())}\savepos x\latelua{texio.write_nl('saved ' .. tex.lastxpos .. ' ' .. tex.lastypos)}}
+\break
+\directlua{texio.write_nl('date ' .. pdf.getcreationdate() .. ' ' .. tostring(pdf.pageref(@s)) .. ' ' .. tostring(pdf.getretval()))}
+== pdf-forms
+\setbox1\hbox{\f0 form @w}\saveboxresource 1 \edef\forma{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\f@t inner @a}\immediate\saveboxresource 1 \edef\formb{\the\lastsavedboxresourceindex}
+\setbox1\vbox{\hsize=60pt \noindent\f2 @w @w\par}\saveboxresource attr{/Extra @s} 1 \edef\forma{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\f3 res}\saveboxresource resources{/ExtGState << /G@s << /CA 0.@s >> >>} 1 \edef\formb{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\f0 nest \useboxresource\forma\ in \useboxresource\formb}\saveboxresource 1 \edef\formc{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\f1 deep \useboxresource\formc\ and \useboxresource\forma}\immediate\saveboxresource 1 \edef\forma{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\vrule height@e width@d depth 1pt}\saveboxresource type @t 1 \edef\formb{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\f0 margin}\pdfvariable xformmargin=@spt \saveboxresource margin @tpt 1 \edef\formc{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\pdfextension startlink goto num 1 link in form\pdfextension endlink\pdfextension dest num 1 fit}\saveboxresource 1 \edef\forma{\the\lastsavedboxresourceindex}
+\setbox1\hbox{\pdfextension colorstack 0 push{1 0 0 rg}red\pdfextension colorstack 0 pop\pdfextension literal{q Q}}\saveboxresource 1 \edef\formb{\the\lastsavedboxresourceindex}
+\line{\useboxresource\forma\hskip@e\useboxresource\formb}
+\line{\useboxresource\formc\ \useboxresource\formc}
+\line{\useboxresource width 3@spt \forma\ \useboxresource height 1@spt \formb\ \useboxresource depth @tpt \formc}
+\line{\useboxresource width @e height @e depth 2pt \forma}
+\line{\pdfextension save\pdfextension setmatrix{0.@s 0 0 1.@t}\rlap{\useboxresource\formb}\pdfextension restore x}
+\line{\raise@e\hbox{\useboxresource\forma}\lower 2pt\hbox{\useboxresource\formc}}
+\message{[\the\lastsavedboxresourceindex,\pdffeedback xformname \forma,\pdffeedback xformname \formb]}
+\directlua{texio.write_nl('form ' .. tostring(pdf.getxformname(\forma)) .. ' ' .. tostring(pdf.objtype(\formb)) .. ' ' .. tex.lastsavedboxresourceindex)}
+\directlua{local n, b = tex.saveboxresource(1, '/LuaAttr @s', nil, true) texio.write_nl('saved ' .. n) tex.sprint('\noexpand\edef\noexpand\forma{' .. n .. '}')}
+\directlua{local w, h, d, m = tex.getboxresourcedimensions(\forma) texio.write_nl('dims ' .. w .. ' ' .. h .. ' ' .. d .. ' ' .. tostring(m))}
+\line{\directlua{local r = tex.useboxresource(\formb) node.write(r)}\ @w}
+\directlua{pdf.setxformattributes('/XA @s') pdf.setxformresources('/XR @t') texio.write_nl(pdf.getxformattributes() .. pdf.getxformresources())}
+\pdfvariable xformattr{/FormAttr @s}
+\pdfvariable xformresources{/FormRes @t}
+\setbox2\hbox{\useboxresource\forma}\showbox2
+\break
+\setbox1\hbox{\f4 late}\saveboxresource 1 \line{\useboxresource\lastsavedboxresourceindex}
+== pdf-images
+\saveimageresource{rgb.png}\edef\imga{\the\lastsavedimageresourceindex}
+\saveimageresource{alpha.png}\edef\imgb{\the\lastsavedimageresourceindex}
+\saveimageresource{photo.jpg}\edef\imgc{\the\lastsavedimageresourceindex}
+\saveimageresource{pages.pdf}\edef\imga{\the\lastsavedimageresourceindex}\message{[\the\lastsavedimageresourcepages]}
+\saveimageresource page 2 {pages.pdf}\edef\imgb{\the\lastsavedimageresourceindex}
+\saveimageresource{bits.jb2}\edef\imgc{\the\lastsavedimageresourceindex}
+\immediate\saveimageresource{rgb.png}\edef\imga{\the\lastsavedimageresourceindex}
+\immediate\saveimageresource{photo.jpg}\edef\imgb{\the\lastsavedimageresourceindex}
+\immediate\saveimageresource{pages.pdf}\edef\imgc{\the\lastsavedimageresourceindex}
+\saveimageresource width 4@spt {rgb.png}\edef\imga{\the\lastsavedimageresourceindex}
+\saveimageresource height 2@spt depth @tpt {photo.jpg}\edef\imgb{\the\lastsavedimageresourceindex}
+\saveimageresource width 3@spt height 2@tpt {pages.pdf}\edef\imgc{\the\lastsavedimageresourceindex}
+\saveimageresource attr{/Extra @s} {alpha.png}\edef\imga{\the\lastsavedimageresourceindex}
+\saveimageresource cropbox {pages.pdf}\edef\imgb{\the\lastsavedimageresourceindex}
+\saveimageresource page @t mediabox {pages.pdf}\edef\imgc{\the\lastsavedimageresourceindex}
+\saveimageresource colorspace \lastone {rgb.png}\edef\imga{\the\lastsavedimageresourceindex}
+\pdfvariable imageresolution=@s0 \saveimageresource{rgb.png}\edef\imgb{\the\lastsavedimageresourceindex}
+\pdfvariable pagebox=@t \saveimageresource{pages.pdf}\edef\imgc{\the\lastsavedimageresourceindex}
+\line{\useimageresource\imga\hskip@e\useimageresource\imgb}
+\line{\useimageresource\imgc\ @w}
+\line{\raise@e\hbox{\useimageresource\imga}\useimageresource\imgc}
+\line{\pdfextension save\pdfextension setmatrix{0.@s 0 0 0.@s}\rlap{\useimageresource\imgb}\pdfextension restore x}
+\setbox1\hbox{\useimageresource\imga\ in form}\saveboxresource 1 \line{\useboxresource\lastsavedboxresourceindex}
+\setbox2\hbox{\useimageresource\imgb}\showbox2
+\message{[\the\lastsavedimageresourceindex,\the\lastsavedimageresourcepages]}
+\directlua{local a = img.scan{filename = 'rgb.png'} texio.write_nl('img ' .. a.xsize .. ' ' .. a.ysize .. ' ' .. a.xres .. ' ' .. tostring(a.colorspace) .. ' ' .. a.colordepth .. ' ' .. a.imagetype .. ' ' .. tostring(a.objnum))}
+\directlua{local a = img.scan{filename = 'photo.jpg'} texio.write_nl('img ' .. a.xsize .. ' ' .. a.ysize .. ' ' .. a.xres .. ' ' .. a.yres .. ' ' .. a.imagetype .. ' ' .. a.pages .. ' ' .. a.rotation .. ' ' .. tostring(a.width))}
+\directlua{local a = img.scan{filename = 'pages.pdf', page = 1 + @t} texio.write_nl('img ' .. a.xsize .. ' ' .. a.ysize .. ' ' .. a.pages .. ' ' .. a.page .. ' ' .. a.pagebox .. ' ' .. table.concat(a.bbox, ' ') .. ' ' .. a.filepath:match('[^/]*$'))}
+\line{\directlua{img.write{filename = 'rgb.png', width = @s * 65536 + 655360}}\ @w}
+\line{\directlua{local a = img.new{filename = 'photo.jpg', height = '2@spt'} img.write(a) texio.write_nl('img ' .. tostring(a.objnum) .. ' ' .. tostring(a.index) .. ' ' .. a.width .. ' ' .. a.height)}x}
+\line{\directlua{local a = img.scan{filename = 'alpha.png'} local b = img.copy(a) b.width = 1@s00000 node.write(img.node(a), img.node(b))}x}
+\line{\directlua{local a = img.scan{filename = 'pages.pdf', pagebox = 'crop'} local b = a * 0.@s5 img.write(b) texio.write_nl('img ' .. tostring(b.width) .. ' ' .. tostring(b.height) .. ' ' .. b.pagebox)}x}
+\directlua{local a = img.immediatewrite{filename = 'rgb.png'} texio.write_nl('img ' .. a.objnum .. ' ' .. pdf.objtype(a.objnum) .. ' ' .. a.index)}
+\directlua{local a = img.new() texio.write_nl('img ' .. tostring(a.filename) .. ' ' .. a.pagebox .. ' ' .. a.page .. ' ' .. a.transform .. ' ' .. tostring(a.keepopen) .. ' ' .. tostring(a.stream) .. ' ' .. tostring(a.attr))}
+\directlua{local a = img.new{filename = 'rgb.png', attr = '/A @s', page = @s, colorspace = @t, transform = @t} texio.write_nl('img ' .. a.filename .. ' ' .. a.attr .. ' ' .. a.page .. ' ' .. tostring(a.colorspace) .. ' ' .. a.transform)}
+\line{\directlua{local a = img.new{filename = 'rgb.png', transform = @t, width = 2000000} img.write(a)}\ @w}
+\line{\directlua{local a = img.new{stream = 'q 0 0 m 10 10 l S Q', bbox = {0, 0, 65536 * 1@s, '10bp'}} img.write(a) texio.write_nl('img ' .. a.imagetype .. ' ' .. table.concat(a.bbox, ' '))}x}
+\directlua{texio.write_nl(table.concat(img.types(), ' ') .. '/' .. table.concat(img.boxes(), ' ') .. '/' .. table.concat(img.fields(), ' '))}
+\directlua{local t, a, b, c, d, r, n = pdf.includeimage(\imga) texio.write_nl('include ' .. t .. ' ' .. a .. ' ' .. b .. ' ' .. c .. ' ' .. d .. ' ' .. r .. ' ' .. n)}
+\line{\useimageresource width 2@spt \imga\ \useimageresource height 1@spt width 3@tpt \imgb}
+\break
+\pdfvariable imageaddfilename=@t
+== pdf-document
+\pdfextension catalog{/PageMode /UseOutlines /N @a}
+\pdfextension catalog{/PageLayout /TwoColumnLeft} openaction goto page 1 {/Fit}
+\pdfextension catalog{/C @s} openaction goto name{dest@t}
+\pdfextension catalog{/U @s} openaction user{<< /S /GoTo /D [@t 0 R /Fit] >>}
+\pdfextension info{/Title (Document @a) /Author (lisptex)}
+\pdfextension info{/Subject (@w)}
+\pdfextension info{/CreationDate (D:20200101000000Z)}
+\pdfextension info{/Producer (other) /Creator (someone) /Trapped /True}
+\pdfextension info{/ModDate (D:2021) /PTEX.FullBanner (mine)}
+\pdfextension names{/EmbeddedFiles << /Names [] >>}
+\pdfextension names{/JavaScript @s 0 R}
+\pdfextension trailer{/Extra @a}
+\pdfextension trailer{/Other (@w)}
+\pdfextension trailerid{@w}
+\pdfvariable pageattr{/Rotate @s0 /Tag @t}
+\pdfvariable pageresources{/ExtGState << /GS@s << /CA 0.@s >> >>}
+\pdfvariable pagesattr{/CropBox [0 0 @a @b]}
+\pdfvariable pageattr{/MediaBox [0 0 @s00 @t00]}
+\pdfvariable pageattr{}
+\pdfvariable suppressoptionalinfo=@a
+\pdfvariable suppressoptionalinfo=5@s@t
+\pdfvariable omitinfodict=@t
+\pdfvariable omitmediabox=1
+\pdfvariable omitprocset=@t
+\pdfvariable omitcharset=1
+\pdfvariable omitcidset=@t
+\pdfvariable ptexprefix=1
+\pdfvariable minorversion=@s
+\pdfvariable majorversion=2
+\pdfvariable decimaldigits=@s
+\pdfvariable horigin=@d
+\pdfvariable vorigin=@d
+\pdfvariable gentounicode=1
+\pagewidth=2@s0pt \pageheight=1@s0pt
+\pagewidth=0pt
+\pageheight=@spt
+\hoffset=@d \voffset=@d
+\pagetopoffset=@e \pagerightoffset=@d
+\pagedirection=@t
+\mag=1@s00
+\directlua{pdf.setcatalog('/LuaCatalog @s') pdf.setinfo('/LuaInfo (@a)') texio.write_nl(pdf.getcatalog() .. pdf.getinfo())}
+\directlua{pdf.setnames('/LuaNames @s') pdf.settrailer('/LuaTrailer @t') texio.write_nl(pdf.getnames() .. pdf.gettrailer())}
+\directlua{pdf.setpageattributes('/LuaPage @s') pdf.setpageresources('/LuaRes @t') pdf.setpagesattributes('/LuaPages @s')}
+\directlua{pdf.settrailerid('@w') texio.write_nl(pdf.gettrailerid())}
+\directlua{pdf.setsuppressoptionalinfo(@a) pdf.setomitinfo(@t) texio.write_nl(pdf.getsuppressoptionalinfo() .. ' ' .. pdf.getomitinfo())}
+\directlua{pdf.setorigin(@a, @b) texio.write_nl(table.concat({pdf.getorigin()}, ' '))}
+\directlua{pdf.setmajorversion(@t) pdf.setminorversion(@s) texio.write_nl(pdf.getmajorversion() .. '.' .. pdf.getminorversion())}
+\directlua{callback.register('finish_pdfpage', function(shipout) texio.write_nl('finish page ' .. tostring(shipout)) pdf.print('direct', '@s w ') end)}
+\directlua{callback.register('finish_pdffile', function() texio.write_nl('finish file ' .. pdf.getmaxobjnum()) pdf.immediateobj('<< /End @a >>') end)}
+\directlua{callback.register('page_objnum_provider', function(n) texio.write_nl('provide ' .. n) return n end)}
+\directlua{callback.register('page_order_index', function(n) texio.write_nl('order ' .. n) return n end)}
+\message{[\pdffeedback creationdate][\pdffeedback pageref @s][\the\pdfvariable minorversion]}
+\line{\f@t @w \pdfextension dest name{dest@t} fit}
+\break
+\line{\savepos\f0 @w\write-1{pos \the\lastxpos,\the\lastypos}}
+\pdfextension mapline{+ptmr8r Times-Roman " TeXBase1Encoding ReEncodeFont " <8r.enc}
+\pdfextension mapfile{pdftex.map}
+\line{\pdfextension fontattr\f@t{/FontAttr @s}\f@t @w}
+\line{\pdfextension includechars\f@t{@w}\f@t x}
+\directlua{pdf.setfontattributes(font.id('f@t'), '/LuaFontAttr @s') pdf.includechar(font.id('f@t'), 6@s)}
+== pdf-compression
+\pdfvariable compresslevel=@s
+\pdfvariable objcompresslevel=@t
+\pdfvariable compresslevel=9 \pdfvariable objcompresslevel=1
+\pdfvariable compresslevel=1 \pdfvariable objcompresslevel=3
+\pdfvariable minorversion=@s
+\pdfvariable minorversion=5 \pdfvariable objcompresslevel=@s
+\pdfvariable minorversion=4 \pdfvariable objcompresslevel=2
+\pdfvariable recompress=@t
+\pdfvariable decimaldigits=@s
+\directlua{pdf.setcompresslevel(@s) pdf.setobjcompresslevel(@t) texio.write_nl(pdf.getcompresslevel() .. ' ' .. pdf.getobjcompresslevel())}
+\directlua{pdf.setrecompress(@t) pdf.setdecimaldigits(@s) texio.write_nl(pdf.getrecompress() .. ' ' .. pdf.getdecimaldigits())}
+== pdf-errors
+\pdfextension unknown{@a}
+\pdfextension refobj @a
+\pdfextension refobj -@s
+\pdfextension obj useobjnum @a{x}
+\immediate\pdfextension obj{a}\immediate\pdfextension obj useobjnum \pdffeedback lastobj{again}
+\pdfextension endlink
+\line{\pdfextension endlink}
+\pdfextension startlink goto num 1
+\line{\pdfextension startlink goto num 1 unclosed}
+\line{\pdfextension startlink goto num 0 zero\pdfextension endlink}
+\line{\pdfextension startlink goto page 0 {/Fit} zero\pdfextension endlink}
+\line{\pdfextension startlink bad\pdfextension endlink}
+\line{\pdfextension startlink goto num 1 \hbox{\pdfextension endlink}}
+\line{\pdfextension dest num 0 fit}
+\line{\pdfextension dest name{dup} fit\pdfextension dest name{dup} fit}
+\line{\pdfextension dest name{x@s} nothing}
+\line{\pdfextension dest fit}
+\line{\pdfextension restore}
+\line{\pdfextension save}
+\line{\pdfextension save\pdfextension setmatrix{1 0 0}\pdfextension restore}
+\line{\pdfextension save\hskip@e\pdfextension restore}
+\line{\pdfextension setmatrix{bad}}
+\line{\pdfextension colorstack @a push{x}}
+\line{\pdfextension colorstack 0 pop}
+\line{\pdfextension colorstack 0 nothing{x}}
+\line{\pdfextension colorstack -1 set{x}}
+\line{\pdfextension literal wrong{x}}
+\pdfextension outline {no action}
+\pdfextension outline goto name{undefined@s} {dangling}
+\line{\pdfextension startlink goto name{nowhere@a}dangling\pdfextension endlink}
+\pdfextension thread name{t}
+\pdfextension startthread name{run@t}
+\pdfextension endthread
+\pdfextension startthread attr{/I << /Title (T) >>} num 1@s
+\line{\pdfextension endthread}
+\pdfextension annot useobjnum @a {x}
+\useboxresource @a
+\line{\useboxresource -1}
+\saveboxresource 9
+\setbox1\hbox{x}\saveboxresource 1 \saveboxresource 1
+\useimageresource @a
+\saveimageresource{nonexistent@s.png}
+\saveimageresource{main.tex}
+\saveimageresource page 9 {pages.pdf}
+\saveimageresource page -1 {pages.pdf}
+\saveimageresource named{nothing}{pages.pdf}
+\saveimageresource colorspace @a {rgb.png}
+\pdfvariable inclusionerrorlevel=@t \saveimageresource{pages.pdf}
+\pdfvariable ignoreunknownimages=1 \saveimageresource{unknown@s.png}\line{\useimageresource\lastsavedimageresourceindex}
+\pdfvariable nothing
+\pdffeedback nothing
+\message{[\pdffeedback pageref 0][\pdffeedback pageref -1][\pdffeedback xformname @a]}
+\message{[\pdffeedback fontname\nullfont][\pdffeedback fontobjnum\nullfont][\pdffeedback fontsize\nullfont]}
+\message{[\pdffeedback colorstackinit{0 g}][\pdffeedback colorstackinit page direct{1 g}]}
+\pdfvariable compresslevel=1@s
+\pdfvariable compresslevel=-@s
+\pdfvariable objcompresslevel=7 \pdfvariable minorversion=@t
+\pdfvariable minorversion=1@s
+\pdfvariable majorversion=@s
+\pdfvariable decimaldigits=@a
+\pdfvariable pkresolution=@a
+\pdfvariable imageresolution=-@s
+\pdfextension mapfile{nonexistent@s.map}
+\pdfextension mapline{garbage @a}
+\pdfextension mapline{=cmr10 Wrong <nofile.pfb}
+\pdfextension glyphtounicode{bad}{xyz}
+\pdfextension fontattr\nullfont{x}
+\pdfextension includechars\nullfont{x}
+\pdfextension catalog{/A 1} openaction goto num 1 \pdfextension catalog{/B 2} openaction goto num 2
+\pdfextension trailerid
+\outputmode=0
+\outputmode=@s
+\directlua{print(pcall(pdf.print))}\directlua{print(pcall(pdf.print, 'bad', 'x'))}\directlua{print(pcall(pdf.print, {}))}
+\directlua{print(pcall(pdf.immediateobj))}\directlua{print(pcall(pdf.immediateobj, 'foo', 'x'))}\directlua{print(pcall(pdf.immediateobj, 1, 'x'))}
+\directlua{print(pcall(pdf.immediateobj, 'a', 'b', 'c', 'd'))}\directlua{print(pcall(pdf.immediateobj, 'file', 'x', 'y'))}\directlua{print(pcall(pdf.immediateobj, {}))}
+\directlua{print(pcall(pdf.immediateobj, 'file', 'nonexistent.xyz'))}\directlua{print(pcall(pdf.immediateobj, 'stream', {}))}
+\directlua{print(pcall(pdf.obj))}\directlua{print(pcall(pdf.obj, {}))}\directlua{print(pcall(pdf.obj, {type = 'x'}))}\directlua{print(pcall(pdf.obj, {type = 1}))}
+\directlua{print(pcall(pdf.obj, {type = 'raw'}))}\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', attr = 'b'}))}\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', file = 'b'}))}
+\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', compresslevel = 3}))}\directlua{print(pcall(pdf.obj, {type = 'stream', string = 'a', compresslevel = 1@s}))}
+\directlua{print(pcall(pdf.obj, {type = 'stream', string = 'a', objcompression = true}))}\directlua{print(pcall(pdf.obj, {type = 'raw', string = {}, immediate = 1}))}
+\directlua{print(pcall(pdf.obj, {type = 'raw', string = 'a', objnum = 'x'}))}\directlua{print(pcall(pdf.obj, 'a', 'b', 'c', 'd'))}\directlua{print(pcall(pdf.obj, 'foo', 'x'))}
+\directlua{print(pcall(pdf.refobj))}\directlua{print(pcall(pdf.refobj, 'a'))}\directlua{print(pcall(pdf.refobj, 1, 2))}
+\directlua{print(pcall(pdf.reserveobj, 'x'))}\directlua{print(pcall(pdf.reserveobj, 1))}\directlua{print(pcall(pdf.reserveobj, 'annot', 2))}
+\directlua{print(pcall(pdf.registerannot))}\directlua{print(pcall(pdf.registerannot, 3))}
+\directlua{print(pcall(pdf.newcolorstack, 3))}\directlua{print(pcall(pdf.newcolorstack, 'a', 'b'))}\directlua{print(pcall(pdf.newcolorstack))}
+\directlua{print(pcall(pdf.includechar, font.id('f0'), 65))}\directlua{print(pcall(pdf.includefont, 0))}\directlua{print(pcall(pdf.setfontattributes))}
+\directlua{print(pdf.getfontname(@a), pdf.getfontobjnum(0), pdf.getfontsize(@a), pdf.getpageref(@s), pdf.getxformname('x'), pdf.objtype('x'))}
+\directlua{print(pcall(pdf.getxformname, @a))}\directlua{print(pdf.setcompresslevel('x'), pdf.setmajorversion(@s), pdf.getmajorversion())}
+\directlua{print(pcall(img.new, 3))}\directlua{print(pcall(img.scan))}\directlua{print(pcall(img.scan, 3))}\directlua{print(pcall(img.copy))}\directlua{print(pcall(img.copy, 'x'))}
+\directlua{print(pcall(img.new, {width = {}}))}\directlua{print(pcall(img.new, {transform = 'x'}))}\directlua{print(pcall(img.new, {filename = 3}))}\directlua{print(pcall(img.new, {page = {}}))}
+\directlua{print(pcall(img.new, {bbox = 1}))}\directlua{print(pcall(img.new, {bbox = {1, 2}}))}\directlua{print(pcall(img.new, {bbox = {1, 2, 3, {}}}))}\directlua{print(pcall(img.new, {keepopen = 1}))}
+\directlua{print(pcall(img.new, {filename = 'a', stream = 'b'}))}\directlua{print(pcall(img.new, {pagebox = {}}))}\directlua{print(pcall(img.new, {colorspace = 'x'}))}\directlua{print(pcall(img.new, {attr = 1}))}
+\directlua{local a = img.scan{filename = 'rgb.png'} print(pcall(function() a.filename = 'x' end)) print(pcall(function() a.page = 2 end)) print(pcall(function() a.attr = 'x' end)) a.width = 5 print(a.width, a.unknown)}
+\directlua{print(pcall(img.write))}\directlua{print(pcall(img.node, 1))}\directlua{print(pcall(img.immediatewrite))}\directlua{print(pcall(img.immediatewriteobject, 1))}
+\directlua{print(pcall(img.scan, {filename = 'nonexistent@s.png'}))}
+\directlua{print(pcall(img.scan, {filename = 'main.tex'}))}
+\directlua{local a = img.new() print(pcall(img.write, a))}
+\directlua{local a = img.new() print(tostring(a):gsub('%d+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('%d+', 'N'), pcall(function() return a * 'x' end))}
+\directlua{local a = img.new{filename = 'rgb.png'} print(pcall(img.copy, a)) local b = 2 * a print(b.filename, a.ref_count == nil)}
+\line{\latelua{print(pcall(pdf.immediateobj, 'x'))}\latelua{print(pcall(img.immediatewrite, {filename = 'rgb.png'}))}\latelua{print(pcall(pdf.registerannot, 0))}x}
+\line{\latelua{print(pcall(pdf.refobj, @a))}x}
+== pdf-virtual
+\directlua{def('f0', vmini('v@s', 655360, function(c) return { { 'char', c } } end))}
+\directlua{def('f1', vmini('w@s', 524288, function(c) return { { 'font', 2 }, { 'char', c } } end))}
+\directlua{def('f2', vmini('r@s', 655360, function(c) return { { 'push' }, { 'right', @a * 1000 }, { 'char', c }, { 'pop' } } end))}
+\directlua{def('f3', vmini('d@s', 655360, function(c) return { { 'down', @s * 20000 }, { 'char', c }, { 'down', -@s * 20000 } } end))}
+\directlua{def('f4', vmini('u@s', 655360, function(c) return { { 'rule', @s * 30000, 200000 }, { 'char', c } } end))}
+\directlua{def('f0', vmini('p@s', 655360, function(c) return { { 'pdf', 'page', 'q 0.@s g' }, { 'char', c }, { 'pdf', 'page', 'Q' } } end))}
+\directlua{def('f1', vmini('m@s', 655360, function(c) return { { 'pdfmode', 'direct' }, { 'pdf', '@s w' }, { 'char', c } } end))}
+\directlua{def('f2', vmini('s@s', 655360, function(c) return { { 'special', 'pdf: 0.@s G' }, { 'char', c } } end))}
+\directlua{def('f3', vmini('l@s', 655360, function(c) return { { 'lua', 'texio.write_nl("vf lua ' .. c .. '")' }, { 'char', c } } end))}
+\directlua{def('f4', vmini('c@s', 655360, function(c) return { { 'comment', 'ignored' }, { 'slot', 1, c }, { 'nop' }, { 'slot', 2, c } } end))}
+\directlua{def('f0', vmini('n@s', 655360, function(c) return { { 'node', node.new('rule') }, { 'char', c } } end))}
+\directlua{def('f1', vmini('x@s', 655360, function(c) return { { 'scale', 0.@s + 0.5, { { 'char', c } } }, { 'right', 100000 } } end))}
+\directlua{def('f2', vmini('i@s', 655360, function(c) return { { 'image', img.scan{filename = 'rgb.png', width = 300000} } } end))}
+\line{\f0 @w \f1 @w}
+\line{\f2 @w \f3 @w \f4 @w}
+\line{\f@t AVA fi \f@s @w}
+\line{\f5 Times @w \f6 Bold}
+\line{\f@t\hbox dir TRT{@w}\ \f0 @w}
+\setbox1\hbox{\f@t form @w}\saveboxresource 1 \line{\useboxresource\lastsavedboxresourceindex}
+\message{[\pdffeedback fontname\f@t,\pdffeedback fontobjnum\f@t]}
+\break

@@ -4,7 +4,10 @@
                     (#:cm #:lisptex.commands) (#:pr #:lisptex.print)
                     (#:lua #:lisptex.lua) (#:ll #:lisptex.lualibs) (#:lk #:lisptex.luakpse)
                     (#:kp #:lisptex.kpse) (#:en #:lisptex.engine)
-                    (#:nd #:lisptex.nodes) (#:pg #:lisptex.page))
+                    (#:nd #:lisptex.nodes) (#:pg #:lisptex.page)
+                    (#:so #:lisptex.shipout) (#:pb #:lisptex.pdfbackend)
+                    (#:pp #:lisptex.pdfpage) (#:im #:lisptex.pdfimage)
+                    (#:nl #:lisptex.nodelib))
   (:export #:install-libraries))
 (in-package #:lisptex.texlib)
 

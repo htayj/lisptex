@@ -27,14 +27,11 @@
   (last-image-pages 0 :type fixnum)
   (table-strings (make-hash-table) :type hash-table)
   (font-attributes (make-hash-table) :type hash-table)
+  (included-characters (make-hash-table) :type hash-table)
+  (major-version nil)
+  (minor-version nil)
   (start-time nil))
 
 (defmacro with-backend-errors (&body body)
   "The errors of the back end and of the image readers are normal_error in LuaTeX."
-  `(handler-case (progn ,@body)
-     (pb:pdfbackend-error (condition)
-       (normal-error (pb::error-kind condition) (pb::error-message condition)))
-     (lisptex.pdfpage:pdfpage-error (condition)
-       (normal-error "pdf backend" (princ-to-string condition)))
-     (lisptex.pdfimage:image-error (condition)
-       (normal-error "pdf backend" (princ-to-string condition)))))
+  `(call-with-backend-errors (lambda () ,@body)))

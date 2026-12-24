@@ -28,8 +28,44 @@
   "get_o_mode() == OMODE_PDF"
   (plusp (int-par +output-mode-code+)))
 
+(defun fix-pdf-version ()
+  "fix_pdf_version: the version of the file is that of the moment when the header is written or
+the first image is made, whichever comes first."
+  (let ((major (backend-integer :major-version))
+        (minor (backend-integer :minor-version)))
+    (cond ((null (pdf-major-version pdf-state))
+           (setf (pdf-major-version pdf-state)
+                 (cond ((zerop major)
+                        (normal-warning "pdf backend" "unset major version, using 1 instead")
+                        1)
+                       ((not (<= 1 major 2))
+                        (normal-warning "pdf backend"
+                                        (format nil "illegal major version ~d, using 1 instead"
+                                                major))
+                        1)
+                       (t major))))
+          ((/= (pdf-major-version pdf-state) major)
+           (normal-warning "pdf backend" "the major version cannot be changed after data is written to the PDF file")))
+    (cond ((null (pdf-minor-version pdf-state))
+           (setf (pdf-minor-version pdf-state)
+                 (cond ((not (<= 0 minor 9))
+                        (normal-warning "pdf backend"
+                                        (format nil "illegal minor version ~d, using 4 instead"
+                                                minor))
+                        4)
+                       (t minor))))
+          ((/= (pdf-minor-version pdf-state) minor)
+           (normal-warning "pdf backend" "minorversion cannot be changed after data is written to the PDF file")))))
+
+(defmethod so:write-header :before ((backend pb:pdf-backend) shipper)
+  (declare (ignore shipper))
+  (fix-pdf-version)
+  (latch-image-settings))
+
 (defmethod pb:pdf-parameter ((host engine-ship-host) name)
   (cond ((eq name :draft-mode) (int-par +draft-mode-code+))
+        ((and (eq name :major-version) (pdf-major-version pdf-state)))
+        ((and (eq name :minor-version) (pdf-minor-version pdf-state)))
         ((find name *backend-integers*) (backend-integer name))
         ((find name *backend-dimensions*) (backend-dimension name))
         (t 0)))
@@ -132,6 +168,18 @@ this is the banner of the pinned TeX Live binary and not our own."
     (pr:report-start-file printer type path)
     (pr:report-stop-file printer type)))
 
+(defun write-reported-image (function backend number)
+  "write_img shows the file it writes."
+  (let ((dictionary (im:image-dict-of (pb::image-of backend number))))
+    (cond ((eq (im:image-dict-state dictionary) :written)
+           (funcall function backend number))
+          (t (pr:report-start-file printer :image (or (im:image-dict-filepath dictionary) ""))
+             (multiple-value-prog1 (funcall function backend number)
+               (pr:report-stop-file printer :image))))))
+
+(sb-int:unencapsulate 'pb::write-image 'report-file)
+(sb-int:encapsulate 'pb::write-image 'report-file #'write-reported-image)
+
 (defmethod pb:write-log ((host engine-ship-host) text)
   (when (or (plusp term-offset) (plusp file-offset)) (print-ln))
   (when log-opened
@@ -163,3 +211,63 @@ this is the banner of the pinned TeX Live binary and not our own."
     (multiple-value-bind (ok results)
         (run-callback "font_descriptor_objnum_provider" (list (string-octets font-name)) "d")
       (and ok (integerp (first results)) (first results)))))
+
+(defun finish-pdf-run (fatal)
+  "What LuaTeX does besides finishing the file: a run without pages still has its statistics, and
+a file that got no content does not stay."
+  (let ((backend (so:shipper-backend shipper))
+        (name (so:shipper-output-name shipper)))
+    (when (and (not fatal)
+               (zerop (so:shipper-total-pages shipper))
+               (not (pb::force-output-p backend))
+               (null (pb::hook ship-host :stop-run)))
+      (pb::write-statistics backend))
+    (when (and name (probe-file name)
+               (zerop (with-open-file (stream name :element-type '(unsigned-byte 8))
+                        (file-length stream))))
+      (delete-file name))))
+
+(defun backend-error (file tag message)
+  "normal_error, which names the image file being read."
+  (let ((outer (pr:printer-current-file-name printer)))
+    (setf (pr:printer-current-file-name printer) (or file outer))
+    (unwind-protect (normal-error tag message)
+      (setf (pr:printer-current-file-name printer) outer))))
+
+(defun image-error-parts (text)
+  "The tag and the message of an error of lisptex-pdfimage, which has them in one text."
+  (let ((colon (search ": " text)))
+    (if (and colon (every (lambda (char) (or (lower-case-p char) (char= char #\Space)))
+                          (subseq text 0 colon)))
+        (values (subseq text 0 colon) (subseq text (+ colon 2)))
+        (values "pdf backend" text))))
+
+(defun call-with-backend-errors (function)
+  (let ((file nil))
+    (handler-case
+        (handler-bind ((error (lambda (condition)
+                                (declare (ignore condition))
+                                (setf file pb:*current-file*))))
+          (funcall function))
+      (pb:pdfbackend-error (condition)
+        (backend-error file (pb::error-kind condition) (pb::error-message condition)))
+      (lisptex.pdfpage:pdfpage-error (condition)
+        (backend-error file "pdf backend" (princ-to-string condition)))
+      (im:image-error (condition)
+        (multiple-value-bind (tag message) (image-error-parts (princ-to-string condition))
+          (backend-error file tag message))))))
+
+(defun write-own-annotations (function backend)
+  "Objects that pdf.registerannot put among the annotations of the page are not written with it."
+  (let* ((resources (pb::resources backend))
+         (document (pb:pdf-backend-document backend))
+         (all (getf (pb::resources-lists resources) :annotation))
+         (own (remove-if-not (lambda (number)
+                               (typep (pb::entry-data (pb::entry document number)) 'pb::mark))
+                             all)))
+    (setf (getf (pb::resources-lists resources) :annotation) own)
+    (unwind-protect (funcall function backend)
+      (setf (getf (pb::resources-lists resources) :annotation) all))))
+
+(sb-int:unencapsulate 'pb::write-annotations 'registered)
+(sb-int:encapsulate 'pb::write-annotations 'registered #'write-own-annotations)

@@ -171,6 +171,7 @@ the DVI file gets the font. Only the second is the first use of dvi_place_glyph.
            (current-packer)
            (with-shipout-errors
              (with-backend-errors
+               (when (pdf-output-p) (image-context))
                (so:ship-out shipper box)))))))
 
 (defun finish-shipping (fatal)
@@ -178,7 +179,9 @@ the DVI file gets the font. Only the second is the first use of dvi_place_glyph.
   (apply-font-attributes)
   (with-shipout-errors
     (with-backend-errors
-      (so:finish-shipping shipper :fatal fatal))))
+      (so:finish-shipping shipper :fatal fatal)))
+  (when (typep (so:shipper-backend shipper) 'pb:pdf-backend)
+    (finish-pdf-run fatal)))
 
 ;;; Whatsits
 

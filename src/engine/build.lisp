@@ -70,8 +70,8 @@
   (setf (gethash code touched-lc-codes) t))
 
 (defun sync-lc-codes ()
-  (maphash (lambda (code flag)
-             (declare (ignore flag))
+  (maphash (lambda (code present)
+             (declare (ignore present))
              (let ((value (tb:lc-code eqtb code)))
                (when (/= value (hy:get-lc-code code languages))
                  (hy:set-lc-code code value languages))))

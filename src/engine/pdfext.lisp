@@ -384,6 +384,40 @@
 
 ;;; Forms and images
 
+(defun image-context ()
+  "The settings of lisptex-pdfimage with the \\pdfvariables that LuaTeX reads when it makes or
+writes an image; those it reads once, with the header, are for LATCH-IMAGE-SETTINGS."
+  (let ((context (pb::images-context (backend))))
+    (flet ((within (name low high) (max low (min high (backend-integer name)))))
+      (setf (im:image-context-image-resolution context) (within :image-resolution 0 65535)
+            (im:image-context-image-add-filename context) (backend-integer :image-add-filename)
+            (im:image-context-suppress-optional-info context)
+            (backend-integer :suppress-optional-info)
+            (im:image-context-ptex-prefix context) (plusp (backend-integer :ptex-prefix))
+            (im:image-context-pdf-major-version context) (within :major-version 1 9)
+            (im:image-context-pdf-minor-version context) (within :minor-version 0 9)
+            (im:image-context-inclusion-error-level context)
+            (backend-integer :inclusion-error-level)
+            (im:image-context-ignore-unknown-images context)
+            (plusp (backend-integer :ignore-unknown-images))
+            (im:image-context-pagebox context) (pb::page-box (backend))))
+    context))
+
+(defun latch-image-settings ()
+  "init_pdf_outputparameters, as far as images go."
+  (let ((context (pb::images-context (backend))))
+    (flet ((within (name low high) (max low (min high (backend-integer name)))))
+      (setf (im:image-context-gamma context) (within :gamma 0 1000000)
+            (im:image-context-image-gamma context) (within :image-gamma 0 1000000)
+            (im:image-context-image-apply-gamma context) (within :image-apply-gamma 0 1)
+            (im:image-context-image-hicolor context) (within :image-hicolor 0 1)
+            (im:image-context-recompress context) (within :recompress 0 1)))))
+
+(defun new-image-context ()
+  "The settings for a new image, which fixes the version of the file: new_image_dict."
+  (fix-pdf-version)
+  (image-context))
+
 (defun scan-form (immediate)
   (let* ((type (if (scan-keyword "type") (progn (scan-int) cur-val) 0))
          (attributes (and (scan-keyword "attr") (scan-toks nil t)))
@@ -427,7 +461,7 @@
         (when (scan-keyword "colorspace") (scan-int) (setf colorspace cur-val))
         (let* ((box (scan-page-box))
                (name (text))
-               (backend (backend))
+               (backend (progn (new-image-context) (backend)))
                (number (apply #'pb:define-image backend name
                               :page page :colorspace colorspace
                               (append (and attributes (list :attr attributes))
@@ -523,7 +557,18 @@
                    (let ((use (gethash font uses)))
                      (when use
                        (setf (pb::font-use-attributes use) (and (plusp (length text)) text)))))
-                 (pdf-font-attributes pdf-state))))))
+                 (pdf-font-attributes pdf-state))
+        (maphash (lambda (font codes)
+                   (let ((use (gethash font uses)))
+                     (when use (dolist (code codes) (pb::mark-char use code)))))
+                 (pdf-included-characters pdf-state))))))
+
+(defun include-character (font code)
+  "pdf_mark_char, which does not make the font known to the back end."
+  (let ((use (gethash font (pb::font-uses (backend)))))
+    (if use
+        (pb::mark-char use code)
+        (push code (gethash font (pdf-included-characters pdf-state))))))
 
 (defun scan-include-chars ()
   (scan-font-ident)

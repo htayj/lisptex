@@ -50,7 +50,8 @@
                (:file "align")
                (:file "pages")
                (:file "fonts-families")
-               (:file "math"))
+               (:file "math")
+               (:file "pdf"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status
