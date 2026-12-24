@@ -172,6 +172,11 @@ substitutions into ligatures that undo each other, and LuaTeX never leaves the l
   (destructuring-bind (i a b) atom
     (let* ((request (otf-request (pick fonts i) (+ a (floor i 7))))
            (features (otf-feature-list modes atom extra))
+           ;; A bitmap colour font in harf mode makes images with the img library, which belongs
+           ;; to the PDF backend; in DVI mode luahbtex ends some of those runs with a signal.
+           (features (if (search "notocoloremoji" request :test #'char-equal)
+                         (substitute "mode=node" "mode=harf" features :test #'string=)
+                         features))
            (spec (format nil "~A~@[:~{~A~^;~}~]" request features)))
       (format nil "\\deffont{f~D}=~A~A " index
               (if (zerop (mod b 4)) (format nil "{~A}" spec) (format nil "\"~A\"" spec))
