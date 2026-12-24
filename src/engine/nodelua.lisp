@@ -517,40 +517,6 @@ the new \\prevdepth or NIL."
     (nl:close-node-library node-library)
     (setf node-library nil)))
 
-(defparameter *font-function-frames*
-  "local font = ...
-local pcall, error, type, next, load = pcall, error, type, next, load
-local pack, unpack, find, sub, gsub = table.pack, table.unpack, string.find, string.sub, string.gsub
-local getinfo = type(debug) == 'table' and debug.getinfo
-local raw = {}
-for name, f in next, font do
-  if type(f) == 'function' then raw[name] = f end
-end
-for name in next, raw do
-  local inner = load('local raw, pack = ... return function(...) local r = pack(raw.' .. name
-    .. '(...)) return r end', '=[texlib font]')(raw, pack)
-  font[name] = function(...)
-    local ok, r = pcall(inner, ...)
-    if ok then return unpack(r, 1, r.n) end
-    if type(r) == 'string' then
-      local a, b = find(r, '^%[texlib font%]:%d+: ')
-      if b then
-        r = sub(r, b + 1)
-        local info = getinfo and getinfo(1, 'n')
-        if info and info.namewhat == 'metamethod' then
-          r = gsub(r, \"to '\" .. name .. \"'\", \"to '\" .. info.name .. \"'\", 1)
-        end
-        error(r, 2)
-      end
-    end
-    error(r, 0)
-  end
-end
-"
-  "Each function of the font table gets a frame of its own, so that it has its name in error
-messages and tracebacks as a C function of LuaTeX has; the functions of lisptex-lua lose theirs
-when they raise an error.")
-
 (defun guard-font-functions (state)
   "Put the functions of the font table behind CALL-GUARDED, so that a fatal error in one of them
 ends the run without a Lisp exit through Lua's frames."
@@ -561,9 +527,6 @@ ends the run without a Lisp exit through Lua's frames."
                (lua:lua-push-function
                 state (guarded-function (lambda (state) (funcall function font-table state))))
                (lua:lua-set-field state -2 name)))
-    (lua:lua-load-string state *font-function-frames* :chunk-name "=[texlib font]")
-    (lua:lua-push-value state -2)
-    (lua:lua-pcall state 1 0)
     (lua:lua-get-field state lua:+lua-registryindex+ "tex.fonts")
     (lua:lua-get-field state -2 "getfont")
     (lua:lua-set-field state -2 "__index")
