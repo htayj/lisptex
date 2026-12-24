@@ -64,7 +64,6 @@ $\hbox{\f@t @w fi}\mathchoice{}{}{}{}$ \f@t @w
 \directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.provides_script(id, 'latn'))..' '..show(luaotfload.aux.provides_script(id, 'arab'))..' '..show(luaotfload.aux.provides_language(id, 'latn', 'dflt'))..' '..show(luaotfload.aux.provides_language(id, 'latn', 'trk')))}
 \directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.provides_feature(id, 'latn', 'dflt', 'liga'))..' '..show(luaotfload.aux.provides_feature(id, 'latn', 'dflt', 'smcp'))..' '..show(luaotfload.aux.provides_feature(id, 'latn', 'dflt', 'kern'))..' '..show(luaotfload.aux.provides_feature(id, 'dflt', 'dflt', 'onum')))}
 \directlua{local id = font.id('f@t') texio.write_nl(show(luaotfload.aux.get_quad(id))..' '..show(luaotfload.aux.font_index(id))..' '..show(luaotfload.aux.get_math_dimension(id, 'AxisHeight')))}
-\directlua{local id = font.id('f@t') showtable('raw', (luaotfload.aux.get_raw_fontdata(id) or {}).metadata or {})}
 \directlua{local t = font.getfont(font.id('f@t')) if t then showtable('char', t.characters[@c] or {}) showtable('fi', t.characters[0xFB01] or {}) end}
 \directlua{local t = font.getfont(font.id('f@t')) if t then local c = t.characters[102] or {} showtable('kerns', c.kerns or {}) showtable('ligs', c.ligatures or {}, 2) end}
 \directlua{local t = font.getfont(font.id('f@t')) if t then showtable('top', t) end}

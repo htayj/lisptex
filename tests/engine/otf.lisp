@@ -36,7 +36,17 @@
     "\\outputmode=0"
     "\\directlua{pdf = pdf or {}}"
     "\\input luaotfload.sty"
-    "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}"))
+    "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}"
+    "\\newbox\\otfbox \\newcount\\otflevel"
+    "\\directlua{luatexbase.create_callback('pre_shipout_filter', 'list')}"
+    "\\let\\otfshipout\\shipout"
+    "\\protected\\def\\shipout{\\otflevel=\\currentgrouplevel \\afterassignment\\otftest\\setbox\\otfbox}"
+    "\\def\\otftest{\\ifnum\\otflevel<\\currentgrouplevel \\expandafter\\aftergroup\\fi\\otfship}"
+    "\\def\\otfship{\\directlua{local head = tex.getbox(\\the\\otfbox)"
+    " local result = luatexbase.call_callback('pre_shipout_filter', head)"
+    " if not (result == head) then tex.setbox(\\the\\otfbox, result or nil) end}\\otfshipout\\box\\otfbox}")
+  "What luatex.ini reads, DVI output and luaotfload. In DVI mode luaotfload wants the callback
+pre_shipout_filter, which only LaTeX has; the last lines give \\shipout what LaTeX's does.")
 
 (defparameter *otf-fonts*
   '(("lmroman10-regular.otf" "Latin Modern Roman")
@@ -331,7 +341,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
   (otf-verdict source :cold t))
 
 (def-generator otf-atoms ()
-  (generator (tuple (builder-atoms) (builder-atoms))))
+  (generator (tuple (builder-atoms) (builder-atoms) (builder-atoms))))
 
 (defmacro define-otf-family (name render &optional (verdict '#'otf-verdict))
   `(define-test ,name
@@ -371,7 +381,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
   (otf-program *odd-fonts* '("node" "harf" "node" "base")
                #("otf-fallback" "otf-fallback" "otf-queries" "otf-text" "otf-fallback" "otf-scripts")
                atoms :engine "luahbtex"
-               :setup (otf-section "otf-fallback-setup")))
+               :setup (coerce (otf-section "otf-fallback-setup") (quote list))))
 
 (defun spacing-feature (atom)
   (destructuring-bind (i a b) atom
@@ -487,7 +497,6 @@ files it adds under KEY. One run per font keeps the reference and this process s
     "\\Umathcode`\\/=\"0 \"0 \"2F \\Umathcode`\\|=\"0 \"0 \"7C \\Umathcode`\\!=\"5 \"0 \"21 "
     "\\Udelcode`\\(=\"0 \"28 \\Udelcode`\\)=\"0 \"29 \\Udelcode`\\[=\"0 \"5B \\Udelcode`\\]=\"0 \"5D "
     "\\Udelcode`\\|=\"0 \"7C \\Udelcode`\\/=\"0 \"2F \\Udelcode`\\<=\"0 \"27E8 \\Udelcode`\\>=\"0 \"27E9 "
-    "\\Udelcode`\\.=-1 "
     "\\Umathchardef\\alpha=\"0 \"0 \"1D6FC \\Umathchardef\\sum=\"1 \"0 \"2211 "
     "\\Umathchardef\\int=\"1 \"0 \"222B \\Umathchardef\\times=\"2 \"0 \"D7 "
     "\\Umathchardef\\in=\"3 \"0 \"2208 \\Umathchardef\\infty=\"0 \"0 \"221E "
