@@ -1,0 +1,20 @@
+\documentclass{article}
+\ExplSyntaxOn
+\seq_new:N \l_demo_seq \prop_new:N \l_demo_prop
+\NewDocumentCommand \demo { m o } {
+  \seq_set_split:Nnn \l_demo_seq { , } { #1 }
+  \seq_sort:Nn \l_demo_seq { \int_compare:nNnTF { ##1 } > { ##2 } { \sort_return_swapped: } { \sort_return_same: } }
+  \seq_use:Nn \l_demo_seq { ~<~ } \IfValueT {#2} { ~(#2) } \par }
+\NewDocumentCommand \calc { m } { \fp_eval:n { #1 } }
+\NewDocumentCommand \subst { m } { \tl_set:Nn \l_tmpa_tl { #1 }
+  \regex_replace_all:nnN { ([a-c])(\d) } { \2\1 } \l_tmpa_tl \tl_use:N \l_tmpa_tl }
+\NewDocumentCommand \case { m } { \text_uppercase:n { #1 }~\text_titlecase_first:n { #1 } }
+\NewDocumentCommand \props { } { \prop_set_from_keyval:Nn \l_demo_prop { a=1, b=2 }
+  \prop_map_inline:Nn \l_demo_prop { ##1~is~##2;~ } }
+\sys_gset_rand_seed:n { 42 }
+\NewDocumentCommand \dice { } { \int_rand:nn { 1 } { 6 } }
+\ExplSyntaxOff
+\begin{document}
+\demo{5,3,11,7}[sorted]
+\calc{sqrt(2)*sin(1)+2**10}, \subst{a1 b2 c3 d4}, \case{straße éa}, \props, \dice\dice\dice.
+\end{document}

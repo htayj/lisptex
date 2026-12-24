@@ -1,0 +1,15 @@
+\documentclass{article}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\hypersetup{pdftitle={Links — täst},pdfauthor={A. Uthor},pdfkeywords={one, two}}
+\begin{document}
+\tableofcontents
+\section{First \texorpdfstring{$x^2$}{x squared}}\label{one}
+To \ref{two}, \autoref{two}, \hyperref[two]{by text}, \url{https://example.org/a_b?c=d%20e},
+\href{mailto:nobody@example.org}{mail}, \hypertarget{here}{a target}.\footnote{A note with a link
+to \pageref{one}.}
+\newpage
+\section{Second}\label{two}\subsection{Sub ünïcode}
+Back to \nameref{one} and \hyperlink{here}{there}.
+\begin{equation}\label{e}a=b\end{equation}Equation \ref{e}.
+\begin{Form}\TextField[name=t,width=3cm]{Field:}\CheckBox[name=c]{Check}\end{Form}
+\end{document}

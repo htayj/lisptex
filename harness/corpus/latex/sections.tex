@@ -1,0 +1,23 @@
+\documentclass[11pt,a4paper]{article}
+\title{Sections and references}\author{A. Uthor\thanks{Of nowhere.} \and B. Riter}
+\date{9 September 2001}
+\begin{document}
+\maketitle
+\begin{abstract}A document whose references need a second and a third run.\end{abstract}
+\tableofcontents
+\section{Introduction}\label{sec:intro}
+See section~\ref{sec:end} on page~\pageref{sec:end}, and equation~(\ref{eq:one}).
+\subsection{Background}\label{sec:back}
+Words of background\footnote{With a note.} that \emph{lead} to \textbf{somewhere}.
+\begin{equation}\label{eq:one}\int_0^1 x\,dx=\frac12\end{equation}
+\subsubsection{Details}
+\paragraph{A paragraph} has its own heading.
+\newpage
+\section{Conclusion}\label{sec:end}
+As section~\ref{sec:back} said on page~\pageref{sec:back}.
+\appendix
+\section{An appendix}
+Its entries make the table of contents longer than a page, which moves everything after it.
+\newcount\n\loop\ifnum\n<50 \advance\n by 1 \subsection{Item \the\n}Text.\repeat\newpage\section*{Without a number}\addcontentsline{toc}{section}{Without a number}
+End.
+\end{document}

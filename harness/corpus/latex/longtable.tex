@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage{longtable,multicol,array,booktabs}
+\begin{document}
+\begin{multicols}{3}[\section{Columns}]
+\newcount\n\loop\ifnum\n<12 \advance\n by 1
+Sentence \the\n\ of the text fills these columns, which have to be balanced at the end.
+\repeat
+\end{multicols}
+\begin{longtable}{>{\bfseries}l r p{5cm}}
+\caption{A long table}\\\toprule Name&Value&Text\\\midrule\endfirsthead
+\toprule Name&Value&continued\\\midrule\endhead\bottomrule\endfoot
+Row 1&1&Text\\
+Row 2&4&Text\\
+Row 3&9&Text\\
+Row 4&16&Some more text for this row, enough for two lines of it.\\
+Row 5&25&Text\\
+Row 6&36&Text\\
+Row 7&49&Text\\
+Row 8&64&Some more text for this row, enough for two lines of it.\\
+Row 9&81&Text\\
+Row 10&100&Text\\
+Row 11&121&Text\\
+Row 12&144&Some more text for this row, enough for two lines of it.\\
+Row 13&169&Text\\
+Row 14&196&Text\\
+Row 15&225&Text\\
+Row 16&256&Some more text for this row, enough for two lines of it.\\
+Row 17&289&Text\\
+Row 18&324&Text\\
+Row 19&361&Text\\
+Row 20&400&Some more text for this row, enough for two lines of it.\\
+Row 21&441&Text\\
+Row 22&484&Text\\
+Row 23&529&Text\\
+Row 24&576&Some more text for this row, enough for two lines of it.\\
+Row 25&625&Text\\
+Row 26&676&Text\\
+Row 27&729&Text\\
+Row 28&784&Some more text for this row, enough for two lines of it.\\
+Row 29&841&Text\\
+Row 30&900&Text\\
+Row 31&961&Text\\
+Row 32&1024&Some more text for this row, enough for two lines of it.\\
+Row 33&1089&Text\\
+Row 34&1156&Text\\
+Row 35&1225&Text\\
+Row 36&1296&Some more text for this row, enough for two lines of it.\\
+Row 37&1369&Text\\
+Row 38&1444&Text\\
+Row 39&1521&Text\\
+Row 40&1600&Some more text for this row, enough for two lines of it.\\
+Row 41&1681&Text\\
+Row 42&1764&Text\\
+Row 43&1849&Text\\
+Row 44&1936&Some more text for this row, enough for two lines of it.\\
+Row 45&2025&Text\\
+Row 46&2116&Text\\
+Row 47&2209&Text\\
+Row 48&2304&Some more text for this row, enough for two lines of it.\\
+Row 49&2401&Text\\
+Row 50&2500&Text\\
+Row 51&2601&Text\\
+Row 52&2704&Some more text for this row, enough for two lines of it.\\
+Row 53&2809&Text\\
+Row 54&2916&Text\\
+Row 55&3025&Text\\
+Row 56&3136&Some more text for this row, enough for two lines of it.\\
+Row 57&3249&Text\\
+Row 58&3364&Text\\
+Row 59&3481&Text\\
+Row 60&3600&Some more text for this row, enough for two lines of it.\\
+\end{longtable}
+\end{document}

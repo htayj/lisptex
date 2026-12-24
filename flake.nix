@@ -16,6 +16,27 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
+      # The l3build tests of the releases of LaTeX and L3 that the oracle has, and the few .lvt files
+      # that TeX Live itself contains. Used by scripts/test/import-lvt.sh.
+      packages = forAllSystems (pkgs: {
+        lvt-tests = pkgs.linkFarm "lisptex-lvt-tests" {
+          latex2e = pkgs.fetchFromGitHub {
+            owner = "latex3";
+            repo = "latex2e";
+            tag = "release-2025-11-01";
+            hash = "sha256-YQzQhlxpSCDPb7Nowh00Ym3xlT+xz0CE4mAfce9G4qw=";
+          };
+          latex3 = pkgs.fetchFromGitHub {
+            owner = "latex3";
+            repo = "latex3";
+            tag = "2026-01-19";
+            hash = "sha256-jO1qWBM4eYQhtTqofxtUpVDCWn5DMeYlcU4GAUFtKF0=";
+          };
+          multiexpand = pkgs.texlive.pkgs.multiexpand.texdoc;
+          fontscripts = pkgs.texlive.pkgs.fontscripts.tex;
+        };
+      });
+
       devShells = forAllSystems (pkgs:
         let
           sbclWithPackages = pkgs.sbcl.withPackages (ps: [
@@ -51,7 +72,13 @@
                 "Libs: -L$out/lib -llua" "Cflags: -I$out/include" > $out/lib/pkgconfig/lua.pc
             '';
           };
-          texliveOracle = pkgs.texliveSmall.withPackages (ps: [ ps.collection-fontutils ]);
+          texliveOracle = pkgs.texliveSmall.withPackages (ps: [
+            ps.collection-fontutils
+            ps.l3build
+            ps.lualatex-math
+            ps.tex-gyre
+            ps.tex-gyre-math
+          ]);
           lualibsModules = pkgs.callPackage ./src/lualibs/modules.nix {
             src = pkgs.texlive.bin.luatex.src;
             inherit texlua;

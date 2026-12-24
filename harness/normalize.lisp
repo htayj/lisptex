@@ -1,6 +1,7 @@
 (in-package :lisptex.harness)
 
-(defconstant +print-line-width+ 79)
+(defparameter *print-line-widths* '(79 80)
+  "Where LuaTeX breaks lines on the terminal and, by an off-by-one of its own, strings in the log.")
 
 (defun split-lines (text)
   (loop with start = 0
@@ -55,7 +56,7 @@ Return the end position and the number of newlines skipped, or NIL."
                (cond ((digit-char-p character 16)
                       (incf digits))
                      ((and (char= character #\Newline)
-                           (= +print-line-width+ (- position line-start))
+                           (member (- position line-start) *print-line-widths*)
                            (< (1+ position) (length text))
                            (digit-char-p (char text (1+ position)) 16)))
                      (t (return)))
@@ -65,10 +66,10 @@ Return the end position and the number of newlines skipped, or NIL."
 (defun mask-addresses (text)
   (with-output-to-string (output)
     (loop with position = 0
-          for candidate = (search ": 0x" text :start2 position)
+          for candidate = (position #\: text :start position)
           while candidate
-          do (let* ((digits (+ candidate 4))
-                    (end (address-end text digits)))
+          do (let* ((digits (or (match-wrapped ": 0x" text candidate) (1+ candidate)))
+                    (end (and (> digits (1+ candidate)) (address-end text digits))))
                (write-string text output :start position :end digits)
                (cond (end
                       (write-string "<ADDRESS>" output)

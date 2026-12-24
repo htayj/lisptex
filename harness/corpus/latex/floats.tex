@@ -1,0 +1,22 @@
+\documentclass{article}
+\begin{document}
+\listoffigures\listoftables
+\section{Lists}
+\begin{itemize}\item One \item Two\begin{enumerate}\item a \item b\label{it}\end{enumerate}
+\item[$\star$] Three\end{itemize}
+\begin{description}\item[Term] The text of the term, long enough to go on to the next line of the
+paragraph.\item[Other] Short.\end{description}
+Item \ref{it}, figure~\ref{fig}, table~\ref{tab}.
+\begin{figure}[ht]\centering\fbox{\begin{minipage}{5cm}\centering A box\end{minipage}}
+\caption{A figure}\label{fig}\end{figure}
+\begin{table}[b]\centering\caption{A table with rules}\label{tab}
+\begin{tabular}{|l|c|r@{.}l|p{3cm}|}\hline
+left&centre&3&14&A paragraph in a cell\\\cline{2-4}
+\multicolumn{2}{|c|}{both}&10&0&x\\\hline\hline a&b&0&5&y\\\hline\end{tabular}\end{table}
+\begin{figure}[p]\centering\rule{4cm}{2cm}\caption[Short]{On a page of floats}\end{figure}
+\begin{quote}A quotation.\end{quote}\begin{verbatim}
+  \verbatim   text %$#
+\end{verbatim}
+\begin{tabbing}one\quad\=two\quad\=three\\\>second\\\>\>third\end{tabbing}
+\marginpar{In the margin}\newpage Last page.
+\end{document}
