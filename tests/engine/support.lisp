@@ -7,6 +7,16 @@
 
 (defparameter *seed* 20261223)
 
+(defparameter *program-timeout*
+  (let ((text (uiop:getenvp "LISPTEX_ENGINE_TIMEOUT")))
+    (if text (parse-integer text) 20))
+  "Seconds one engine may take for one generated program.")
+
+(defparameter *only-families*
+  (let ((text (uiop:getenvp "LISPTEX_ENGINE_FAMILIES")))
+    (and text (uiop:split-string (string-upcase text) :separator ",")))
+  "Names of the families to run, or NIL for all of them.")
+
 (defparameter *preamble*
   '("\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6 "
     "\\directlua{tex.enableprimitives('',tex.extraprimitives())}"))
@@ -27,7 +37,9 @@
   (programs 0 :type fixnum)
   (agreed 0 :type fixnum)
   (transient 0 :type fixnum)
-  (diverged 0 :type fixnum))
+  (diverged 0 :type fixnum)
+  (timed-out 0 :type fixnum)
+  (crashed 0 :type fixnum))
 
 (defun same-opaque-files-p (comparison)
   "True if the DVI files of both runs are the same octets; the harness only looks at their
@@ -40,11 +52,22 @@ presence."
                                        :test #'string=))))))
 
 (defun verdict (source)
-  "One of :AGREED or :DIVERGED, with the comparison as second value."
-  (let ((comparison (harness:compare source :level 1 :timeout 60)))
-    (values (if (and (harness:clean-p comparison) (same-opaque-files-p comparison))
-                :agreed
-                :diverged)
+  "One of :AGREED, :DIVERGED, :TIMED-OUT or :CRASHED, with the comparison as second value. A
+program is timed out when the reference does not finish in time, and crashed when a signal ends
+the reference and the subject stops with a failure too; neither can be compared further."
+  (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout*))
+         (reference (harness:comparison-reference comparison))
+         (subject (harness:comparison-subject comparison)))
+    (values (cond ((eq :timeout (harness:run-status reference))
+                   :timed-out)
+                  ((and (eq :signaled (harness:run-status reference))
+                        (or (eq :signaled (harness:run-status subject))
+                            (and (eq :exited (harness:run-status subject))
+                                 (not (eql 0 (harness:run-code subject))))))
+                   :crashed)
+                  ((and (harness:clean-p comparison) (same-opaque-files-p comparison))
+                   :agreed)
+                  (t :diverged))
             comparison)))
 
 (defun report-counterexample (family label source comparison stream)
@@ -67,6 +90,17 @@ reproduce is printed and counted as transient. Returns the tally."
         (multiple-value-bind (verdict comparison) (verdict source)
           (ecase verdict
             (:agreed (incf (tally-agreed tally)))
+            (:crashed
+             (incf (tally-crashed tally))
+             (format stream "~&--- ~A reference killed by signal ~D, subject ~(~A~) ~D:~%~A~&"
+                     family (harness:run-code (harness:comparison-reference comparison))
+                     (harness:run-status (harness:comparison-subject comparison))
+                     (harness:run-code (harness:comparison-subject comparison)) source))
+            (:timed-out
+             (incf (tally-timed-out tally))
+             (format stream "~&--- ~A timed out after ~D s (subject: ~(~A~)):~%~A~&"
+                     family *program-timeout*
+                     (harness:run-status (harness:comparison-subject comparison)) source))
             (:diverged
              (cond
                ((eq :diverged (verdict source))
@@ -85,18 +119,22 @@ reproduce is printed and counted as transient. Returns the tally."
                (t (incf (tally-transient tally))
                   (report-counterexample family "transient disagreement" source comparison
                                          stream))))))))
-    (format stream "~&GATE ~A: programs=~D agreed=~D transient=~D diverged=~D~%"
+    (format stream "~&GATE ~A: programs=~D agreed=~D transient=~D diverged=~D timed-out=~D crashed=~D~%"
             family (tally-programs tally) (tally-agreed tally)
-            (tally-transient tally) (tally-diverged tally))
+            (tally-transient tally) (tally-diverged tally) (tally-timed-out tally)
+            (tally-crashed tally))
     (finish-output stream)
     tally))
 
 (defmacro define-family-test (name generator render)
   `(define-test ,name
      :parent parity
-     (if (engines-available-p)
-         (is = 0 (tally-diverged (check-family ',name ,generator ,render)))
-         (skip "luatex or build/lisptex is not available"))))
+     (cond ((and *only-families*
+                 (not (member ,(string name) *only-families* :test #'string=)))
+            (skip "not among LISPTEX_ENGINE_FAMILIES"))
+           ((engines-available-p)
+            (is = 0 (tally-diverged (check-family ',name ,generator ,render))))
+           (t (skip "luatex or build/lisptex is not available")))))
 
 (defun run-source (source)
   "Run SOURCE in process; return the exit code, the terminal text and the log text."

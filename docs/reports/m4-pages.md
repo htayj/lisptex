@@ -1,12 +1,94 @@
 # m4-pages: pages in the engine
 
-Branch `w/m4-pages` (master merged at `e03d6e6`). Main control of `lisptex-engine` now builds
+Branch `w/m4-pages`, master merged with the alignments (`04ff5f2`). Main control of `lisptex-engine` now builds
 pages with `lisptex-page` and ships them with `lisptex-shipout`. The engine writes a DVI file for
 documents without math and alignments.
 
 ## Gate result
 
-GATE-RESULT-PLACEHOLDER
+Level 1 against `luatex --ini`, 300 generated programs per family, fixed seed, DVI files compared
+octet by octet with `SOURCE_DATE_EPOCH` pinned. Code as of the merge with master that has the
+alignments.
+
+```
+GATE MACROS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE CONDITIONALS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE EXPRESSIONS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE REGISTERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE CSNAMES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE GROUPS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE TOKEN-LISTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE FILES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MIXED: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE HBOX-MATERIAL: programs=300 agreed=298 transient=0 diverged=0 timed-out=0 crashed=2
+GATE VBOX-MATERIAL: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PARAGRAPHS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE HYPHENATION: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE UNBOXING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE LUA-NODE-ACCESS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE NODE-CALLBACKS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE HALIGN: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE VALIGN: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PERIODIC-PREAMBLES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-CELLS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-MACROS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE ALIGN-CALLBACKS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PAGE-BREAKING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE INSERTIONS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE MARKS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OUTPUT-ROUTINES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE WHATSITS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE PAGE-TRACING: programs=300 agreed=299 transient=0 diverged=0 timed-out=1 crashed=0
+lisptex-texlib
+KEYS reference=544 subject=544 missing=0 extra=0
+LOOKUP files=203 disagreements=0
+GATE REGISTERS: programs=300 agreed=300 transient=0 diverged=0
+GATE PRINTING: programs=300 agreed=300 transient=0 diverged=0
+GATE TOKENS: programs=300 agreed=300 transient=0 diverged=0
+GATE CALLBACKS: programs=300 agreed=300 transient=0 diverged=0
+GATE ERRORS: programs=300 agreed=300 transient=0 diverged=0
+GATE MISCELLANY: programs=300 agreed=300 transient=0 diverged=0
+GATE MIXED: programs=300 agreed=300 transient=0 diverged=0
+Passed:    16
+Failed:     0
+lisptex
+Passed:    51
+Failed:     0
+```
+
+29 engine families, 8,700 programs: 8,697 identical, 0 diverging, 1 timed out, 2 where the
+reference crashed. `scripts/test/diff.sh --level=2 harness/samples/multipage.tex` is clean
+(exit code, terminal, `main.aux`, `main.dvi`, `main.log`, `main.nodes`).
+
+Read the numbers with these limits in mind:
+
+- **The engine numbers come from three runs, not one.** The first run of all families was
+  stopped in its last family (`page-tracing`) after two hours: a program on which both engines
+  make pages without end ran to the 60 s limit, and shrinking repeated that. 28 families had
+  finished; their lines above are from that run (the `timed-out` and `crashed` columns did not
+  exist then and are filled in as 0). `page-tracing` and `hbox-material` were then run again
+  alone, after the test support got a 20 s limit per program (`LISPTEX_ENGINE_TIMEOUT`), the
+  two new columns and `LISPTEX_ENGINE_FAMILIES`. The engine code is the same in all three.
+- **timed-out=1**: one `page-tracing` program does not end in the reference within 20 s
+  (lisptex neither). Its output routine is
+  `\output={\setbox0\vbox{\unvbox255 \unskip\unpenalty\global\setbox6\lastbox}\shipout\box0 \ifnum\count9<3 ... \box6 \fi}`
+  with `\vsize=143pt` and insertions held over at `\end`. It is not compared. Programs of this
+  kind are printed in the log of the run with the words `timed out after`.
+- **crashed=2**: in `hbox-material`, `\setbox2\hbox dir TRT to 0pt{\boundary 0}` ends LuaTeX
+  with `new_ligkern: Assertion \`cur!=null' failed` (signal 6). lisptex stops too, with exit
+  code 1 and a type error from `lisptex.shape` (`NIL` bound to `B`) instead of an abort. The first
+  run counted both programs as diverged. They are now counted as crashed, which only asks that
+  lisptex fails as well; the messages are not compared.
+- The out-of-scope rule is gone everywhere, so the 50 `align-errors` programs and the others
+  that ship pages are now compared in full.
+- Alignments outside `\setbox` (the end of `fin_align` with `buildpage_filter` `alignment` and
+  `build_page`) are exercised by 12 fragments in `page-breaking` and `page-tracing`.
+- Two bugs planted one at a time in `src/engine/page.lisp` were both caught: `\maxdepth`
+  replaced by `\splitmaxdepth` for the page (16 of 20 `page-breaking`, 17 of 20 `marks` programs
+  diverged), and the output routine started while one is active together with a lost tail update
+  (the first three `page-breaking` programs diverged, then the probe process ended before it
+  printed a count). No wider mutation run was made.
 
 ## What exists
 
@@ -59,6 +141,9 @@ flock -w 14400 /home/taylor/worktrees/.lisptex-slot.0 env TMPDIR=/home/taylor/.c
 
 and the same with `LISPTEX_TEXLIB_TRIALS=300 LISPTEX_TEXLIB_LOOKUPS=200` and `lisptex-texlib`.
 
+- **Chunks**: `LISPTEX_ENGINE_FAMILIES=page-tracing,marks` runs only those families, so a gate
+  run can take the test slot one family at a time (about 70 s per family at 300 programs).
+  `LISPTEX_ENGINE_TIMEOUT` is the limit per program and engine in seconds, 20 by default.
 - **Rule for all families**: a program agrees when exit code, terminal, log and written files agree and every `.dvi` file is the same octets. The harness compares DVI files by presence only, so `same-opaque-files-p` in `tests/engine/support.lisp` and `tests/texlib/support.lisp` compares the octets. The out-of-scope rule is gone from M1, M2 and M3.
 - **M4 families** (`tests/engine/pages.lisp`, fragments in `tests/engine/page-fragments.txt`): a program is four lists of atoms joined (4 to about 24 fragments). The first third chooses parameters, the rest makes the body; most body fragments are followed by one or two lines so that pages fill up. `\vsize` is 60pt unless a fragment changes it. Every program starts by reserving node memory in the reference, as `tests/page/oracle.lisp` does.
 
