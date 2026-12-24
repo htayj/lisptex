@@ -26,7 +26,7 @@
 
 - `scripts/test/diff.sh --level=N [--format=NAME] FILE.tex` compares lisptex with the reference: 1 text outputs, 2 also shipped-out node lists, 3 text outputs plus the PDF and DVI files. `--self` compares the reference with itself. `--help` lists the rest.
 - Level 3 gives each PDF or DVI file a verdict: `identical`, `same-structure`, `same-pixels` or `different`. The first two pass; `--accept=` changes that. The definitions are in docs/reports/m10-level3.md.
-- `scripts/test/corpus.sh [--tag=TAG]... [--level=N] [NAME]...` runs the documents of `harness/corpus`, with reruns until the auxiliary files are stable, and writes `build/corpus-summary.json`. Name a tag or a document while iterating; the whole corpus takes minutes.
+- `scripts/test/corpus.sh [--tag=TAG]... [--level=N] [NAME]...` runs the documents of `harness/corpus`, with reruns until the auxiliary files are stable, and writes `build/corpus-summary.json`. Name a tag or a document while iterating; the whole corpus takes about a minute without the `lvt` part.
 - Runs of the reference are cached in `~/.cache/lisptex-ref` (`LISPTEX_REF_CACHE`, `LISPTEX_REF_CACHE_MIB`). Use `--refresh` or `--no-cache` if a cached run is in doubt. The cache does not see changes to files that a document reads from outside its own inputs.
-- A new corpus document gets a line in `harness/corpus/manifest.lisp`. It must bring its inputs along, must not depend on the clock, `\randomseed`, the order of Lua's `pairs` or the run directory, and `corpus.sh --self NAME` must call it `identical`.
+- A new corpus document gets a line in `harness/corpus/manifest.lisp`. It must bring its inputs along, must not depend on the clock, `\randomseed`, the order of Lua's `pairs` or the run directory, and `corpus.sh --self NAME` must call it `identical`. If a package draws random numbers, give the document a `:seed`.
 - `scripts/test/import-lvt.sh` adds the l3build tests of LaTeX and L3 to the corpus under the tag `lvt`.
