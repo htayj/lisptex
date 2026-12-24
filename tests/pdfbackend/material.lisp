@@ -64,6 +64,9 @@
                             "link_attr" (field-tokens (text 3))
                             "action" (make-action (number 4) (number 5) (text 6) (text 7)
                                                   (number 8) (text 9)))))
+              ((is "register")
+               (make-whatsit shipout::+late-lua+
+                             "data" (format nil "pdf.registerannot(~d)" (nth (number 0) objects))))
               ((is "end") (make-whatsit 21))
               ((is "destination")
                (let ((node (sized 0 (make-whatsit 22 "named_id" (number 3) "dest_type" (number 5)
@@ -132,6 +135,9 @@ local make = markers
 function make.literal(f) local n = W('pdf_literal') n.mode = tonumber(f[2]) n.data = f[3] return n end
 function make.late(f) local n = W('pdf_late_literal') n.mode = tonumber(f[2]) n.data = f[3] return n end
 function make.object(f) local n = W('pdf_refobj') n.objnum = objects[f[2] + 1] return n end
+function make.register(f)
+  local n = W('late_lua') n.data = 'pdf.registerannot(' .. objects[f[2] + 1] .. ')' return n
+end
 function make.annotation(f)
   local n = sized(W('pdf_annot'), f, 2)
   n.objnum = pdf.reserveobj('annot') n.data = f[5]

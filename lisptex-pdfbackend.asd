@@ -30,7 +30,7 @@
 
 (defsystem "lisptex-pdfbackend/tests"
   :depends-on ("lisptex-pdfbackend" "lisptex-shipout/tests"
-               "lisptex-pdfimage/tests" "parachute" "check-it")
+               "lisptex-pdfimage/tests" "lisptex-fontlib" "parachute" "check-it")
   :pathname "tests/pdfbackend/"
   :serial t
   :components ((:file "package")
@@ -40,7 +40,8 @@
                (:file "images")
                (:file "oracle")
                (:file "properties")
-               (:file "examples"))
+               (:file "examples")
+               (:file "packets"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status
