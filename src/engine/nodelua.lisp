@@ -493,7 +493,10 @@ the new \\prevdepth or NIL."
           (nl:library-hook library :fatal-error)
           (lambda (tag message) (call-guarded #'normal-error (list tag message)))
           (nl:library-hook library :warning)
-          (lambda (tag message) (normal-warning tag message)))
+          (lambda (tag message) (normal-warning tag message))
+          (nl:library-hook library :mlist-to-hlist) #'lua-mlist-to-hlist
+          (nl:library-hook library :family-font) #'lua-family-font
+          (nl:library-hook library :make-extensible) #'lua-make-extensible)
     (setf lang-binding
           (lk:install-lang-library
            state

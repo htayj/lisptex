@@ -97,7 +97,9 @@
    :level (cur-level)
    :prev-graf prev-graf
    :last-line-fill last-line-fill
-   :directions '()))
+   :directions (loop for node = dir-save then (nd:node-next node)
+                     while node
+                     collect (nd:dir-direction node))))
 
 (defmacro with-linebreak-errors (&body body)
   `(handler-case (handler-bind ((lb:infinite-shrinkage #'report-infinite-shrinkage))
@@ -169,6 +171,12 @@
                                             display (nd:local-par-direction first))
                                            (make-instance 'nest-builder)
                                            :final-par-glue final-par-glue))))
+              (nd:flush-node-list dir-save)
+              (setf dir-save nil)
+              (dolist (direction (reverse (lb:result-directions result)))
+                (let ((node (new-dir direction)))
+                  (setf (nd:node-next node) dir-save
+                        dir-save node)))
               (setf prev-graf (lb:result-prev-graf result)
                     just-box (lb:result-last-box result)))))
         (nd:flush-node temp-head)

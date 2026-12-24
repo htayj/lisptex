@@ -1,0 +1,922 @@
+== setup
+\catcode`\^=7 \catcode`\_=8 \catcode`\$=3 \catcode`\~=13
+\font\fiverm=cmr5 \font\teni=cmmi10 \font\seveni=cmmi7 \font\fivei=cmmi5
+\font\tensy=cmsy10 \font\sevensy=cmsy7 \font\fivesy=cmsy5 \font\tenex=cmex10
+\font\tenbf=cmbx10 \font\sevenbf=cmbx7
+\skewchar\teni='177 \skewchar\seveni='177 \skewchar\fivei='177
+\skewchar\tensy='60 \skewchar\sevensy='60 \skewchar\fivesy='60
+\textfont0=\tenrm \scriptfont0=\sevenrm \scriptscriptfont0=\fiverm
+\textfont1=\teni \scriptfont1=\seveni \scriptscriptfont1=\fivei
+\textfont2=\tensy \scriptfont2=\sevensy \scriptscriptfont2=\fivesy
+\textfont3=\tenex \scriptfont3=\tenex \scriptscriptfont3=\tenex
+\textfont4=\tenbf \scriptfont4=\sevenbf \scriptscriptfont4=\sevenbf
+\thinmuskip=3mu \medmuskip=4mu plus 2mu minus 4mu \thickmuskip=5mu plus 5mu
+\mathcode`\+="202B \mathcode`\-="2200 \mathcode`\=="303D \mathcode`\<="313C \mathcode`\>="313E
+\mathcode`\(="4028 \mathcode`\)="5029 \mathcode`\[="405B \mathcode`\]="505D
+\mathcode`\,="613B \mathcode`\;="603B \mathcode`\.="013A \mathcode`\/="013D \mathcode`\|="026A
+\mathcode`\!="5021
+\delcode`\(="028300 \delcode`\)="029301 \delcode`\[="05B302 \delcode`\]="05D303
+\delcode`\|="26A30C \delcode`\/="02F30E \delcode`\<="26830A \delcode`\>="26930B
+\delimiterfactor=901 \delimitershortfall=5pt \nulldelimiterspace=1.2pt \scriptspace=0.5pt
+\relpenalty=500 \binoppenalty=700 \abovedisplayskip=12pt plus 3pt minus 9pt
+\belowdisplayskip=12pt plus 3pt minus 9pt \abovedisplayshortskip=0pt plus 3pt
+\belowdisplayshortskip=7pt plus 3pt minus 4pt \predisplaypenalty=10000
+\mathchardef\alpha="010B \mathchardef\sum="1350 \mathchardef\int="1352 \mathchardef\times="2202
+\mathchardef\in="3232 \mathchardef\infty="0231 \def\sqrt{\radical"270370 }
+\setbox1\hbox{ab\kern3pt\hskip 2pt plus 1pt}
+== params
+\thinmuskip=@smu
+\medmuskip=@smu plus @tmu
+\thickmuskip=@smu minus @tmu
+\delimiterfactor=@a
+\delimitershortfall=@d
+\nulldelimiterspace=@e
+\scriptspace=@d
+\mathsurround=@e
+\relpenalty=@n
+\binoppenalty=@n
+\prerelpenalty=@n
+\prebinoppenalty=@n
+\mathpenaltiesmode=1
+\mathitalicsmode=@t
+\mathscriptsmode=@t
+\mathnolimitsmode=@s
+\mathdelimitersmode=@s
+\mathrulesmode=1
+\mathrulesfam=@t
+\mathrulethicknessmode=@t
+\mathscriptboxmode=@t
+\mathscriptcharmode=@t
+\mathdefaultsmode=1
+\mathflattenmode=@a
+\mathsurroundmode=@s
+\mathsurroundskip=@e plus 1pt
+\fam=@t
+\fam=1
+\variablefam=@t
+\Umathquad\textstyle=@e
+\Umathaxis\displaystyle=@d
+\Umathaxis\textstyle=@d
+\Umathoperatorsize\displaystyle=@e
+\Umathoverbarkern\textstyle=@d
+\Umathoverbarrule\textstyle=@d
+\Umathoverbarvgap\crampedtextstyle=@d
+\Umathunderbarkern\textstyle=@d
+\Umathunderbarrule\textstyle=@d
+\Umathunderbarvgap\textstyle=@d
+\Umathradicalkern\textstyle=@d
+\Umathradicalrule\textstyle=@d
+\Umathradicalvgap\textstyle=@d
+\Umathradicaldegreebefore\textstyle=@d
+\Umathradicaldegreeafter\textstyle=@d
+\Umathradicaldegreeraise\textstyle=@a
+\Umathstackvgap\textstyle=@d
+\Umathstacknumup\textstyle=@d
+\Umathstackdenomdown\textstyle=@d
+\Umathfractionrule\textstyle=@d
+\Umathfractionnumvgap\textstyle=@d
+\Umathfractionnumup\textstyle=@d
+\Umathfractiondenomvgap\textstyle=@d
+\Umathfractiondenomdown\textstyle=@d
+\Umathfractiondelsize\textstyle=@e
+\Umathskewedfractionhgap\textstyle=@d
+\Umathskewedfractionvgap\textstyle=@d
+\Umathlimitabovevgap\textstyle=@d
+\Umathlimitabovebgap\textstyle=@d
+\Umathlimitabovekern\textstyle=@d
+\Umathlimitbelowvgap\textstyle=@d
+\Umathlimitbelowbgap\textstyle=@d
+\Umathlimitbelowkern\textstyle=@d
+\Umathnolimitsubfactor\textstyle=@a
+\Umathnolimitsupfactor\textstyle=@a
+\Umathunderdelimitervgap\textstyle=@d
+\Umathunderdelimiterbgap\textstyle=@d
+\Umathoverdelimitervgap\textstyle=@d
+\Umathoverdelimiterbgap\textstyle=@d
+\Umathsubshiftdrop\scriptstyle=@d
+\Umathsupshiftdrop\scriptstyle=@d
+\Umathsubshiftdown\textstyle=@d
+\Umathsubsupshiftdown\textstyle=@d
+\Umathsubtopmax\textstyle=@d
+\Umathsupshiftup\textstyle=@d
+\Umathsupshiftup\crampedtextstyle=@d
+\Umathsupbottommin\textstyle=@d
+\Umathsupsubbottommax\textstyle=@d
+\Umathsubsupvgap\textstyle=@d
+\Umathspaceafterscript\textstyle=@d
+\Umathconnectoroverlapmin\textstyle=@d
+\Umathordordspacing\textstyle=@smu
+\Umathordopspacing\textstyle=@smu plus @tmu
+\Umathordbinspacing\textstyle=\thinmuskip
+\Umathordrelspacing\textstyle=\medmuskip
+\Umathordrelspacing\scriptstyle=@smu
+\Umathordopenspacing\textstyle=@smu
+\Umathordclosespacing\textstyle=@smu
+\Umathordpunctspacing\textstyle=@smu
+\Umathordinnerspacing\textstyle=@smu
+\Umathopordspacing\textstyle=@smu
+\Umathopopspacing\textstyle=@smu
+\Umathoprelspacing\textstyle=@smu
+\Umathopopenspacing\textstyle=@smu
+\Umathbinordspacing\textstyle=@smu
+\Umathbinopenspacing\textstyle=@smu
+\Umathrelordspacing\textstyle=@smu minus @tmu
+\Umathrelopenspacing\textstyle=@smu
+\Umathopenordspacing\textstyle=@smu
+\Umathopenopenspacing\textstyle=@smu
+\Umathcloseordspacing\textstyle=@smu
+\Umathclosebinspacing\textstyle=@smu
+\Umathcloserelspacing\textstyle=@smu
+\Umathclosepunctspacing\textstyle=@smu
+\Umathpunctordspacing\textstyle=@smu
+\Umathpunctrelspacing\scriptstyle=@smu
+\Umathinnerordspacing\textstyle=@smu
+\Umathinnerinnerspacing\textstyle=@smu
+\Umathinneropenspacing\crampedscriptstyle=@smu
+\begingroup\Umathquad\textstyle=@e \endgroup
+\begingroup\global\Umathaxis\textstyle=@d \endgroup
+\begingroup\Umathordrelspacing\textstyle=@smu \endgroup
+\begingroup\textfont2=\sevensy \endgroup
+\begingroup\global\scriptfont2=\fivesy \endgroup
+\textfont2=\sevensy
+\scriptfont2=\tensy
+\scriptscriptfont2=\sevensy
+\textfont3=\tenex
+\textfont3=\tensy
+\scriptfont3=\nullfont
+\textfont1=\tenit
+\textfont0=\tenbf
+\scriptfont1=\teni
+\textfont2=\tenrm
+\textfont7=\tenbf \fam=7
+\mathcode`\x="7141
+\mathcode`\a="0362
+\Umathcode`\y=3 1 "42
+\Umathcodenum`\b="2200062
+\mathcode`\+="8000 \catcode`\+=13 \def+{\mathbin{\hbox{p}}}\catcode`\+=12
+\delcode`\(="142362
+\Udelcode`\)=1 "63
+\delcode`\[=-1
+\Udelcodenum`\]="3000070
+\mathchardef\alpha="7163
+\Umathchardef\sum=1 3 "58
+\Umathcharnumdef\in="6600041
+\mathdir TRT
+\textdir TRT
+\mathdir TRT \textdir TRT
+\tracingcommands=2
+\tracingonline=1 \tracingrestores=1
+\mathoption old 1
+\noligs=1
+\nokerns=1
+\skewchar\teni=-1
+\skewchar\teni=`a
+\fontdimen22\tensy=@d
+\fontdimen8\tenex=@d
+\fontdimen@s\tensy=@d \textfont2=\tensy
+\fontdimen1@t\tenex=@d \textfont3=\tenex
+\everymath{\scriptstyle}
+\everymath{@s}
+\everymath{\fam0 }
+\attribute@s=@a
+== param-reads
+\showthe\Umathquad\textstyle
+\showthe\Umathaxis\displaystyle
+\message{\the\Umathaxis\scriptstyle,\the\Umathquad\scriptscriptstyle}
+\showthe\Umathordrelspacing\textstyle
+\showthe\Umathordrelspacing\scriptstyle
+\showthe\Umathopordspacing\crampeddisplaystyle
+\message{\the\Umathradicaldegreeraise\textstyle}
+\message{\the\Umathspaceafterscript\textstyle}
+\message{\the\Umathfractiondelsize\displaystyle,\the\Umathfractiondelsize\textstyle}
+\message{\the\Umathsupshiftup\crampedtextstyle,\the\Umathsupshiftup\textstyle}
+\message{\the\Umathlimitabovevgap\textstyle,\the\Umathoverbarvgap\scriptstyle}
+\message{\the\Umathstackvgap\displaystyle,\the\Umathradicalvgap\displaystyle}
+\message{\the\Umathnolimitsubfactor\textstyle,\the\Umathconnectoroverlapmin\textstyle}
+\showthe\textfont2
+\showthe\scriptfont@t
+\showthe\scriptscriptfont3
+\message{\the\fam,\the\mathstyle,\the\variablefam}
+\showthe\mathcode`\x
+\message{\the\Umathcodenum`\y,\the\Umathcharclass`\+,\the\Umathcharfam`\a,\the\Umathcharslot`\b}
+\showthe\delcode`\(
+\message{\the\Udelcodenum`\),\the\delcode`\[}
+\show\alpha
+\show\sum
+\showthe\Umathquad
+\showthe\Umathsubshiftdrop\scriptstyle
+\message{\the\Umathunderdelimiterbgap\textstyle,\the\Umathoverdelimitervgap\textstyle}
+\message{\fontname\textfont3,\fontname\scriptfont2}
+\setbox3\hbox{\mathchar"0161 \Umathchar 0 1 "62 \alpha\Umathcharnum"2200063 }\showbox3
+== display-params
+\hsize=1@s0pt
+\hsize=2@t@spt
+\hsize=120pt
+\parindent=@e
+\hangindent=@e
+\hangindent=@e \hangafter=-@t
+\hangindent=-@e \hangafter=@t
+\hangindent=-3@e \hangafter=-2
+\parshape 2 @e 100pt @d 150pt
+\parshape 3 0pt 100pt 10pt 90pt 20pt @s0pt
+\parshape 1 @e 1@s@tpt
+\parshape 4 5pt 100pt 10pt 110pt 15pt 120pt 20pt @s0pt
+\predisplaypenalty=@n
+\postdisplaypenalty=@n
+\abovedisplayskip=@e plus 1pt
+\belowdisplayskip=@e minus 1pt
+\abovedisplayshortskip=@e
+\belowdisplayshortskip=@e
+\mathdisplayskipmode=@t
+\predisplaygapfactor=@a0
+\matheqnogapstep=@a
+\matheqnogapstep=0
+\mathsurround=@e
+\baselineskip=@e
+\lineskip=@e \lineskiplimit=@d
+\leftskip=@e
+\rightskip=@e
+\everydisplay{\displaywidth=@s0pt }
+\everydisplay{\displayindent=@e }
+\everydisplay{\predisplaysize=@d }
+\everydisplay{x}
+\everydisplay{\scriptstyle}
+\mathdir TRT
+\pardir TRT
+\pardir TRT \textdir TRT
+\mathdir TRT \pardir TRT \textdir TRT \bodydir TRT
+\matheqdirmode=1
+\matheqdirmode=1 \mathdir TRT
+\shapemode=@t
+\shapemode=-@t
+\interlinepenalty=@n
+\displaywidowpenalty=@n
+\displaywidowpenalties 2 @n @a
+\widowpenalty=@n
+\clubpenalty=@n
+\brokenpenalty=@n
+\tolerance=10000
+\emergencystretch=@e
+\looseness=1
+\tracingparagraphs=1
+\tracingonline=1 \tracingcommands=2
+\tracinggroups=1
+\tracingrestores=1
+\tracingassigns=1
+\mathemptydisplaymode=1
+\prevgraf=@s
+\parfillskip=0pt plus @e
+\displaylimits
+\everypar{e}
+\everymath{\displaystyle}
+\hbadness=@n
+\hfuzz=@e
+\overfullrule=@e
+\boxmaxdepth=@e
+\tenit
+\sevenrm
+\Umathquad\textstyle=@e
+== display-before
+
+text
+@w
+@w @w @w @w @w
+\noindent
+\noindent @w
+\indent
+@w \hfil\break more
+@w\hskip @e plus 1fil
+@w\hskip @e minus 1fil
+@w\kern@d
+@w\hbox to @e{}
+@w $a+b$
+\leavevmode\hbox to @s0pt{x\hfil}
+@w\penalty-10000 short
+@w\vrule width @e
+\noindent\hbox{}
+\noindent\textdir TRT
+\textdir TRT @w
+@w\discretionary{a}{b}{c}
+@w\-
+@w\leaders\hrule\hskip @e
+$$x$$
+$$x$$
+@w$$y\eqno(0)$$ @w
+@w\hskip @e plus 1pt minus 1pt
+@w @w @w @w @w @w @w @w @w @w @w
+@w\hfill
+\hskip @e
+@w\mathsurround=@e $x$
+\prevgraf=@s @w
+== display-inside
+
+
+\displaywidth=@s0pt
+\displayindent=@e
+\displayindent=-@e \displaywidth=1@s@tpt
+\predisplaysize=@d
+\predisplaysize=-\maxdimen
+\predisplaysize=\maxdimen
+\showthe\predisplaysize
+\message{\the\predisplaysize,\the\displaywidth,\the\displayindent,\the\predisplaydirection}
+\message{\the\mathstyle,\ifmmode m\fi\ifinner i\fi,\the\prevgraf}
+\abovedisplayskip=@e \belowdisplayskip=@d
+\abovedisplayshortskip=@e \belowdisplayshortskip=@d
+\predisplaypenalty=@n \postdisplaypenalty=@a
+\hskip @e
+\hskip @e plus 1fil
+\hskip 0pt minus 1fil
+\hskip @e minus @e
+\hbox to @s0pt{wide\hfil}
+\hbox to 3@spt{wide\hfil}
+\textstyle
+\mathdir TRT
+\predisplaydirection=-1
+\predisplaydirection=1
+\vadjust{\kern@d}
+\vadjust pre{\kern@d}
+\insert100{ins}
+\mark{mk}
+\mathsurround=@e
+\displaylimits
+\showlists
+\fam1
+\matheqnogapstep=@a
+\mathdisplayskipmode=@t
+\mskip 0mu minus @smu
+\hskip 0pt minus @e
+== display-eqno
+
+
+
+\eqno(1)
+\leqno(1)
+\eqno(@a)
+\leqno(@a)
+\eqno
+\leqno
+\eqno\hbox{}
+\leqno\hbox{}
+\eqno\hbox to @e{\hss n}
+\leqno\hbox to @e{n\hss}
+\eqno{@a\over @b}
+\leqno x^@s
+\eqno\hbox to @s0pt{wide number\hfil}
+\leqno\hbox to @s0pt{wide number\hfil}
+\eqno(1)\message{\the\mathstyle}
+\eqno\mathsurround=@e (2)
+\eqno\textstyle a\displaystyle b
+\eqno(\vadjust{\kern@d})
+\eqno\mathdir TRT (3)
+\leqno\kern@d
+\eqno\hskip @e
+\eqno\kern0pt
+\leqno\kern0pt
+== display-after
+
+ after
+@w
+ @w @w @w @w @w
+\par new
+\showthe\prevgraf
+\message{\the\prevgraf,\the\spacefactor}
+ $$z$$ end
+$$z\leqno(9)$$
+\showlists
+\par\showlists
+\kern@d
+\hskip @e
+\vrule width @e
+\par\vskip @e
+\penalty@n
+\par\penalty@n
+ @w\hfil\break @w @w
+\noindent x
+\vadjust{\kern1pt}
+\textdir TLT x
+ x\par\parshape 1 @e 100pt y $$u$$ v
+ x\par\hangindent=@e y $$u\eqno(8)$$ v
+== display-align
+\halign{#\cr a\cr b\cr}
+\halign{#&#\cr a&b\cr c&d\cr}
+\halign to @s0pt{#\tabskip=0pt plus 1fil&#\cr a&b\cr}
+\halign{\hfil$\displaystyle#$&$#$\hfil\cr x+y&=z\cr u&=v^2\cr}
+\halign{#\cr a\cr\noalign{\kern@d}b\cr}
+\halign{#\cr a\cr\noalign{\hrule}b\cr}
+\halign{#\cr\noalign{\hrule}a\cr\noalign{\hrule height 2pt depth @e}}
+\halign{#\cr a\cr\noalign{\hrule width @e}b\cr\noalign{\penalty@n}c\cr}
+\halign spread @e{#\tabskip=1pt plus 1pt&#\cr a&b\cr}
+\halign{#\cr}
+\halign{#\cr\omit\cr}
+\halign{$#$\cr @a\over @b\cr}
+\halign{#\cr \vrule height @e\cr\noalign{\vskip @d}text\cr}
+\halign{#\cr a\vadjust{\kern@d}\cr b\cr}
+\halign{\hbox to @s0pt{#\hfil}\cr long\cr}
+\halign{#\cr a\cr}\global\count1=@a
+\halign{#\cr a\cr}\par
+\halign{#\cr a\cr}x
+\halign{#\cr a\cr}
+\halign{#\cr a\cr}\relax
+\halign{#\cr a\cr}\hsize=@e
+\halign{#\cr a\cr}\setbox3\hbox{}
+\halign{#\cr a\cr}\abovedisplayskip=@e \belowdisplayskip=@d
+\halign{#\cr a\cr}\postdisplaypenalty=@n
+x\halign{#\cr a\cr}
+x^2\over\halign{#\cr a\cr}
+\displayindent=@e \halign{#\cr a\cr\noalign{\hrule}b\cr}
+\displayindent=@e \halign{#\cr\noalign{\hrule}}
+\displaywidth=@e \halign{#\cr a&\cr}
+\prevdepth=@d \halign{#\cr a\cr}
+\halign{#\cr a\cr\noalign{\showlists}}
+\offinterlineskip\halign{#\cr a\cr b\cr}
+\valign{#\cr a\cr}
+\vbox{\halign{#\cr a\cr}}
+{\halign{#\cr a\cr}}
+\tabskip=@e \halign{#&#\cr a&b\cr}
+\everycr{\noalign{\kern@d}}\halign{#\cr a\cr b\cr}
+\halign{#\hfil\tabskip=@e&\hfil#\cr left&right\cr\multispan a\hfil\cr}
+== display-align-end
+
+
+\eqno(1)
+$
+\par
+\Ustopdisplaymath
+\Ustopmath
+x
+== error-defs
+\def\frac#1#2{{#1\over#2}}
+\suppressmathparerror=0
+== errors
+$a^b^c$
+$a_b_c$
+$a^b_c^d$
+$a\over b\over c$
+$a\over b\atop c\above 1pt d$
+$a\overwithdelims() b\abovewithdelims[] 2pt c$
+$\left( a$
+$\left( a\right$
+$a\right)$
+$a\middle|b$
+$\left( a\middle b\right)$
+$\left a\right)$
+$x\limits$
+$\limits$
+$\sum\limits\nolimits x\limits$
+$a}$
+${a$ b
+$a
+$a\par b$
+$a\vskip 2pt b$
+$a\hrule b$
+$a\end
+$a\halign{#\cr}$
+$$a\halign{#\cr b\cr}$$
+$$a\over b\halign{#\cr c\cr}$$
+$$a$ b
+$$a\eqno b$ c
+$$a\eqno b\eqno c$$
+$$a\leqno b}$$
+$a\eqno b$
+$$a$$$$b$
+$$\halign{#\cr a\cr}b$$
+$$\halign{#\cr a\cr}$ c
+$$\halign{#\cr a\cr}
+$\accent"7F a$
+$a\accent`\^ b$
+$\unhbox1 $
+$\unhcopy1 $
+$\lastbox$
+$\unvbox1 $
+$a\discretionary{x}{y}{z}b$
+$a\discretionary{x}{y}{}b$
+$\mathchar"8000 $
+$\mathchar-1 $
+$\mathchar"FFFFFFF $
+$\Umathchar 9 0 0 $
+$\Umathchar 1 300 0 $
+$\Umathcharnum"7FFFFFFF $
+$\delimiter"FFFFFFFF $
+$\delimiter-1 $
+$\Udelimiter 1 300 5 $
+$\radical-1 a$
+$\radical"FFFFFFFF a$
+$\Uradical 300 5 a$
+$\left\relax a\right)$
+$\left{ a\right)$
+$\left(\right$
+\left(
+\right)
+^
+_x
+\mathchar"141
+\Umathchar 0 1 "41 x
+\alpha\sum
+\mathord
+\over
+\displaystyle
+\mathchoice
+\vcenter{}
+\eqno
+\nonscript
+\mkern
+\mskip 3mu
+\limits
+\mathaccent
+\radical
+\delimiter
+\Ustopmath
+\Ustopdisplaymath
+x\Ustartmath y\Ustopmath z
+x\Ustartmath y\Ustopdisplaymath z
+x\Ustartdisplaymath y\Ustopdisplaymath z
+x\Ustartdisplaymath y\Ustopmath z
+x\Ustartdisplaymath y$$ z
+x$$ y\Ustopdisplaymath z
+x$ y\Ustopmath z
+x\Ustartmath y$ z
+\hbox{\Ustartdisplaymath y\Ustopdisplaymath}
+$x\Ustartmath y$
+$$x\Ustartdisplaymath y$$
+$\mathchoice{a}{b}{c}$
+$\mathchoice{a}{b}{c}{d}{e}$
+$\mathchoice a$
+$\mathchoice{a}\over{b}{c}{d}$
+$\vcenter a$
+$\vcenter{a\par b$c$}$
+$\vcenter to 10pt{\vrule height 20pt}$
+$\hbox{a$b}$
+$\hbox{$a}$
+$a\hbox{$$b$$}$
+\hbox{$$a$$}
+\hbox{$$}
+$\mathord{a}{b$
+$\mathrel$
+$\underline$
+$\sqrt$
+$x^$
+$x_$
+$x^\par y$
+$x^}$
+$x^\relax \relax y$
+$x^\mathrel{a}$
+$x^\over y$
+$x^\left( y\right)$
+$\left(\over\right)$
+$a\over$
+$\over$
+$\over\over$
+$\above$
+$\above 1pt\above 2pt$
+$\Uskewed$
+$\Uskewed / a\Uskewed / b$
+$\frac{a}{b}\over c$
+$\mathaccent a$
+$\mathaccent"7016$
+$\Umathaccent wrong 0 0 1 a$
+$\Umathaccent both 0 0 1 a$
+$\Uroot 0 0 {a}$
+$\Uroot 3 "70 {a}{b}$
+$\Uroot 3 "70 a b$
+$\Uroot 3 "70 {a}$
+$\Uradical a$
+$\Uleft height (a\Uright)$
+$\Uleft class ( a\Uright class 9 )$
+$\Umiddle |$
+$\Uvextensible$
+$\fam 300 a$
+$\fam-1 a$
+$\textfont 300=\tenrm a$
+$\Umathquad=1pt a$
+$\Umathquad\textstyle a$
+$\Umathordordspacing\textstyle=1pt a$
+$\mskip 1pt a$
+$\mkern 1pt a$
+$\mskip 1mu plus 1fil minus 1fill a$
+$\hskip 1mu a$
+$\kern 1mu a$
+$\nonscript\nonscript a$
+$\char"141 $
+$\char-1 $
+$\noindent a$
+$\indent a$
+$\vadjust a$
+$\vrule\hrule$
+$\valign{#\cr a\cr}$
+$\noalign{a}$
+$a&b$
+$a\cr b$
+$\insert255{a}$
+$\vtop{a}$
+$\vbox to 5pt{\vrule height 20pt}$
+$\raise 2pt a$
+$\moveleft 2pt\hbox{a}$
+$\lower 2pt\vbox{\hbox{a}}$
+$\leaders\hrule\hskip 5pt$
+$\leaders\hbox{a}\mskip 5mu$
+$\leaders\hrule a$
+$\cleaders\vrule\hfil$
+$\showlists$
+$a\showlists\over b\showlists$
+$\mathchoice{a\showlists}{b}{c}{d}$
+$a^{b\showlists}$
+$\showbox1 $
+$\begingroup a$\endgroup
+$\begingroup a\endgroup$
+$a\endgroup$
+{$a}$
+$\global\setbox3\hbox{$a\over$}$
+\textfont2=\nullfont $a\over b$
+\textfont3=\nullfont $a^b\sqrt c$
+\scriptfont2=\nullfont $a^b$
+\scriptscriptfont3=\nullfont $a^{b^c}$
+\textfont2=\tenrm $a+b$
+\textfont3=\tenrm $\sum a\over b$
+\Umathaxis\textstyle=\maxdimen $a\over b$
+\Umathquad\textstyle=\maxdimen $a\mkern 2mu b$
+\Umathsupshiftup\textstyle=\maxdimen $a^b$
+\Umathradicalrule\textstyle=\maxdimen $\sqrt a$
+\Umathfractionrule\textstyle=\maxdimen $a\over b$
+\Umathlimitabovevgap\displaystyle=\maxdimen $$\sum^a$$
+$$a\eqno\Umathquad\textstyle=\maxdimen b$$
+\suppressmathparerror=1 $a\par b$
+\suppressmathparerror=1 $$a\par$$ b
+\suppressmathparerror=1 $$a\eqno b\par$$ c
+\suppressmathparerror=1 $$\halign{#\cr a\cr}\par$$ c
+\mathcode`\x="8000 $x$
+\mathcode`\~="8000 \def~{t}$~^~$
+\mathcode`\~="8000 $~$
+\mathcode`\~="8000 \outer\def~{t}$~$
+\mathcode`\~="8000 \let~=\relax $a^~$
+\delcode`\x="161362 $\left x a\right x$
+\delcode`\x=-1 $\left x a\right x$
+$\left\alpha a\right\alpha$
+$\left\delimiter"FFFFFFF a\right.$
+\catcode`\^^G=8 $a^^Gb$
+$a^^Mb$
+$a\/b\/$
+$\char`\a\mathchar`\a$
+$x\mathsurround=5pt\everymath{y}$ $z$
+$\everymath{y}\hbox{$z$}$
+\everydisplay{$} $$ a $$
+$\hbox{\everymath{}$$}$
+$$\predisplaysize=5pt a\predisplaysize=10pt $$
+$$\displaywidth=5pt aaaaaaaaaa\eqno(1)$$
+$$\displaywidth=-5pt a$$
+$$\displaywidth=5pt \hbox to 50pt{}\eqno\hbox to 20pt{}$$
+$$\hbox to 500pt{}$$
+$$\hskip 0pt minus 1fil\hbox to 500pt{}\eqno(1)$$
+$$\hskip 0pt minus 300pt\hbox to 400pt{}\leqno(1)$$
+\hsize=10pt $$a+b+c+d\eqno(1)$$
+\parshape 1 0pt 0pt $$a$$
+\hangindent=1000pt $$a$$
+a\par\vskip 2pt $$a$$
+\noindent$$\noindent$$
+$$\vadjust{$$a$$}$$
+$$\vcenter{\hsize=50pt a $$b$$ c}$$
+$$\hbox{\vbox{\hsize=50pt a $$b\eqno(1)$$ c}}\leqno(2)$$
+$\Ustack a$
+$\Ustack{a\over b}c$
+$\Ustack{a\over b\over c}$
+$\Ustack{}$
+$a\Usuperscript b\Usuperscript c$
+$a\Unosubscript b\Unosubscript c$
+$\mathstyle$
+$\the\mathstyle{\scriptstyle\the\mathstyle{a\the\mathstyle\over\the\mathstyle}}^{\the\mathstyle}$
+\the\mathstyle
+$\mathoption old 1 a^b$
+$\mathoption new 1 a$
+$\Umathcharclass a\Umathcharfam a\Umathcharslot a$
+$\number\Umathcharclass`a,\number\Umathcharfam`a,\number\Umathcharslot`a$
+$\Umathcode`a=8 0 0 a$
+$\Umathcode`a="8 0 0 \mathcode`b="8000 \number\Umathcodenum`a=\number\Umathcodenum`b$
+$\mathchardef\x="8000 \x$
+$\Umathchardef\x=8 0 0 \x$
+== macro-defs
+\def\frac#1#2{{#1\over#2}}
+\def\mathpalette#1#2{\mathchoice{#1\displaystyle{#2}}{#1\textstyle{#2}}{#1\scriptstyle{#2}}{#1\scriptscriptstyle{#2}}}
+\def\phantombox#1#2{\setbox3\hbox{$#1#2$}\hbox to \wd3{}}
+\def\phantom#1{\mathpalette\phantombox{#1}}
+\def\smash#1{\mathpalette\smashbox{#1}}
+\def\smashbox#1#2{\setbox3\hbox{$#1#2$}\ht3=0pt \dp3=0pt \box3 }
+\def\mathstrut{\vphantom(}\def\vphantom#1{\mathpalette\vphantombox{#1}}
+\def\vphantombox#1#2{\setbox3\hbox{$#1#2$}\vrule height\ht3 depth\dp3 width0pt }
+\def\text#1{\ifmmode\hbox{#1}\else#1\fi}
+\def\ensuremath#1{\ifmmode#1\else$#1$\fi}
+\def\bigl#1{\mathopen{\hbox{$\left#1\vbox to 8.5pt{}\right.$}}}
+\def\bigr#1{\mathclose{\hbox{$\left.\vbox to 8.5pt{}\right#1$}}}
+\def\pmod#1{\mkern18mu({\rm mod}\mkern6mu#1)}\def\rm{\fam0 \tenrm}
+\def\cases#1{\left\{\vcenter{\halign{$##\hfil$&\quad##\hfil\cr#1\crcr}}\right.}\def\quad{\hskip10pt }
+\catcode`\&=4 \def\matrix#1{\vcenter{\halign{\hfil$##$\hfil&&\quad\hfil$##$\hfil\cr#1\crcr}}}
+\def\pmatrix#1{\left(\matrix{#1}\right)}
+\def\eqalign#1{\vcenter{\halign{\hfil$\displaystyle{##}$&$\displaystyle{{}##}$\hfil\cr#1\crcr}}}
+\def\buildrel#1\over#2{\mathrel{\mathop{\kern0pt #2}\limits^{#1}}}
+\def\overbrace#1{\mathop{\vbox{\halign{##\crcr\hrulefill\crcr\noalign{\kern3pt}$\hfil\displaystyle{#1}\hfil$\crcr}}}\limits}
+\def\hrulefill{\leaders\hrule\hfill}
+\mathcode`\'="8000 \catcode`\'=13 \def'{^\bgroup\prime\prim}\let\bgroup={ \let\egroup=}
+\def\prim{\futurelet\next\primx}\def\primx{\ifx'\next\let\nxt\primy\else\ifx^\next\let\nxt\primz\else\let\nxt\egroup\fi\fi\nxt}
+\def\primy#1{\prime\prim}\def\primz#1#2{#2\egroup}\mathchardef\prime="0230 \catcode`\'=12
+\mathcode`\~="8000 \def~{\mathrel{\hbox{t}}}
+\def\displaylines#1{\halign{\hbox to\displaywidth{$\hfil\displaystyle##\hfil$}\crcr#1\crcr}}
+\def\eqalignno#1{\tabskip=0pt plus 1000pt minus 1000pt \halign to\displaywidth{\hfil$\displaystyle{##}$\tabskip=0pt &$\displaystyle{{}##}$\hfil\tabskip=0pt plus 1000pt minus 1000pt &\hbox to 0pt{\hss$##$}\tabskip=0pt \crcr#1\crcr}}
+\def\choose{\atopwithdelims()}\def\brace{\atopwithdelims\{\}}
+\let\sp=^ \let\sb=_ \def\lbrace{\delimiter"4266308 }\def\rbrace{\delimiter"5267309 }
+\def\{{\lbrace}\def\}{\rbrace}\delcode`\.=0
+== macros
+$\frac{@s}{@t}+\frac{a}{\frac{b}{c}}$
+$\mathpalette\phantombox{x^@s}$
+$a\phantom{b^@s}c_{\phantom{d}}$
+$\smash{\frac{a}{b}}^{\smash{x}}$
+$\mathstrut a\over\mathstrut b$
+$\text{word} + \text{$x^@s$}$
+\text{out} $\text{in}$
+\ensuremath{x^@s} $\ensuremath{y_@t}$
+$\bigl(a+b\bigr)\bigl[c\bigr]$
+$a\pmod{@a}$
+$\cases{a&if $b$\cr c&otherwise\cr}$
+$\matrix{a&b\cr c&d\cr}$
+$\pmatrix{@s&@t\cr x&y&z\cr}$
+$$\eqalign{a&=b\cr c&=d+e\cr}\eqno(@a)$$
+$$\eqalignno{a&=b&(@s)\cr c&=d\cr}$$
+$$\displaylines{a=b\cr c=d\cr}$$
+$a\buildrel @s\over= b$
+$\overbrace{a+b}^@s$
+$f'+g''+h'^@s+k'_@t$
+$f^@s'$
+$f'''_a$
+$a~b$
+$n\choose k$ ${a\brace b}$
+$a\sp @s\sb @t$
+$\left\{a\right\}$ $\{a\}$
+$\ifmmode m\else t\fi\hbox{\ifmmode m\else t\fi}$
+$$\ifmmode m\else t\fi\ifinner i\else o\fi\hbox{$\ifinner i\else o\fi$}$$
+$\ifinner i\else o\fi\ifvmode v\fi\ifhmode h\fi$
+$\ifnum@s>@t a^b\else c_d\fi$
+$a\ifodd@a ^\else _\fi b$
+$a\ifcase@t \over\or\atop\or\above 1pt\else+\fi b$
+$\ifdim@d>0pt \left(\else\left[\fi a\ifodd@b \right)\else\right]\fi$
+$\expandafter\mathrel\ifodd@a{a}\else{b}\fi$
+$\csname math\ifcase@t ord\or op\or bin\or rel\else inner\fi\endcsname{x}y$
+$\def\m{^@s}a\m b\m$
+$\edef\m{\the\mathstyle}\m{\scriptstyle\edef\m{\the\mathstyle}\m}$
+$\let\m=^ a\m b \let\n=_ a\n c$
+$\let\m=$ a\m b
+\let\m=$ \m a\m
+\let\m=$ \m\m a\m\m b
+\begingroup\catcode`\!=3 !a!\endgroup !b!
+\begingroup\catcode`\!=7 $a!b$\endgroup
+\begingroup\catcode`\!=8 $a!b$\endgroup
+$\uppercase{a^b}\lowercase{A_B}$
+$\number\mathstyle\romannumeral\mathstyle$
+$\the\fam\fam@t \the\fam{\fam1 \the\fam}\the\fam$
+$\mathchardef\m="0@s@t@s \m\show\m$
+$\Umathchardef\m=@t 1 "4@s \m\show\m$
+$\the\textfont@t\the\scriptfont@t\the\scriptscriptfont@t a$
+$\aftergroup x\aftergroup^ a$b
+${\aftergroup^ a}b$
+$\afterassignment^\count1=@s a$
+$\expandafter^\expandafter a\expandafter_\romannumeral @s $
+$a^\frac{b}{c}$
+$a^\text{b}$
+$a_\mathpalette\phantombox{x}$
+$\scantokens{a^b}_c$
+$\directlua{tex.sprint("a^b_c")}$
+$\directlua{tex.sprint("\\\\over")}b$
+$\directlua{tex.print(tex.getnest().mode, tex.nest.ptr)}$
+$$\directlua{tex.print(tex.getnest().mode)}$$
+$\directlua{tex.sprint(tex.mathstyle)}{\scriptstyle\directlua{tex.sprint(tex.mathstyle)}}$
+$a\noexpand~b$
+$a\string^b\string_c$
+$\detokenize{a^b}$
+$\ifmmode\expandafter\mathop\else\expandafter\hbox\fi{x}\limits^a$
+$a\mathchoice{\def\m{D}}{\def\m{T}}{\def\m{S}}{\def\m{s}}\m$
+$\mathchoice{\global\count1=1 }{\global\count1=2 }{}{}\the\count1 $
+$\everymath{b}\hbox{$a$}\everyhbox{c}\hbox{$a$}$
+$$\everydisplay{b}\hbox{\vbox{\hsize=50pt $$a$$}}$$
+$a\relax^\relax b\relax_\relax c$
+$a ^ b _ c { d } \over e$
+$\begingroup\over\endgroup$
+$\begingroup a\over b\endgroup c$
+${\displaystyle a}\the\mathstyle$
+$\left(\the\mathstyle\scriptstyle\right)\the\mathstyle$
+$a\mathpunct{\ifmmode,\fi}b$
+== lists
+a\showlists
+a^b_c\showlists
+a\over b\showlists
+{a\over b}\showlists
+a\above 2pt b\showlists
+a\atop b\showlists
+\mathord{a}\mathop{b}\mathbin{c}\mathrel{d}\mathopen{e}\mathclose{f}\mathpunct{g}\mathinner{h}\showlists
+\underline{a}\overline{b}\showlists
+\sum\limits_a\int\nolimits^b\sum\displaylimits\showlists
+\displaystyle a\scriptstyle b\crampedtextstyle c\showlists
+\mathchoice{a}{b}{c}{d}\showlists
+\mathchoice{a\over b}{c^d}{}{e}\showlists
+\mathaccent"7016 a\showlists
+\Umathaccent both 0 0 "5E 0 0 "16 a\showlists
+\Umathaccent bottom fixed 0 0 "16 a\showlists
+\Umathaccent overlay 0 0 "2F a\showlists
+\Umathaccent fixed 0 0 "5E fraction 300 a\showlists
+\vcenter{\hbox{a}}\hbox{b}\showlists
+\mkern3mu\mskip 2mu plus 1mu\nonscript\kern2pt\hskip 1pt\showlists
+\penalty@n\discretionary{a}{b}{}\vrule\/\showlists
+a^{b^{c^d}}\showlists
+a^{}_{}{}\showlists
+{a}{{b}}{{c}^d}\showlists
+\mathord{\mathrel{a}}\mathrel{\mathord{b}}\showlists
+{\mathrel{a}}{\mathbin{b}}{\mathpunct{c}}{\mathinner{d}}{\mathop{e}}\showlists
+\mathflattenmode=@a {\mathrel{a}}{\mathbin{b}}{\mathpunct{c}}{\mathinner{d}}{a}\showlists
+{\mathaccent"7016 a}\showlists
+{\mathaccent"7016 a}^b\showlists
+\mathord{\mathaccent"7016 a}\mathrel{\mathaccent"7016 a}\showlists
+\mathord{\mathaccent"7016 a}^b_c\showlists
+\Ustack{a\over b}\showlists
+\Ustack{a}\showlists
+\fam@t a\mathchar"7@t41 \Umathchar 7 @t "42 \showlists
+\variablefam=2 \fam@t \mathchar"0241 \mathchar"1241 \Umathchar 3 2 "41 \showlists
+\mathchar"7141 {\fam@s \mathchar"7141 x}\showlists
+a\Unosuperscript b\Unosubscript c\showlists
+a\Usuperscript b\Usubscript c\showlists
+a\showlists\showboxdepth=1 \showlists
+a^{b^c}\showboxbreadth=2 \showlists
+\mathord{a}\limits\showlists
+\char`a \char"141 \mathchar"141 \showlists
+\delimiter"4162362 \Udelimiter 5 1 "63 \showlists
+\hbox{a}\vbox{}\vtop{}\raise1pt\hbox{}\showlists
+\indent\noindent\showlists
+a\mathchoice{\showlists}{}{}{}
+a^{\showlists}
+{a\showlists}
+a\over{b\showlists}
+\mathrel{a\showlists}
+\mathrel a\mathrel b\showlists
+x\mathrel y z
+fi ff fl {f}{i} f\mathord i
+\nokerns=1 xy AV
+\noligs=1 fi ffl
+\mathbin f\mathbin i \mathrel A\mathrel V
+A\mathchar"0156 \mathord{A}{V}
+\tenrm\fam0 AV fi \hbox{AV fi}
+== lua
+callback.register('mlist_to_hlist', function(h, s, p) texio.write_nl('MLIST '..s..' '..tostring(p)) for n in node.traverse(h) do texio.write_nl(node.type(n.id)..' '..n.subtype) end return node.mlist_to_hlist(h, s, p) end)
+callback.register('mlist_to_hlist', function(h, s, p) local r = node.mlist_to_hlist(h, s, p) local k = node.new('kern') k.kern = @a*100 return node.insert_before(r, r, k) end)
+callback.register('mlist_to_hlist', false)
+callback.register('mlist_to_hlist', nil)
+callback.register('mlist_to_hlist', function(h, s, p) node.flush_list(h) return nil end)
+callback.register('mlist_to_hlist', function(h, s, p) return node.mlist_to_hlist(h, 'script', false) end)
+callback.register('mlist_to_hlist', function(h, s, p) return node.mlist_to_hlist(h, 'display', true) end)
+tex.setmath('quad', 'text', @a*1000)
+tex.setmath('global', 'axis', 'text', @a*100)
+tex.setmath('radicaldegreeraise', 'text', @s*10)
+tex.setmath('supshiftup', 'crampedtext', @a*100)
+texio.write_nl(tostring(tex.getmath('quad', 'text'))..' '..tostring(tex.getmath('axis', 'display')))
+texio.write_nl(tostring(tex.getmath('spaceafterscript', 'text'))..' '..tostring(tex.getmath('radicaldegreeraise', 'script')))
+texio.write_nl(tostring(tex.getmath('fractiondelsize', 'display'))..' '..tostring(tex.getmath('limitabovevgap', 'crampedscriptscript')))
+local g = tex.getmath('ordrelspacing', 'text') texio.write_nl(node.type(g.id)..' '..g.width..' '..g.stretch..' '..g.shrink)
+local g = tex.getmath('ordbinspacing', 'script') texio.write_nl(node.type(g.id)..' '..g.width..' '..g.stretch..' '..g.shrink)
+local g = node.new('glue_spec') g.width = @a*1000 g.stretch = @b*100 tex.setmath('ordrelspacing', 'text', g)
+local g = node.new('glue_spec') g.width = @a*500 tex.setmath('global', 'opordspacing', 'text', g)
+texio.write_nl(tostring(pcall(tex.setmath, 'nope', 'text', 1)))
+texio.write_nl(tostring(pcall(tex.getmath, 'quad', 'nope')))
+texio.write_nl(tostring(pcall(tex.setmath, 'quad', 'text', 'x')))
+texio.write_nl(tostring(tex.getmath('quad')))
+texio.write_nl(node.family_font(0)..' '..node.family_font(1)..' '..node.family_font(2, 1)..' '..node.family_font(3, 2)..' '..node.family_font(9))
+texio.write_nl(table.concat(tex.getmathcode(@c), ' ')..' '..table.concat({tex.getmathcodes(@c)}, ' '))
+tex.setmathcode(@c, {@t, 1, @c})
+tex.setmathcode('global', 97, 3, 1, 98)
+texio.write_nl(table.concat(tex.getdelcode(40), ' ')..' '..table.concat({tex.getdelcodes(@c)}, ' '))
+tex.setdelcode(@c, {1, 98, 3, 0})
+tex.mathcode[97] = {0, 0, @c}
+texio.write_nl(tostring(tex.mathstyle)..' '..tostring(tex.fam))
+local n = tex.getnest() texio.write_nl(n.mode..' '..tostring(n.mathdir)..' '..tostring(n.mathstyle))
+local b = tex.box[2] if b then dump(b.head) end
+local n = node.new('noad') n.nucleus = node.new('math_char') n.nucleus.char = @c n.nucleus.fam = 1 local h = node.mlist_to_hlist(n, 'text', false) dump(h) node.flush_list(h)
+local n = node.new('noad') n.nucleus = node.new('math_char') n.nucleus.char = 97 n.nucleus.fam = 1 n.sup = node.new('math_char') n.sup.char = 50 n.sup.fam = 0 local h = node.mlist_to_hlist(n, 'display', true) dump(h) node.flush_list(h)
+local f = node.new('fraction') f.width = @a*100 f.num = node.new('sub_mlist') f.denom = node.new('sub_mlist') local a = node.new('noad') a.nucleus = node.new('math_char') a.nucleus.char = 97 a.nucleus.fam = 1 f.num.head = a local h = node.mlist_to_hlist(f, 'text', false) dump(h) node.flush_list(h)
+local b = node.make_extensible(node.family_font(3), 0x3F, @s*40000, 0, false) if b then dump(b) end
+tex.print('$a^b$')
+tex.sprint('\\setbox2\\hbox{$x\\over y$}')
+tex.set('mathsurround', @a*100)
+tex.thinmuskip = node.new('glue_spec')
+tex.set('fam', @t)
+tex.fam = 1
+tex.mathdir = 'TRT'
+tex.mathscriptsmode = @t
+tex.Umathquad = 5
+== lua-tex
+\setbox2\hbox{$a+b$}\showbox2
+\setbox2\hbox{$a^b_c\over d$}\showbox2
+\setbox2\hbox{$\sqrt{x}\left(y\right)$}\showbox2
+\setbox2\hbox{$$}\showbox2
+\setbox2\hbox{$a$ $b$}\showbox2
+\setbox2\vbox{\hsize=100pt a $$b\eqno(1)$$ c}\showbox2
+\setbox2\hbox{$a\mathrel{b}c\mathchoice{D}{T}{S}{s}$}\showbox2
+\setbox2\hbox{$\directlua{local n = tex.getnest() texio.write_nl(n.mode..' '..tostring(n.mathdir)..' '..tostring(n.mathstyle))}$}
+\setbox2\hbox{$\scriptstyle a\directlua{texio.write_nl(tostring(tex.mathstyle))}$}\showbox2
+\setbox2\hbox{$a\over b\directlua{local n = tex.getnest() texio.write_nl(tostring(n.noad and node.type(n.noad.id)))}$}
+\setbox2\hbox{$a^b\directlua{local t = tex.getnest().tail texio.write_nl(node.type(t.id)..' '..tostring(t.sup and t.sup.char))}$}
+\setbox2\hbox{$a\directlua{local n = node.new('noad') n.nucleus = node.new('math_char') n.nucleus.char = 98 n.nucleus.fam = 1 node.write(n)}c$}\showbox2
+\message{\the\Umathquad\textstyle,\the\Umathaxis\textstyle,\the\Umathordrelspacing\textstyle}
+\showthe\Umathopordspacing\textstyle
+\message{\the\mathcode`a,\the\delcode`(,\the\fam,\the\mathsurround}

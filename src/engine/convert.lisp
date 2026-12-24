@@ -95,7 +95,7 @@
                  scanner-status save-status
                  def-ref save-def-ref))
          (return-from conv-toks))
-        (:mathstyle (printing (print-int -1)))
+        (:mathstyle (printing (print-math-style)))
         (:string
          (get-token-unchecked)
          (printing (if (/= cur-cs 0) (sprint-cs cur-cs) (print-code cur-chr))))

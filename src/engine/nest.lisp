@@ -28,7 +28,10 @@
   (dirs nil)
   (prev-depth +ignore-depth+)
   (space-factor 1000)
-  (incompleat-noad nil))
+  (incompleat-noad nil)
+  (math-style -1)
+  (math-dir nil)
+  (delim nil))
 
 (define-symbol-macro mode (ls-mode cur-list))
 (define-symbol-macro cur-head (ls-head cur-list))
@@ -197,7 +200,9 @@
                                      ((= m (- +hmode+)) :restricted-horizontal)
                                      ((= m +mmode+) :display-math)
                                      ((= m 0) :vertical)
-                                     (t :math)))))
+                                     (t :math))
+                               (let ((fence (ls-delim level)))
+                                 (and fence (= (nd:node-subtype fence) 1))))))
        nest))
 
 ;;; Attribute lists of new nodes come from the attribute registers.
