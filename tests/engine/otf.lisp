@@ -588,3 +588,21 @@ are used."
 (define-otf-family otf-math-parameters render-otf-math-parameters)
 (define-otf-family otf-math-displays render-otf-math-displays)
 (define-otf-family otf-math-styles render-otf-math-styles)
+
+;;; Programs that once diverged, kept in tests/engine/otf-programs/: the first line names the
+;;; engine, the rest follows the setup of the families.
+
+(define-test otf-pinned-programs
+  (if (engines-available-p)
+      (dolist (path (sort (directory (asdf:system-relative-pathname
+                                      "lisptex-engine" "tests/engine/otf-programs/*.tex"))
+                          #'string< :key #'namestring))
+        (let* ((lines (uiop:read-file-lines path :external-format :latin-1))
+               (source (otf-source (source-engine (format nil "~A~%" (first lines)))
+                                   (rest lines))))
+          (multiple-value-bind (verdict comparison) (otf-verdict source)
+            (unless (eq verdict :agreed)
+              (format t "~&--- ~A~%" (pathname-name path))
+              (harness:report-comparison comparison))
+            (is eq :agreed verdict (pathname-name path)))))
+      (skip "luatex or build/lisptex is not available")))
