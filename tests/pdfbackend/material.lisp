@@ -229,9 +229,9 @@ end
     (4 `(0 0 ,(between 1 4) ,(pick "" "other.pdf") 0 "/Fit"))
     (5 '(3 0 "" "" 0 "/A << /S /URI /URI (http://localhost) >>"))))
 
-(defun random-mark (form-count object-count)
+(defun random-mark (form-count object-count image-count)
   "A whatsit that may be anywhere."
-  (case (random 12)
+  (case (random 13)
     ((0 1) (marker "literal" (random-mode) (random-operators)))
     (2 (marker "late" (random-mode) (random-operators)))
     ((3 4) (apply #'marker "annotation" (append (random-size) '("/Subtype /Text"))))
@@ -245,7 +245,8 @@ end
             (marker "form" (random form-count) (st::random-length 1 40)
                     (st::random-length 1 30) (st::random-length 0 9))
             '(:penalty)))
-    (11 (marker "linkstate" (between 0 1)))))
+    (11 (marker "linkstate" (between 0 1)))
+    (12 (if (plusp image-count) (marker "image" (random image-count)) '(:penalty)))))
 
 (defun start-marker ()
   (apply #'marker "start" (append (random-size) (list (pick "" "/Border [0 0 1]"))
@@ -298,14 +299,14 @@ end
                         (append (random-size) (random-identifier)
                                 (list (pick "" "/I << /Title (t) >>")))))))
 
-(defun decorated (item form-count object-count)
+(defun decorated (item form-count object-count image-count)
   "The box tree ITEM with PDF whatsits put into it."
   (flet ((inside (items)
-           (loop for item in items collect (decorated item form-count object-count)))
+           (loop for item in items collect (decorated item form-count object-count image-count)))
          (sprinkled (items)
            (loop repeat (pick 0 0 0 1 1 2)
                  do (setf items (insert-at items (random (1+ (length items)))
-                                           (random-mark form-count object-count))))
+                                           (random-mark form-count object-count image-count))))
            items))
     (case (first item)
       (:box
@@ -314,7 +315,7 @@ end
                               (insert-pairs items)
                               (insert-thread (insert-long-link items))))))
       (:leaders
-       (append (butlast item) (list (decorated (fourth item) form-count object-count))))
+       (append (butlast item) (list (decorated (fourth item) form-count object-count image-count))))
       (t (decorated-rules item)))))
 
 (defun decorated-rules (item)

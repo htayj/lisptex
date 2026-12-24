@@ -1,5 +1,12 @@
 (in-package :lisptex.pdfbackend)
 
+(defvar *current-file* nil
+  "The name of the image file being read or written, which LuaTeX's normal_warning puts in brackets
+before the tag, or NIL.")
+
+(defmacro with-current-file ((image) &body body)
+  `(let ((*current-file* (image:image-dict-filename (image:image-dict-of ,image)))) ,@body))
+
 (defun page-box (backend)
   (ecase (parameter-of backend :page-box)
     ((0 2) :crop) (1 :media) (3 :bleed) (4 :trim) (5 :art)))
@@ -27,13 +34,14 @@
                :pagebox (page-box backend)
                :find-file-hook (lambda (name &rest rest)
                                  (declare (ignore rest))
-                                 (find-image-file backend name)))))))
+                                 (find-image-file backend name))
+               :warning-hook (lambda (tag text) (give-warning backend tag text)))))))
 
 (defun install-image (backend image)
   "Give IMAGE, an image of lisptex-pdfimage, an object and return its number."
   (with-backend (document images) backend
     (let* ((context (images-context backend)) (dictionary (image:image-dict-of image)))
-      (image:scan-image context image)
+      (with-current-file (image) (image:scan-image context image))
       (when (zerop (image:image-dict-objnum dictionary))
         (let ((index (incf (image:image-context-ximage-count context))))
           (setf (image:image-dict-objnum dictionary) (create-object document :image index)
@@ -121,22 +129,15 @@ value and the last two a position on the page."
                                         left bottom))
                 (if pdf 6 4))))))
 
-(defun mirror-of (backend)
-  (with-backend (document mirror) backend
-    (or mirror
-        (setf mirror (make-mirror
-                      (pdf:make-pdf-writer
-                       :major-version (document-major-version document)
-                       :minor-version (document-minor-version document)
-                       :compress-level (document-compress-level document)
-                       :decimal-digits (digits backend)))))))
+(defun writer-of (backend)
+  (with-backend (document object-writer) backend
+    (or object-writer
+        (setf object-writer (make-object-writer document (digits backend))))))
 
 (defun write-image (backend number)
-  (with-backend (document) backend
-    (call-with-mirror document (mirror-of backend)
-                      (lambda (writer)
-                        (image:write-image (images-context backend) writer
-                                           (image-of backend number))))))
+  (let ((image (image-of backend number)))
+    (with-current-file (image)
+      (image:write-image (images-context backend) (writer-of backend) image))))
 
 (defun write-image-now (backend shipper number)
   "\\immediate\\pdfextension ximage"
@@ -150,7 +151,5 @@ value and the last two a position on the page."
 
 (defun flush-shared-image-objects (backend)
   "The page 0 objects of JBIG2 files."
-  (when (mirror backend)
-    (call-with-mirror (pdf-backend-document backend) (mirror backend)
-                      (lambda (writer)
-                        (image:flush-pending-images (images-context backend) writer)))))
+  (when (object-writer backend)
+    (image:flush-pending-images (images-context backend) (writer-of backend))))

@@ -29,13 +29,15 @@
   :in-order-to ((test-op (test-op "lisptex-pdfbackend/tests"))))
 
 (defsystem "lisptex-pdfbackend/tests"
-  :depends-on ("lisptex-pdfbackend" "lisptex-shipout/tests" "parachute" "check-it")
+  :depends-on ("lisptex-pdfbackend" "lisptex-shipout/tests"
+               "lisptex-pdfimage/tests" "parachute" "check-it")
   :pathname "tests/pdfbackend/"
   :serial t
   :components ((:file "package")
                (:file "document")
                (:file "material")
                (:file "parser")
+               (:file "images")
                (:file "oracle")
                (:file "properties")
                (:file "examples"))

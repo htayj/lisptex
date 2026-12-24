@@ -76,6 +76,10 @@ NIL.")
 :ENCODING or :DATA.")
   (:method (host kind path) (declare (ignore host kind path)) nil))
 
+(defgeneric write-log (host text)
+  (:documentation "Write TEXT, some lines with their ends, to the log but not to the terminal.")
+  (:method (host text) (declare (ignore host text)) nil))
+
 (defgeneric next-descriptor-number (host font-name)
   (:documentation "The font_descriptor_objnum_provider callback, 0 or NIL to have one allocated.")
   (:method (host font-name) (declare (ignore host font-name)) nil))

@@ -59,10 +59,15 @@
 (defmethod open-output ((host run-host) extension)
   (concatenate 'string "oracle" extension))
 
+(defgeneric current-file (host)
+  (:documentation "The file LuaTeX names in a warning, or NIL.")
+  (:method (host) (declare (ignore host)) nil))
+
 (defmethod report-warning ((host run-host) tag message)
   (let ((printer (host-printer host)))
     (put-line-break printer)
-    (put-text printer (format nil "warning  (~a): ~a" tag message))
+    (put-text printer (format nil "warning  ~@[(file ~a) ~](~a): ~a" (current-file host)
+                                tag message))
     (put-line-break printer)))
 
 (defmethod run-stream-whatsit ((host run-host) node)

@@ -5,7 +5,8 @@
 ;;;   (:object text &key stream attributes immediate uncompressed)
 ;;;   (:form box &key type attributes resources margin)      (:tokens name text)
 ;;;   (:outline title action count attributes), an action being the list RANDOM-ACTION makes
-;;;   (:image path width height depth)                       (:unicode glyph text)
+;;;   (:image source width height depth &key page pagebox attributes immediate)
+;;;   (:unicode glyph text)
 
 (defparameter *settings*
   '((:compress-level "compresslevel") (:object-compress-level "objcompresslevel")
@@ -18,7 +19,8 @@
     (:omit-procset "omitprocset") (:gen-tounicode "gentounicode")
     (:suppress-optional-info "suppressoptionalinfo") (:unique-resource-names "uniqueresname")
     (:ptex-prefix "ptexprefix") (:image-resolution "imageresolution")
-    (:recompress "recompress") (:page-box "pagebox")))
+    (:recompress "recompress") (:page-box "pagebox") (:image-hicolor "imagehicolor")
+    (:image-add-filename "imageaddfilename")))
 
 (defparameter *token-settings*
   '((:page-attributes "pageattr") (:page-resources "pageresources")
@@ -29,7 +31,13 @@
 
 (defclass pdf-run-host (st::run-host backend:pdf-host)
   ((settings :initarg :settings :reader settings)
-   (job :initarg :job :reader job :documentation "The answers to JOB-PROPERTY.")))
+   (job :initarg :job :reader job :documentation "The answers to JOB-PROPERTY.")
+   (log :initform "" :accessor log-only :documentation "What went to the log alone.")))
+
+(defmethod st::current-file ((host pdf-run-host)) backend:*current-file*)
+
+(defmethod backend:write-log ((host pdf-run-host) text)
+  (setf (log-only host) (concatenate 'string (log-only host) text)))
 
 (defmethod backend:pdf-parameter ((host pdf-run-host) name)
   (getf (settings host) name (if (eq name :major-version) 1 0)))
@@ -52,7 +60,10 @@
     (and (plusp (length path)) path)))
 
 (defmethod backend:read-data-file ((host pdf-run-host) kind name)
-  (declare (ignore kind))
+  (when (eq kind :image)
+    (let ((path (merge-pathnames name (concatenate 'string (getf (job host) :directory) "/"))))
+      (return-from backend:read-data-file
+        (and (probe-file path) (values (st::read-octets path) (namestring path))))))
   (let ((entry (or (gethash name *files*)
                    (setf (gethash name *files*)
                          (let ((path (if (probe-file name) name (find-tex-file name))))
@@ -74,7 +85,7 @@ for font.define.")
   (destructuring-bind (kind named target file window data) action
     (make-action kind named (princ-to-string target) file window data)))
 
-(defun run-command (backend shipper packer command)
+(defun run-command (backend shipper packer command commands)
   "The kind and number of the object COMMAND makes, if it makes one the pages can use."
   (ecase (first command)
     (:object
@@ -94,10 +105,14 @@ for font.define.")
     (:tokens (backend:add-document-tokens backend (second command) (third command)) nil)
     (:unicode (backend:define-glyph-unicode backend (second command) (third command)) nil)
     (:image
-     (destructuring-bind (path width height depth) (rest command)
-       (let ((rule (backend:image-rule backend (backend:define-image backend path)
-                                       :width width :height height :depth depth)))
-         (cons :image rule))))
+     (destructuring-bind (source width height depth &key (page 1) pagebox attributes immediate)
+         (rest command)
+       (let ((number (apply #'backend:define-image backend (image-file-name source commands)
+                            :page page :attr attributes
+                            (and pagebox (list :pagebox pagebox)))))
+         (when immediate (backend:write-image-now backend shipper number))
+         (cons :image (backend:image-rule backend number :width width :height height
+                                                         :depth depth)))))
     (:outline
      (destructuring-bind (title action count attributes) (rest command)
        (shipout:ensure-header-written shipper)
@@ -108,7 +123,7 @@ for font.define.")
 (defun results (kind pairs) (loop for (k . value) in pairs when (eq k kind) collect value))
 
 (defun our-document (run job)
-  "The file as a string, or the condition that stopped the run."
+  "The file as a string, or the condition that stopped the run, and the log."
   (destructuring-bind (settings commands &rest pages) run
     (let* ((host (st::install-fonts
                   (make-instance 'pdf-run-host :settings (append settings *default-settings*)
@@ -118,13 +133,14 @@ for font.define.")
            (shipper (setf (st::host-shipper host) (shipout:make-shipper host)))
            (backend (backend:host-backend host)))
       (loop for (number font) in *extra-fonts* do (shipout:install-font host number font))
-      (setf (shipout::simple-host-parameters host) (list :output-mode 1))
+      (setf (shipout:simple-host-parameters host) (list :output-mode 1))
       (handler-case
           (let ((made (loop for command in commands
-                            for result = (run-command backend shipper packer command)
+                            for result = (run-command backend shipper packer command
+                                                      commands)
                             when result collect result)))
             (loop for (parameters counts box) in pages
-                  do (setf (shipout::simple-host-parameters host)
+                  do (setf (shipout:simple-host-parameters host)
                            (list* :output-mode 1
                                   :page-left-offset (+ 4736287 (getf parameters :h-offset 0))
                                   :page-top-offset (+ 4736287 (getf parameters :v-offset 0))
@@ -135,14 +151,20 @@ for font.define.")
                       (replace-markers (first (st::realize packer box))
                                        (lambda (fields)
                                          (if (string= (first fields) "image")
-                                             (nodes:copy-node (first (results :image made)))
+                                             (nodes:copy-node
+                                              (nth (parse-integer (second fields))
+                                                   (results :image made)))
                                              (marker-node backend (results :form made)
                                                           (results :object made) fields))))))
             (shipout:finish-shipping shipper)
-            (map 'string #'code-char (shipout:simple-host-output host)))
+            (values (map 'string #'code-char (shipout:simple-host-output host))
+                    (concatenate 'string (our-log host) (log-only host))))
         ((or backend:pdfbackend-error shipout:shipout-error lisptex.pdfpage:pdfpage-error)
             (condition)
           condition)))))
+
+(defun our-log (host)
+  (get-output-stream-string (st::log-octets (st::log-file (shipout:host-printer host)))))
 
 ;;; LuaTeX's side
 
@@ -162,7 +184,7 @@ for font.define.")
                       (t (format nil "num ~d " target)))
                 (ecase window (0 "") (1 "newwindow ") (2 "nonewwindow "))))))
 
-(defun command-source (command index)
+(defun command-source (command index commands)
   "The TeX source for COMMAND, the boxes of which builders.lua makes from the chunk INDEX."
   (ecase (first command)
     (:object
@@ -182,11 +204,15 @@ for font.define.")
     (:unicode (format nil "\\pdfextension glyphtounicode{~a}{~a}~%" (second command)
                       (third command)))
     (:image
-     (destructuring-bind (path width height depth) (rest command)
-       (format nil "\\saveimageresource{~a}\\setbox1=\\hbox{\\useimageresource ~
+     (destructuring-bind (source width height depth &key (page 1) pagebox attributes immediate)
+         (rest command)
+       (format nil "~:[~;\\immediate~]\\saveimageresource ~@[attr{~a} ~]page ~d ~
+                    ~@[~(~a~)box ~]{~a}\\setbox1=\\hbox{\\useimageresource ~
                     ~@[width ~dsp ~]~@[height ~dsp ~]~@[depth ~dsp ~]~
-                    \\lastsavedimageresourceindex}~%"
-               path width height depth)))
+                    \\lastsavedimageresourceindex}~
+                    \\directlua{add(images,node.copy(tex.box[1].head))}~%"
+               immediate attributes page pagebox (image-file-name source commands)
+               width height depth)))
     (:outline
      (destructuring-bind (title action count attributes) (rest command)
        (format nil "\\pdfextension outline ~@[attr{~a} ~]~a~:[ count ~d ~; ~*~]{~a}~%"
@@ -207,7 +233,8 @@ local chunks = {}
 for chunk in io.lines('pages.txt') do chunks[#chunks + 1] = chunk end
 function page(i) tex.box[0] = M(assert(load('return ' .. chunks[i]))()) end
 function P() end
-markers.image = function() return node.copy(tex.box[1].head) end
+images = {}
+function markers.image(f) return node.copy(images[f[2] + 1]) end
 
 ")
 
@@ -233,7 +260,8 @@ markers.image = function() return node.copy(tex.box[1].head) end
         (dolist (command commands)
           (write-string (command-source command (if (eq (first command) :form)
                                                     (incf index)
-                                                    0))
+                                                    0)
+                                        commands)
                         s))
         (dolist (page pages) (write-string (st::page-source page (incf index)) s))
         (format s "\\end~%")))))
@@ -256,8 +284,9 @@ markers.image = function() return node.copy(tex.box[1].head) end
     (format s "end~%")))
 
 (defun reference-document (run directory)
-  "The file LuaTeX makes, or NIL, the terminal output, and the facts about the job."
+  "The file LuaTeX makes, or NIL, the terminal output, the facts about the job, and the log."
   (let ((packer (pack:make-packer :fonts (extended-metrics))))
+    (write-image-files (second run) directory)
     (flet ((path (name) (merge-pathnames name directory)))
       (write-octet-text (concatenate 'string *lua-builders* *marker-lua* *driver-lua*
                                      (extra-fonts-lua))
@@ -273,19 +302,39 @@ markers.image = function() return node.copy(tex.box[1].head) end
                      (read-octet-text output))
                 terminal
                 (list :directory (string-right-trim "/" (namestring (truename directory)))
-                      :banner (banner-of terminal)))))))
+                      :banner (banner-of terminal))
+                (read-octet-text (path "oracle.log")))))))
 
 (defun extended-metrics ()
   (let ((host (st::install-fonts (make-instance 'shipout:simple-host))))
     (loop for (number font) in *extra-fonts* do (shipout:install-font host number font))
     (shipout:host-metrics host)))
 
+(defun log-lines (log)
+  "The warnings of the back end and the statistics in LOG."
+  (let ((statistics (search "PDF statistics:" log)))
+    (append (loop for line in (uiop:split-string (subseq log 0 statistics)
+                                                 :separator '(#\Newline))
+                  when (and (eql 0 (search "warning  (" line))
+                            (or (search "(pdf backend)" line) (search "(pdf inclusion)" line)))
+                    collect line)
+            (and statistics
+                 (remove "" (uiop:split-string (subseq log statistics) :separator '(#\Newline))
+                         :test #'string=)))))
+
+(defun log-difference (ours theirs)
+  (let* ((ours (log-lines ours)) (theirs (log-lines theirs))
+         (at (mismatch ours theirs :test #'string=)))
+    (when at (list :log at :ours (nth at ours) :luatex (nth at theirs)))))
+
 (defun run-difference (run)
-  "NIL if both sides write the same file, or both stop with an error."
+  "NIL if both sides write the same file and the same about it in the log, or both stop with an
+error."
   (with-scratch (directory)
-    (multiple-value-bind (theirs terminal job) (reference-document run directory)
-      (let ((ours (our-document run job)))
-        (cond ((and (stringp ours) theirs) (document-difference ours theirs))
+    (multiple-value-bind (theirs terminal job their-log) (reference-document run directory)
+      (multiple-value-bind (ours our-log) (our-document run job)
+        (cond ((and (stringp ours) theirs)
+               (or (document-difference ours theirs) (log-difference our-log their-log)))
               ((or (stringp ours) theirs)
                (list :ours (if (stringp ours) :a-file (princ-to-string ours))
                      :luatex (if theirs

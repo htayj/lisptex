@@ -18,7 +18,7 @@
 
    #:reserve-object #:define-object #:refer-to-object #:write-object-now
    #:reserve-annotation #:define-annotation #:reserve-link
-   #:check-destination
+   #:check-destination #:write-log #:*current-file*
    #:define-form #:write-form-now #:form-dimensions #:form-rule
    #:define-image #:install-image #:image-rule #:write-image-now #:image-pages
    #:add-outline

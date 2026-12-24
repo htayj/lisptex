@@ -45,7 +45,7 @@
 
    (images :initform (make-hash-table) :reader images)
    (image-context :initform nil :accessor image-context)
-   (mirror :initform nil :accessor mirror)
+   (object-writer :initform nil :accessor object-writer)
 
    (draft-p :initform nil :accessor draft-p)
    (force-output-p :initform nil :accessor force-output-p)

@@ -108,21 +108,12 @@ the form."
 
 (defun ship-form (backend shipper number)
   "Write the form NUMBER while the end of a page or of another form is being written."
-  (with-backend (document resources current-form last-stream) backend
-    (let ((page-resources resources) (form current-form)
-          (width (shipper-page-width shipper)) (height (shipper-page-height shipper))
-          (place (shipout::shipper-place shipper)) (shipping (shipper-shipping shipper))
-          (origin-h (shipper-origin-h shipper)) (origin-v (shipper-origin-v shipper)))
+  (with-backend (document resources current-form) backend
+    (let ((outer-resources resources) (outer-form current-form))
       (setf current-form number)
-      (ship-out shipper (form-box (form-of document number)) :form)
-      (setf resources page-resources
-            current-form form
-            (shipout::shipper-page-width shipper) width
-            (shipout::shipper-page-height shipper) height
-            (shipout::shipper-place shipper) place
-            (shipout::shipper-shipping shipper) shipping
-            (shipout::shipper-origin-h shipper) origin-h
-            (shipout::shipper-origin-v shipper) origin-v))))
+      (ship-nested-form shipper (form-box (form-of document number)))
+      (setf resources outer-resources
+            current-form outer-form))))
 
 (defun write-pending-forms (backend shipper)
   (with-backend (document resources) backend
