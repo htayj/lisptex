@@ -5,99 +5,10 @@
 
 (defun model-trials () (trials "LISPTEX_PAGE_TRIALS" "300"))
 
-;;; Every case has a deadline. A judge takes a case and returns NIL if it is right, or a report: a
-;;; plist with the :CASE. A report with :INCONCLUSIVE says that there was no answer in time or at
-;;; all, which a busy host can cause too, so such a case gets a second try.
-
-(defparameter *case-seconds* (trials "LISPTEX_PAGE_CASE_SECONDS" "5"))
-(defvar *judge-seconds* *case-seconds* "The deadline of a whole judgement.")
-(defparameter *shrink-seconds* (trials "LISPTEX_PAGE_SHRINK_SECONDS" "120"))
-
-(defparameter *failure-log* "page-failures.log")
-
-(defun scratch-file (name)
-  (merge-pathnames name (uiop:temporary-directory)))
-
-(defun write-form (path form if-exists)
-  (with-open-file (s path :direction :output :if-exists if-exists :if-does-not-exist :create)
-    (with-standard-io-syntax
-      (let ((*print-readably* nil) (*print-circle* t))
-        (format s "~s~%" form)))))
-
-(defun log-report (stage report)
-  (let ((path (scratch-file *failure-log*)))
-    (write-form path (list* :stage stage :time (get-universal-time) report) :append)
-    (format *error-output* "~&~(~a~) case written to ~a~%" stage (namestring path))))
-
-(defun frame-names (&optional (count 30))
-  "The functions on the stack, without their arguments, which may be circular lists."
-  (let ((names '()))
-    (sb-debug:map-backtrace
-     (lambda (frame)
-       (push (sb-di:debug-fun-name (sb-di:frame-debug-fun frame)) names))
-     :count count)
-    (nreverse names)))
-
-(defmacro with-deadline ((seconds case what) &body body)
-  "The report BODY returns, or an inconclusive one if it takes longer than SECONDS."
-  (let ((frames (gensym)))
-    `(let ((,frames '()))
-       (handler-case
-           (handler-bind ((sb-ext:timeout (lambda (condition)
-                                            (declare (ignore condition))
-                                            (setf ,frames (frame-names)))))
-             (sb-ext:with-timeout ,seconds ,@body))
-         (sb-ext:timeout ()
-           (list :case ,case :inconclusive ,what :seconds ,seconds :frames ,frames))))))
-
-(defparameter *running-case-file*
-  (format nil "page-running-~36r.lisp" (random (ash 1 62) (make-random-state t)))
-  "Holds the case being judged, and stays behind if the process dies of it.")
-
-(defun failure-report (judge case)
-  (flet ((try ()
-           (handler-case (with-deadline (*judge-seconds* case :judge) (funcall judge case))
-             (serious-condition (condition)
-               (list :case case :signaled (princ-to-string condition))))))
-    (write-form (scratch-file *running-case-file*) case :supersede)
-    (let ((report (try)))
-      (when (getf report :inconclusive)
-        (log-report :no-answer report)
-        (setf report (try)))
-      report)))
-
-(defclass judged-batch (batch-generator) ()
-  (:documentation "A batch whose shrinking starts from the one case that failed. Cutting down the
-batch instead runs all of it some two hundred times if the failure does not come back."))
-
-(defmethod c:shrink ((generator judged-batch) test)
-  (let* ((found *difference*)
-         (best (getf found :case))
-         (deadline (+ (get-internal-real-time)
-                      (* *shrink-seconds* internal-time-units-per-second))))
-    (log-report :found found)
-    (flet ((fails-p (case) (not (funcall test (list case)))))
-      (cond ((fails-p best)
-             (loop for simpler = (find-if (lambda (case)
-                                            (and (< (get-internal-real-time) deadline)
-                                                 (fails-p case)))
-                                          (funcall (batch-simplify generator) best))
-                   while simpler do (setf best simpler)))
-            (t (setf *difference* (list* :not-reproduced t found)))))
-    (log-report :shrunk *difference*)
-    (setf (c:cached-value generator) (list best))))
-
-(defun every-case-right-p (judge cases)
-  (unwind-protect
-       (loop for case in cases
-             for report = (failure-report judge case)
-             never (when report (setf *difference* report)))
-    (uiop:delete-file-if-exists (scratch-file *running-case-file*))))
-
-(defmacro all-right (judge make simplify size)
-  "Test that JUDGE finds nothing wrong with SIZE cases from MAKE."
-  `(agrees (lambda (cases) (every-case-right-p ,judge cases))
-           (make-instance 'judged-batch :make ,make :simplify ,simplify :size ,size)))
+(defmacro all-right (judge make simplify size &key (seconds '*case-seconds*))
+  "Test that JUDGE finds nothing wrong with SIZE cases from MAKE, each within SECONDS."
+  `(agrees (lambda (cases) (every-case-right-p ,judge cases :seconds ,seconds))
+           (make-instance 'batch-generator :make ,make :simplify ,simplify :size ,size)))
 
 ;;; The break chosen is the cheapest one, against a model that measures every candidate afresh
 
