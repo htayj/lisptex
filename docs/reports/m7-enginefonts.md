@@ -43,10 +43,6 @@ aborts.
 
 - **Fatal errors inside `font.*`.** A fatal error in a library function must not leave through
   Lua's frames, so the engine installs the functions again behind `call-guarded`.
-- **Names in Lua errors.** A function pushed through `lisptex-lua` loses its frame when it raises
-  an error. Each `font` function therefore gets a Lua frame of its own, in a chunk
-  `src/engine/traceback.lua` hides. Messages and tracebacks then name `font.define` and, for
-  `font.fonts[i] = t`, `__newindex`, as LuaTeX does.
 - **Font used.** The shipout host is asked for a font definition twice: for the scale of a virtual
   character, and when the DVI file defines the font. Only the second is LuaTeX's `font_used`. The
   engine tells them apart by the packet request that precedes the first.
@@ -79,7 +75,23 @@ expansion of each glyph and kern, the margin kerns of its last line, all font na
 | `font-expansion` | `\adjustspacing` and `\protrudechars` always set (mostly on), codes for all characters of every font, `\expandglyphsinfont` on all fonts; paragraphs with `\showbox`, margin kerns, `\protrusionboundary`, ghosts, discretionaries, `\tracingparagraphs`, `node.hpack` with `cal_expand_ratio`, expansion factors read from the lines |
 | `font-errors` | fonts that do not exist, bad `at` and `scaled`, `\suppressfontnotfounderror`, missing identifiers and control sequences, `\fontdimen` errors, bad arguments to every `font.*` function, `define_font` that fails, returns nil, false, a string, 0 or a table without characters, metric and VF data that is garbage, `glyph_not_found`; one program in three ends with an error that stops LuaTeX (the six fatal errors of `\expandglyphsinfont`, `marginkern`, fonts with different expansion in one paragraph, a font without a name, a bad packet command, a missing font of a virtual font) |
 
-SAMPLE_PLACEHOLDER
+Ten sample programs per family were run in LuaTeX alone to see what they reach: 234 to 787
+lines of transcript each, a DVI file of 460 to 1116 octets, except the `font-errors` programs
+that end with a fatal error.
+
+Planted bugs, one at a time, 15 programs per family, source restored after each:
+
+| Bug | Families with diverging programs |
+|---|---|
+| `char-packet` always answers NIL | `virtual-fonts` 11, `font-copies` 5, `font-expansion` 2, `font-queries` 1 |
+| `\rpcode` stored as left protrusion | `font-expansion` 1 |
+| fonts never marked as used | all but `font-copies`, 3 to 7 each |
+| `\fontdimen` refuses to grow a font | `font-queries` 7, `font-copies` 2, `font-errors` 1 |
+| `\letterspacefont` clamps at 999 | `font-errors` 2 |
+| `scan_font_ident` does not mark the font as touched | none |
+
+The last one was not caught. Three fragments that print `font.frozen` before and after an
+identifier is scanned were added afterwards; the bug was not planted again.
 
 ## Known gaps
 
@@ -88,10 +100,18 @@ SAMPLE_PLACEHOLDER
   `\ignoreligaturesinfont` only). Nothing was added.
 - **The Lua table `vf`** does not exist; `lisptex-fontlib` has none. `lua` commands of virtual
   characters run, but cannot place anything themselves.
+- **`\tracinglostchars` above 3 in paragraphs.** LuaTeX reports a character a font lacks each
+  time the line breaker measures it (`linebreak.c`, three places). `lisptex-linebreak` has no such
+  check, so those lines are missing; the checks of `lisptex-pack` are there. Found by the
+  gate (`\tracinglostchars=8` and a Lua font without `f` and `i`), then taken out of the
+  fragments: they set values above 3 only around an `\hbox`.
 - **Tail calls.** `return font.read_tfm(...)` from a Lua function loses that function's frame,
   because every library function is a Lua function here. The position in an error message is
-  then missing and the traceback has a tail call line. The fragments avoid tail calls into
-  `font.*`. The cause is `wrap_fn` in `src/lua/state.lisp`.
+  then missing. Seen before master changed `wrap_fn`; not checked again. The fragments make no
+  tail calls into `font.*`.
+- **`\showthe\font` for a font no control sequence was ever bound to** (`font.current(id)`
+  right after `font.define`): LuaTeX ends with signal 11, the engine prints `\NONEXISTENT.`.
+  Not generated any more.
 - **`define_font` returning a number that is no font**: LuaTeX keeps the number and reads
   freed memory later. The engine selects the null font. Not generated.
 - **`\fontdimen` with a negative number on the left of an assignment** writes before the array
@@ -108,12 +128,14 @@ SAMPLE_PLACEHOLDER
 
 ## Found in other modules, not changed there
 
-- `lisptex.fontlib`: the engine uses three internals, `*functions*` (to wrap the library
-  functions, see above), `decode-text` and `encode-text`. A wrapper argument to
+- `lisptex.fontlib`: the engine uses three internals, `*functions*` (to put the library
+  functions behind `call-guarded`), `decode-text` and `encode-text`. A wrapper argument to
   `open-font-library` and two exports would remove them.
 - `lisptex.shipout`: the host cannot tell the two uses of `font-definition` apart; a hook for
   the first definition of a font in the output would replace the engine's bookkeeping.
-- `lisptex.lua`: `wrap_fn`, as above and as `x-fixes3.md` says.
+- `lisptex.linebreak`: the three `char_warning` calls, see the gaps.
+- `src/engine/fonts.lisp` had its own second `error` after `pr:char-warning`, which already
+  reports one. Removed; `\tracinglostchars=3` gave two errors per character before.
 
 ## Environment
 
