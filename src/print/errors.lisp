@@ -5,7 +5,7 @@
   (:report (lambda (condition stream)
              (format stream "the run ended with exit code ~D" (engine-exit-code condition)))))
 
-(declaim (ftype function close-files-and-terminate open-log-file prompt-input overflow confusion))
+(declaim (ftype function close-files-and-terminate finalize-write-files open-log-file prompt-input overflow confusion))
 
 (defmacro with-engine-exit ((printer) &body body)
   "Run BODY and return the exit code of the run it ends, or NIL if it returns. Capacity and
@@ -25,12 +25,21 @@ consistency errors of the table of equivalents become TeX's fatal errors."
              nil)
          (engine-exit (,condition) (engine-exit-code ,condition))))))
 
+(defun exit-run (p code)
+  "End the run with CODE as C's exit does: what was written to the terminal, the \\write files and
+the transcript gets out, but no output file is finished and nothing is reported."
+  (update-terminal p)
+  (finalize-write-files p)
+  (when (printer-log p)
+    (close-output (printer-host p) (printer-log p))
+    (setf (printer-log p) nil))
+  (error 'engine-exit :code code))
+
 (defun do-final-end (p)
   "End the run; the exit code tells whether an error was reported."
-  (update-terminal p)
-  (error 'engine-exit :code (if (<= (printer-history p) +warning-issued+)
-                                (printer-default-exit-code p)
-                                1)))
+  (exit-run p (if (<= (printer-history p) +warning-issued+)
+                  (printer-default-exit-code p)
+                  1)))
 
 (defun jump-out (p)
   (close-files-and-terminate p)
@@ -351,11 +360,7 @@ user for advice or put the help on the transcript."
   (when message (tprint p message))
   (setf (printer-history p) +fatal-error-stop+)
   (finish-output-file (printer-host p) p t)
-  (update-terminal p)
-  (when (printer-log p)
-    (close-output (printer-host p) (printer-log p))
-    (setf (printer-log p) nil))
-  (error 'engine-exit :code 1))
+  (exit-run p 1))
 
 (defun lua-warning (p message)
   (with-new-line-char (p 10)

@@ -165,3 +165,26 @@
     (is string= "! Oops" (octets-to-string (printer-last-error p)))
     (true (search (text "l.1 a" "    b") (octets-to-string (printer-last-error-context p))))
     (is = 0 (count 111 (sink-octets (terminal-sink p))))))
+
+(defun octets-of-file (path)
+  (with-open-file (in path :element-type 'octet)
+    (let ((octets (make-array (file-length in) :element-type 'octet)))
+      (read-sequence octets in)
+      octets)))
+
+(define-test write-files-reach-the-disk-however-the-run-ends
+  (loop for (name end) in `(("normal-error" ,(lambda (p) (normal-error p "font" "bad")))
+                            ("final-end" ,#'do-final-end)
+                            ("exit-run" ,(lambda (p) (exit-run p 3)))
+                            ("fatal-error" ,(lambda (p) (fatal-error p "stop")))
+                            ("jump-out" ,#'jump-out))
+        do (uiop:with-temporary-file (:pathname path :type "aux")
+             (let ((p (make-printer :host (make-instance 'print-host)
+                                    :term-out (make-instance 'sink) :interaction +nonstop-mode+
+                                    :job-name "main" :log-name "main.log" :selector +term-only+)))
+               (open-write-file p 3 (uiop:native-namestring path) :extension "")
+               (write-out p 3 "kept")
+               (true (with-engine-exit (p) (funcall end p)) "~a does not end the run" name)
+               (false (file-can-be-written-p p 3) "~a leaves the file open" name)
+               (is equalp (string-to-octets (text "kept" "")) (octets-of-file path)
+                   "~a loses what was written" name)))))
