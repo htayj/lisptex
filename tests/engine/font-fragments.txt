@@ -1,0 +1,375 @@
+== font-defs
+\deffont{f@t}=cmr10
+\deffont{f@t}=cmr7 at 1@s.5pt
+\deffont{f@t}=cmti10 scaled 1@s00
+\deffont{f@t}=cmbx10 at @e
+\deffont{f@t}={cmtt10} at 1@spt
+\global\deffont{f@t}=cmsy10
+\deffont{f@t}=cmex10
+\deffont{f@t}=cmmi10 scaled @a
+\begingroup\deffont{f@t}=cmr5 \f@t \endgroup
+\begingroup\global\deffont{f@t}=cmr6 \f@t x\endgroup
+\deffont{f@t}=cmss10 \f@t
+\deffont{f@t}=ptmr7t at 1@spt
+\deffont{f@t}=aer10
+\deffont{f@t}=cmr10 \f@t
+\deffont{f@t} cmr12 at1@spt
+\deffont{f@t}=cmr17 scaled\count1@s
+\deffont{f@t}=cmsl10 at 1@s truept
+\deffont{g@s}=cmr9
+\expandafter\let\csname f@t\endcsname=\tenit
+\expandafter\let\csname f@t\endcsname=\nullfont
+\expandafter\let\csname f@t\expandafter\endcsname\csname g@s\endcsname
+\f@t
+\g@s
+\nullfont
+\tenrm
+\font\tenrm=cmr10 scaled 1@s00
+\font\tenrm=cmr10 \tenrm
+\begingroup\f@t \font\tenit=cmti10 at 1@tpt \endgroup
+== font-queries
+\message{\fontname\f@t}
+\message{\fontname\g@s,\fontid\g@s}
+\message{\fontid\f@t}
+\message{\the\fontdimen@s\f@t}
+\message{\the\fontdimen1@s\f@t}
+\message{\the\fontdimen2@s\g@s,\the\fontdimen8\g@s}
+\fontdimen@s\f@t=@d
+\fontdimen2@s\f@t=@e
+\fontdimen1@s\g@s=@d \message{\the\fontdimen1@s\g@s}
+\message{\the\hyphenchar\f@t,\the\skewchar\f@t}
+\hyphenchar\f@t=@c
+\hyphenchar\f@t=-1
+\skewchar\f@t=@c
+\skewchar\g@s=1@a \message{\the\skewchar\g@s}
+\defaulthyphenchar=@c \defaultskewchar=@s
+\message{\the\fontcharwd\f@t @c,\the\fontcharht\f@t @c,\the\fontchardp\f@t @c,\the\fontcharic\f@t @c}
+\message{\the\fontcharwd\f@t 2@a,\the\fontcharht\g@s @c}
+\message{\iffontchar\f@t @c yes\else no\fi\iffontchar\f@t 3@a yes\else no\fi}
+\showthe\font
+\message{\fontname\font,\fontid\font}
+\setfontid@s
+\setfontid 1@s \message{\fontname\font}
+\expandafter\show\csname f@t\endcsname
+\expandafter\showthe\csname f@t\endcsname
+\message{\expandafter\string\the\font}
+\message{\expandafter\string\the\f@t,\expandafter\string\the\g@s}
+\edef\x{\fontname\f@t}\show\x
+\directlua{texio.write_nl(font.current() .. ' ' .. font.max() .. ' ' .. font.id('f@t') .. ' ' .. font.id('nosuch') .. ' ' .. font.id('tenrm'))}
+\directlua{local f = font.getfont(font.id('f@t')) texio.write_nl(f and (f.name .. ' ' .. f.size .. ' ' .. f.designsize .. ' ' .. tostring(f.type) .. ' ' .. tostring(f.used)) or 'none')}
+\directlua{local f = font.getfont(font.id('f@t')) if f then local p = f.parameters texio.write_nl(p.slant .. ' ' .. p.space .. ' ' .. p.quad .. ' ' .. tostring(p[1@s])) end}
+\directlua{local f = font.getfont(font.id('f@t')) if f then local c = f.characters[@c] texio.write_nl(c and (c.width .. ' ' .. c.height .. ' ' .. c.depth .. ' ' .. tostring(c.italic)) or 'nochar') end}
+\directlua{local f = font.getfont(font.id('g@s')) if f then texio.write_nl(tostring(f.hyphenchar) .. ' ' .. tostring(f.skewchar) .. ' ' .. tostring(f.checksum) .. ' ' .. tostring(f.direction)) end}
+\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.name) .. ' ' .. f.size) end}
+\directlua{texio.write_nl(tostring(font.frozen(font.id('tenrm'))) .. tostring(font.frozen(font.max())))}
+\directlua{font.current(font.id('f@t'))}
+\directlua{texio.write_nl(tex.fontname(font.id('f@t')) .. ' ' .. tex.fontidentifier(font.id('f@t')))}
+\directlua{tex.definefont('h@t', font.id('f@t'))}
+\directlua{tex.definefont(true, 'h@t', font.id('g@s'))}
+\begingroup\directlua{tex.definefont('h@t', font.id('g@s'))}\csname h@t\endcsname x\endgroup
+\csname h@t\endcsname
+\directlua{local t = font.fonts[font.id('g@s')] texio.write_nl(tostring(t and t.name))}
+\directlua{texio.write_nl(font.nextid())}
+\directlua{local c = font.getcopy(font.id('f@t')) texio.write_nl(c and c.name or 'none')}
+\directlua{local p = font.getparameters(font.id('f@t')) texio.write_nl(p and (p.size .. ' ' .. p.designsize .. ' ' .. tostring(p.name)) or 'none')}
+\message{\the\lpcode\f@t @c,\the\rpcode\f@t @c,\the\efcode\f@t @c,\the\tagcode\f@t @c}
+\message{\fontname\nullfont,\fontid\nullfont,\the\fontdimen2\nullfont,\the\hyphenchar\nullfont}
+\fontdimen8\nullfont=@e \message{\the\fontdimen8\nullfont}
+\hyphenchar\nullfont=@c
+\textfont@s=\f@t \message{\fontname\textfont@s,\fontid\scriptfont@s}
+\scriptscriptfont1@s=\g@s \message{\expandafter\string\the\scriptscriptfont1@s}
+\tracingfonts=@s
+\message{\the\fontcharwd\font`A,\the\fontdimen6\font}
+== font-text
+\setbox@r\hbox{\f@t @w}\showbox@r
+\setbox@r\hbox{\f@t\char@c\/\char1@a}\showbox@r
+\setbox@r\vbox{\hsize=1@s0pt \f@t @w @w\par}\showbox@r
+\noindent\f@t @w\par
+\f@t @w \tenit @w\par
+\setbox@r\hbox{\f@t fi ff ffi -- --- `` '' AV}\showbox@r
+\shipout\hbox{\f@t @w}
+\shipout\vbox{\hsize=1@s0pt \g@s @w @w @w\par}
+\setbox@r\hbox to @e{\f@t @w}\showbox@r
+{\tracinglostchars=2 \setbox@r\hbox{\f@t\char2@a\char@c}}
+\setbox@r\hbox{\f@t\accent@c a\accent1@s e}\showbox@r
+\setbox@r\hbox{\f@t a\-b\discretionary{\char@c}{x}{y}@w}\showbox@r
+\setbox@r\hbox{\g@s @w\/ \tenrm @w}\showbox@r
+\setbox@r\hbox{\f@t V\kern@d A\hskip@e . ,}\message{\the\wd@r}
+\setbox@r\hbox{\g@s\char@c\char`\ \char@a}\message{\the\wd@r,\the\ht@r,\the\dp@r}
+\directlua{local n = node.new('glyph') n.font = font.id('f@t') n.char = @c texio.write_nl(n.font .. ' ' .. n.char .. ' ' .. n.width .. ' ' .. n.height .. ' ' .. n.depth) node.free(n)}
+\setbox@r\hbox{\f@t @w}\directlua{for n in node.traverse_id(node.id('glyph'), tex.box[@r].head) do texio.write_nl(n.font .. ':' .. n.char .. ':' .. n.width) end}
+\g@s @w
+== lua-font-defs
+\directlua{local t = font.read_tfm('cmr10', 655360) t.name = 'luacmr' def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', @a*2000+300000) def('f@t', t)}
+\directlua{local t = font.read_tfm('cmti10', 655360) t.characters[102].italic = @a*100 t.characters[65].kerns = { [86] = -@a*500 } def('f@t', t)}
+\directlua{local t = mini('mini@s', @a*1000+400000) def('f@t', t)}
+\directlua{local t = mini('mini', 655360) t.characters[97].width = @a*10000 def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.characters[102].ligatures = nil def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.characters[97].ligatures = { [98] = { char = 99, type = @t } } def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.hyphenchar = @c t.skewchar = @s def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.parameters.space = @a*100 t.parameters[1@s] = @b*1000 def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.characters[@c].left_protruding = @a t.characters[@c].right_protruding = @b t.characters[@c].expansion_factor = @a def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.stretch = @s*10 t.shrink = @t*10 t.step = 5 def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.nomath = true t.direction = @t def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr7', 458752) t.designsize = @a*10000 t.size = @b*1000+300000 def('f@t', t)}
+\directlua{local t = font.read_tfm('cmbx10', 655360) t.characters[@c] = nil t.characters[300] = { width = @a*1000, height = 400000, depth = @b*100 } def('f@t', t)}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.characters[@c].width = @a*3000 t.characters[@c].height = @b*2000 def('g@s', t)}
+\directlua{local id = font.id('f@t') if id > 0 and not font.frozen(id) then local t = font.getcopy(id) t.characters[@c] = { width = @a*1000, height = @b*1000, depth = 0 } font.setfont(id, t) end}
+\directlua{local id = font.id('f@t') if id > 0 then font.addcharacters(id, { characters = { [@c] = { width = @a*1000, height = @b*500, depth = 100 } } }) end}
+\directlua{local id = font.id('f@t') if id > 0 then font.setexpansion(id, @s*10, @t*10, 5) end}
+\directlua{local id = font.id('f@t') if id > 0 then local t = font.getcopy(id) t.name = t.name .. 'x' def('g@s', t) end}
+\directlua{local id = font.nextid(true) local t = mini('reserved', 600000) font.define(id, t) tex.definefont('f@t', id)}
+\directlua{local t = mini('direct', @a*1000+300000) local id = font.define(t) tex.definefont(true, 'f@t', id) texio.write_nl(id)}
+\directlua{local id = font.define(mini('unnamedcs', 500000)) font.current(id) texio.write_nl(font.current())}
+\directlua{callback.register('define_font', function(name, size, id) texio.write_nl('define ' .. name .. ' ' .. size .. ' ' .. id) return font.read_tfm(name, size > 0 and size or 655360) end)}
+\directlua{callback.register('define_font', function(name, size, id) return mini(name, size > 0 and size or 500000) end)}
+\directlua{callback.register('define_font', function(name, size, id) return font.id('tenit') end)}
+\directlua{callback.register('define_font', function(name, size, id) local t = font.read_tfm('cmr10', 655360) t.name = name return font.define(t) end)}
+\directlua{callback.register('define_font', function(name, size, id) local t = font.read_tfm('cmss10', size > 0 and size or 655360) t.name = 'cb' .. id return t end)}
+\directlua{callback.register('define_font', nil)}
+\deffont{f@t}=cmr10 at 1@spt
+\deffont{f@t}={some name @a} at 9pt
+\deffont{f@t}=cmti10 scaled 1@s00
+\deffont{g@s}=cmr7
+\directlua{callback.register('find_font_file', function(name) texio.write_nl('find ' .. name) return kpse.find_file(name, 'tfm') end)}
+\directlua{callback.register('read_font_file', function(name) texio.write_nl('read ' .. string.match(name, '[^/]*$')) local f = io.open(name, 'rb') local d = f:read('*a') f:close() return true, d, string.len(d) end)}
+\directlua{callback.register('find_font_file', nil) callback.register('read_font_file', nil)}
+\directlua{local f = font.fonts[font.id('f@t')] if f then texio.write_nl(f.name .. ' ' .. tostring(f.characters[97] and f.characters[97].width)) end}
+\directlua{local f = font.getfont(font.id('f@t')) if f then f.marker = @a end local g = font.getfont(font.id('f@t')) texio.write_nl(tostring(g and g.marker)) local c = font.getcopy(font.id('f@t')) texio.write_nl(tostring(c and c.marker))}
+\setbox@r\hbox{\f@t abc aab cab ab-c}\showbox@r
+\setbox@r\vbox{\hsize=1@s0pt \f@t abc aab cab abba cabbage dab bad\par}\showbox@r
+== copy-items
+\defcopy{f@t}=\g@s
+\defcopy{f@t}=\tenit
+\defcopy{f@t}=\f@t
+\defcopy{g@s}=\f@t
+\global\defcopy{f@t}=\g@s
+\begingroup\defcopy{f@t}=\g@s \f@t x\endgroup
+\defls{f@t}=\g@s @a
+\defls{f@t}=\g@s -@a
+\defls{f@t}=\g@s @a nolig
+\defls{f@t}=\g@s 1@s nolig
+\defls{f@t}=\f@t 50
+\defls{g@s}=\f@t -@s0
+\global\defls{f@t}=\tenrm 1@s0
+\defls{f@t}=\tenit 0
+\expandglyphsinfont\f@t 1@t0 5@t 1
+\expandglyphsinfont\tenit 20 20 5 autoexpand
+\expandglyphsinfont\g@s 3@s 2@s 5
+\lpcode\f@t @c=@a \rpcode\f@t @c=@b
+\lpcode\g@s @c=-@a \rpcode\g@s @c=-@b
+\efcode\f@t @c=@a
+\tagcode\f@t @c=-@s
+\tagcode\g@s`f=-@t \tagcode\g@s`i=-1
+\ignoreligaturesinfont\f@t
+\message{\the\ignoreligaturesinfont\f@t,\the\ignoreligaturesinfont\g@s}
+\message{\the\lpcode\f@t @c,\the\rpcode\f@t @c,\the\efcode\f@t @c,\the\tagcode\f@t @c}
+\message{\the\tagcode\g@s`f,\the\tagcode\g@s @c,\the\tagcode\g@s 2@a}
+\message{\fontname\f@t,\the\fontcharwd\f@t @c,\fontid\f@t}
+\message{\the\fontdimen6\f@t,\the\fontdimen2\g@s}
+\fontdimen2\f@t=@d \message{\the\fontdimen2\f@t,\the\fontdimen2\g@s}
+\hyphenchar\f@t=@c \message{\the\hyphenchar\g@s}
+\directlua{local f = font.getfont(font.id('f@t')) if f then local c = f.characters[@c] texio.write_nl(f.name .. ' ' .. tostring(f.type) .. ' ' .. tostring(c and c.width) .. ' ' .. tostring(c and c.commands and c.commands[1][1])) end}
+\directlua{local f = font.getfont(font.id('f@t')) if f then texio.write_nl(tostring(f.stretch) .. ' ' .. tostring(f.shrink) .. ' ' .. tostring(f.step) .. ' ' .. tostring(f.fonts and f.fonts[1] and f.fonts[1].id)) end}
+\directlua{local f = font.getfont(font.id('g@s')) if f then local c = f.characters[@c] texio.write_nl(tostring(c and c.left_protruding) .. ' ' .. tostring(c and c.right_protruding) .. ' ' .. tostring(c and c.expansion_factor)) end}
+\setbox@r\hbox{\f@t fi ff AV @w}\showbox@r
+\setbox@r\hbox{\g@s fi ff AV @w}\showbox@r
+\shipout\hbox{\f@t @w \g@s @w}
+== virtual-items
+\deffont{f@t}=ptmr7t at 1@spt
+\deffont{f@t}=ptmr7t scaled 1@s00
+\deffont{f@t}=ptmrc7t
+\deffont{f@t}=aer10
+\deffont{f@t}=zptmcm7t at 1@tpt
+\deffont{f@t}=ptmr8t
+\deffont{f@t}=ptmb7t at @e
+\deffont{g@s}=ptmri7t
+\deffont{g@s}=aer7
+\directlua{def('f@t', vmini('vone', 655360, function(c) return { { 'char', c } } end))}
+\directlua{def('f@t', vmini('vslot', 655360, function(c) return { { 'slot', 2, c } } end))}
+\directlua{def('f@t', vmini('vmove', 655360, function(c) return { { 'right', @a*100 }, { 'char', c }, { 'down', @b*100 } } end))}
+\directlua{def('f@t', vmini('vpush', 655360, function(c) return { { 'push' }, { 'down', -@a*200 }, { 'char', c }, { 'pop' }, { 'right', @b*300 } } end))}
+\directlua{def('f@t', vmini('vrule', 655360, function(c) return { { 'rule', @a*100, @b*200 }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vspecial', 655360, function(c) return { { 'special', 'vf @a' }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vfonts', 655360, function(c) return { { 'font', 2 }, { 'char', c }, { 'font', 1 }, { 'char', 46 } } end))}
+\directlua{def('f@t', vmini('vnop', @a*500+400000, function(c) return { { 'nop' }, { 'char', c }, { 'comment', 'x' } } end))}
+\directlua{def('f@t', vmini('vtwo', 655360, function(c) return { { 'char', c }, { 'right', -@a*50 }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vlua', 655360, function(c) return { { 'lua', function(f, ch) texio.write_nl('vf ' .. f .. ' ' .. ch) end }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vcode', 655360, function(c) return { { 'lua', 'texio.write_nl("code @a")' }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vpdf', 655360, function(c) return { { 'pdf', 'origin', 'q' }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vempty', 655360, function(c) return { } end))}
+\directlua{local t = vmini('vid', 655360, function(c) return { { 'slot', 1, c } } end) t.fonts = { { id = font.id('tenit') } } def('f@t', t)}
+\directlua{local t = vmini('vnest', 655360, function(c) return { { 'slot', 1, c } } end) t.fonts = { { id = font.id('f@t') } } def('g@s', t)}
+\directlua{local t = vmini('vsome', 655360, function(c) if c < @c then return { { 'char', c } } end end) def('f@t', t)}
+\directlua{callback.register('read_vf_file', function(name) texio.write_nl('vf ' .. string.match(name, '[^/]*$')) local f = io.open(name, 'rb') local d = f:read('*a') f:close() return true, d, string.len(d) end)}
+\directlua{callback.register('read_vf_file', function(name) return false end)}
+\directlua{callback.register('find_vf_file', function(name) texio.write_nl('findvf ' .. name) return kpse.find_file(name, 'vf') end)}
+\directlua{callback.register('find_vf_file', function(name) return nil end)}
+\directlua{callback.register('find_vf_file', nil) callback.register('read_vf_file', nil)}
+\directlua{local t = font.read_vf('ptmr7t', 655360) texio.write_nl(tostring(t and t.name) .. ' ' .. tostring(t and t.fonts and t.fonts[1].name) .. ' ' .. tostring(t and t.characters[@c] and t.characters[@c].commands[1][1]))}
+\directlua{local f = font.getfont(font.id('f@t')) if f then local c = f.characters[@c] texio.write_nl(tostring(f.type) .. ' ' .. tostring(f.fonts and f.fonts[1] and f.fonts[1].name) .. ' ' .. tostring(c and c.commands and c.commands[1][1])) end}
+\defls{f@t}=\f@t @a
+\defls{g@s}=\f@t -@s0 nolig
+\defcopy{g@s}=\f@t
+\shipout\hbox{\f@t @w}
+\shipout\hbox{\f@t @w \g@s @w}
+\shipout\vbox{\hsize=1@s0pt \f@t @w @w @w\par}
+\shipout\hbox{\f@t\char@c\char1@a\char2@a fi ffl}
+\shipout\hbox dir TRT{\f@t @w}
+\shipout\vbox{\hbox{\f@t ABC}\hbox{\raise@e\hbox{\f@t xyz}\lower 2pt\hbox{\g@s abc}}}
+\setbox@r\hbox{\f@t @w fi}\showbox@r
+\setbox@r\hbox{\f@t @w}\shipout\copy@r \shipout\box@r
+\noindent\f@t @w @w\par
+\tracinglostchars=@t
+\message{\fontname\f@t,\the\fontcharwd\f@t @c}
+== expansion-params
+\adjustspacing=@t
+\protrudechars=@t
+\adjustspacing=2 \protrudechars=2
+\adjustspacing=3
+\adjustspacing=1 \protrudechars=1
+\lpcode\f@t @c=@a \rpcode\f@t @c=@b
+\rpcode\f@t`\.=@a \rpcode\f@t`\,=@b \rpcode\f@t`\-=@a
+\lpcode\f@t`A=@a \lpcode\f@t`V=@b \lpcode\f@t`\`=@a
+\rpcode\f@t`.=-@a \lpcode\f@t`A=-@b
+\efcode\f@t @c=@a
+\efcode\f@t`a=@a \efcode\f@t`e=@b \efcode\f@t`o=0
+\setall{\f@t}{@a}{@b}
+\setall{\f@t}{1000}{@a}
+\setall{\tenit}{@b}{50}
+\hsize=1@s0pt
+\hsize=@a pt
+\tolerance=@a0
+\pretolerance=@a
+\emergencystretch=@e
+\rightskip=@e
+\leftskip=@d
+\parfillskip=0pt plus @e
+\parindent=@e
+\expandglyphsinfont\g@s 30 10 5
+\expandglyphsinfont\g@s 20 20 5
+\tracingparagraphs=1
+\lastlinefit=@a
+\hyphenpenalty=@n
+\spaceskip=@e plus @spt minus @tpt
+\looseness=@t
+\linepenalty=@a
+\adjdemerits=@a
+\defcopy{f@t}=\f@t
+\deffont{f@t}=cmr10 at 1@tpt
+\defls{f@t}=\tenrm @s0
+\directlua{local id = font.id('g@s') if id > 0 then font.setexpansion(id, 20, 20, 5) end}
+\directlua{local t = font.read_tfm('cmr10', 655360) t.stretch = 20 t.shrink = 20 t.step = 5 for c, ch in pairs(t.characters) do ch.expansion_factor = @a ch.left_protruding = @b ch.right_protruding = @a end def('f@t', t)}
+== expansion-text
+\setbox@r\vbox{\f@t @w, @w. @w @w, @w.\par}\showbox@r
+\setbox@r\vbox{\f@t @w, @w. @w @w, @w.\par}\margins@r
+\setbox@r\vbox{\f@t A.V. @w ``@w'' -- @w. @w, @w-\par}\showbox@r \margins@r
+\noindent\f@t @w @w @w\par
+\f@t @w @w @w @w\par
+\setbox@r\hbox to 1@s0pt{\f@t @w @w}\showbox@r
+\setbox@r\vbox{\f@t @w \tenit @w \f@t @w\par}\showbox@r
+\setbox@r\vbox{\f@t @w \g@s @w @w\par}\showbox@r
+\setbox@r\vbox{\f@t hy\-phen\-ation @w dis\-cre\-tion\-ary @w\par}\showbox@r
+\setbox@r\vbox{\noindent\f@t @w\hfil\break @w\par}\margins@r
+\setbox@r\vbox{\f@t @w\protrusionboundary@t @w.\protrusionboundary 3\par}\showbox@r
+\setbox@r\vbox{\f@t @w\kern@d @w \hbox{@w} @w\par}\showbox@r
+\setbox@r\vbox{\f@t @w\leftghost\char@c @w\rightghost\char@c\par}\showbox@r
+\directlua{local b = tex.box[@r] if b and b.head then local h = node.hpack(node.copy_list(b.head), @a*6553, 'exactly') texio.write_nl(h.width .. ' ' .. h.glue_set .. ' ' .. h.glue_sign) node.flush_list(h) end}
+\setbox@r\hbox{\f@t @w}\directlua{local b = tex.box[@r] local h = node.hpack(node.copy_list(b.head), b.width + @a*600 - 30000, 'cal_expand_ratio') for n in node.traverse(h.head) do if n.id == node.id('glyph') then texio.write_nl(n.char .. ' ' .. n.expansion_factor) end end node.flush_list(h)}
+\setbox@r\vbox{\f@t @w @w\par}\directlua{local l = tex.box[@r].head while l do if l.id == node.id('hlist') then for n in node.traverse(l.head) do if n.id == node.id('glyph') then texio.write(' ' .. n.expansion_factor) elseif n.id == node.id('kern') then texio.write(' k' .. n.kern .. ':' .. n.expansion_factor) end end texio.write_nl('') end l = l.next end}
+\shipout\vbox{\f@t @w @w @w @w\par}
+\shipout\vbox{\f@t @w, @w; \tenit @w. \f@t @w\par}
+\message{\the\adjustspacing,\the\protrudechars}
+== font-errors
+\font\x=nosuchfont
+\font\x=nosuchfont at 12pt \x
+\font\x=nosuchfont scaled 2000
+\deffont{f@t}=missing@a
+\suppressfontnotfounderror=1
+\font\x=cmr10 at 0pt
+\font\x=cmr10 at -3pt
+\font\x=cmr10 at 2048pt
+\font\x=cmr10 at 3000pt
+\font\x=cmr10 at 2047.5pt \message{\fontname\x}
+\font\x=cmr10 scaled 0
+\font\x=cmr10 scaled 40000
+\font\x=cmr10 scaled -5
+\font\x=cmr10 scaled 32768 \message{\fontname\x}
+\font 5
+\font\x
+\font\x=cmr10 at
+\fontdimen0\f@t=1pt
+\message{\the\fontdimen-@s\f@t}
+\message{\the\fontdimen@a\f@t}
+\fontdimen 2\relax=1pt
+\message{\fontname\relax}
+\message{\fontid 5}
+\hyphenchar 5=3
+\setfontid 999
+\setfontid -1
+\message{\the\fontcharwd\f@t -1}
+\message{\iffontchar\f@t 1114112 yes\else no\fi}
+\lpcode\f@t 1114112=5
+\defls{x}=\f@t 5000 \message{\fontname\x}
+\defls{x}=\f@t -5000 \message{\fontname\x}
+\defls{x}\f@t \relax
+\defcopy{x}=\relax \message{\fontname\x}
+\copyfont 5
+\letterspacefont 5
+\expandglyphsinfont\nullfont 10 10 5
+\expandglyphsinfont\f@t 10 10 0
+\expandglyphsinfont\f@t 0 0 5
+\expandglyphsinfont\f@t 20 20 5 \expandglyphsinfont\f@t 30 20 5
+\expandglyphsinfont\f@t 20 20 5 \expandglyphsinfont\f@t 20 10 5
+\expandglyphsinfont\f@t 20 20 5 \expandglyphsinfont\f@t 20 20 10
+\expandglyphsinfont\f@t 20 20 5 autoexpand \expandglyphsinfont\f@t 20 20 5
+\expandglyphsinfont\g@s 2000 1000 200
+\expandglyphsinfont\g@s -5 30 7
+\expandglyphsinfont 5
+\message{\leftmarginkern 9}
+\message{\rightmarginkern@r}
+\setbox9\vbox{}\message{\leftmarginkern 9}
+\setbox9\hbox{}\message{\leftmarginkern 9,\rightmarginkern 9}
+\tracinglostchars=@s
+{\tracinglostchars=@t \setbox@r\hbox{\f@t\char200\char2@a}}
+{\tracinglostchars=1 \setbox@r\hbox{\nullfont abc}\shipout\box@r}
+{\tracinglostchars=2 \shipout\hbox{\f@t\char201 a}}
+\directlua{font.define(5)}
+\directlua{font.define({})}
+\directlua{font.define({ name = 'nochars' })}
+\directlua{local id = font.define({ name = 'empty', characters = {} }) texio.write_nl(id)}
+\directlua{font.setfont(font.id('tenrm'), {})}
+\directlua{font.setfont(999, { name = 'x' })}
+\directlua{font.getfont('x')}
+\directlua{font.id(5)}
+\directlua{texio.write_nl(tostring(font.frozen(999)))}
+\directlua{font.current(999)}
+\directlua{font.addcharacters(999, {})}
+\directlua{font.setexpansion(999, 1, 1, 1)}
+\directlua{font.read_tfm('nosuch', 655360)}
+\directlua{font.read_tfm('cmr10')}
+\directlua{texio.write_nl(tostring(font.read_vf('nosuch', 655360)))}
+\directlua{font.fonts[1] = {}}
+\directlua{texio.write_nl(tostring(font.getfont(999)) .. tostring(font.getfont(0)) .. tostring(font.fonts[998]))}
+\directlua{callback.register('define_font', function() error('boom') end)}\font\x=cmr10
+\directlua{callback.register('define_font', function() return nil end)}\font\x=cmr10
+\directlua{callback.register('define_font', function() return false end)}\font\x=cmr10 at 5pt
+\directlua{callback.register('define_font', function() return 'cmr10' end)}\font\x=cmr10
+\directlua{callback.register('define_font', function() return 0 end)}\font\x=cmr10 \message{\fontname\x}
+\directlua{callback.register('define_font', function() return { name = 'bare' } end)}\font\x=cmr10 \message{\fontname\x}
+\directlua{callback.register('define_font', function() return { } end)}\font\x=cmr10
+\directlua{callback.register('define_font', false)}\font\x=cmr10
+\directlua{callback.register('define_font', nil)}
+\directlua{callback.register('read_font_file', function(name) return false end)}\font\x=cmr10
+\directlua{callback.register('read_font_file', function(name) return true, 'garbage', 7 end)}\font\x=cmr10
+\directlua{callback.register('read_font_file', function(name) return true, '', 0 end)}\font\x=cmr10
+\directlua{callback.register('read_font_file', nil)}
+\directlua{callback.register('find_font_file', function(name) return nil end)}\font\x=cmr10
+\directlua{callback.register('find_font_file', nil)}
+\directlua{callback.register('read_vf_file', function(name) return true, 'garbage', 7 end)}\font\x=ptmr7t \message{\fontname\x}
+\directlua{callback.register('read_vf_file', nil)}
+\directlua{callback.register('glyph_not_found', function(f, c) texio.write_nl('lost ' .. f .. ' ' .. c) end)}
+\directlua{local n = node.new('glyph') n.font = font.id('f@t') n.char = 2@a tex.box[@r] = node.hpack(n)}\shipout\box@r
+\shipout\hbox{\x @w}
+\x
