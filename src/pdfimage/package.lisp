@@ -63,18 +63,51 @@
                 #:pdf-reserve-objnum
                 #:pdf-write-indirect-object
                 #:pdf-write-stream-object
-                #:parse-pdf-object
-                #:parsed-pdf
-                #:parsed-pdf-p
-                #:parsed-pdf-major-version
-                #:parsed-pdf-minor-version
-                #:parsed-pdf-trailer
-                #:parsed-pdf-xref
-                #:parse-pdf
-                #:parse-pdf-file
-                #:parsed-pdf-get-object
-                #:parsed-pdf-resolve
-                #:decode-pdf-stream)
+                #:write-tokens-object
+                #:add-name-token
+                #:add-integer-token
+                #:add-real-token
+                #:add-reference-token
+                #:add-raw-token
+                #:add-attributes
+                #:open-dictionary
+                #:close-dictionary
+                #:open-array
+                #:close-array
+                #:add-entry-tokens
+                #:finish-tokens-stream
+                #:of-type
+                #:pp-name
+                #:pp-name-data
+                #:pp-string
+                #:pp-string-data
+                #:pp-string-kind
+                #:pp-array
+                #:pp-array-items
+                #:pp-dict
+                #:pp-dict-keys
+                #:pp-dict-values
+                #:pp-dict-get
+                #:pp-dict-resolve
+                #:pp-stream
+                #:pp-stream-dict
+                #:pp-stream-octets
+                #:pp-ref
+                #:pp-ref-number
+                #:pp-ref-object
+                #:pp-resolve
+                #:pp-document
+                #:pp-document-version
+                #:pp-document-status
+                #:pp-load-file
+                #:pp-load-octets
+                #:pp-unlock
+                #:pp-find-ref
+                #:pp-info
+                #:pp-page-count
+                #:pp-first-page
+                #:pp-next-page
+                #:pp-box)
   (:export
    #:image-error
    #:image-error-message
@@ -115,6 +148,7 @@
    #:image-context-ignore-unknown-images
    #:image-context-pagebox
    #:image-context-find-file-hook
+   #:image-context-warning-hook
    #:image-context-ximage-count
 
    #:scaled-whd
