@@ -394,7 +394,8 @@
 traced message of the function's error; the mode and the local level then stay as they were
 inside, as LuaTeX leaves them."
   (let ((old-mode mode)
-        (end-local (i32-token +extension-cmd+ (end-local-code))))
+        (end-local (i32-token +extension-cmd+ (end-local-code)))
+        (held (progn (lua:lua-push-boolean lua-state t) (lua:lua-raw-ref lua-state))))
     (tk:push-token-list in (token-vector end-local) +token-inserted+)
     (tk:push-token-list in (token-vector (i32-token +lua-local-call-cmd+ index))
                         +token-inserted+)
@@ -406,7 +407,9 @@ inside, as LuaTeX leaves them."
                      (let ((*local-call-escape* t))
                        (local-control))
                      nil)))
-      (unless failure (setf mode old-mode))
+      (unless failure
+        (setf mode old-mode)
+        (lua:lua-raw-unref lua-state held))
       failure)))
 
 (defun end-local-code ()

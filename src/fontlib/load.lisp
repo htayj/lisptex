@@ -92,12 +92,18 @@
 (defun take-callback-result (table id)
   "The number of the font the result of define_font, on the stack top, stands for; second whether
 it is the font ID."
-  (let* ((state (font-table-state table)) (top (lua:lua-get-top state)))
+  (let* ((state (font-table-state table)) (top (lua:lua-get-top state))
+         ;; run_and_save_callback keeps the result in the registry while the font is read; the
+         ;; reference numbers LuaTeX hands out later depend on it. A result that is neither a
+         ;; table nor a number keeps its reference for good, as in do_define_font.
+         (saved (progn (lua:lua-push-value state -1) (lua:lua-raw-ref state))))
     (unwind-protect
          (cond ((lua:lua-table-p state -1)
-                (font-from-lua table state id)
+                (unwind-protect (font-from-lua table state id)
+                  (lua:lua-raw-unref state saved))
                 (values id t))
                ((lua:lua-number-p state -1)
+                (lua:lua-raw-unref state saved)
                 (wrap-halfword (values (lua:lua-to-integer state -1))))
                (t 0))
       (lua:lua-set-top state (1- top)))))

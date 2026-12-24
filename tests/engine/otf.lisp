@@ -684,8 +684,9 @@ are used."
 
 (define-test otf-pinned-programs
   (if (and (engines-available-p) (otf-format-ready-p))
-      (dolist (path (sort (directory (asdf:system-relative-pathname
-                                      "lisptex-engine" "tests/engine/otf-programs/*.tex"))
+      (dolist (path (sort (directory (merge-pathnames
+                                      "*.tex" (asdf:system-relative-pathname
+                                               "lisptex-engine" "tests/engine/otf-programs/")))
                           #'string< :key #'namestring))
         (let* ((lines (uiop:read-file-lines path :external-format :latin-1))
                (source (otf-source (source-engine (format nil "~A~%" (first lines)))

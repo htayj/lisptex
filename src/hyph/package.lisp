@@ -44,6 +44,8 @@
    #:clean-hyphenation
    #:lang-clean
    #:load-hyphenation
+   #:*exception-table-hook*
+   #:language-table-languages
    #:clear-hyphenation
    #:lang-hyphenation
    #:lang-clear-hyphenation

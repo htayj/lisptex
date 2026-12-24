@@ -116,6 +116,38 @@ LuaTeX relative to the terminal, with which it shares the buffer there."
                                               sb-alien:unsigned-long))
    (sb-alien:extern-alien "stdout" sb-alien:system-area-pointer) (sb-sys:int-sap 0) 2 0))
 
+(defun luatex-registry-state ()
+  "How many entries the array of Lua's registry has when LuaTeX 1.22 starts to read its input (the
+names of lua_key_index and what luainit.c keeps there), and the references it has released by then.
+Measured: luahbtex has six entries more, and with unrestricted shell escape the released reference
+is in use."
+  (let ((length (if (string= ll:*engine* "luahbtex") 784 778)))
+    (if (eq (shell-escape-setting) :unrestricted)
+        (values (1+ length) '())
+        (values length (list (1+ length))))))
+
+(defun exception-table-references ()
+  "The hook of lisptex.hyph that keeps a registry reference per table of exceptions, as texlang.c
+does."
+  (let ((references (make-hash-table :test #'eq)))
+    (lambda (language event)
+      (when (and lua-state (lua:lua-state-open-p lua-state))
+        (ecase event
+          (:create (lua:lua-new-table lua-state)
+           (setf (gethash language references) (lua:lua-raw-ref lua-state)))
+          (:clear (let ((reference (gethash language references)))
+                    (when reference
+                      (lua:lua-raw-unref lua-state reference)
+                      (remhash language references)))))))))
+
+(defun note-format-exceptions ()
+  "undump_language_data loads the exceptions of every language of the format, lowest number
+first, and so takes a registry reference for each."
+  (when hy:*exception-table-hook*
+    (loop for language across (hy:language-table-languages languages)
+          when (and language (hy:tex-language-exceptions language))
+            do (funcall hy:*exception-table-hook* language :create))))
+
 (defun enter-lua ()
   "LuaTeX's terminal is C's stdout, which Lua writes to as well. Ours is a stream of its own, so
 it is flushed whenever Lua gets control: here, and by LUA:*RETURN-TO-LUA-HOOK*."
@@ -614,7 +646,8 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            :startup-file (job-lua-init job)
                            :arguments (job-arguments job)
                            :script-index (job-script-index job))))
-           (setf lua:*return-to-lua-hook* #'enter-lua)
+           (setf lua:*return-to-lua-hook* #'enter-lua
+                 hy:*exception-table-hook* (exception-table-references))
            (unbuffer-c-stdout)
            (setf lua-state state
                  lua-libraries libraries
@@ -633,10 +666,14 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
            (lua:lua-new-table state)
            (lua:lua-set-global state "texconfig")
            (setf ready t)
-           (cond ((or (job-lua-init job) (job-lua-only job))
-                  (run-startup-file state libraries)
-                  (ll:finish-libraries state libraries))
-                 (t (ll:finish-libraries state libraries))))
+           (flet ((pad ()
+                    (multiple-value-call #'lua:lua-pad-registry state (luatex-registry-state))))
+             (cond ((or (job-lua-init job) (job-lua-only job))
+                    (pad)
+                    (run-startup-file state libraries)
+                    (ll:finish-libraries state libraries))
+                   (t (ll:finish-libraries state libraries)
+                      (pad)))))
       (unless ready
         (lua:close-lua-state state)
         (setf lua-state nil)))))
