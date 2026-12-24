@@ -103,6 +103,7 @@
   (open-p t :type boolean)
   (handles (%make-handle-table) :type handle-table)
   (metatables (make-hash-table :test #'equal) :type hash-table)
+  (trampoline nil)
   (wrap-fn-ref +lua-noref+ :type fixnum)
   (msgh-ref +lua-noref+ :type fixnum)
   (get-helper-ref +lua-noref+ :type fixnum)
@@ -296,7 +297,7 @@ local function check(ok, ...)
   err_fn((...), 3)
 end
 
--- Calling pass keeps check from being a tail call, which would take the frame of the library
+-- Used only where there is no trampoline. Calling pass keeps check from being a tail call, which would take the frame of the library
 -- function, and with it its name, out of tracebacks.
 local function pass(...) return ... end
 
@@ -400,6 +401,7 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
           (setf (state-core-open-p core) nil)
           (%unregister-state main-ptr)
           (%handle-table-clear (state-core-handles core))
+          (%free-trampoline (shiftf (state-core-trampoline core) nil))
           (clrhash (state-core-metatables core))))))
   (values))
 
