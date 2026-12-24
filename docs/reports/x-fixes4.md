@@ -58,10 +58,41 @@ They are now C functions: `src/lua/trampoline.lisp` writes 37 octets of x86-64 c
 
 ## Tests that failed before
 
-RESULTS-BEFORE
+- **1**: with the calls taken out, all three new tests of `lisptex-linebreak` fail.
+- **6**: with the Lua wrapper in place of the C function, 67 of 85 calls in tail position differ from luatex.
+- **2, 3, 4 and the function for `glyph_not_found`** are new functions, so their tests could not run before.
+- **`define_font` returning a numeric string** was right before: `load-font` returns 0, as LuaTeX does. The new test compares seven kinds of results and only guards this.
+
+## What the `vf` tests compare
+
+- Random pages: 15 runs of 20 pages per suite run (`FONTLIB_VF_RUNS`), DVI files octet by octet, and the missing characters and Lua errors in order. A quarter of the runs may contain commands that end the run, after which there is no DVI file; the test fails if fewer than a third of the runs give one. A longer run of 60 agreed too, with 42 DVI files compared. The characters mix `lua` commands with others, nest virtual fonts, use expansion and four box directions.
+- 35 fixed programs, among them every function outside of a virtual character, too many and too few `pop`s, and endless recursion.
+- 10 PDF pages for `vf.pdf` in its five modes and `vf.special`. In three of them both sides stop with an error.
+- `vf.image` is compared only with something that is no image, since there is no `img` library.
+- The names of the table are checked against LuaTeX's list, written down in the test. The census of `--luaonly` will show them once the engine opens the library.
+
+`vf.char` of a code LuaTeX cannot print, such as -1, is not compared: its message for these is garbled ("(U+000/)").
 
 ## Test run
 
-RESULTS
+    scripts/test/build.sh
+    LISPTEX_ENGINE_TRIALS=10, one suite at a time
+
+    lisptex-fontlib      Passed: 154  Failed: 0
+    lisptex-shipout      Passed: 105  Failed: 0
+    lisptex-linebreak    Passed: 55  Failed: 0
+    lisptex-pack         Passed: 54  Failed: 0
+    lisptex-lua          Passed: 165  Failed: 0
+    lisptex-nodelib      Passed: 422  Failed: 0
+    lisptex-page         Passed: 82  Failed: 0
+    lisptex-pdfbackend   Passed: 176  Failed: 0
+    lisptex-lualibs      Passed: 163  Failed: 0
+    lisptex-luakpse      Passed: 36  Failed: 0
+    lisptex-pdfe         Passed: 46  Failed: 0
+    lisptex-texlib       Passed: 16  Failed: 0
+    lisptex              Passed: 218  Failed: 0
+    lisptex-engine       Passed: 132  Failed: 0
+
+The engine ran 440 programs in 44 families, and all agreed. It runs with its old calls into these modules, so this shows only that nothing broke.
 
 Environment: the repo flake, through the machine-wide slot, with `TMPDIR=/home/taylor/.cache/lisptex-tmp`.

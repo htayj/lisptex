@@ -51,9 +51,12 @@ end
       (format nil "page(~a, ~a, {~{{~{~d~^,~}}~^,~}}, '~a')" (characters first) (characters second)
               glyphs direction))))
 
-(defun fix-word () (if (chance 0.03)
-                       (pick 16777215 16777216 -16777216 -16777217 2147483647 0)
-                       (between -400000 700000)))
+(defvar *fatal-commands-p* nil "Whether commands may appear that end the run, after which there is no DVI file.")
+
+(defun fix-word ()
+  (cond ((chance 0.97) (between -400000 700000))
+        (*fatal-commands-p* (pick 16777216 -16777217 2147483647))
+        (t (pick 16777215 -16777216 0))))
 
 (defun vf-statement (fonts)
   (case (random 20)
@@ -63,7 +66,7 @@ end
     ((10 11) (format nil "vf.rule(~d, ~d)" (fix-word) (fix-word)))
     ((12 13) (format nil "vf.fontid(~a)" (one-of fonts)))
     ((14 15) "vf.push()")
-    (16 (if (chance 0.3) "vf.pop()" "vf.push() vf.right(9999) vf.pop()"))
+    (16 (if (and *fatal-commands-p* (chance 0.3)) "vf.pop()" "vf.push() vf.right(9999) vf.pop()"))
     (17 (pick "vf.nop()" "vf.special('text')" "vf.special(nil)" "vf.special(12)"))
     (18 "vf.node(INNER)")
     (t (if (chance 0.2)
@@ -92,7 +95,8 @@ end
                               (if (chance 0.6) 0 (pick 20000 -30000 1000000 -999000 2500000))))
           (pick "TLT" "TLT" "TRT" "LTL" "RTT"))))
 
-(defun vf-run () (loop repeat 20 collect (vf-page)))
+(defun vf-run ()
+  (let ((*fatal-commands-p* (chance 0.25))) (loop repeat 20 collect (vf-page))))
 
 (defun simpler-run (run)
   (flet ((simpler-characters (characters)
@@ -157,7 +161,7 @@ end
       (lisptex.nodes.tests::write-octet-text program (path "program.txt"))
       (lisptex.nodes.tests::write-octet-text
        "\\catcode`\\{=1 \\catcode`\\}=2 \\directlua{tex.enableprimitives('',tex.extraprimitives())}
-\\outputmode=0 \\tracinglostchars=2 \\font\\one=cmr10 \\font\\two=cmti10 \\relax
+\\outputmode=0 \\newlinechar=-1 \\tracinglostchars=2 \\font\\one=cmr10 \\font\\two=cmti10 \\relax
 \\directlua{dofile('prelude.lua')}
 \\end
 " (path "case.tex"))
@@ -245,8 +249,11 @@ end
       (nodelib:close-node-library library)
       (lua:close-lua-state state))))
 
+(defvar *files-compared* 0)
+
 (defun shipping-difference (program)
   (multiple-value-bind (their-file their-reports) (reference-shipping program)
+    (when their-file (incf *files-compared*))
     (multiple-value-bind (our-file our-reports) (ship-program program)
       (cond ((not (equal their-reports our-reports))
              (let ((at (mismatch their-reports our-reports :test #'equal)))
@@ -273,13 +280,16 @@ end
 
 (define-test random-lua-commands-ship-the-same-pages
   :parent lisptex-fontlib-suite
-  (true (lisptex.nodes.tests::agrees
-         (lambda (runs)
-           (lisptex.nodes.tests::every-case-right-p #'vf-run-difference runs :seconds 60))
-         (make-instance 'lisptex.nodes.tests::batch-generator
-                        :make #'vf-run :simplify #'simpler-run
-                        :size (parse-integer (or (sb-posix:getenv "FONTLIB_VF_RUNS") "15")))
-         :trials 1)))
+  (let ((*files-compared* 0)
+        (runs (parse-integer (or (sb-posix:getenv "FONTLIB_VF_RUNS") "15"))))
+    (true (lisptex.nodes.tests::agrees
+           (lambda (runs)
+             (lisptex.nodes.tests::every-case-right-p #'vf-run-difference runs :seconds 60))
+           (make-instance 'lisptex.nodes.tests::batch-generator
+                          :make #'vf-run :simplify #'simpler-run :size runs)
+           :trials 1))
+    (format t "~&~d DVI files of ~d runs compared~%" *files-compared* runs)
+    (true (> *files-compared* (floor runs 3)))))
 
 (defun one-page (commands &optional (glyphs "{{1, 65}, {3, 66}}"))
   (format nil "page({~a}, {{}, {{'char', 65}}}, ~a)" commands glyphs))
@@ -371,7 +381,7 @@ end
                               "return true" "return nil")
               do (lisptex.nodes.tests::write-octet-text
                   (format nil "\\catcode`\\{=1 \\catcode`\\}=2 ~
-\\directlua{tex.enableprimitives('',tex.extraprimitives())}\\font\\one=cmr10 ~
+\\directlua{tex.enableprimitives('',tex.extraprimitives())}\\font\\one=cmr10 \\relax ~
 \\directlua{callback.register('define_font', function() ~a end)}\\font\\two=zork ~
 \\immediate\\write16{\\fontid\\two=number}\\end" answer)
                   (merge-pathnames "case.tex" directory))
