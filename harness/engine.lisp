@@ -2,7 +2,28 @@
 
 (defstruct engine
   (name "" :type string)
-  (command '() :type list))
+  (command '() :type list)
+  (default-p nil :type boolean)
+  (dialect :luatex :type (member :luatex :lisptex)))
+
+(defstruct document-format
+  "How TeX Live runs a format: as PROGRAM, which is the binary ENGINE and loads the format FILE."
+  (name "" :type string)
+  (program "" :type string)
+  (engine "luatex" :type string)
+  (file "" :type string))
+
+(defparameter *document-formats*
+  (loop for (name program engine file) in '(("luatex" "luatex" "luatex" "luatex")
+                                            ("luahbtex" "luahbtex" "luahbtex" "luahbtex")
+                                            ("lualatex" "lualatex" "luahbtex" "lualatex")
+                                            ("luahblatex" "lualatex" "luahbtex" "lualatex")
+                                            ("lualatex-dev" "lualatex-dev" "luahbtex" "lualatex-dev"))
+        collect (make-document-format :name name :program program :engine engine :file file))
+  "TeX Live has no luahblatex: its lualatex already is LuaHBTeX.")
+
+(defun find-document-format (name)
+  (find name *document-formats* :key #'document-format-name :test #'string=))
 
 (define-condition engine-not-found (error)
   ((engine :initarg :engine :reader missing-engine))
@@ -14,22 +35,55 @@
 
 (defparameter *harness-directory* (asdf:system-source-directory "lisptex-harness"))
 
+(defun parse-native (name)
+  (uiop:parse-native-namestring name))
+
 (defun split-command (command)
   (remove "" (uiop:split-string command :separator " ") :test #'string=))
 
 (defun reference-engine (&optional command)
-  (make-engine :name "reference"
-               :command (split-command (or command (uiop:getenvp "LISPTEX_REFERENCE") "luatex"))))
+  (let ((command (or command (uiop:getenvp "LISPTEX_REFERENCE"))))
+    (make-engine :name "reference" :default-p (null command)
+                 :command (split-command (or command "luatex")))))
+
+(defun command-dialect (command)
+  (let ((program (or (first command) "")))
+    (if (uiop:string-prefix-p "lisptex" (subseq program (1+ (or (position #\/ program :from-end t) -1))))
+        :lisptex
+        :luatex)))
 
 (defun subject-engine (&optional command)
-  (make-engine :name "lisptex"
-               :command (split-command
-                         (or command
-                             (uiop:getenvp "LISPTEX")
-                             (uiop:native-namestring
-                              (merge-pathnames "build/lisptex"
-                                               (uiop:pathname-parent-directory-pathname
-                                                *harness-directory*)))))))
+  (let ((command (split-command
+                  (or command
+                      (uiop:getenvp "LISPTEX")
+                      (uiop:native-namestring
+                       (merge-pathnames "build/lisptex"
+                                        (uiop:pathname-parent-directory-pathname
+                                         *harness-directory*)))))))
+    (make-engine :name "lisptex" :command command :dialect (command-dialect command))))
+
+(defun format-engine (engine format)
+  "ENGINE with the command that runs FORMAT: :INI, NIL for its default format, the name of a format
+file or a DOCUMENT-FORMAT."
+  (flet ((with (&rest arguments)
+           (let ((copy (copy-engine engine)))
+             (setf (engine-command copy) (append (engine-command engine) arguments))
+             copy))
+         (option (name value) (format nil "--~A=~A" name value)))
+    (etypecase format
+      (null engine)
+      ((eql :ini) (with "--ini"))
+      (string (with (option "fmt" format)))
+      (document-format
+       (let ((program (option "progname" (document-format-program format)))
+             (file (option "fmt" (document-format-file format))))
+         (cond ((engine-default-p engine)
+                (let ((copy (copy-engine engine)))
+                  (setf (engine-command copy) (list (document-format-program format)))
+                  copy))
+               ((eq :lisptex (engine-dialect engine))
+                (with (option "engine" (document-format-engine format)) program file))
+               (t (with program file))))))))
 
 (defun search-path-for (program)
   (loop for directory in (uiop:split-string (or (uiop:getenv "PATH") "") :separator ":")
@@ -54,15 +108,23 @@
   (code 0 :type (or null integer))
   (terminal "" :type string)
   (files '() :type list)
-  (directory "" :type string))
+  (directory "" :type string)
+  (location "" :type string)
+  (passes 1 :type fixnum)
+  (seconds 0.0 :type single-float))
+
+(defun run-file-path (run name)
+  "Where the file NAME written in RUN is while the run directories exist."
+  (native (run-location run) name))
 
 (defparameter *pinned-environment*
   '("SOURCE_DATE_EPOCH=1000000000" "FORCE_SOURCE_DATE=1" "TZ=UTC" "LC_ALL=C"))
 
-(defun run-environment ()
+(defun run-environment (&optional extra)
+  "The environment of an engine without the variables that the entries EXTRA set."
   (flet ((name (entry) (subseq entry 0 (position #\= entry))))
     (let ((pinned (list* "max_print_line" "error_line" "half_error_line" "TEXMFOUTPUT"
-                         "TEXMF_OUTPUT_DIRECTORY" (mapcar #'name *pinned-environment*))))
+                         "TEXMF_OUTPUT_DIRECTORY" (mapcar #'name (append extra *pinned-environment*)))))
       (append *pinned-environment*
               (remove-if (lambda (entry) (member (name entry) pinned :test #'string=))
                          (sb-ext:posix-environ))))))
@@ -130,47 +192,64 @@ write more than fits into the heap.")
                 load)
         (format nil "~A\\input main.tex " load))))
 
-(defun engine-arguments (level format interaction arguments)
-  (append (cond ((eq format :ini) '("--ini"))
-                (format (list (format nil "--fmt=~A" format))))
-          (list (format nil "--interaction=~(~A~)" interaction) "--jobname=main")
+(defun engine-arguments (level format interaction output arguments)
+  (append (list (format nil "--interaction=~(~A~)" interaction) "--jobname=main")
+          (when output (list (format nil "--output-format=~(~A~)" output)))
           arguments
           (list (if (= level 2) (nodedump-line format) "main.tex"))))
 
-(defstruct job engine process directory output inputs deadline)
+(defparameter *reference-memory-limit-kib* 8388608
+  "Address space of the reference engine. lisptex reserves its heap and has no such limit.")
+
+(defstruct job
+  engine command process directory output input inputs deadline
+  (environment '()) (timeout 30) (passes 1) (pass 1) (state '()) (start (get-internal-real-time)))
+
+(defun engine-inputs (level source inputs)
+  (append (list (cons "main.tex" source))
+          (when (= level 2)
+            (list (cons "nodedump.lua" (merge-pathnames "nodedump.lua" *harness-directory*))))
+          inputs))
+
+(defun start-process (job)
+  (setf (job-deadline job)
+        (+ (get-internal-real-time) (* (job-timeout job) internal-time-units-per-second))
+        (job-process job)
+        (sb-ext:run-program
+         "sh"
+         (list* "-c" (format nil "ulimit -c 0; ulimit -f ~D; ~@[ulimit -v ~D; ~]exec \"$@\""
+                             *file-size-limit-kib*
+                             (and (string= "reference" (engine-name (job-engine job)))
+                                  *reference-memory-limit-kib*))
+                "sh" (job-command job))
+         :search t :wait nil :directory (native (job-directory job) "")
+         :environment (append (job-environment job) (run-environment (job-environment job)))
+         :input (job-input job)
+         :output (job-output job) :if-output-exists :supersede
+         :error :output))
+  job)
 
 (defun start-job (engine source directory
-                  &key (level 1) (format :ini) (interaction :nonstopmode)
-                    arguments inputs stdin (timeout 30))
-  (let ((program (executable-path engine))
-        (inputs (append (list (cons "main.tex" source))
-                        (when (= level 2)
-                          (list (cons "nodedump.lua"
-                                      (merge-pathnames "nodedump.lua" *harness-directory*))))
-                        inputs))
-        (output (concatenate 'string directory ".terminal"))
-        (input (concatenate 'string directory ".stdin")))
+                  &key (level 1) (format :ini) (interaction :nonstopmode) output
+                    arguments inputs stdin environment (timeout 30) (passes 1))
+  (let* ((engine (format-engine engine format))
+         (program (executable-path engine))
+         (inputs (engine-inputs level source inputs))
+         (input (uiop:parse-native-namestring (concatenate 'string directory ".stdin"))))
     (ensure-directories-exist (native directory ""))
     (loop for (name . content) in inputs
           do (write-input (ensure-directories-exist (native directory name)) content))
-    (write-text (uiop:parse-native-namestring input) (or stdin ""))
-    (make-job
-     :engine engine :directory directory :output output
-     :inputs (loop for (name) in inputs
-                   collect (cons name (read-octets (native directory name))))
-     :deadline (+ (get-internal-real-time) (* timeout internal-time-units-per-second))
-     :process (sb-ext:run-program
-               "sh"
-               (list* "-c" (format nil "ulimit -c 0; ulimit -f ~D; exec \"$@\"" *file-size-limit-kib*)
-                      "sh"
-                      (append (list program)
-                              (rest (engine-command engine))
-                              (engine-arguments level format interaction arguments)))
-               :search t :wait nil :directory (native directory "")
-               :environment (run-environment)
-               :input (uiop:parse-native-namestring input)
-               :output (uiop:parse-native-namestring output) :if-output-exists :supersede
-               :error :output))))
+    (write-text input (or stdin ""))
+    (start-process
+     (make-job
+      :engine engine :directory directory :input input
+      :output (uiop:parse-native-namestring (concatenate 'string directory ".terminal"))
+      :command (append (list program)
+                       (rest (engine-command engine))
+                       (engine-arguments level format interaction output arguments))
+      :environment environment :timeout timeout :passes passes
+      :inputs (loop for (name) in inputs
+                    collect (cons name (read-octets (native directory name))))))))
 
 (defun await-process (process deadline)
   "Return true if PROCESS ended before DEADLINE; otherwise kill its process group."
@@ -182,34 +261,70 @@ write more than fits into the heap.")
            (sleep 0.002)
         finally (return t)))
 
-(defun collect-files (directory inputs)
+(defun directory-files (directory)
+  "The files under DIRECTORY as a list of (NAME . PATH)."
   (let ((root (uiop:native-namestring (native directory ""))))
     (sort (loop for path in (directory (merge-pathnames
                                         (make-pathname :name :wild :type :wild
                                                        :directory '(:relative :wild-inferiors))
                                         (native directory ""))
                                        :resolve-symlinks nil)
-                for name = (uiop:native-namestring path)
                 unless (uiop:directory-pathname-p path)
-                  unless (let ((input (assoc (subseq name (length root)) inputs :test #'string=)))
-                           (and input
-                                (= (length (cdr input)) (octet-count path))
-                                (string= (cdr input) (read-octets path))))
-                    collect (cons (subseq name (length root)) (read-output path)))
+                  collect (cons (subseq (uiop:native-namestring path) (length root)) path))
           #'string< :key #'car)))
 
+(defun collect-files (directory inputs)
+  (loop for (name . path) in (directory-files directory)
+        unless (let ((input (assoc name inputs :test #'string=)))
+                 (and input
+                      (= (length (cdr input)) (octet-count path))
+                      (string= (cdr input) (read-octets path))))
+          collect (cons name (read-output path))))
+
+(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal")
+  "Files that no later pass reads.")
+
+(defun auxiliary-state (directory)
+  "The names and contents of the files in DIRECTORY that the next pass can read."
+  (loop for (name . path) in (directory-files directory)
+        unless (member (file-type name) *result-types* :test #'string-equal)
+          collect (cons name (sb-md5:md5sum-file path))))
+
+(defun rerun-needed-p (job)
+  "Whether the pass that just ended changed what it read, as latexmk decides. The rule stops at an
+error, as latexmk does without -f."
+  (and (< (job-pass job) (job-passes job))
+       (eql 0 (sb-ext:process-exit-code (job-process job)))
+       (let ((state (auxiliary-state (job-directory job))))
+         (not (equalp state (shiftf (job-state job) state))))))
+
 (defun finish-job (job)
-  (let* ((process (job-process job))
-         (in-time (await-process process (job-deadline job)))
-         (status (cond ((not in-time) :timeout)
-                       ((eq :signaled (sb-ext:process-status process)) :signaled)
-                       (t :exited))))
-    (make-run :by (job-engine job)
-              :status status
-              :code (sb-ext:process-exit-code process)
-              :terminal (read-output (uiop:parse-native-namestring (job-output job)))
-              :files (collect-files (job-directory job) (job-inputs job))
-              :directory (job-directory job))))
+  (when (< 1 (job-passes job))
+    (setf (job-state job) (loop for (name . text) in (job-inputs job)
+                                collect (cons name (sb-md5:md5sum-string
+                                                    text :external-format :latin-1))
+                                  into state
+                                finally (return (sort state #'string< :key #'car)))))
+  (loop
+    (let* ((process (job-process job))
+           (in-time (await-process process (job-deadline job)))
+           (status (cond ((not in-time) :timeout)
+                         ((eq :signaled (sb-ext:process-status process)) :signaled)
+                         (t :exited))))
+      (unless (and (eq status :exited) (rerun-needed-p job))
+        (return
+          (make-run :by (job-engine job)
+                    :status status
+                    :code (sb-ext:process-exit-code process)
+                    :terminal (read-output (job-output job))
+                    :files (collect-files (job-directory job) (job-inputs job))
+                    :directory (job-directory job)
+                    :location (job-directory job)
+                    :passes (job-pass job)
+                    :seconds (/ (float (- (get-internal-real-time) (job-start job)) 1.0)
+                                internal-time-units-per-second))))
+      (incf (job-pass job))
+      (start-process job))))
 
 (defun abandon-job (job)
   (when (sb-ext:process-alive-p (job-process job))
@@ -224,23 +339,40 @@ write more than fits into the heap.")
       (unless keep
         (uiop:delete-directory-tree (native directory "") :validate t)))))
 
-(defun run-engines (engines source &rest options &key keep &allow-other-keys)
-  "Run every engine on SOURCE at once, each in its own directory. The directory names have equal
-length so that TeX's line breaking of paths in the log agrees between runs."
-  (let ((options (uiop:remove-plist-key :keep options))
+(defun call-with-runs (function engines source &rest options &key keep cache &allow-other-keys)
+  "Run every engine on SOURCE at once, each in its own directory, and call FUNCTION with the list of
+runs while the directories exist. The directory names have equal length so that TeX's line breaking of
+paths in the log agrees between runs. With CACHE, :USE or :REFRESH, the runs of the reference are
+taken from and put into the reference cache."
+  (let ((options (uiop:remove-plist-keys '(:keep :cache) options))
         (jobs '()))
     (call-with-scratch-directory
      (lambda (base)
        (unwind-protect
-            (progn
-              (loop for engine in engines
-                    for index from 0
-                    do (push (apply #'start-job engine source
-                                    (format nil "~A/run~D" base index) options)
-                             jobs))
-              (mapcar #'finish-job (reverse jobs)))
+            (let ((starts
+                    (loop for engine in engines
+                          for index from 0
+                          for directory = (format nil "~A/run~D" base index)
+                          for key = (and cache (string= "reference" (engine-name engine))
+                                         (cache-key engine source directory options))
+                          for cached = (and key (eq cache :use) (cached-run key directory))
+                          collect (or cached
+                                      (let ((job (apply #'start-job engine source directory options)))
+                                        (push job jobs)
+                                        (cons key job))))))
+              (funcall function
+                       (loop for start in starts
+                             collect (if (run-p start)
+                                         start
+                                         (destructuring-bind (key . job) start
+                                           (let ((run (finish-job job)))
+                                             (when key (store-run key run))
+                                             run))))))
          (mapc #'abandon-job jobs)))
      :keep keep)))
+
+(defun run-engines (engines source &rest options)
+  (apply #'call-with-runs #'identity engines source options))
 
 (defun run-engine (engine source &rest options)
   "Run ENGINE on SOURCE (a string, list of lines, or pathname) and return a RUN."

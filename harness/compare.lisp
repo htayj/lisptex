@@ -3,15 +3,18 @@
 (defparameter *opaque-types* '("dvi" "pdf" "fmt" "gz")
   "Outputs whose presence is compared but whose bytes belong to parity levels 2 and 3.")
 
+(defparameter *level-3-types* '("dvi" "pdf"))
+
 (defstruct divergence
   (artifact "" :type string)
-  (kind :content :type (member :status :missing :extra :content))
+  (kind :content :type (member :status :missing :extra :content :binary))
   (script '() :type list))
 
 (defstruct comparison
   (reference nil :type run)
   (subject nil :type run)
-  (divergences '() :type list))
+  (divergences '() :type list)
+  (results '() :type list))
 
 (defun clean-p (comparison)
   (null (comparison-divergences comparison)))
@@ -84,7 +87,29 @@ since masking can move the cut: a path or a banner may be longer on one side."
           ((member (file-type name) *opaque-types* :test #'string-equal) nil)
           (t (text-divergence name (cdr left) (cdr right) reference subject (transcript-p name))))))
 
-(defun compare-runs (reference subject)
+(defun binary-results (reference subject)
+  (loop for (name) in (run-files reference)
+        when (and (assoc name (run-files subject) :test #'string=)
+                  (member (file-type name) *level-3-types* :test #'string-equal))
+          collect (compare-binaries name (run-file-path reference name) (run-file-path subject name)
+                                    :left-directory (run-directory reference)
+                                    :right-directory (run-directory subject))))
+
+(defun compare-runs (reference subject &key (level 1) (accept :same-structure))
+  "Compare two runs. At level 3 their directories must still exist."
+  (let ((comparison (compare-texts reference subject)))
+    (when (= level 3)
+      (let ((results (binary-results reference subject)))
+        (setf (comparison-results comparison) results
+              (comparison-divergences comparison)
+              (append (comparison-divergences comparison)
+                      (loop for result in results
+                            unless (verdict-accepted-p (result-verdict result) accept)
+                              collect (make-divergence :artifact (result-name result)
+                                                       :kind :binary))))))
+    comparison))
+
+(defun compare-texts (reference subject)
   (let ((names (sort (union (mapcar #'car (run-files reference)) (mapcar #'car (run-files subject))
                             :test #'string=)
                      #'string<)))
@@ -100,22 +125,31 @@ since masking can move the cut: a path or a banner may be longer on one side."
                                          names))))))
 
 (defun compare (source &rest options
-                &key (reference (reference-engine)) (subject (subject-engine)) &allow-other-keys)
+                &key (reference (reference-engine)) (subject (subject-engine)) (level 1) (accept :same-structure)
+                &allow-other-keys)
   "Run both engines on SOURCE and compare status, terminal, log and every file written.
 
 SOURCE is a string, a list of lines or a pathname. Remaining OPTIONS:
-  :LEVEL       1, or 2 to also compare shipped-out node lists through nodedump.lua
-  :FORMAT      :INI (default), a format name, or NIL for the engine's default format
+  :LEVEL       1, 2 to also compare shipped-out node lists through nodedump.lua, or 3 to compare,
+               besides what level 1 does, the PDF and DVI files
+  :ACCEPT      the worst verdict on a PDF or DVI file that is no divergence: :IDENTICAL,
+               :SAME-STRUCTURE (default) or :SAME-PIXELS
+  :FORMAT      :INI (default), a format name, a DOCUMENT-FORMAT, or NIL for the engine's default
+  :OUTPUT      :PDF or :DVI, or NIL for what the format and the document choose
+  :PASSES      run each engine up to so many times until its auxiliary files are stable; default 1
+  :CACHE       :USE to take the reference run from the cache if it is there, :REFRESH to replace it
   :INTERACTION :NONSTOPMODE (default), :BATCHMODE, :SCROLLMODE or :ERRORSTOPMODE
   :STDIN       text supplied on standard input
   :INPUTS      alist of extra file names to contents, in the forms SOURCE accepts
+  :ENVIRONMENT extra \"NAME=value\" entries for the environment
   :ARGUMENTS   extra command line options
   :TIMEOUT     seconds before an engine is killed
   :KEEP        true to keep the run directories"
-  (destructuring-bind (reference-run subject-run)
-      (apply #'run-engines (list reference subject) source
-             (uiop:remove-plist-keys '(:reference :subject) options))
-    (compare-runs reference-run subject-run)))
+  (apply #'call-with-runs
+         (lambda (runs)
+           (compare-runs (first runs) (second runs) :level level :accept accept))
+         (list reference subject) source
+         (uiop:remove-plist-keys '(:reference :subject :accept) options)))
 
 (defun cut-artifacts (comparison)
   "The names of the outputs of which only a part was compared."
@@ -141,8 +175,11 @@ SOURCE is a string, a list of lines or a pathname. Remaining OPTIONS:
                   (label (comparison-subject comparison))))
       (format stream "~@[only the start was compared, the rest was cut: ~{~A~^, ~}~%~]"
               (cut-artifacts comparison))
+      (dolist (result (comparison-results comparison))
+        (report-result result :stream stream :limit limit))
       (dolist (divergence divergences)
         (ecase (divergence-kind divergence)
+          (:binary)
           (:missing (format stream "== ~A: written only by the reference~%"
                             (divergence-artifact divergence)))
           (:extra (format stream "== ~A: written only by the subject~%"

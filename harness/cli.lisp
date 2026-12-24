@@ -7,10 +7,20 @@ Run the reference luatex and lisptex on each file and compare the results.
 
    --level=N            1 (default): status, terminal, log, .aux and \\write files
                         2: also the shipped-out node lists
+                        3: as 1, and the PDF and DVI files
+   --accept=VERDICT     at level 3, the worst verdict that is no divergence: identical,
+                        same-structure (default) or same-pixels
    --self               compare the reference with itself
    --reference=COMMAND  default $LISPTEX_REFERENCE or luatex
    --subject=COMMAND    default $LISPTEX or build/lisptex
    --fmt=NAME           use a format instead of --ini; 'default' lets the engine choose
+   --format=NAME        run the format as TeX Live does: luatex, luahbtex, lualatex, luahblatex or
+                        lualatex-dev; lisptex gets --engine, --progname and --fmt
+   --pdf, --dvi         choose the output format
+   --passes=N           rerun up to N times, until the auxiliary files are stable
+   --no-cache           always run the reference
+   --refresh            run the reference and replace its entry in the cache
+   --pictures=DIR       where pictures of differing pages go; default a new directory
    --input=FILE         copy FILE next to the document; may be repeated
    --timeout=SECONDS    default 30
    --full               do not truncate diffs
@@ -36,8 +46,28 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
         number
         (usage-error "bad value for --~A: ~A" name value))))
 
+(defun parse-verdict (value)
+  (or (find value *verdicts* :test #'string-equal)
+      (usage-error "unknown verdict ~A" value)))
+
+(defun picture-directory (value)
+  (string-right-trim
+   "/" (uiop:native-namestring
+        (truename (ensure-directories-exist
+                   (native (string-right-trim "/" (uiop:native-namestring
+                                                   (merge-pathnames (uiop:parse-native-namestring value)
+                                                                    (uiop:getcwd))))
+                           ""))))))
+
+(defun rename-engine (engine name)
+  "A copy of ENGINE whose runs are never taken from the reference cache."
+  (let ((copy (copy-engine engine)))
+    (setf (engine-name copy) name)
+    copy))
+
 (defun parse-command-line (arguments)
-  (let ((options '()) (files '()) (self nil) (reference nil) (subject nil) (limit 60))
+  (let ((options '()) (files '()) (self nil) (reference nil) (subject nil) (limit 60)
+        (cache :use))
     (dolist (argument arguments)
       (if (not (uiop:string-prefix-p "--" argument))
           (push (input-pathname argument) files)
@@ -45,7 +75,7 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
                  (name (subseq argument 2 equals))
                  (value (if equals (subseq argument (1+ equals)) "")))
             (flet ((is (candidate) (string= name candidate)))
-              (cond ((is "level") (setf (getf options :level) (parse-number name value '(1 2))))
+              (cond ((is "level") (setf (getf options :level) (parse-number name value '(1 2 3))))
                     ((is "timeout") (setf (getf options :timeout) (parse-number name value nil)))
                     ((is "fmt") (setf (getf options :format)
                                       (if (string= value "default") nil value)))
@@ -53,6 +83,16 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
                      (let ((path (input-pathname value)))
                        (push (cons (subseq value (1+ (or (position #\/ value :from-end t) -1))) path)
                              (getf options :inputs))))
+                    ((is "accept") (setf (getf options :accept) (parse-verdict value)))
+                    ((is "format")
+                     (setf (getf options :format)
+                           (or (find-document-format value) (usage-error "unknown format ~A" value))))
+                    ((is "pdf") (setf (getf options :output) :pdf))
+                    ((is "dvi") (setf (getf options :output) :dvi))
+                    ((is "passes") (setf (getf options :passes) (parse-number name value nil)))
+                    ((is "no-cache") (setf cache nil))
+                    ((is "refresh") (setf cache :refresh))
+                    ((is "pictures") (setf *picture-directory* (picture-directory value)))
                     ((is "keep") (setf (getf options :keep) t))
                     ((is "self") (setf self t))
                     ((is "reference") (setf reference value))
@@ -63,7 +103,8 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
     (let ((reference (reference-engine reference)))
       (values (nreverse files)
               (list* :reference reference
-                     :subject (if self reference (subject-engine subject))
+                     :subject (if self (rename-engine reference "itself") (subject-engine subject))
+                     :cache cache
                      options)
               limit))))
 
