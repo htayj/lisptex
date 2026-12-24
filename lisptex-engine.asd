@@ -44,8 +44,8 @@
                (:file "parity")
                (:file "builder")
                (:file "align")
-               (:file "math")
-               (:file "pages"))
+               (:file "pages")
+               (:file "math"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

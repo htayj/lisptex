@@ -363,7 +363,7 @@ $$x$$
 \leqno x^@s
 \eqno\hbox to @s0pt{wide number\hfil}
 \leqno\hbox to @s0pt{wide number\hfil}
-\eqno(1)\showlists
+\eqno(1)\message{\the\mathstyle}
 \eqno\mathsurround=@e (2)
 \eqno\textstyle a\displaystyle b
 \eqno(\vadjust{\kern@d})

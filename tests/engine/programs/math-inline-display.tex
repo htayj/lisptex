@@ -1,0 +1,32 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\^=7 \catcode`\_=8 \catcode`\$=3
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=100 \showboxbreadth=100 \tracingonline=1
+\font\tenrm=cmr10 \font\sevenrm=cmr7 \font\fiverm=cmr5
+\font\teni=cmmi10 \font\seveni=cmmi7 \font\fivei=cmmi5
+\font\tensy=cmsy10 \font\sevensy=cmsy7 \font\fivesy=cmsy5
+\font\tenex=cmex10 \tenrm
+\skewchar\teni='177 \skewchar\seveni='177 \skewchar\fivei='177
+\skewchar\tensy='60 \skewchar\sevensy='60 \skewchar\fivesy='60
+\textfont0=\tenrm \scriptfont0=\sevenrm \scriptscriptfont0=\fiverm
+\textfont1=\teni \scriptfont1=\seveni \scriptscriptfont1=\fivei
+\textfont2=\tensy \scriptfont2=\sevensy \scriptscriptfont2=\fivesy
+\textfont3=\tenex \scriptfont3=\tenex \scriptscriptfont3=\tenex
+\thinmuskip=3mu \medmuskip=4mu plus 2mu minus 4mu \thickmuskip=5mu plus 5mu
+\mathcode`\+="202B \mathcode`\=="303D \mathcode`\(="4028 \mathcode`\)="5029
+\mathcode`\,="613B \mathcode`\-="2200
+\delcode`\(="028300 \delcode`\)="029301 \delcode`\[="05B302 \delcode`\]="05D303
+\delimiterfactor=901 \delimitershortfall=5pt \nulldelimiterspace=1.2pt \scriptspace=0.5pt
+\relpenalty=500 \binoppenalty=700 \hsize=200pt \parindent=15pt \baselineskip=12pt
+\mathchardef\alpha="010B \mathchardef\sum="1350 \def\sqrt{\radical"270370 }
+\setbox2\hbox{$a+b=c^2_i\over x-1$}
+\showbox2
+\setbox2\hbox{$\sqrt{x+\alpha}\left(\sum_{i=1}^n x_i\right)\mathaccent"7016 x {a\over b}\mathchoice{D}{T}{S}{s}$}
+\showbox2
+\setbox2\hbox{$x\showlists$}
+\setbox2\vbox{Some text here $$a+b\over c\eqno(1)$$ after text\par}
+\showbox2
+\setbox2\vbox{Some text here $$a+b\over c\leqno(1)$$ after $x\mathrel{y}z$ text\par
+$$\halign{#\cr a\cr b\cr}$$ more
+\showlists}
+\showbox2
+\end

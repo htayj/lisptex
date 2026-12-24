@@ -343,10 +343,12 @@
                w)))
     (walk (nd:box-list box) (i32 (+ (nd:box-shift box) base-width)))))
 
-(defun swap-hang-indent (indentation)
-  (if (member (int-par +shape-mode-code+) '(1 3 -1 -3))
-      (- indentation)
-      indentation))
+(defun swap-hang-indent ()
+  "The hanging indentation as \\shapemode wants it. LuaTeX's macro negates the parameter itself,
+without a save stack entry, so that the paragraph after the display sees the other sign."
+  (when (member (int-par +shape-mode-code+) '(1 3 -1 -3))
+    (setf (dimen-par +hang-indent-code+) (- (dimen-par +hang-indent-code+))))
+  (dimen-par +hang-indent-code+))
 
 (defun swap-parshape-indent (indentation width)
   (if (member (int-par +shape-mode-code+) '(2 3 -2 -3))
@@ -382,7 +384,7 @@
              (cond ((and (/= hang-indent 0)
                          (or (and (>= hang-after 0) (> (+ prev-graf 2) hang-after))
                              (< (1+ prev-graf) (- hang-after))))
-                    (let ((used (swap-hang-indent hang-indent)))
+                    (let ((used (swap-hang-indent)))
                       (setf l (i32 (- (dimen-par +hsize-code+) (abs used)))
                             s (if (> used 0) used 0))))
                    (t (setf l (dimen-par +hsize-code+)

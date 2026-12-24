@@ -252,6 +252,41 @@
                  collect (math-fragment "lua-tex" atom 1))
            (list *box-report*))))
 
+;;; Displays on the main vertical list reach the page builder, as in pages.lisp: the transcript
+;;; shows its decisions and the DVI file the pages.
+
+(defun page-display (atom k)
+  (let ((numbers (list (third atom) (first atom) (second atom))))
+    (format nil "~A$$~A~A~A$$~A\\par"
+            (math-fragment "display-before" atom 1)
+            (math-fragment "display-inside" numbers 1)
+            (if (zerop (mod (+ k (first atom)) 4))
+                (math-fragment "display-align" numbers)
+                (math-formula (list atom numbers)))
+            (if (zerop (mod (+ k (first atom)) 4))
+                ""
+                (math-fragment "display-eqno" atom 2))
+            (math-fragment "display-after" numbers 2))))
+
+(defun render-math-pages (atoms)
+  (multiple-value-bind (params body) (split-atoms atoms)
+    (page-program (append (math-definitions "setup")
+                          (list "\\catcode`\\&=4 ")
+                          (fragments "page-params" params))
+                  (output-routine (first atoms) 3)
+                  (append
+                   (math-fragments "display-params" params 1)
+                   (loop for atom in body
+                        for k from 0
+                        collect (page-display atom k)
+                        append (case (mod (second atom) 3)
+                                 (0 '())
+                                 (1 (list (format nil "\\line{k~D}" k)))
+                                 (t (list (fragment "page-items" atom 1))))))
+                  :tracing (evenp (first (first atoms))))))
+
+(define-page-family math-pages render-math-pages)
+
 (define-family-test math-inline (generator (builder-atoms)) #'render-math-inline)
 (define-family-test math-parameters (generator (builder-atoms)) #'render-math-parameters)
 (define-family-test math-displays (generator (builder-atoms)) #'render-math-displays)
