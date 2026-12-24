@@ -59,10 +59,15 @@
 (defmethod open-output ((host run-host) extension)
   (concatenate 'string "oracle" extension))
 
+(defgeneric current-file (host)
+  (:documentation "The file LuaTeX names in a warning, or NIL.")
+  (:method (host) (declare (ignore host)) nil))
+
 (defmethod report-warning ((host run-host) tag message)
   (let ((printer (host-printer host)))
     (put-line-break printer)
-    (put-text printer (format nil "warning  (~a): ~a" tag message))
+    (put-text printer (format nil "warning  ~@[(file ~a) ~](~a): ~a" (current-file host)
+                                tag message))
     (put-line-break printer)))
 
 (defmethod run-stream-whatsit ((host run-host) node)
@@ -145,7 +150,7 @@ on."
          (shipper (setf (host-shipper host) (make-shipper host))))
     (loop for (parameters counts box) in (rest run)
           for inch = 4736287 then (true-inch (first run))
-          do (setf (lisptex.shipout::simple-host-parameters host)
+          do (setf (lisptex.shipout:simple-host-parameters host)
                    (list* :page-top-offset (+ inch (getf parameters :v-offset 0)) parameters)
                    (online printer) (plusp (getf parameters :tracing-online)))
              (replace (simple-host-counts host) counts)

@@ -1,0 +1,321 @@
+(in-package #:lisptex.pdfobj)
+
+;;; The stream filters. Each takes all the data and returns what it makes of it, and whether an
+;;; error ended it. pplib hands data on in buffers and loses the one in which an error occurs, so
+;;; a filter after a failed one sees only the full buffers before the error.
+
+(defconstant +filter-buffer+ 262144)
+
+(defun filter-error (type)
+  (pp-log "~a decoder error (-4, IOFERR)" type)
+  t)
+
+(defun inflate-octets (data)
+  "The inflated DATA and a status: NIL at the end of the stream, :END if DATA ends before, or the
+code of zlib's error."
+  (declare (type octet-vector data))
+  (if (zerop (length data))
+      (values (make-array 0 :element-type 'octet) :end)
+      (let ((out (make-byte-buffer (* 3 (length data)))) (room 65536))
+        (cffi:with-foreign-objects ((stream '(:struct z-stream)) (target :uint8 room))
+          (dotimes (i (cffi:foreign-type-size '(:struct z-stream)))
+            (setf (cffi:mem-aref stream :uint8 i) 0))
+          (cffi:with-foreign-slots ((next-in avail-in next-out avail-out) stream
+                                    (:struct z-stream))
+            (%inflate-init stream (%zlib-version) (cffi:foreign-type-size '(:struct z-stream)))
+            (unwind-protect
+                 (cffi:with-pointer-to-vector-data (source data)
+                   (setf next-in source avail-in (length data))
+                   (loop
+                     (setf next-out target avail-out room)
+                     (let* ((code (%inflate stream +z-no-flush+))
+                            (count (- room avail-out)))
+                       (declare (type fixnum count))
+                       (buf-ensure out count)
+                       (loop with octets = (byte-buffer-data out)
+                             with start = (byte-buffer-length out)
+                             for i of-type fixnum below count
+                             do (setf (aref octets (+ start i)) (cffi:mem-aref target :uint8 i)))
+                       (incf (byte-buffer-length out) count)
+                       (cond ((= code +z-stream-end+) (return (values (buf-to-octets out) nil)))
+                             ((and (= code +z-buf-error+) (zerop avail-in))
+                              (return (values (buf-to-octets out) :end)))
+                             ((/= code +z-ok+) (return (values (buf-to-octets out) code)))
+                             ((and (zerop avail-in) (plusp avail-out))
+                              (return (values (buf-to-octets out) :end)))))))
+              (%inflate-end stream)))))))
+
+(defun zlib-message (code)
+  (case code
+    (1 "end of stream") (2 "need dict") (-1 "io error") (-2 "stream error") (-3 "data error")
+    (-4 "memory error") (-5 "buffer error") (-6 "version error") (t "unknown error")))
+
+(defun decode-flate (data)
+  (multiple-value-bind (out status) (inflate-octets data)
+    (when (integerp status) (pp-log "flate decoder ~a (~d)" (zlib-message status) status))
+    (values out (and status (filter-error "flate")))))
+
+(defun decode-lzw (data early)
+  "EARLY is 1 if the code length grows one code early, else 0."
+  (declare (type octet-vector data) (type bit early))
+  (let ((table (make-array 4097 :initial-element nil)) (size 258) (bits 9) (previous nil)
+        (out (make-byte-buffer (* 3 (length data)))) (at 0) (held 0) (held-bits 0))
+    (declare (type fixnum size bits at held held-bits))
+    (dotimes (i 256)
+      (setf (aref table i) (make-array 1 :element-type 'octet :initial-element i)))
+    (labels ((code ()
+               (loop while (< held-bits bits)
+                     do (when (>= at (length data)) (return-from code nil))
+                        (setf held (logior (ash held 8) (aref data at)))
+                        (incf at)
+                        (incf held-bits 8))
+               (decf held-bits bits)
+               (prog1 (ash held (- held-bits))
+                 (setf held (ldb (byte held-bits 0) held))))
+             (extend (first)
+               "Whether there was room"
+               (or (null previous)
+                   (and (< size 4096)
+                        (let* ((length (length (the octet-vector previous)))
+                               (new (make-array (1+ length) :element-type 'octet)))
+                          (replace new (the octet-vector previous))
+                          (setf (aref new length) first
+                                (aref table size) new)
+                          (incf size)
+                          t)))))
+      (loop
+        (let ((code (code)))
+          (cond ((or (null code) (= code 257)) (return (values (buf-to-octets out) nil)))
+                ((= code 256) (setf size 258 bits 9 previous nil))
+                (t
+                 (let ((known (< code size)))
+                   (unless (and (or known (and (= code size) previous))
+                                (extend (aref (the octet-vector
+                                                   (if known (aref table code) previous))
+                                              0)))
+                     (return (values (buf-to-octets out) (filter-error "lzw")))))
+                 (setf previous (aref table code))
+                 (buf-write-bytes out previous)
+                 (when (and (= size (- (ash 1 bits) early)) (< bits 12)) (incf bits)))))))))
+
+(defun decode-run-length (data)
+  (declare (type octet-vector data))
+  (let ((out (make-byte-buffer (* 2 (length data)))) (at 0) (end (length data)))
+    (declare (type fixnum at end))
+    (loop
+      (let ((run (if (< at end) (aref data at) 128)))
+        (incf at)
+        (cond ((= run 128) (return (values (buf-to-octets out) nil)))
+              ((< run 128)
+               (let ((stop (+ at run 1)))
+                 (buf-write-bytes out data at (min end stop))
+                 (when (> stop end)
+                   (return (values (buf-to-octets out) (filter-error "runlength"))))
+                 (setf at stop)))
+              ((>= at end) (return (values (buf-to-octets out) (filter-error "runlength"))))
+              (t (loop repeat (- 257 run) do (buf-write-byte out (aref data at)))
+                 (incf at)))))))
+
+(defun filter-blank-p (c) (or (blank-octet-p c) (= c 12)))
+
+(defun decode-base16 (data)
+  (let ((out (make-byte-buffer (ceiling (length data) 2))) (high nil))
+    (flet ((result (error-p)
+             (return-from decode-base16
+               (values (buf-to-octets out) (and error-p (filter-error "base16"))))))
+      (loop for c across data
+            until (char-octet-p #\> c)
+            unless (filter-blank-p c)
+              do (cond ((null high) (setf high c))
+                       ((and (hex-octet high) (hex-octet c))
+                        (buf-write-byte out (+ (* 16 (hex-octet high)) (hex-octet c)))
+                        (setf high nil))
+                       (t (result t))))
+      (cond ((null high))
+            ((hex-octet high) (buf-write-byte out (* 16 (hex-octet high))))
+            (t (result t)))
+      (result nil))))
+
+(defun decode-base85 (data)
+  "The octets, and whether there is an error."
+  (let ((out (make-byte-buffer (length data))) (group '()))
+    (flet ((value ()
+             "The octets of the group, or NIL."
+             (let ((digits (loop for c in (reverse group) collect (- c 33))))
+               (when (every (lambda (digit) (<= 0 digit 84)) digits)
+                 (ldb (byte 32 0)
+                      (reduce (lambda (sum digit) (+ (* 85 sum) digit))
+                              (append digits (make-list (- 5 (length digits))
+                                                        :initial-element 84)))))))
+           (add (value count)
+             (loop repeat count for shift from 24 downto 0 by 8
+                   do (buf-write-byte out (ldb (byte 8 shift) value)))))
+      (loop for c across data
+            until (char-octet-p #\~ c)
+            unless (filter-blank-p c)
+              do (cond ((and (null group) (char-octet-p #\z c)) (add 0 4))
+                       ((and (null group) (char-octet-p #\y c)) (add #x20202020 4))
+                       (t (push c group)
+                          (when (= (length group) 5)
+                            (let ((value (value)))
+                              (unless value
+                                (return-from decode-base85 (values (buf-to-octets out) t)))
+                              (add value 4)
+                              (setf group '()))))))
+      (let ((count (length group)) (value (value)))
+        (cond ((zerop count) (values (buf-to-octets out) nil))
+              ((or (= count 1) (null value)) (values (buf-to-octets out) t))
+              (t (add value (1- count)) (values (buf-to-octets out) nil)))))))
+
+;;; Predictors
+
+(defun decode-png-rows (data row-size pixel-size)
+  (declare (type octet-vector data) (type (integer 1 #.(ash 1 40)) row-size pixel-size))
+  (let ((out (make-byte-buffer (length data)))
+        (up (make-array row-size :element-type 'octet :initial-element 0))
+        (row (make-array row-size :element-type 'octet :initial-element 0)))
+    (declare (type octet-vector up row))
+    (loop for start of-type fixnum from 0 below (length data) by (1+ row-size)
+          for count of-type fixnum = (min row-size (- (length data) start 1))
+          for kind = (aref data start)
+          do (when (> kind 4) (return (values (buf-to-octets out) (filter-error "predictor"))))
+             (dotimes (i count)
+               (let* ((left (if (>= i pixel-size) (aref row (- i pixel-size)) 0))
+                      (above (aref up i))
+                      (corner (if (>= i pixel-size) (aref up (- i pixel-size)) 0)))
+                 (setf (aref row i)
+                       (logand 255 (+ (aref data (+ start 1 i))
+                                      (case kind
+                                        (0 0) (1 left) (2 above) (3 (floor (+ left above) 2))
+                                        (t (paeth-predictor left above corner))))))))
+             (buf-write-bytes out row 0 count)
+             (replace up row :end2 count)
+             (when (< count row-size)
+               (pp-log "incomplete scanline in predictor filter")
+               (return (values (buf-to-octets out) (filter-error "predictor"))))
+          finally (return (values (buf-to-octets out) nil)))))
+
+(defun decode-tiff-row (data start row-size columns colors depth out)
+  "Rows of components of less than 8 bits end with the leftover input bits, as in pplib."
+  (declare (type octet-vector data) (type fixnum start row-size columns colors depth))
+  (let ((left (make-array colors :initial-element 0)) (in 0) (in-bits 0) (sum 0) (sum-bits 0)
+        (at start) (mask (1- (ash 1 depth))))
+    (declare (type fixnum at) (type unsigned-byte in sum) (type fixnum in-bits sum-bits))
+    (flet ((bits (count)
+             (loop while (< in-bits count)
+                   do (setf in (logior (ash in 8) (aref data at)))
+                      (incf at)
+                      (incf in-bits 8))
+             (decf in-bits count)
+             (prog1 (ash in (- in-bits)) (setf in (ldb (byte in-bits 0) in))))
+           (add (value count)
+             (setf sum (logior (ash sum count) value))
+             (incf sum-bits count)
+             (loop while (>= sum-bits 8)
+                   do (decf sum-bits 8)
+                      (buf-write-byte out (logand 255 (ash sum (- sum-bits))))
+                      (setf sum (ldb (byte sum-bits 0) sum)))))
+      (ecase depth
+        (1 (let ((previous 0))
+             (loop repeat columns
+                   do (setf previous (logxor previous (bits colors)))
+                      (add previous colors))))
+        ((2 4) (loop repeat columns
+                     do (dotimes (i colors)
+                          (add (setf (aref left i) (logand 255 (+ (aref left i) (bits depth))))
+                               depth))))
+        ((8 16) (loop for i from 0
+                      repeat (floor row-size (floor depth 8))
+                      for color = (mod i colors)
+                      do (add (setf (aref left color)
+                                    (logand mask (+ (aref left color) (bits depth))))
+                              depth))))
+      (when (plusp sum-bits)
+        (buf-write-byte out (logand 255 (ash in (- 8 sum-bits))))))))
+
+(defun decode-tiff-rows (data row-size columns colors depth)
+  (let ((out (make-byte-buffer (length data))))
+    (if (not (member depth '(1 2 4 8 16)))
+        (values (buf-to-octets out) (and (plusp (length data)) (filter-error "predictor")))
+        (loop for start from 0 below (length data) by row-size
+              do (when (> (+ start row-size) (length data))
+                   (pp-log "incomplete scanline in predictor filter")
+                   (return (values (buf-to-octets out) (filter-error "predictor"))))
+                 (decode-tiff-row data start row-size columns colors depth out)
+              finally (return (values (buf-to-octets out) nil))))))
+
+(defun undo-predictor (data parameters)
+  (flet ((parameter (key default)
+           (let ((value (of-type integer (pp-dict-get parameters key))))
+             (if (or (null value) (zerop value)) default value))))
+    (let ((predictor (parameter "Predictor" 1)) (columns (parameter "Columns" 1))
+          (colors (parameter "Colors" 1)) (depth (parameter "BitsPerComponent" 8)))
+      (cond ((<= predictor 1) (values data nil))
+            ((notevery (lambda (n) (< 0 n 100000)) (list columns colors depth))
+             (values (make-array 0 :element-type 'octet) (filter-error "predictor")))
+            (t
+             (let ((row-size (ceiling (* columns colors depth) 8)))
+               (cond ((= predictor 2) (decode-tiff-rows data row-size columns colors depth))
+                     ((< predictor 10)
+                      (values (make-array 0 :element-type 'octet)
+                              (and (plusp (length data)) (filter-error "predictor"))))
+                     (t (decode-png-rows data row-size (ceiling (* colors depth) 8))))))))))
+
+;;; Streams
+
+(defparameter *filter-names*
+  '(("ASCIIHexDecode" . :base16) ("ASCII85Decode" . :base85) ("RunLengthDecode" . :run-length)
+    ("FlateDecode" . :flate) ("LZWDecode" . :lzw) ("DCTDecode" . :image)
+    ("CCITTFaxDecode" . :image) ("Crypt" . :crypt) ("JPXDecode" . :image)
+    ("JBIG2Decode" . :image)))
+
+(defun filter-kind (name)
+  (and (pp-name-p name)
+       (cdr (assoc-if (lambda (prefix) (pp-name-starts-p name prefix)) *filter-names*))))
+
+(defun full-buffers (data)
+  (subseq data 0 (* +filter-buffer+ (floor (length data) +filter-buffer+))))
+
+(defun stream-source (stream)
+  (let* ((bytes (pp-document-bytes (pp-stream-document stream)))
+         (start (min (length bytes) (pp-stream-offset stream))))
+    (subseq bytes start (min (length bytes) (+ start (pp-stream-length stream))))))
+
+(defun apply-filter (stream kind parameters data)
+  (ecase kind
+    (:base16 (decode-base16 data))
+    (:base85 (multiple-value-bind (out error-p) (decode-base85 data)
+               (values out (and error-p (filter-error "base85")))))
+    (:run-length (decode-run-length data))
+    (:crypt (decrypt-stream-data stream data))
+    ((:flate :lzw)
+     (multiple-value-bind (out error-p)
+         (if (eq kind :flate)
+             (decode-flate data)
+             (decode-lzw data (if (and parameters (eql 0 (pp-dict-get parameters "EarlyChange")))
+                                  0
+                                  1)))
+       (if (null parameters)
+           (values out error-p)
+           (multiple-value-bind (rows row-error-p)
+               (undo-predictor (if error-p (full-buffers out) out) parameters)
+             (values rows (or row-error-p
+                              (and error-p (eql 1 (pp-dict-get parameters "Predictor")))))))))))
+
+(defun pp-stream-octets (stream decode-p)
+  "The data of STREAM, and whether an error ended it. Without DECODE-P only the encryption of the
+document is undone."
+  (when (pp-stream-external-p stream)
+    (return-from pp-stream-octets (values (make-array 0 :element-type 'octet) t)))
+  (let ((data (stream-source stream)) (own (pp-stream-own-crypt-p stream)) (failed nil))
+    (flet ((run (kind parameters)
+             (multiple-value-setq (data failed)
+               (apply-filter stream kind parameters (if failed (full-buffers data) data)))))
+      (when (and (not own) (pp-stream-key stream)) (run :crypt nil))
+      (when (or decode-p own)
+        (loop for kind in (pp-stream-filters stream)
+              for parameters in (pp-stream-parameters stream)
+              until (eq kind :image)
+              do (run kind parameters)
+              until (and own (not decode-p) (eq kind :crypt)))))
+    (values data failed)))

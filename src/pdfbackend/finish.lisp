@@ -247,12 +247,47 @@
   "pdf.setforcefile: write a file even without pages."
   (setf (force-output-p backend) t))
 
+(defun grown-size (size used)
+  "The size of a table of LuaTeX that starts with SIZE and grows by a fifth when it is full."
+  (loop while (< size used) do (incf size (floor size 5))
+        finally (return size)))
+
+(defun output-memory (document)
+  "What pdf_get_mem has handed out: words for raw objects, beads, outlines and forms."
+  (1+ (loop for entry across (document-entries document)
+            sum (case (entry-type entry)
+                  (:object (if (entry-data entry) 5 0))
+                  (:outline 8)
+                  (:form 10)
+                  (t (if (typep (entry-data entry) 'bead) 5 0))))))
+
+(defun output-memory-size (used)
+  (loop with size = 10000
+        while (< size used) do (incf size (floor size 4))
+        finally (return size)))
+
+(defun write-statistics (backend)
+  (with-backend (document) backend
+    (let ((objects (object-count document)) (streams (document-streams-written document))
+          (names (length (document-destination-names document)))
+          (words (output-memory document)))
+      (write-log (backend-host backend)
+                 (format nil "~%PDF statistics: ~d PDF objects out of ~d (max. 8388607)~%~
+                              ~@[~{ ~d compressed objects within ~d object stream~:[~;s~]~%~}~]~
+                              ~& ~d named destinations out of ~d (max. 131072)~%~
+                              ~& ~d words of extra memory for PDF output out of ~d (max. 100000000)~%"
+                         objects (grown-size 1000 objects)
+                         (and (plusp streams)
+                              (list (document-compressed-count document) streams (> streams 1)))
+                         names (grown-size 1000 names)
+                         words (output-memory-size words))))))
+
 (defun report-end (backend shipper)
   "The last lines on the terminal, unless there is a stop_run callback."
   (let ((after (hook (backend-host backend) :stop-run)))
     (cond ((null after)
-           (shipout::report-output shipper
-                                   (sink-fill (document-file (pdf-backend-document backend)))))
+           (report-output shipper (sink-fill (document-file (pdf-backend-document backend))))
+           (write-statistics backend))
           ((not (eq after :disabled)) (funcall after)))))
 
 (defmethod finish-document ((backend pdf-backend) shipper fatal)
@@ -268,8 +303,9 @@
                    "already written content discarded, no output file produced.")))
           ((draft-p backend)
            (let ((after (hook host :stop-run)))
-             (when (functionp after) (funcall after)))
-           (warn-user backend "draftmode enabled, not changing output pdf"))
+             (when (functionp after) (funcall after))
+             (warn-user backend "draftmode enabled, not changing output pdf")
+             (when (null after) (write-statistics backend))))
           (t
            (ensure-header-written shipper)
            (write-document-end backend shipper)

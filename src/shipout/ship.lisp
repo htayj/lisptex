@@ -192,6 +192,21 @@
       (setf (shipper-shipping shipper) nil)
       (values))))
 
+(defun ship-nested-form (shipper box)
+  "Ship BOX as a form while a page or another form is being written, and go on with that one."
+  (declare (type shipper shipper))
+  (let ((place (shipper-place shipper)) (shipping (shipper-shipping shipper))
+        (width (shipper-page-width shipper)) (height (shipper-page-height shipper))
+        (origin-h (shipper-origin-h shipper)) (origin-v (shipper-origin-v shipper)))
+    (ship-out shipper box :form)
+    (setf (shipper-place shipper) place
+          (shipper-shipping shipper) shipping
+          (shipper-page-width shipper) width
+          (shipper-page-height shipper) height
+          (shipper-origin-h shipper) origin-h
+          (shipper-origin-v shipper) origin-v)
+    (values)))
+
 (defun finish-shipping (shipper &key fatal)
   "wrapup_backend: finish the output file at the end of the job and report it."
   (unless (shipper-backend shipper) (fix-output-mode shipper))

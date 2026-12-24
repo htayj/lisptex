@@ -26,6 +26,7 @@
   (ignore-unknown-images nil :type boolean)
   (pagebox :crop :type keyword)
   (find-file-hook nil :type (or null function))
+  (warning-hook nil :type (or null function))
   (ximage-count 0 :type fixnum)
   (epdf-docs (make-hash-table :test #'equal) :type hash-table)
   (jbig2-files (make-hash-table :test #'equal) :type hash-table))
@@ -44,7 +45,9 @@
                                 (inclusion-error-level 0)
                                 (ignore-unknown-images nil)
                                 (pagebox :crop)
-                                (find-file-hook nil))
+                                (find-file-hook nil)
+                                (warning-hook nil))
+  "WARNING-HOOK gets the tag and text of each warning."
   (%make-image-context
    :gamma (fix-int gamma 0 1000000)
    :image-gamma (fix-int image-gamma 0 1000000)
@@ -60,7 +63,12 @@
    :inclusion-error-level inclusion-error-level
    :ignore-unknown-images (not (null ignore-unknown-images))
    :pagebox pagebox
-   :find-file-hook find-file-hook))
+   :find-file-hook find-file-hook
+   :warning-hook warning-hook))
+
+(defun warn-about-image (context tag control &rest arguments)
+  (let ((hook (image-context-warning-hook context)))
+    (when hook (funcall hook tag (apply #'format nil control arguments)))))
 
 (defstruct (image-dict (:constructor %make-image-dict))
   (objnum 0 :type fixnum)
@@ -608,18 +616,40 @@
       underscore-name
       dot-name))
 
-(defun maybe-add-img-filename (dict context idict)
-  (when (and context
-             (> (image-context-image-add-filename context) 0)
-             (zerop (logand (image-context-suppress-optional-info context) +suppress-ptex-filename+))
+(defun escape-file-name (name)
+  "convertStringToPDFString"
+  (with-output-to-string (out)
+    (loop for c across (sb-ext:string-to-octets name :external-format :utf-8)
+          for char = (code-char c)
+          do (cond ((not (<= 33 c 126)) (format out "\\~3,'0o" c))
+                   ((find char "()\\") (format out "\\~a" char))
+                   (t (write-char char out))))))
+
+(defun add-file-name (tokens context idict)
+  "Only included PDF pages have an entry for the file name. An empty visible name prevents it."
+  (when (and (plusp (image-context-image-add-filename context))
+             (zerop (logand (image-context-suppress-optional-info context)
+                            +suppress-ptex-filename+))
              (member (image-dict-image-type idict) '(:pdf :pdfmemstream)))
-    (let ((vis (image-dict-visible-filename idict)))
-      (cond
-        ((and vis (zerop (length vis))) nil)
-        (t
-         (let ((name (or vis (image-dict-filepath idict))))
-           (when name
-             (pdf-dict-set dict
-                           (pdf-prefix-name context "PTEX_FileName" "PTEX.FileName")
-                           (pdf-string name))))))))
-  dict)
+    (let ((name (or (image-dict-visible-filename idict) (image-dict-filepath idict))))
+      (when (plusp (length name))
+        (add-name-token tokens (pdf-prefix-name context "PTEX_FileName" "PTEX.FileName"))
+        (add-raw-token tokens (format nil "(~a)" (escape-file-name name)))))))
+
+(defun call-with-image-tokens (writer idict type function)
+  (write-tokens-object writer (image-dict-objnum idict) nil
+                       (lambda (tokens)
+                         (open-dictionary tokens)
+                         (when type
+                           (add-entry-tokens tokens "Type" :name "XObject" "Subtype" :name type))
+                         (funcall function tokens))))
+
+(defmacro with-image-tokens ((tokens writer idict &optional (type "Image")) &body body)
+  "Write the object of IDICT, a dictionary that BODY finishes with FINISH-TOKENS-STREAM."
+  `(call-with-image-tokens ,writer ,idict ,type (lambda (,tokens) ,@body)))
+
+(defun add-color-space (tokens idict name)
+  "The color space the user wants, or the device color space NAME. Whether it is the latter."
+  (let ((number (image-dict-colorspace idict)))
+    (cond ((zerop number) (add-entry-tokens tokens "ColorSpace" :name name) t)
+          (t (add-entry-tokens tokens "ColorSpace" :reference number) nil))))

@@ -36,8 +36,8 @@
                           #'string<)
         collect (st::read-octets path)))
 
-(defun check-with-tools (run &key (structure-p t))
-  "qpdf accepts our file and, if STRUCTURE-P, finds the same structure as in LuaTeX's, and poppler
+(defun check-with-tools (run)
+  "qpdf accepts our file and finds the same structure as in LuaTeX's, and poppler
 draws the same pixels for both."
   (with-scratch (directory)
     (multiple-value-bind (theirs terminal job) (reference-document run directory)
@@ -52,7 +52,7 @@ draws the same pixels for both."
           (flet ((structure (name)
                    (nth-value 1 (run-tool directory
                                           (format nil "qpdf --qdf --static-id ~a.pdf -" name)))))
-            (when structure-p (p:is string= (structure "oracle") (structure "ours"))))
+            (p:is string= (structure "oracle") (structure "ours")))
           (loop for resolution in '(72 150)
                 for a = (images directory "ours" resolution)
                 for b = (images directory "oracle" resolution)
@@ -132,13 +132,12 @@ draws the same pixels for both."
           (pdf-page (append (text "Hello") (text "efgl" 5)
                             '((:glyph 1 12 0 0 0) (:glyph 1 14 0 0 0))))))
 
-;;; Images. lisptex-pdfimage orders some dictionaries differently and refers to the resources of an
-;;; included page where LuaTeX copies them, so these files are not compared by octets.
+;;; Images
 
 (defun image-document (settings path)
   (list settings (list (list :image path nil 2000000 nil))
-        (pdf-page (append (text "x") (list (marker "image")) (text "y")))
-        (pdf-page (list (marker "image")))))
+        (pdf-page (append (text "x") (list (marker "image" 0)) (text "y")))
+        (pdf-page (list (marker "image" 0)))))
 
 (p:define-test images-and-embedded-pages
   (with-scratch (directory)
@@ -151,8 +150,46 @@ draws the same pixels for both."
         (when document (write-octet-text document page)))
       (loop for level in '(0 9)
             for settings = (list :compress-level level :minor-version 7)
-            do (check-with-tools (image-document settings png))
-               (check-with-tools (image-document settings page) :structure-p nil)))))
+            do (loop for path in (list png page)
+                     do (same-p settings (list (list :image path nil 2000000 nil))
+                                (pdf-page (list (marker "image" 0))))
+                        (check-with-tools (image-document settings path)))))))
+
+(p:define-test shared-segments-of-unused-images
+  (flet ((image (width)
+           (list :image (list :jbig2 :chained-globals nil :has-globals t
+                              :pages (list (list width 8 2835 2835 nil)))
+                 nil nil nil)))
+    (loop for settings in '((:minor-version 4) (:minor-version 5 :object-compress-level 2)
+                            (:minor-version 4 :compress-level 9))
+          do (same-p settings (list (image 8)) (pdf-page '()))
+             (same-p settings (list (image 8) (image 9) (image 10))
+                     (pdf-page (list (marker "image" 1)))))))
+
+(p:define-test progressive-photographs-need-a-new-version
+  (loop for version in '(2 3)
+        do (same-p (list :minor-version version)
+                   '((:image (:jpeg :width 8 :height 8 :sof-marker #xC2) nil nil nil))
+                   (pdf-page (list (marker "image" 0))))))
+
+(p:define-test immediate-images-before-the-header
+  (flet ((image (color-type immediate)
+           (list :image (cons :png (it::make-deterministic-png-spec
+                                    :width 3 :height 2 :color-type color-type :bit-depth 16
+                                    :gama 45455))
+                 nil nil nil :immediate immediate))
+         (same-with (settings &rest commands)
+           (same-p (append settings '(:minor-version 7)) commands
+                   (pdf-page (list (marker "image" 0))))))
+    (loop for color-type in '(0 2)
+          do (loop for settings in '(() (:image-hicolor 1)
+                                     (:image-apply-gamma 1 :gamma 1000 :image-gamma 2200))
+                   do (same-with settings (image color-type t))
+                      (same-with settings '(:object "x") (image color-type t)))
+             (same-with '() (image color-type nil) (image color-type t)))
+    (loop for color-type in '(4 6)
+          do (same-with '(:image-hicolor 1) (image color-type t))
+             (same-with '() '(:object "x" :immediate t) (image color-type t)))))
 
 (defun sample-png ()
   "An RGB image of 5 by 4 pixels."

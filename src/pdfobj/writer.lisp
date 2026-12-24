@@ -140,7 +140,24 @@
   (objstm-num 0 :type (integer 0 *))
   (objstm-index 0 :type (integer 0 *)))
 
+;;; A writer with a sink keeps neither a file nor an object table: it takes object numbers from the
+;;; sink and gives it each object when it is finished.
+
+(defclass object-sink () ()
+  (:documentation "The document that the objects of a PDF-WRITER go into."))
+
+(defgeneric allocate-object-number (sink)
+  (:documentation "The number of a new object."))
+
+(defgeneric open-object (sink number level)
+  (:documentation "The object NUMBER begins. It may go into an object stream if the compression
+level for objects is LEVEL or more, and never if LEVEL is NIL."))
+
+(defgeneric finish-object (sink number octets)
+  (:documentation "The object NUMBER ends. OCTETS are what goes between obj and endobj."))
+
 (defstruct (pdf-writer (:constructor %make-pdf-writer))
+  (sink nil :type (or null object-sink) :read-only t)
   (major-version 1 :type (integer 1 9))
   (minor-version 7 :type (integer 0 9))
   (compress-level 9 :type (integer 0 9))
@@ -150,7 +167,7 @@
   (output-buf (make-byte-buffer 4096) :type byte-buffer)
   (staging-buf (make-byte-buffer 512) :type byte-buffer)
   (obj-table (make-array 16 :adjustable t :fill-pointer 0))
-  (active-objnum nil :type (or null (integer 1 *)))
+  (active-objnum nil :type (or null (integer 0 *)))
   (active-in-objstm-p nil :type boolean)
   (objstm-entries nil :type list)
   (objstm-count 0 :type fixnum)
@@ -186,12 +203,14 @@
                              (decimal-digits 4)
                              (objstm-max-objs 200)
                              id
-                             id-seed)
+                             id-seed
+                             sink)
   (when (and (> obj-compress-level 0) (< major-version 2) (< minor-version 5))
     (error 'pdf-write-error
            :message (format nil "Object streams require PDF >= 1.5 (got ~D.~D)"
                             major-version minor-version)))
   (let ((w (%make-pdf-writer
+            :sink sink
             :major-version major-version
             :minor-version minor-version
             :compress-level (max 0 (min 9 compress-level))
@@ -220,21 +239,46 @@
 (defun pdf-new-objnum (writer)
   (declare (type pdf-writer writer))
   (ensure-writer-open writer)
-  (let* ((table (pdf-writer-obj-table writer))
-         (num (fill-pointer table)))
-    (vector-push-extend (make-writer-obj-entry :state :reserved :gen 0) table)
-    num))
+  (let ((sink (pdf-writer-sink writer)))
+    (if sink
+        (allocate-object-number sink)
+        (let* ((table (pdf-writer-obj-table writer))
+               (num (fill-pointer table)))
+          (vector-push-extend (make-writer-obj-entry :state :reserved :gen 0) table)
+          num))))
 
 (defun pdf-reserve-objnum (writer)
   (pdf-new-objnum writer))
 
+(defun object-level (compress-obj)
+  "COMPRESS-OBJ of PDF-BEGIN-OBJ as the least compression level for objects that puts the object
+into an object stream, or NIL."
+  (if (eq compress-obj t) 1 compress-obj))
+
+(defun begin-sink-object (writer number compress-obj)
+  (open-object (pdf-writer-sink writer) number (object-level compress-obj))
+  (buf-reset (pdf-writer-staging-buf writer))
+  (setf (pdf-writer-active-objnum writer) number))
+
+(defun current-buffer (writer)
+  "Where the object being written goes."
+  (if (or (pdf-writer-sink writer) (pdf-writer-active-in-objstm-p writer))
+      (pdf-writer-staging-buf writer)
+      (pdf-writer-output-buf writer)))
+
 (defun pdf-begin-obj (writer &optional objnum (compress-obj t))
-  (declare (type pdf-writer writer))
+  "COMPRESS-OBJ says whether the object may go into an object stream; a number is the least
+compression level for objects at which it does."
+  (declare (type pdf-writer writer)
+           (type (or boolean (integer 1 3)) compress-obj))
   (ensure-writer-open writer)
   (when (pdf-writer-active-objnum writer)
     (error 'pdf-write-error
            :message (format nil "Cannot begin object while object ~D is still open"
                             (pdf-writer-active-objnum writer))))
+  (when (pdf-writer-sink writer)
+    (return-from pdf-begin-obj
+      (begin-sink-object writer (or objnum (pdf-new-objnum writer)) compress-obj)))
   (let* ((num (or objnum (pdf-new-objnum writer)))
          (table (pdf-writer-obj-table writer)))
     (when (or (< num 1) (>= num (fill-pointer table)))
@@ -246,8 +290,9 @@
                                 num (writer-obj-entry-state entry))))
       (setf (writer-obj-entry-state entry) :writing
             (pdf-writer-active-objnum writer) num)
-      (let ((use-objstm (and (> (pdf-writer-obj-compress-level writer) 0)
-                             (not (null compress-obj)))))
+      (let ((use-objstm (and compress-obj
+                             (>= (pdf-writer-obj-compress-level writer)
+                                 (object-level compress-obj)))))
         (setf (pdf-writer-active-in-objstm-p writer) use-objstm)
         (if use-objstm
             (buf-reset (pdf-writer-staging-buf writer))
@@ -264,10 +309,7 @@
     (error 'pdf-write-error :message "pdf-write-obj-value called outside pdf-begin-obj/pdf-end-obj"))
   (when (and (pdf-stream-p object) (pdf-writer-active-in-objstm-p writer))
     (error 'pdf-write-error :message "Streams cannot be written inside an object stream"))
-  (let ((buf (if (pdf-writer-active-in-objstm-p writer)
-                 (pdf-writer-staging-buf writer)
-                 (pdf-writer-output-buf writer))))
-    (write-pdf-object-to-buffer buf object (pdf-writer-decimal-digits writer)))
+  (write-pdf-object-to-buffer (current-buffer writer) object (pdf-writer-decimal-digits writer))
   writer)
 
 (defun pdf-write-raw-bytes (writer octets)
@@ -275,10 +317,7 @@
            (type octet-vector octets))
   (unless (pdf-writer-active-objnum writer)
     (error 'pdf-write-error :message "pdf-write-raw-bytes called outside pdf-begin-obj/pdf-end-obj"))
-  (let ((buf (if (pdf-writer-active-in-objstm-p writer)
-                 (pdf-writer-staging-buf writer)
-                 (pdf-writer-output-buf writer))))
-    (buf-write-bytes buf octets))
+  (buf-write-bytes (current-buffer writer) octets)
   writer)
 
 (defun write-stream-direct (writer objnum dict raw-payload &key (allow-compress t))
@@ -296,6 +335,12 @@
     (when should-compress
       (pdf-dict-set out-dict "Filter" (pdf-name "FlateDecode")))
     (pdf-dict-set out-dict "Length" (pdf-int (length payload)))
+    (when (pdf-writer-sink writer)
+      (pdf-begin-obj writer objnum nil)
+      (write-pdf-object-to-buffer (current-buffer writer)
+                                  (%make-pdf-stream out-dict payload :never)
+                                  (pdf-writer-decimal-digits writer))
+      (return-from write-stream-direct (pdf-end-obj writer)))
     (let* ((buf (pdf-writer-output-buf writer))
            (entry (aref (pdf-writer-obj-table writer) objnum)))
       (setf (writer-obj-entry-state entry) :uncompressed
@@ -355,6 +400,10 @@
   (let ((num (pdf-writer-active-objnum writer)))
     (unless num
       (error 'pdf-write-error :message "pdf-end-obj called with no active object"))
+    (when (pdf-writer-sink writer)
+      (setf (pdf-writer-active-objnum writer) nil)
+      (finish-object (pdf-writer-sink writer) num (buf-to-octets (pdf-writer-staging-buf writer)))
+      (return-from pdf-end-obj (and (plusp num) (pdf-ref num 0))))
     (let ((entry (aref (pdf-writer-obj-table writer) num)))
       (if (pdf-writer-active-in-objstm-p writer)
           (let ((bytes (buf-to-octets (pdf-writer-staging-buf writer))))
@@ -382,9 +431,10 @@
     (error 'pdf-write-error :message "Cannot write stream while another object is open"))
   (let* ((num (or objnum (pdf-new-objnum writer)))
          (table (pdf-writer-obj-table writer)))
-    (when (or (< num 1) (>= num (fill-pointer table)))
+    (when (and (null (pdf-writer-sink writer))
+               (or (< num 1) (>= num (fill-pointer table))))
       (error 'pdf-write-error :message (format nil "Invalid object number ~D" num)))
-    (unless (eq (writer-obj-entry-state (aref table num)) :reserved)
+    (unless (or (pdf-writer-sink writer) (eq (writer-obj-entry-state (aref table num)) :reserved))
       (error 'pdf-write-error :message (format nil "Object ~D has already been written" num)))
     (let* ((cmode (pdf-stream-compress stream))
            (allow-compress (not (eq cmode :never)))
@@ -487,6 +537,8 @@
 
 (defun pdf-finish (writer)
   (declare (type pdf-writer writer))
+  (when (pdf-writer-sink writer)
+    (error 'pdf-write-error :message "The file of a writer with a sink is finished by the sink"))
   (ensure-writer-open writer)
   (when (pdf-writer-active-objnum writer)
     (error 'pdf-write-error

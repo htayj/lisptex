@@ -58,9 +58,9 @@ The edges are in no particular order."
           (mark-right mark) right (mark-top mark) top)))
 
 (defun place-at (shipper direction h v)
-  (let ((place (shipout::make-place 0 0 direction)))
-    (shipout::move-place place (shipout::shipper-place shipper) h v)
-    (values (shipout::place-h place) (shipout::place-v place))))
+  (let ((place (make-place 0 0 direction)))
+    (move-place place (shipper-place shipper) h v)
+    (values (place-h place) (place-v place))))
 
 (defun set-rectangle (backend shipper mark box h v
                       &key (width (mark-width mark)) (direction (shipper-direction shipper))
