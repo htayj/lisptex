@@ -12,5 +12,6 @@
           (unless (harness:clean-p comparison)
             (format t "~&--- ~A~%" (pathname-name path))
             (harness:report-comparison comparison))
-          (true (harness:clean-p comparison) (pathname-name path))))
+          (true (harness:clean-p comparison) (pathname-name path))
+          (true (same-opaque-files-p comparison) (pathname-name path))))
       (skip "luatex or build/lisptex is not available")))

@@ -60,7 +60,9 @@
         adjust-head (nd:new-node nd:+temp+)
         pre-adjust-head (nd:new-node nd:+temp+))
   (setf (pk:packer-hyphenate packer) #'new-hyphenation
-        (pk:packer-ligkern packer) #'new-ligkern))
+        (pk:packer-ligkern packer) #'new-ligkern)
+  (initialize-page-builder)
+  (initialize-shipper))
 
 ;;; Languages: the hyphenation module keeps its own copy of the \lccode table.
 
@@ -79,10 +81,33 @@
   (sync-lc-codes)
   (hy:get-language n languages (plusp (int-par +saving-hyph-codes-code+))))
 
+(defun engine-abort (message)
+  "A failed assertion ends LuaTeX at once."
+  (update-terminal)
+  (let ((error-output (sb-sys:make-fd-stream 2 :output t :buffering :none)))
+    (format error-output "lisptex: assertion failed: ~A~%" message))
+  (error 'pr:engine-exit :code 134))
+
+(defmacro with-shape-errors (&body body)
+  "A broken exception is a TeX error; one that reaches past the end of the list is where LuaTeX
+stops with a failed assertion."
+  `(handler-bind ((sh:shape-error
+                    (lambda (condition)
+                      (let ((restart (find-restart 'continue condition))
+                            (message (princ-to-string condition)))
+                        (cond (restart
+                               (error-with message
+                                           "Exception discretionaries should contain three pairs of braced items."
+                                           "No intervening spaces are allowed.")
+                               (invoke-restart restart))
+                              (t (engine-abort message)))))))
+     ,@body))
+
 (defun new-hyphenation (head tail)
   (when (and head (nd:node-next head))
     (sync-lc-codes)
-    (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate"))))
+    (with-shape-errors
+      (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate")))))
 
 (defun new-ligkern (head tail)
   (sh:new-ligkern (current-shaper) head tail
@@ -292,12 +317,8 @@
   (scan-int)
   (tail-append (nd:new-penalty cur-val +user-penalty+))
   (when (= mode +vmode+)
-    (page-filter "penalty")
+    (checked-page-filter "penalty")
     (build-page)))
-
-(defun build-page ()
-  "The page builder belongs to another module; until it exists the main list just grows."
-  nil)
 
 ;;; Groups
 
@@ -362,7 +383,7 @@
       (setf (nd:box-list p) nil)
       (nd:flush-node p)
       (when (= (nest-ptr) 0)
-        (page-filter "insert")
+        (checked-page-filter "insert")
         (build-page)))))
 
 (defun handle-right-brace ()
@@ -402,7 +423,7 @@
         ((= group +output-group+)
          (if (par-first 1)
              (insert-par-token)
-             (unimplemented "the output routine")))
+             (resume-after-output)))
         ((= group +disc-group+) (build-discretionary))
         ((= group +local-box-group+) (build-local-box))
         ((= group +align-group+)
@@ -639,7 +660,7 @@
                 (append-list adjust-head tail))
               (setf (pk:packer-adjust-tail packer) nil)))
           (when (> mode 0)
-            (page-filter "box")
+            (checked-page-filter "box")
             (build-page)))
          (t
           (when (= (abs mode) +hmode+)
@@ -673,10 +694,6 @@
         (when (/= context +ship-out-flag+)
           (normal-error "scanner" "shipout expected"))
         (ship-out cur-box))))))
-
-(defun ship-out (box)
-  "Shipping pages out belongs to another module; the box is dropped."
-  (nd:flush-node-list box))
 
 (defun scan-box (context)
   (loop do (get-x-token)
@@ -754,15 +771,16 @@
        (box-end context))
       ((eql code +vsplit-code+)
        (scan-register-num)
-       (cond ((scan-keyword "upto"))
-             ((not (scan-keyword "to"))
-              (print-err "Missing `to' inserted")
-              (help "I'm working on `\\vsplit<box number> to <dimen>';"
-                    "will look for the <dimen> next.")
-              (tex-error)))
-       (scan-normal-dimen)
-       (unimplemented "\\vsplit")
-       (setf cur-box nil)
+       (let ((n cur-val)
+             (split-mode :exactly))
+         (cond ((scan-keyword "upto") (setf split-mode :additional))
+               ((not (scan-keyword "to"))
+                (print-err "Missing `to' inserted")
+                (help "I'm working on `\\vsplit<box number> to <dimen>';"
+                      "will look for the <dimen> next.")
+                (tex-error)))
+         (scan-normal-dimen)
+         (setf cur-box (split-box n cur-val split-mode)))
        (box-end context))
       (t
        (let* ((key (prim-key +make-box-cmd+ code))
@@ -851,7 +869,7 @@
   (when (equiv +every-par-loc+)
     (begin-token-list (equiv +every-par-loc+) +token-every-par-text+))
   (when (= (nest-ptr) 1)
-    (page-filter "new_graf")
+    (checked-page-filter "new_graf")
     (build-page)))
 
 (defun indent-in-hmode ()
@@ -910,7 +928,7 @@
 (defun run-par-end-vmode ()
   (normal-paragraph)
   (when (> mode 0)
-    (page-filter "vmode_par")
+    (checked-page-filter "vmode_par")
     (build-page)))
 
 (defun run-par-end-hmode ()
@@ -918,7 +936,7 @@
     (off-save))
   (end-graf +bottom-level+)
   (when (= mode +vmode+)
-    (page-filter "hmode_par")
+    (checked-page-filter "hmode_par")
     (build-page)))
 
 ;;; Insertions, adjustments, marks
@@ -945,7 +963,9 @@
 
 (defun handle-mark ()
   (cond ((eql cur-chr 1)
-         (scan-mark-num))
+         (scan-mark-num)
+         (dolist (kind '(:top :first :bot :split-first :split-bot))
+           (pg:delete-mark (pg:builder-marks page-builder) kind cur-val)))
         (t
          (let ((class 0))
            (unless (eql cur-chr 0)
@@ -970,7 +990,7 @@
 (defun delete-last ()
   (cond
     ((and (= mode +vmode+) (eq cur-tail cur-head))
-     (when (or (/= cur-chr nd:+glue+) (not (eq last-glue :none)))
+     (when (or (/= cur-chr nd:+glue+) last-glue)
        (you-cant)
        (cond ((= cur-chr nd:+kern+)
               (help "Sorry...I usually can't take things from the current page."
@@ -998,8 +1018,9 @@
   (block body
     (cond
       ((> cur-chr +copy-code+)
-       (try-couple-nodes cur-tail (svref disc-ptr cur-chr))
-       (setf (svref disc-ptr cur-chr) nil))
+       (try-couple-nodes cur-tail (if (eql cur-chr +last-box-code+)
+                                      (pg:take-page-discards page-builder)
+                                      (pg:take-split-discards page-builder))))
       (t
        (let ((c cur-chr))
          (scan-register-num)
@@ -1067,14 +1088,6 @@
     (tb:eq-word-define eqtb (+ +int-base+ +no-local-whatsits-code+)
                        (1+ (int-par +no-local-whatsits-code+)))))
 
-(defun set-disc-part (disc part list)
-  "Fill a part of DISC. The first node points back at the head of its part, as in LuaTeX."
-  (let ((head (ecase part
-                (:pre (setf (nd:disc-pre disc) list) (nd:disc-pre-head disc))
-                (:post (setf (nd:disc-post disc) list) (nd:disc-post-head disc))
-                (:replace (setf (nd:disc-replace disc) list) (nd:disc-replace-head disc)))))
-    (when list (setf (nd:node-prev list) head))))
-
 (defun hyphen-glyph-list (c)
   (and (> c 0) (new-char (cur-font) c)))
 
@@ -1110,17 +1123,17 @@
         ((eql kind 1)
          (let ((pre (hyphen-glyph-list (code #'hy:lang-pre-hyphen-char)))
                (post (hyphen-glyph-list (code #'hy:lang-post-hyphen-char))))
-           (when pre (set-disc-part cur-tail :pre pre))
-           (when post (set-disc-part cur-tail :post post)))
+           (when pre (nd:attach-disc-part cur-tail :pre pre))
+           (when post (nd:attach-disc-part cur-tail :post post)))
          (setf (nd:disc-penalty cur-tail) (explicit-disc-penalty)))
         ((eql kind 2)
          (let* ((c (code #'hy:lang-pre-exhyphen-char))
                 (pre (hyphen-glyph-list (if (<= c 0) (int-par +ex-hyphen-char-code+) c)))
                 (post (hyphen-glyph-list (code #'hy:lang-post-exhyphen-char)))
                 (replace (hyphen-glyph-list (int-par +ex-hyphen-char-code+))))
-           (when pre (set-disc-part cur-tail :pre pre))
-           (when post (set-disc-part cur-tail :post post))
-           (when replace (set-disc-part cur-tail :replace replace)))
+           (when pre (nd:attach-disc-part cur-tail :pre pre))
+           (when post (nd:attach-disc-part cur-tail :post post))
+           (when replace (nd:attach-disc-part cur-tail :replace replace)))
          (setf (nd:disc-penalty cur-tail) (automatic-disc-penalty)))
         (t
          (when (scan-keyword "penalty")
@@ -1155,8 +1168,8 @@
     (pop-nest)
     (let ((part (tb:saved-value eqtb -1)))
       (case part
-        (0 (when (> n 0) (set-disc-part cur-tail :pre p)))
-        (1 (when (> n 0) (set-disc-part cur-tail :post p)))
+        (0 (when (> n 0) (nd:attach-disc-part cur-tail :pre p)))
+        (1 (when (> n 0) (nd:attach-disc-part cur-tail :post p)))
         (t
          (cond ((and (> n 0) (= (abs mode) +mmode+))
                 (print-err "Illegal math \\discretionary")
@@ -1164,7 +1177,7 @@
                       "empty, in math formulas. I had to delete your third part.")
                 (nd:flush-node-list p)
                 (tex-error))
-               ((> n 0) (set-disc-part cur-tail :replace p)))
+               ((> n 0) (nd:attach-disc-part cur-tail :replace p)))
          (decf (tb:save-ptr eqtb))
          (return-from build-discretionary)))
       (tb:set-saved-record eqtb -1 +saved-disc+ 0 (1+ part))
@@ -1240,9 +1253,7 @@
 
 (defun its-all-over ()
   (when (privileged)
-    (when (and (eq cur-head cur-tail) (= dead-cycles 0))
-      (return-from its-all-over t))
-    (unless (page-builder-present-p)
+    (when (and (null (pg:page-list page-builder)) (eq cur-head cur-tail) (= dead-cycles 0))
       (return-from its-all-over t))
     (back-input)
     (tail-append (nd:new-null-box (int-par +text-direction-code+)))
@@ -1251,9 +1262,6 @@
     (tail-append (nd:new-penalty (- #o10000000000) +final-penalty+))
     (page-filter "end")
     (build-page))
-  nil)
-
-(defun page-builder-present-p ()
   nil)
 
 (defun no-align-error ()

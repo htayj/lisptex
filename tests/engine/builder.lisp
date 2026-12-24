@@ -8,23 +8,24 @@
 ;;;   @c     a character code            @r     a box register
 ;;;   @w     three words
 
-(defun read-fragments ()
+(defun read-fragments (&rest files)
   (let ((sections (make-hash-table :test #'equal))
         (current nil))
-    (with-open-file (in (asdf:system-relative-pathname "lisptex-engine"
-                                                       "tests/engine/builder-fragments.txt")
-                        :external-format :latin-1)
-      (loop for line = (read-line in nil)
-            while line
-            do (if (and (> (length line) 3) (string= "== " line :end2 3))
-                   (setf current (subseq line 3)
-                         (gethash current sections) '())
-                   (push line (gethash current sections)))))
+    (dolist (file files)
+      (with-open-file (in (asdf:system-relative-pathname "lisptex-engine" file)
+                          :external-format :latin-1)
+        (loop for line = (read-line in nil)
+              while line
+              do (if (and (> (length line) 3) (string= "== " line :end2 3))
+                     (setf current (subseq line 3)
+                           (gethash current sections) '())
+                     (push line (gethash current sections))))))
     (loop for name being the hash-keys of sections using (hash-value lines)
           do (setf (gethash name sections) (coerce (reverse lines) 'vector)))
     sections))
 
-(defparameter *fragments* (read-fragments))
+(defparameter *fragments*
+  (read-fragments "tests/engine/builder-fragments.txt" "tests/engine/page-fragments.txt"))
 
 (defun section (name)
   (or (gethash name *fragments*) (error "no fragments ~A" name)))
