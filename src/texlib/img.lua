@@ -29,7 +29,7 @@ function img.keys() return copy(fields, 1) end
 function img.types() return copy(types, 0) end
 function img.boxes() return copy(boxes, 1) end
 
-local meta = getmetatable(prim.new())
+local meta = getmetatable(prim.prototype())
 
 local function isimage(v)
   return type(v) == "userdata" and getmetatable(v) == meta

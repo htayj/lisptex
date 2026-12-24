@@ -142,6 +142,7 @@
 
 (define-primitives img-primitives
   ("new" () (note-image (im:new-image (new-image-context))))
+  ("prototype" () (im:new-image (im:make-image-context)))
   ("get" (image key) (image-field image (octets-string key)))
   ("set" (image key value)
    (set-image-field image (octets-string key) value)

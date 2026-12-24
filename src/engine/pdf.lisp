@@ -165,20 +165,21 @@ this is the banner of the pinned TeX Live binary and not our own."
                 (:font-subset :subset)
                 ((:font :data) :font)
                 (:image :image))))
-    (pr:report-start-file printer type path)
-    (pr:report-stop-file printer type)))
+    (pr:report-start-file printer type (if (and (eq kind :image) (zerop (length path)))
+                                           "(null)"
+                                           path))
+    (unless (eq kind :image)
+      (pr:report-stop-file printer type))))
 
-(defun write-reported-image (function backend number)
-  "write_img shows the file it writes."
-  (let ((dictionary (im:image-dict-of (pb::image-of backend number))))
-    (cond ((eq (im:image-dict-state dictionary) :written)
-           (funcall function backend number))
-          (t (pr:report-start-file printer :image (or (im:image-dict-filepath dictionary) "(null)"))
-             (multiple-value-prog1 (funcall function backend number)
-               (pr:report-stop-file printer :image))))))
+(defmethod pb:note-file-end ((host engine-ship-host) kind)
+  (declare (ignore kind))
+  (pr:report-stop-file printer :image))
 
-(sb-int:unencapsulate 'pb::write-image 'report-file)
-(sb-int:encapsulate 'pb::write-image 'report-file #'write-reported-image)
+(defmethod pb:packet-image ((host engine-ship-host) (reference integer))
+  (lua:lua-push-raw-ref lua-state reference)
+  (let ((image (lua:lua-to-lisp lua-state -1)))
+    (lua:lua-pop lua-state 1)
+    (if (typep image 'im:image) image (call-next-method))))
 
 (defmethod pb:write-log ((host engine-ship-host) text)
   (when (or (plusp term-offset) (plusp file-offset)) (print-ln))
@@ -266,18 +267,3 @@ a file that got no content does not stay."
       (im:image-error (condition)
         (multiple-value-bind (tag message) (image-error-parts (princ-to-string condition))
           (backend-error file tag message))))))
-
-(defun write-own-annotations (function backend)
-  "Objects that pdf.registerannot put among the annotations of the page are not written with it."
-  (let* ((resources (pb::resources backend))
-         (document (pb:pdf-backend-document backend))
-         (all (getf (pb::resources-lists resources) :annotation))
-         (own (remove-if-not (lambda (number)
-                               (typep (pb::entry-data (pb::entry document number)) 'pb::mark))
-                             all)))
-    (setf (getf (pb::resources-lists resources) :annotation) own)
-    (unwind-protect (funcall function backend)
-      (setf (getf (pb::resources-lists resources) :annotation) all))))
-
-(sb-int:unencapsulate 'pb::write-annotations 'registered)
-(sb-int:encapsulate 'pb::write-annotations 'registered #'write-own-annotations)
