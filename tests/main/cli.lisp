@@ -56,7 +56,7 @@
           (result (merge-pathnames "result.txt" directory)))
       (write-file script
                   "local out = io.open(arg[1], 'w')
-out:write(arg[0], '|', arg[2], '|', tostring(arg[3]), '|', tostring(tex), '|', tostring(token), '|',
+out:write(arg[0], '|', arg[2], '|', tostring(arg[3]), '|', type(tex), '|', tostring(token), '|',
           type(texio), '|', type(kpse), '|', type(callback), '|', tostring(arg[-1]))
 out:close()
 ")
@@ -67,7 +67,7 @@ out:close()
                            (list script (uiop:native-namestring result) "--ini" "last")))
           (declare (ignore output))
           (is = 0 code)
-          (is equal (format nil "~A|--ini|last|nil|nil|table|table|table|~A" script
+          (is equal (format nil "~A|--ini|last|table|nil|table|table|table|~A" script
                             (if leading "--luaonly" "lisptex"))
               (uiop:read-file-string result))))
       (write-file script "error('script failed')")
@@ -99,3 +99,33 @@ callback.register('stop_run', function() texio.write_nl('custom stop') end)
         (false (search "4444" output))
         (true (search "custom stop" output)))
       (is = 1 (run-captured "--ini" "--lua=/nonexistent/init.lua" "\\end")))))
+
+(defparameter *known-differences*
+  ;; pdf, img, vf and most of font are the engine's; mplib and fontloader have no module yet. The
+  ;; registry holds metatables of theirs, and our handles need __gc where LuaTeX has none.
+  '("_G.font" "_G.fontloader" "_G.img" "_G.mplib" "_G.vf" "package.loaded.fontloader"
+    "package.loaded.img" "package.loaded.mplib" "package.loaded.node" "package.loaded.pdf"
+    "package.loaded.vf" "registry["))
+
+(defun census (path)
+  (remove-if (lambda (line)
+               (some (lambda (prefix)
+                       (and (eql 0 (search prefix line))
+                            (or (char= #\[ (char prefix (1- (length prefix))))
+                                (find (char line (length prefix)) ". "))))
+                     *known-differences*))
+             (uiop:read-file-lines path :external-format :latin-1)))
+
+(define-test the-names-a-lua-script-sees-are-texlua-s
+  :parent command-line
+  (with-scratch-directory (directory)
+    (let ((script (uiop:native-namestring
+                   (asdf:system-relative-pathname "lisptex" "tests/lualibs/census.lua")))
+          (ours (merge-pathnames "ours" directory))
+          (theirs (merge-pathnames "theirs" directory)))
+      (is = 0 (run-captured "--luaonly" script (uiop:native-namestring ours)))
+      (uiop:run-program (list "texlua" script (uiop:native-namestring theirs)))
+      (let ((ours (census ours)) (theirs (census theirs)))
+        (true (> (length theirs) 700))
+        (is equal '() (set-difference theirs ours :test #'string=))
+        (is equal '() (set-difference ours theirs :test #'string=))))))

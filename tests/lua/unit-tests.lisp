@@ -486,3 +486,16 @@
     (is = 250 live-at-close)
     (is = 5250 finalized)))
 
+
+(define-test library-functions-stay-in-tracebacks
+  :parent lisptex-lua-suite
+  (with-lua-state (state)
+    (lua-register-function state "boom" (lambda (state) (declare (ignore state)) (lua-raise "no")))
+    (lua-register-function state "three" (lambda (state)
+                                           (dolist (value '(1 nil 3) 3) (lua-push-lisp state value))))
+    (let ((traceback (lua-eval state "local _, text = xpcall(load('local r = boom()', '=chunk'),
+                                                             debug.traceback)
+return text" :strings :utf-8)))
+      (is = 0 (search (format nil "chunk:1: no~%") traceback))
+      (true (search "in function 'boom'" traceback)))
+    (is = 3 (lua-eval state "return select('#', three())"))))

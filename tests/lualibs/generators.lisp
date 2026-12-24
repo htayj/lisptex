@@ -238,9 +238,8 @@
 (defun gen-base-steps ()
   (let ((numbers (generator (map (lambda (l) (cons :table l)) (list (gen-integer 0 50))))))
     (gen-steps
-     ;; LuaTeX's ffi library wraps tonumber, which changes its error messages.
-     (gen-call "tonumber" (pick "0x1p4" "1e3" " 12 " "0b1" "zz" "7fffffffffffffff" "1e400")
-               (generator (or :none (integer 2 36))))
+     (gen-call "tonumber" (mostly (pick "0x1p4" "1e3" " 12 " "0b1" "zz" "7fffffffffffffff" "1e400"))
+               (mostly (generator (or :none (integer 0 40)))))
      (gen-call "tostring" (gen-number))
      (gen-call "select" (mostly (gen-small)) 1 "b" :true)
      (gen-call "unpack" numbers (mostly (gen-small)) (mostly (gen-small)))

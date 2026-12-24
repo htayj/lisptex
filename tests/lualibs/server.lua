@@ -9,6 +9,7 @@ while true do
   stdin:read(1)
   local cwd = stdin:read("l")
   local reply = run(stdin:read(size), cwd)
-  stdout:write(#reply, "\n", reply)
+  -- Cases may print. The byte 1 tells the size of the reply from what they left on standard output.
+  stdout:write("\n\1", #reply, "\n", reply)
   stdout:flush()
 end

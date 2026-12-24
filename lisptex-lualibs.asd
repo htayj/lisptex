@@ -18,14 +18,17 @@
 
 (defsystem "lisptex-lualibs/tests"
   :description "Oracle properties for lisptex-lualibs against texlua"
-  :depends-on ("lisptex-lualibs" "parachute" "check-it" (:feature :sbcl "sb-posix"))
+  :depends-on ("lisptex-lualibs" "lisptex-fontlib" "lisptex-pdfe" "parachute" "check-it" (:feature :sbcl "sb-posix"))
   :pathname "tests/lualibs"
   :serial t
   :components ((:file "package")
                (:file "oracle")
                (:file "generators")
                (:file "properties")
+               (:file "modules")
                (:file "keys")
+               (:file "gating")
+               (:file "traceback")
                (:file "unit"))
   :perform (test-op (o c)
              (declare (ignore o c))

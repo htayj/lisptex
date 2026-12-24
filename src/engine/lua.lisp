@@ -540,6 +540,21 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
         (pr:printer-halt-on-error printer)
         (texconfig-boolean state "halt_on_error" (pr:printer-halt-on-error printer))))
 
+(defun hide-tex-tables (state)
+  "What texlua does to the globals of TeX: hide_lua_table of luainit.c, then init_tex_table of
+ltexlib.c. A script cannot start TeX here, so the three functions of the new tex table say so."
+  (dolist (name '("tex" "token" "node" "pdf"))
+    (lua:lua-push-nil state)
+    (lua:lua-set-global state name))
+  (lua:lua-create-table state 0 3)
+  (dolist (name '("initialize" "run" "finish"))
+    (let ((message (format nil "tex.~A is not supported in a Lua script" name)))
+      (lua:lua-push-function state (lambda (state)
+                                     (declare (ignore state))
+                                     (lua:lua-raise message))))
+    (lua:lua-set-field state -2 name))
+  (lua:lua-set-global state "tex"))
+
 (defun run-startup-file (state libraries)
   "The --lua script, or with --luaonly the script that is the whole run."
   (let* ((given (job-lua-init job))
@@ -553,10 +568,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
       (t
        (when lua-only
          (ll:finish-libraries state libraries)
-         (lua:lua-push-nil state)
-         (lua:lua-set-global state "tex")
-         (lua:lua-push-nil state)
-         (lua:lua-set-global state "token"))
+         (hide-tex-tables state))
        (flet ((failure-text ()
                 (if (eq (lua:lua-type state -1) :string)
                     (octets-string (lua:lua-to-bytes state -1))
