@@ -391,6 +391,23 @@ Returns the two runs, or NIL if an engine wrote no format."
             (true (harness:clean-p comparison)))))
       (skip "luatex or build/lisptex is not available")))
 
+;;; Command line parameters win over those of the format: main_body sets them after load_fmt_file.
+
+(define-test format-and-output-format
+  (if (engines-available-p)
+      (if (dump-format (format nil "\\input plain~%\\outputmode=1 \\draftmode=0~%\\dump~%") "pdfmode")
+          (dolist (arguments '(("--output-format=dvi") ("--output-format=dvi" "--draftmode") ()))
+            (let ((comparison (harness:compare
+                               (list "\\showthe\\outputmode \\showthe\\draftmode"
+                                     (if arguments "A page.\\bye" "\\end"))
+                               :level 1 :timeout 30 :format "pdfmode" :arguments arguments)))
+              (unless (harness:clean-p comparison)
+                (format t "~&--- format-and-output-format ~S~%" arguments)
+                (harness:report-comparison comparison))
+              (true (harness:clean-p comparison))))
+          (fail "no format was dumped"))
+      (skip "luatex or build/lisptex is not available")))
+
 ;;; --recorder: the files the engine itself opens, in the order it opens them.
 
 (defparameter *recorded-programs*

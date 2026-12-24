@@ -19,7 +19,8 @@
   (script-index 0)
   (progname nil)
   (lua-only nil)
-  (format nil))
+  (format nil)
+  (after-format nil))
 
 (defun off-save ()
   (cond
@@ -557,6 +558,7 @@ inside, as LuaTeX leaves them."
                         (declare (ignore condition))
                         (overflow "expansion depth" +expand-depth+))))
                  (start-terminal-line (open-format))
+                 (when (job-after-format job) (funcall (job-after-format job)))
                  (setf history +spotless+)
                  (when (equiv +every-job-loc+)
                    (begin-token-list (equiv +every-job-loc+) +token-every-job-text+))
