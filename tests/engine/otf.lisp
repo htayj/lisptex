@@ -357,6 +357,30 @@ files it adds under KEY. One run per font keeps the reference and this process s
 (def-generator otf-atoms ()
   (generator (tuple (builder-atoms) (builder-atoms) (builder-atoms))))
 
+(defparameter *otf-trace*
+  (let ((directory (uiop:getenvp "LISPTEX_OTF_TRACE")))
+    (and directory (uiop:ensure-directory-pathname directory)))
+  "A directory that gets every program before it runs and a line per verdict, to see after a
+killed run where it was.")
+
+(defvar *otf-trace-count* 0)
+
+(defun traced (family verdict)
+  (if *otf-trace*
+      (lambda (source)
+        (let ((count (incf *otf-trace-count*))
+              (start (get-internal-real-time)))
+          (with-open-file (out (merge-pathnames (format nil "~(~A~)-last.tex" family) *otf-trace*)
+                               :direction :output :if-exists :supersede)
+            (write-string source out))
+          (multiple-value-bind (outcome comparison) (funcall verdict source)
+            (with-open-file (out (merge-pathnames (format nil "~(~A~).txt" family) *otf-trace*)
+                                 :direction :output :if-exists :append :if-does-not-exist :create)
+              (format out "~D ~(~A~) ~,1F s~%" count outcome
+                      (/ (- (get-internal-real-time) start) internal-time-units-per-second)))
+            (values outcome comparison))))
+      verdict))
+
 (defmacro define-otf-family (name render &optional (verdict '#'otf-verdict))
   `(define-test ,name
      :parent parity
@@ -367,7 +391,7 @@ files it adds under KEY. One run per font keeps the reference and this process s
             (is = 0 (tally-diverged
                      (check-generated ',name (generator (otf-atoms))
                                       (lambda (parts) (,render (apply #'append parts)))
-                                      ,verdict))))
+                                      (traced ',name ,verdict)))))
            (t (skip "luatex or build/lisptex is not available")))))
 
 (defparameter *text-sections*
