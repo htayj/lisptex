@@ -101,31 +101,41 @@ callback.register('stop_run', function() texio.write_nl('custom stop') end)
       (is = 1 (run-captured "--ini" "--lua=/nonexistent/init.lua" "\\end")))))
 
 (defparameter *known-differences*
-  ;; pdf, img, vf and most of font are the engine's; mplib and fontloader have no module yet. The
-  ;; registry holds metatables of theirs, and our handles need __gc where LuaTeX has none.
-  '("_G.font" "_G.fontloader" "_G.img" "_G.mplib" "_G.vf" "package.loaded.fontloader"
-    "package.loaded.img" "package.loaded.mplib" "package.loaded.node" "package.loaded.pdf"
-    "package.loaded.vf" "registry["))
+  ;; pdf, img, vf and most of font are the engine's; fontloader has no module yet. The registry
+  ;; holds metatables of theirs, and our handles need __gc where LuaTeX has none.
+  '("_G.font" "_G.fontloader" "_G.img" "_G.vf" "package.loaded.fontloader"
+    "package.loaded.img" "package.loaded.node" "package.loaded.pdf"
+    "package.loaded.vf" "registry[lua.functions]"
+    "registry[lua.bytecodes.indirect]" "registry[pdfscanner]" "registry[image.meta]"
+    "registry[image.dict]" "registry[tex." "registry[pdf." "registry[fontloader."
+    "registry[luatex."))
 
 (defun census (path)
   (remove-if (lambda (line)
                (some (lambda (prefix)
                        (and (eql 0 (search prefix line))
-                            (or (char= #\[ (char prefix (1- (length prefix))))
+                            (or (uiop:string-suffix-p prefix ".")
                                 (find (char line (length prefix)) ". "))))
                      *known-differences*))
              (uiop:read-file-lines path :external-format :latin-1)))
 
-(define-test the-names-a-lua-script-sees-are-texlua-s
-  :parent command-line
+(defun check-census (reference &rest options)
   (with-scratch-directory (directory)
     (let ((script (uiop:native-namestring
                    (asdf:system-relative-pathname "lisptex" "tests/lualibs/census.lua")))
           (ours (merge-pathnames "ours" directory))
           (theirs (merge-pathnames "theirs" directory)))
-      (is = 0 (run-captured "--luaonly" script (uiop:native-namestring ours)))
-      (uiop:run-program (list "texlua" script (uiop:native-namestring theirs)))
+      (is = 0 (apply #'run-captured
+                     (append options
+                             (list "--luaonly" script (uiop:native-namestring ours)))))
+      (uiop:run-program (append reference (list script (uiop:native-namestring theirs))))
       (let ((ours (census ours)) (theirs (census theirs)))
         (true (> (length theirs) 700))
         (is equal '() (set-difference theirs ours :test #'string=))
-        (is equal '() (set-difference ours theirs :test #'string=))))))
+        (is equal '() (set-difference ours theirs :test #'string=))
+        (true (find "mplib" theirs :test #'search))))))
+
+(define-test the-names-a-lua-script-sees-are-texlua-s
+  :parent command-line
+  (check-census '("texlua"))
+  (check-census '("luahbtex" "--luaonly") "--engine=luahbtex"))

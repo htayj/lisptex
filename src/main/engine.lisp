@@ -26,25 +26,48 @@
   (and (typep stream 'synonym-stream)
        (eq (synonym-stream-symbol stream) 'sb-sys:*stdout*)))
 
+(defun make-job (options terminal)
+  (lisptex.engine:make-job
+   :first-line (options-first-line options)
+   :ini (options-ini options)
+   :interaction (options-interaction options)
+   :jobname (options-jobname options)
+   :progname (effective-progname options)
+   :output-directory (options-output-directory options)
+   :halt-on-error (options-halt-on-error options)
+   :format (options-format options)
+   :lua-init (options-lua-init options)
+   :lua-only (options-lua-only options)
+   :safer (options-safer options)
+   :shell-escape (options-shell-escape options)
+   :arguments (options-arguments options)
+   :script-index (options-script-index options)
+   :banner (format nil "This is lisptex, Version ~A " +version+)
+   :terminal (unless (process-output-p terminal)
+               (make-instance 'octet-relay :target terminal))))
+
+(defun run-jobname ()
+  "The name of the job that ran, or NIL if it did not get as far as opening its log."
+  (and *run-engine*
+       (let ((lisptex.engine::*e* *run-engine*))
+         lisptex.engine::job-name)))
+
 (defun run-engine (options terminal)
   "Run one job described by OPTIONS, writing terminal output to TERMINAL; return the exit code."
   (finish-output terminal)
-  (lisptex.engine:run-job
-   (lisptex.engine:make-job
-    :first-line (options-first-line options)
-    :ini (options-ini options)
-    :interaction (options-interaction options)
-    :jobname (options-jobname options)
-    :output-directory (options-output-directory options)
-    :halt-on-error (options-halt-on-error options)
-    :file-line-error (options-file-line-error options)
-    :lua-init (options-lua-init options)
-    :lua-only (options-lua-only options)
-    :format (options-format options)
-    :safer (options-safer options)
-    :shell-escape (options-shell-escape options)
-    :arguments (options-arguments options)
-    :script-index (options-script-index options)
-    :banner (format nil "This is lisptex, Version ~A " +version+)
-    :terminal (unless (process-output-p terminal)
-                (make-instance 'octet-relay :target terminal)))))
+  (let ((lisptex.lualibs:*engine* (options-engine options))
+        (lisptex.lualibs:*socket* (options-socket options))
+        (*run-options* options)
+        (*run-engine* nil)
+        (*recorder*
+          (and (options-recorder options)
+               (not (options-lua-only options))
+               (make-recorder (or (effective-progname options) "luatex")
+                              (let ((directory (options-output-directory options)))
+                                (and directory
+                                     (uiop:ensure-directory-pathname
+                                      (merge-pathnames
+                                       (sb-ext:parse-native-namestring directory)))))))))
+    (unwind-protect (lisptex.engine:run-job (make-job options terminal))
+      (when *recorder*
+        (finish-recorder *recorder* (run-jobname))))))

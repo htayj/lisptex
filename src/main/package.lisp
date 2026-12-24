@@ -3,9 +3,14 @@
   (:export #:options #:make-options #:parse-arguments
            #:options-action #:options-ini #:options-interaction #:options-jobname
            #:options-format #:options-output-directory #:options-output-format
-           #:options-halt-on-error #:options-file-line-error #:options-first-line #:options-warnings
+           #:options-halt-on-error #:options-first-line #:options-warnings
            #:options-lua-init #:options-lua-only #:options-safer #:options-shell-escape
-           #:options-arguments #:options-script-index
+           #:options-arguments #:options-script-index #:options-engine #:options-progname
+           #:options-output-comment #:options-draft-mode #:options-file-line-error
+           #:options-check-dvi-total-pages #:options-debug-format #:options-recorder
+           #:options-synctex #:options-utc #:options-kpathsea-debug #:options-cnf-lines
+           #:options-mktex #:options-lua-debug #:options-hash-chars #:options-socket
+           #:options-action #:effective-progname #:find-option
            #:effective-jobname
            #:run-engine #:run-command-line #:toplevel
            #:+version+))

@@ -151,6 +151,15 @@
     (is string= "luafunction" (cs-text eqtb (enable-primitive eqtb "luafunction" "lua")))
     (false (enable-primitive eqtb "nosuchprimitive"))))
 
+(define-test "the frozen \\right is called \\right and means \\Umiddle"
+  :parent pinned
+  (let* ((eqtb (fresh-eqtb))
+         (umiddle (find-primitive eqtb "Umiddle")))
+    (is equalp "right" (cs-text eqtb +frozen-right+))
+    (is = (primitive-command umiddle) (eq-type eqtb +frozen-right+))
+    (is eql (primitive-chr umiddle) (equiv eqtb +frozen-right+))
+    (false (eql (primitive-chr (find-primitive eqtb "right")) (equiv eqtb +frozen-right+)))))
+
 (define-test "print-cs spacing"
   :parent pinned
   (let ((eqtb (fresh-eqtb)))

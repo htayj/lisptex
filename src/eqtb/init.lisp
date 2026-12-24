@@ -63,15 +63,17 @@
                  do (set-math-param eqtb parameter style script t))))
 
 (defun initialize-frozen (eqtb)
-  "The permanent control sequences used in error recovery."
+  "The permanent control sequences used in error recovery. LuaTeX copies the meaning of \\right
+from cur_val after it has defined \\Uvextensible, which leaves the location of \\Umiddle there."
   (flet ((freeze (location name command value &optional (level +level-one+))
            (setf (cs-text eqtb location) name)
            (set-meaning eqtb location level command value)))
-    (loop for (location name) in `((,+frozen-cr+ "cr") (,+frozen-end-group+ "endgroup")
-                                   (,+frozen-right+ "right") (,+frozen-fi+ "fi")
-                                   (,+frozen-relax+ "relax") (,+frozen-special+ "special")
-                                   (,+frozen-null-font+ "nullfont"))
-          for primitive = (find-primitive eqtb name)
+    (loop for (location name source)
+            in `((,+frozen-cr+ "cr") (,+frozen-end-group+ "endgroup")
+                 (,+frozen-right+ "right" "Umiddle") (,+frozen-fi+ "fi")
+                 (,+frozen-relax+ "relax") (,+frozen-special+ "special")
+                 (,+frozen-null-font+ "nullfont"))
+          for primitive = (find-primitive eqtb (or source name))
           when primitive
             do (freeze location name (primitive-command primitive) (primitive-chr primitive)))
     (freeze +frozen-end-template+ "endtemplate" +end-template-cmd+ nil +level-zero+)

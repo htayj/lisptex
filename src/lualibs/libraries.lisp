@@ -136,7 +136,7 @@
   (lua-pcall state (length arguments) 1))
 
 (defparameter *open-modules*
-  "local path, socket = ...
+  "local path, socket, harfbuzz = ...
 local loadlib, loaded = package.loadlib, package.loaded
 local function symbol(name)
   return assert(loadlib(path, name))
@@ -158,6 +158,9 @@ openers.base('_G')
 for _, name in ipairs { 'math', 'bit32', 'lpeg', 'unicode', 'zip', 'md5', 'sha2', 'lfs', 'ffi' } do
   require_f(name, openers[name])
 end
+if harfbuzz then
+  require_f('luaharfbuzz', open('luaharfbuzz'))
+end
 local preloads
 if socket then
   loaded['socket.core'] = openers.socket_core()
@@ -173,7 +176,36 @@ for _, name in ipairs(preloads) do
 end
 openers.zlib()
 openers.gzip()
+symbol('lisptex_set_host')(nil)
+open('mplib')()
 require_f('package', openers.package)")
+
+(defvar *engine* "luatex"
+  "The engine new Lua states belong to unless OPEN-LIBRARIES is told otherwise.")
+
+(defvar *socket* :automatic
+  "Whether new Lua states get the socket library: T, NIL, or :AUTOMATIC for unrestricted shell
+escape without --safer.")
+
+(defun set-tex-host (state &key warning batch-mode-p prompt record-input)
+  "Tell the C libraries that TeX is there. WARNING is called with a tag and a message when mplib is
+asked for what LuaTeX leaves out of it, BATCH-MODE-P when loadfile or dofile would read standard
+input, PROMPT before dofile does, and RECORD-INPUT with the octets of the name of a loaded file."
+  (with-lua-stack-guard (state 0)
+    (lua-load-string state "local path, host = ... package.loadlib(path, 'lisptex_set_host')(host)"
+                     :chunk-name "=[lualibs host]")
+    (lua-push-string state (modules-path))
+    (lua-new-table state)
+    (loop for (name function) in `(("warning" ,warning)
+                                   ("batch_mode" ,(and batch-mode-p
+                                                       (lambda ()
+                                                         (if (funcall batch-mode-p) t :false))))
+                                   ("prompt" ,prompt)
+                                   ("record_input" ,record-input))
+          when function
+            do (lua-push-lisp-function state function)
+               (lua-set-field state -2 name))
+    (lua-pcall state 2 0)))
 
 (defun set-arguments (state arguments &key (script-index 0))
   "Set the global `arg': the element of ARGUMENTS at SCRIPT-INDEX becomes arg[0]."
@@ -186,12 +218,15 @@ require_f('package', openers.package)")
 
 (defun open-libraries (state &key (shell-escape :unrestricted) safer (debug-library t) kpse-used
                                (command-filter (constantly 0)) module-finder
-                               (socket (and (eq shell-escape :unrestricted) (not safer)))
-                               startup-file (self-directory "") (arguments '()) (script-index 0))
+                               (socket (if (eq *socket* :automatic)
+                                           (and (eq shell-escape :unrestricted) (not safer))
+                                           *socket*))
+                               (engine *engine*) startup-file (self-directory "") (arguments '()) (script-index 0))
   "Open LuaTeX's non-TeX libraries in STATE and return the LIBRARIES object that controls them.
 Call FINISH-LIBRARIES when the engine's own libraries are in place. SOCKET is whether the socket
 library is there: --socket asks for it, --nosocket and --safer forbid it, and otherwise only
-unrestricted shell escape turns it on. mime and ltn12 are always there."
+unrestricted shell escape turns it on. mime and ltn12 are always there. ENGINE is \"luatex\" or
+\"luahbtex\", which alone has luaharfbuzz."
   (let ((libraries (%make-libraries :shell-escape shell-escape
                                     :safer-p (and safer t)
                                     :debug-library-p (and debug-library t)
@@ -199,10 +234,12 @@ unrestricted shell escape turns it on. mime and ltn12 are always there."
                                     :command-filter command-filter
                                     :module-finder module-finder)))
     (use-c-locale)
-    (dolist (entry '("LC_CTYPE=C" "LC_COLLATE=C" "LC_NUMERIC=C" "engine=luatex"))
+    (dolist (entry '("LC_CTYPE=C" "LC_COLLATE=C" "LC_NUMERIC=C"))
       (put-environment entry))
+    (put-environment (concatenate 'string "engine=" engine))
     (with-lua-stack-guard (state 0)
-      (lua-eval state *open-modules* :args (list (modules-path) (if socket t :false)))
+      (lua-eval state *open-modules* :args (list (modules-path) (if socket t :false)
+                                              (if (string= engine "luahbtex") t :false)))
       (run-chunk state "support")
       (let ((support (lua-ref state))
             (host (progn (push-host state libraries) (lua-ref state)))
@@ -216,7 +253,8 @@ unrestricted shell escape turns it on. mime and ltn12 are always there."
                          ("lua" ,support ,host ,startup-file ,functions)
                          ("searchers" ,support ,host)))
           (apply #'run-chunk state chunk)
-          (lua-pop state 1)))
+          (lua-pop state 1))
+        (lua-eval state "package.loadlib(..., 'lisptex_open_files')()" :args (list (modules-path))))
       (set-arguments state arguments :script-index script-index))
     libraries))
 

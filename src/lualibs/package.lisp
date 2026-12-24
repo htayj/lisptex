@@ -17,4 +17,7 @@
    #:make-luatex-state
    #:with-luatex-state
    #:set-arguments
+   #:set-tex-host
+   #:*socket*
+   #:*engine*
    #:modules-not-found))
