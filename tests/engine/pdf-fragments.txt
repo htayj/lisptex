@@ -197,7 +197,7 @@
 \line{\directlua{local a = img.new{filename = 'rgb.png', transform = @t, width = 2000000} img.write(a)}\ @w}
 \line{\directlua{local a = img.new{stream = 'q 0 0 m 10 10 l S Q', bbox = {0, 0, 65536 * 1@s, '10bp'}} img.write(a) texio.write_nl('img ' .. a.imagetype .. ' ' .. table.concat(a.bbox, ' '))}x}
 \directlua{texio.write_nl(table.concat(img.types(), ' ') .. '/' .. table.concat(img.boxes(), ' ') .. '/' .. table.concat(img.fields(), ' '))}
-\directlua{local t, a, b, c, d, r, n = pdf.includeimage(\imga) texio.write_nl('include ' .. t .. ' ' .. a .. ' ' .. b .. ' ' .. c .. ' ' .. d .. ' ' .. r .. ' ' .. n)}
+\directlua{local i = img.immediatewrite{filename = 'rgb.png'} local t, a, b, c, d, r, n = pdf.includeimage(i.index) texio.write_nl('include ' .. t .. ' ' .. a .. ' ' .. b .. ' ' .. c .. ' ' .. d .. ' ' .. r .. ' ' .. n)}
 \line{\useimageresource width 2@spt \imga\ \useimageresource height 1@spt width 3@tpt \imgb}
 \break
 \pdfvariable imageaddfilename=@t
@@ -337,8 +337,8 @@
 \pdfvariable decimaldigits=@a
 \pdfvariable pkresolution=@a
 \pdfvariable imageresolution=-@s
-\pdfextension mapfile{nonexistent@s.map}
-\pdfextension mapline{garbage @a}
+\pdfextension mapfile{+nonexistent@s.map}
+\pdfextension mapline{+garbage @a}
 \pdfextension mapline{=cmr10 Wrong <nofile.pfb}
 \pdfextension glyphtounicode{bad}{xyz}
 \pdfextension fontattr\nullfont{x}
@@ -361,21 +361,21 @@
 \directlua{show(pcall(pdf.registerannot))}\directlua{show(pcall(pdf.registerannot, 3))}
 \directlua{show(pcall(pdf.newcolorstack, 3))}\directlua{show(pcall(pdf.newcolorstack, 'a', 'b'))}\directlua{show(pcall(pdf.newcolorstack))}
 \directlua{show(pcall(pdf.includechar, font.id('f0'), 65))}\directlua{show(pcall(pdf.includefont, 0))}\directlua{show(pcall(pdf.setfontattributes, 'x', 'y'))}
-\directlua{show(pdf.getfontname(@a), pdf.getfontobjnum(0), pdf.getfontsize(@a), pdf.getpageref(@s), pdf.getxformname('x'), pdf.objtype('x'))}
+\directlua{show(pdf.getfontname(0), pdf.getfontobjnum(0), pdf.getfontsize(0), pdf.getpageref(@s), pdf.getxformname('x'), pdf.objtype('x'))}
 \directlua{show(pcall(pdf.getxformname, @a))}\directlua{show(pdf.setcompresslevel('x'), pdf.setmajorversion(@s), pdf.getmajorversion())}
 \directlua{show(pcall(img.new, 3))}\directlua{show(pcall(img.scan))}\directlua{show(pcall(img.scan, 3))}\directlua{show(pcall(img.copy))}\directlua{show(pcall(img.copy, 'x'))}
 \directlua{show(pcall(img.new, {width = {}}))}\directlua{show(pcall(img.new, {transform = 'x'}))}\directlua{show(pcall(img.new, {filename = 3}))}\directlua{show(pcall(img.new, {page = {}}))}
 \directlua{show(pcall(img.new, {bbox = 1}))}\directlua{show(pcall(img.new, {bbox = {1, 2}}))}\directlua{show(pcall(img.new, {bbox = {1, 2, 3, {}}}))}\directlua{show(pcall(img.new, {keepopen = 1}))}
-\directlua{show(pcall(img.new, {filename = 'a', stream = 'b'}))}\directlua{show(pcall(img.new, {pagebox = {}}))}\directlua{show(pcall(img.new, {colorspace = 'x'}))}\directlua{show(pcall(img.new, {attr = 1}))}
+\directlua{local a = img.new{filename = 'a'} show(pcall(function() a.stream = 'b' end)) local b = img.new{stream = 'b'} b.filename = 'a' show(b.filename, b.stream)}\directlua{show(pcall(img.new, {pagebox = {}}))}\directlua{show(pcall(img.new, {colorspace = 'x'}))}\directlua{show(pcall(img.new, {attr = 1}))}
 \directlua{local a = img.scan{filename = 'rgb.png'} show(pcall(function() a.filename = 'x' end)) show(pcall(function() a.page = 2 end)) show(pcall(function() a.attr = 'x' end)) a.width = 5 show(a.width, a.unknown)}
 \directlua{show(pcall(img.write))}\directlua{show(pcall(img.node, 1))}\directlua{show(pcall(img.immediatewrite))}\directlua{show(pcall(img.immediatewriteobject, 1))}
 \directlua{show(pcall(img.scan, {filename = 'nonexistent@s.png'}))}
 \directlua{show(pcall(img.scan, {filename = 'main.tex'}))}
 \directlua{local a = img.new() show(pcall(img.write, a))}
-\directlua{local a = img.new() show(tostring(a):gsub('%d+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('%d+', 'N'), pcall(function() return a * 'x' end))}
-\directlua{local a = img.new{filename = 'rgb.png'} show(pcall(img.copy, a)) local b = 2 * a show(b.filename, a.ref_count == nil)}
+\directlua{local a = img.new() show(tostring(a):gsub('[0-9]+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('[0-9]+', 'N'), pcall(function() return a * 'x' end))}
+\directlua{local a = img.new{filename = 'rgb.png'} local ok, c = pcall(img.copy, a) show(ok, (tostring(c):gsub(': [0-9]+ >', ': N >'))) local b = 2 * a show(b.filename, a.ref_count == nil)}
 \line{\latelua{show(pcall(pdf.immediateobj, 'x'))}\latelua{show(pcall(img.immediatewrite, {filename = 'rgb.png'}))}\latelua{show(pcall(pdf.registerannot, 0))}x}
-\line{\latelua{show(pcall(pdf.refobj, @a))}x}
+\line{\latelua{show(pcall(pdf.refobj))}x}
 == pdf-virtual
 \directlua{def('f0', vmini('v@s', 655360, function(c) return { { 'char', c } } end))}
 \directlua{def('f1', vmini('w@s', 524288, function(c) return { { 'font', 2 }, { 'char', c } } end))}

@@ -8,11 +8,12 @@
   "For each image dictionary the number of Lua images that share it.")
 
 (defvar *image-numbers* (make-hash-table :test #'eq)
-  "The number an image prints, where LuaTeX has a reference into Lua's registry.")
+  "The number an image prints, where LuaTeX has a reference into Lua's registry. LuaTeX 1.22
+has taken 780 references when it starts.")
 
 (defun note-image (image)
   (incf (gethash (im:image-dict-of image) *image-references* 0))
-  (setf (gethash image *image-numbers*) (1+ (hash-table-count *image-numbers*)))
+  (setf (gethash image *image-numbers*) (+ 779 (hash-table-count *image-numbers*)))
   image)
 
 (defun dictionary-read-only-p (dictionary)
@@ -107,7 +108,7 @@
 
 (defun check-image-mode (what)
   "check_o_mode for PDF, not strict: a warning in DVI mode."
-  (unless (pdf-output-p)
+  (unless (pdf-mode-in-use-p)
     (normal-warning "pdf backend"
                     (format nil "~a not allowed in DVI mode (outputmode = ~d)" what
                             (int-par +output-mode-code+)))))

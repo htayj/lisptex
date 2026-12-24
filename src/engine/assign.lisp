@@ -496,8 +496,6 @@
                       (scan-optional-equals)
                       (scan-int)
                       (when (or (< cur-val 0) (> cur-val 3))
-                        (error-with "Bad direction"
-                                    "Old directions are still present in the nodes.")
                         (setf cur-val 0)))
                      (t (scan-direction)))
                (assign-direction p cur-val)))

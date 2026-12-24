@@ -28,6 +28,11 @@
   "get_o_mode() == OMODE_PDF"
   (plusp (int-par +output-mode-code+)))
 
+(defun pdf-mode-in-use-p ()
+  "The mode check_o_mode goes by: the one the output has, or else that of \\outputmode."
+  (let ((used (so:shipper-output-mode shipper)))
+    (if used (eq used :pdf) (pdf-output-p))))
+
 (defun fix-pdf-version ()
   "fix_pdf_version: the version of the file is that of the moment when the header is written or
 the first image is made, whichever comes first."
@@ -159,17 +164,44 @@ this is the banner of the pinned TeX Live binary and not our own."
       (let ((octets (read-backend-file kind path)))
         (and octets (values octets path))))))
 
+(defvar *map-file-state* nil
+  "While a map file item is applied :IDLE, or :OPEN while the report of its file waits for its end.")
+
+(defvar *map-item-adds* nil "True while a map item with a mode character is applied.")
+
+(defun close-map-file ()
+  (when (eq *map-file-state* :open)
+    (setf *map-file-state* :idle
+          (pr:printer-current-file-name printer) nil)
+    (pr:report-stop-file printer :map)))
+
+(defun apply-map-item (backend text type)
+  "The warnings about the lines of a map file come between its name and the closing brace; the
+default map, which an item with a mode character reads first, is closed at once."
+  (let* ((start (if (and (plusp (length text)) (char= (char text 0) #\Space)) 1 0))
+         (*map-item-adds* (and (< start (length text)) (find (char text start) "+=-") t))
+         (*map-file-state* (and (eq type :file) :idle)))
+    (unless *map-item-adds* (setf (pdf-default-map-settled pdf-state) t))
+    (unwind-protect (pb:add-map-item backend text type)
+      (close-map-file))))
+
 (defmethod pb:note-file ((host engine-ship-host) kind path)
   (let ((type (ecase kind
                 ((:map :encoding) :map)
                 (:font-subset :subset)
                 ((:font :data) :font)
-                (:image :image))))
+                (:image :image)))
+        (default (and (eq kind :map) (not (pdf-default-map-settled pdf-state)))))
+    (close-map-file)
+    (when default (setf (pdf-default-map-settled pdf-state) t))
     (pr:report-start-file printer type (if (and (eq kind :image) (zerop (length path)))
                                            "(null)"
                                            path))
-    (unless (eq kind :image)
-      (pr:report-stop-file printer type))))
+    (cond ((eq kind :image))
+          ((and (eq kind :map) *map-file-state* (not default))
+           (setf *map-file-state* :open
+                 (pr:printer-current-file-name printer) path))
+          (t (pr:report-stop-file printer type)))))
 
 (defmethod pb:note-file-end ((host engine-ship-host) kind)
   (declare (ignore kind))
@@ -247,6 +279,7 @@ a file that got no content does not stay."
   (let ((colon (search ": " text)))
     (cond ((eql 0 (search "unknown image type" text))
            (values "pdf backend" "internal error: unknown image type"))
+          ((eql 0 (search "PDF inclusion: " text)) (values "pdf inclusion" text))
           ((and colon (every (lambda (char)
                                (or (lower-case-p char) (digit-char-p char) (char= char #\Space)))
                              (subseq text 0 colon)))

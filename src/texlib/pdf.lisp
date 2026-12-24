@@ -4,7 +4,7 @@
 
 (defun check-output-mode (what)
   "check_o_mode for PDF, strict: WHAT is a fatal error in DVI mode and writes the header."
-  (cond ((pdf-output-p)
+  (cond ((pdf-mode-in-use-p)
          (with-backend-errors
            (with-shipout-errors
              (so:ensure-header-written shipper))))
@@ -167,7 +167,7 @@ cannot write it: begun, with the stream open."
          value)
    (values))
   ("mapitem" (text file)
-   (guarded (pb:add-map-item (backend) (octets-string text) (if (truth file) :file :line)))
+   (guarded (apply-map-item (backend) (octets-string text) (if (truth file) :file :line)))
    (values))
   ("getpos" () (values (so:shipper-h shipper) (so:shipper-v shipper)))
   ("getmatrix" ()

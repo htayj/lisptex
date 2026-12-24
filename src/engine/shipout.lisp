@@ -61,10 +61,21 @@
   (apply #'help help)
   (tex-error))
 
+(defun capturing-page-writer ()
+  "The page writer of the PDF back end while LuaTeX's selector is new_string there."
+  (let ((backend (so:shipper-backend shipper)))
+    (when (typep backend 'pb:pdf-backend)
+      (let ((writer (pb:pdf-backend-page-writer backend)))
+        (and (pp:capturing-output-p writer) writer)))))
+
 (defmethod so:report-warning ((host engine-ship-host) tag message)
-  (let ((outer (pr:printer-current-file-name printer)))
+  (let ((outer (pr:printer-current-file-name printer))
+        (writer (capturing-page-writer)))
     (setf (pr:printer-current-file-name printer) (or pb:*current-file* outer))
-    (unwind-protect (normal-warning tag message)
+    (unwind-protect
+         (if writer
+             (pp:capture-output writer (pr:with-new-string (printer) (normal-warning tag message)))
+             (normal-warning tag message))
       (setf (pr:printer-current-file-name printer) outer))))
 
 (defmethod so:print-error-line ((host engine-ship-host) text)

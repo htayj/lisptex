@@ -491,7 +491,6 @@ stops with a failed assertion."
 
 (defun check-dir-value (value)
   (when (or (< value 0) (> value 3))
-    (error-with "Bad direction" "Old directions are still present in the nodes.")
     (setf cur-val 0)))
 
 (defun scan-full-spec (group spec-direction just-pack)
