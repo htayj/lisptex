@@ -537,7 +537,6 @@
                     (scan-int)
                     (check-def-code p base n)
                     (cond ((= base +lc-code-base+)
-                           (note-lc-code p)
                            (tb:set-lc-code eqtb p cur-val globalp))
                           ((= base +uc-code-base+) (tb:set-uc-code eqtb p cur-val globalp))
                           ((= base +sf-code-base+) (tb:set-sf-code eqtb p cur-val globalp))

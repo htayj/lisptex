@@ -54,6 +54,7 @@
 (defun push-nest ()
   (let* ((old cur-list)
          (head (nd:new-node nd:+temp+)))
+    (setf max-nest (max max-nest (nest-ptr)))
     (setf cur-list (make-list-state :mode (ls-mode old) :head head :tail head
                                     :mode-line (current-line)
                                     :prev-depth (ls-prev-depth old)

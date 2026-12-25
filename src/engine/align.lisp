@@ -103,7 +103,7 @@
       (get-preamble-token)
       (cond ((= cur-cmd +mac-param-cmd+) (return))
             ((align-delimiter-p)
-             (cond ((and (zerop (length buffer)) (null (al-cur-loop a))
+             (cond ((and (zerop (token-buffer-count buffer)) (null (al-cur-loop a))
                          (= cur-cmd +tab-mark-cmd+))
                     (setf (al-cur-loop a) (or last :head)))
                    (t
@@ -113,7 +113,7 @@
                                 "\\halign or \\valign is being set up. In this case you had"
                                 "none, so I've put one in; maybe that will work.")
                     (return))))
-            ((or (/= cur-cmd +spacer-cmd+) (plusp (length buffer)))
+            ((or (/= cur-cmd +spacer-cmd+) (plusp (token-buffer-count buffer)))
              (store-token buffer cur-tok))))
     (buffer-tokens buffer)))
 

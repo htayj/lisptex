@@ -47,38 +47,38 @@
         "not appear between \\csname and \\endcsname.")
   (back-error))
 
-(defun codes-to-name (codes)
-  (let ((name (make-string (length codes))))
-    (loop for code in codes
-          for i from 0
-          do (setf (schar name i) (code-char (logand code #x1FFFFF))))
-    name))
-
-(defun collect-csname-codes ()
-  "Expand and gather character tokens up to the first control sequence."
-  (let ((codes '()))
+(defun collect-csname ()
+  "Expand and gather character tokens up to the first control sequence, as a name."
+  (let ((buffer (or (shiftf spare-buffer nil) (make-token-buffer))))
+    (declare (type token-buffer buffer))
+    (setf (token-buffer-count buffer) 0)
     (incf is-in-csname)
-    (loop do (get-x-token)
-             (when (= cur-cs 0) (push (logand cur-tok #x1FFFFF) codes))
-          while (= cur-cs 0))
-    (nreverse codes)))
+    (loop
+      (get-x-token)
+      (when (/= cur-cs 0) (return))
+      (store-token buffer (logand cur-tok #x1FFFFF)))
+    (let* ((codes (token-buffer-tokens buffer))
+           (name (make-string (token-buffer-count buffer))))
+      (dotimes (i (length name))
+        (setf (schar name i) (code-char (aref codes i))))
+      (setf spare-buffer buffer)
+      name)))
 
 (defun manufacture-csname (use)
-  (let ((codes (collect-csname-codes)))
+  (let ((name (collect-csname)))
     (when (/= cur-cmd +end-cs-name-cmd+)
       (complain-missing-csname))
     (decf is-in-csname)
-    (let ((name (codes-to-name codes)))
-      (cond (use
-             (let ((location (tb:lookup-csname eqtb name)))
-               (when (and location (/= location +null-cs+))
-                 (setf cur-cs location
-                       cur-tok (+ +cs-token-flag+ location))
-                 (back-input))))
-            (t
-             (setf cur-cs (tb:make-csname eqtb name)
-                   cur-tok (+ +cs-token-flag+ cur-cs))
-             (back-input))))))
+    (cond (use
+           (let ((location (tb:lookup-csname eqtb name)))
+             (when (and location (/= location +null-cs+))
+               (setf cur-cs location
+                     cur-tok (+ +cs-token-flag+ location))
+               (back-input))))
+          (t
+           (setf cur-cs (tb:make-csname eqtb name)
+                 cur-tok (+ +cs-token-flag+ cur-cs))
+           (back-input)))))
 
 (defun inject-last-tested-cs ()
   (let ((last (tb:last-cs-name eqtb)))
@@ -261,7 +261,7 @@
          (unbalance 0)
          (rbrace-ptr 0)
          (match-chr 0)
-         (parameter (make-token-buffer))
+         (parameter nil)
          (pstack '())
          (save-scanner-status scanner-status)
          (save-warning-index warning-index))
@@ -283,8 +283,11 @@
           (when (>= long-state +outer-call-cmd+)
             (decf long-state 2))
           (loop
-            (setf parameter (make-token-buffer)
-                  match-ref parameter)
+            (let ((buffer (or spare-buffer (make-token-buffer))))
+              (setf spare-buffer nil
+                    (token-buffer-count buffer) 0
+                    parameter buffer
+                    match-ref buffer))
             (cond ((or (>= (info r) +end-match-token+) (< (info r) +match-token+))
                    (setf s nil))
                   (t (setf match-chr (- (info r) +match-token+)
@@ -352,7 +355,7 @@
                          (cond ((< cur-tok +left-brace-limit+) (incf unbalance))
                                (t (decf unbalance)
                                   (when (= unbalance 0) (return))))))
-                     (setf rbrace-ptr (length parameter))
+                     (setf rbrace-ptr (token-buffer-count parameter))
                      (store-token parameter cur-tok))
                     (t
                      (back-input)
@@ -381,13 +384,11 @@
                (when (< (info r) +match-token+) (go continue))
              found
                (when s
-                 (let ((size (length parameter)))
+                 (let ((size (token-buffer-count parameter)))
                    (push (if (and (= m 1) (plusp size)
-                                  (< (aref parameter (1- size)) +right-brace-limit+))
-                             (let ((inner (make-array (- rbrace-ptr 1)
-                                                      :element-type '(unsigned-byte 32))))
-                               (replace inner parameter :start2 1 :end2 rbrace-ptr)
-                               inner)
+                                  (< (aref (token-buffer-tokens parameter) (1- size))
+                                     +right-brace-limit+))
+                             (buffer-tokens parameter 1 rbrace-ptr)
                              (buffer-tokens parameter))
                          pstack))
                  (incf n)
@@ -400,6 +401,7 @@
                    (let ((argument (first pstack)))
                      (show-token-list argument 0 (length argument) :limit 1000))
                    (end-diagnostic nil)))
+               (setf spare-buffer parameter)
                (return)
              runaway
                (when (= long-state +call-cmd+)

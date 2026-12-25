@@ -94,8 +94,18 @@ that the closing construct was opened outside of."
                  (setf (cond-limit (first cell)) limit)
                  (return)))))
 
+(defun note-name-in-buffer (name)
+  "LuaTeX's test_for_cs copies the name behind the current line, and counts up to the start of its
+last character."
+  (declare (type simple-string name))
+  (when (plusp (length name))
+    (tk::note-buffer-use
+     in (+ (tk::input-first in)
+           (loop for index of-type fixnum from 0 below (1- (length name))
+                 sum (tk::utf8-size (char-code (schar name index))) of-type fixnum)))))
+
 (defun test-for-cs ()
-  (let ((codes (collect-csname-codes)))
+  (let ((name (collect-csname)))
     (when (/= cur-cmd +end-cs-name-cmd+)
       (setf last-cs-tested +null-cs+)
       (cond ((/= 0 (int-par +suppress-ifcsname-error-code+))
@@ -103,8 +113,8 @@ that the closing construct was opened outside of."
              (decf is-in-csname)
              (return-from test-for-cs nil))
             (t (complain-missing-csname))))
-    (let* ((name (codes-to-name codes))
-           (location (tb:lookup-cs eqtb name nil)))
+    (note-name-in-buffer name)
+    (let ((location (tb:lookup-cs eqtb name nil)))
       (setf cur-cs location
             (tb:last-cs-name eqtb) location)
       (decf is-in-csname)
