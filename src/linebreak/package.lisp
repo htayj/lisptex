@@ -2,7 +2,7 @@
   (:use :common-lisp :lisptex.nodes)
   (:local-nicknames (:arith :lisptex.arith) (:pack :lisptex.pack))
   (:export
-   #:linebreak-error #:infinite-shrinkage
+   #:linebreak-error #:linebreak-error-module #:linebreak-error-message #:infinite-shrinkage
 
    #:pack-width
 

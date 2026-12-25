@@ -58,13 +58,16 @@
   (ecase kind
     (:tex
      (scan-int)
-     (cond ((< cur-val 0) (values -1 0 0 0))
-           (t (when (> cur-val #o77777777)
-                (error-with "Invalid delimiter code"
-                            "I'm going to use 0 instead of that illegal code value.")
-                (setf cur-val 0))
-              (values (logand (ash cur-val -20) 15) (logand (ash cur-val -12) 255)
-                      (logand (ash cur-val -8) 15) (logand cur-val 255)))))
+     (when (> cur-val #o77777777)
+       (error-with "Invalid delimiter code"
+                   "I'm going to use 0 instead of that illegal code value.")
+       (setf cur-val 0))
+     ;; A negative code is not "no delimiter" in LuaTeX: C's division and remainder take it
+     ;; apart, and the pieces are cut to the bit fields of the delimiter code.
+     (values (logand (truncate cur-val #x100000) #xFF)
+             (logand (truncate (rem cur-val #x100000) #x1000) #x1FFFFF)
+             (truncate (logand cur-val #xFFF) #x100)
+             (logand (rem cur-val #x100) #x1FFFFF)))
     (:umath
      (let ((family 0))
        (scan-int) (setf family cur-val)
