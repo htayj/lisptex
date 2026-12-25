@@ -97,12 +97,12 @@ that the closing construct was opened outside of."
 
 (defun note-name-in-buffer (name)
   "LuaTeX's test_for_cs copies the name behind the current line. A character that starts beyond the
-largest use so far makes that five more than its position."
+largest use so far makes that four more than its position."
   (declare (type simple-string name))
-  (loop with position of-type fixnum = (tk::input-first in)
+  (loop with position of-type fixnum = (1+ (tk::input-first in))
         for char across name
         do (when (> position (tk::input-max-buffer in))
-             (setf (tk::input-max-buffer in) (+ position 4)))
+             (setf (tk::input-max-buffer in) (+ position 3)))
            (incf position (tk::utf8-size (char-code char)))))
 
 (defun test-for-cs ()

@@ -10,6 +10,7 @@ fi
 partial="$(mktemp "$target.XXXXXX")"
 trap 'rm -f "$partial"' EXIT
 sbcl --noinform --non-interactive --no-userinit --load "$root/scripts/test/build.lisp" "$partial" </dev/null >&2
-chmod 755 "$partial"
-mv "$partial" "$target"
+cp --sparse=always "$partial" "$partial.sparse"
+chmod 755 "$partial.sparse"
+mv "$partial.sparse" "$target"
 echo "$target"
