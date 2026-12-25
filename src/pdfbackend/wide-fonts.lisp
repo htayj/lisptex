@@ -201,9 +201,15 @@ tounicode strings."
       (let* ((names (make-wide-names
                      name
                      (unless (member (font-details-embedding details) '(:none :full))
-                       (sfnt:make-cid-subset-tag
-                        (loop for (index width) in glyphs collect (cons index width))
-                        name :used-tags subset-tags))))
+                       (multiple-value-bind (tag round)
+                           (sfnt:make-cid-subset-tag
+                            (loop for (index width) in glyphs collect (cons index width))
+                            name :used-tags subset-tags)
+                         (when (> round 2)
+                           (report-warning (backend-host backend) "subsets"
+                                           (format nil "subset-tag collision, resolved in round ~d"
+                                                   round)))
+                         tag))))
              (widths (write-wide-widths document details glyphs)))
         (multiple-value-bind (descriptor format)
             (write-wide-descriptor backend details glyphs names)

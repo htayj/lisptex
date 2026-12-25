@@ -1,0 +1,17 @@
+%% engine: luahbtex pdf
+\deffont{f0}={[lmroman10-regular]:mode=base;+cpsp;+calt;+swsh} at 5pt 
+\deffont{f1}={[lmroman10-regular.otf]:mode=base;-calt;-calt;-calt;-calt} at 505945sp 
+\deffont{f2}={file:amiri-regular.ttf:mode=node} 
+\deffont{f3}="file:lmroman10-regular:mode=node" scaled 1000 
+\deffont{f4}="name:Philokalia:mode=node;script=dev2;script=dflt;script=auto" at 400000sp 
+\f0 
+{\f1\hyphenchar\f1=-1 ^^^^0928^^^^092e^^^^0938^^^^094d^^^^0924^^^^0947 ^^^^0627^^^^0644^^^^0633^^^^0644^^^^0627^^^^0645}\par
+\par
+\def\sample{AVA To fi ffl Wo. -- ``xy'' 1234 Office}
+\setbox3\vbox{\hsize=180pt \f0 \sample\ \f1 \sample\ \f2 \sample\ \f3 \sample\ \f4 \sample\par}
+\showbox3
+\message{[\fontname\f0][\fontname\f1][\fontname\f2][\fontname\f3][\fontname\f4][\fontname\font]}
+\directlua{for i = 0, 4 do fontinfo(font.id('f'..i)) end}
+\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.name) .. ' '
+ .. tostring(f.size) .. ' ' .. tostring(f.used)) end}
+\shipout\box3
