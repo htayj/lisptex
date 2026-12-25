@@ -426,7 +426,11 @@ files it adds under KEY. One run per font keeps the reference and this process s
                               (and (eq :exited (harness:run-status subject))
                                    (not (eql 0 (harness:run-code subject))))))
                      :crashed)
-                    ((and (harness:clean-p comparison) (same-opaque-files-p comparison)) :agreed)
+                    ((and (harness:clean-p comparison) (same-opaque-files-p comparison))
+                     ;; The files of two runs with fonts embedded are large; without this the
+                     ;; heap of a 300-program run with PDF output was exhausted.
+                     (when *otf-pdf* (sb-ext:gc :full t))
+                     :agreed)
                     (t :diverged))
               comparison))))
 
