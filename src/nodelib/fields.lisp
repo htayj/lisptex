@@ -77,10 +77,21 @@
   (unless (typep action '(or null action)) (wrong-structure "a pdf_action whatsit"))
   (setf (start-link-action node) action))
 
+(defun refobj-number (node)
+  "The objnum of a pdf_refobj. A pdf_link_state given that subtype shows its value there, the two
+sharing a memory word in LuaTeX; lualinksplit.lua reads link states that way."
+  (if (typep node 'link-state) (link-state-value node) (object-reference-object node)))
+
+(defun (setf refobj-number) (value node)
+  (if (typep node 'link-state)
+      (setf (link-state-value node) value)
+      (setf (object-reference-object node) value)))
+
 (defun set-node-subtype (node subtype)
   "Whatsits are different structures: one can only become a whatsit with the same fields."
   (cond ((/= (node-id node) +whatsit+) (setf (node-subtype node) subtype))
         ((= subtype (node-subtype node)))
+        ((and (typep node 'link-state) (= subtype 18)) (retype-node node +whatsit+ subtype))
         ((not (and (typep subtype '(or (integer 0 9) (integer 15 33)))
                    (let ((model (new-node +whatsit+ subtype)))
                      (prog1 (eq (type-of model) (type-of node)) (flush-node model)))))

@@ -165,7 +165,7 @@
    ("data" :forms (push-literal-data state node) (set-literal-data library state node index))
    ("string" :forms (push-literal-data state node) (set-literal-data library state node index))
    ("token" :forms (push-literal-data state node) (set-literal-tokens library state node index)))
-  (("pdf_refobj") ("objnum" :integer object-reference-object))
+  (("pdf_refobj") ("objnum" :integer refobj-number))
   (("pdf_annot") *region*
    ("objnum" :integer annotation-object) ("data" :tokens annotation-data))
   (("pdf_start_link") *region*
