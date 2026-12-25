@@ -156,6 +156,10 @@ level for objects is LEVEL or more, and never if LEVEL is NIL."))
 (defgeneric finish-object (sink number octets)
   (:documentation "The object NUMBER ends. OCTETS are what goes between obj and endobj."))
 
+(defgeneric stream-compression-level (sink level)
+  (:documentation "The level at which a stream is compressed when LEVEL, above 0, is asked for.")
+  (:method (sink level) (declare (ignore sink)) level))
+
 (defstruct (pdf-writer (:constructor %make-pdf-writer))
   (sink nil :type (or null object-sink) :read-only t)
   (major-version 1 :type (integer 1 9))
@@ -330,7 +334,9 @@ compression level for objects at which it does."
          (clevel (pdf-writer-compress-level writer))
          (should-compress (and allow-compress (not has-filter) (> clevel 0)))
          (payload (if should-compress
-                      (zlib-compress raw-payload :level clevel)
+                      (zlib-compress raw-payload
+                                     :level (stream-compression-level (pdf-writer-sink writer)
+                                                                      clevel))
                       raw-payload)))
     (when should-compress
       (pdf-dict-set out-dict "Filter" (pdf-name "FlateDecode")))

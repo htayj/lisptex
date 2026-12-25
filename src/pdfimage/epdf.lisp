@@ -340,13 +340,25 @@ reference, as it should be."
            (loop for (part . more) on parts
                  collect part when more collect '(32)))))
 
+(defun processed-contents (context stream)
+  "copyStreamStream for the contents of a page: as many octets as STREAM has, whatever the hook
+returns. LuaTeX reads on in its memory if that is shorter; here it is filled up with zeros."
+  (multiple-value-bind (data failed) (pp-stream-octets stream t)
+    (let ((hook (image-context-content-hook context)))
+      (cond (failed (stream-text stream t))
+            ((null hook) data)
+            (t (replace (make-array (length data) :element-type 'octet :initial-element 0)
+                        (funcall hook data)))))))
+
 (defun finish-with-contents (tokens context writer state page)
   (let ((contents (pp-dict-resolve page "Contents")))
     (typecase contents
       (pp-stream
        (let ((dict (pp-stream-dict contents)))
          (multiple-value-bind (length length-p) (pp-dict-resolve dict "Length")
-           (cond ((or (recompress-p context writer) (not length-p))
+           (cond ((recompress-p context writer)
+                  (finish-tokens-stream tokens (processed-contents context contents) :deflate t))
+                 ((not length-p)
                   (finish-tokens-stream tokens (stream-text contents t) :deflate t))
                  (t
                   (add-name-token tokens "Length")

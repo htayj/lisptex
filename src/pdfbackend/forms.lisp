@@ -73,7 +73,14 @@ the form."
            (height (nodes:rule-height rule))
            (depth (nodes:rule-depth rule)))
       (flet ((ratio (new old)
-               (if (zerop old) +overflow+ (values (arith:ext-xn-over-d one new old)))))
+               (multiple-value-bind (ratio too-big)
+                   (if (zerop old)
+                       (values +overflow+ (/= new 0))
+                       (arith:ext-xn-over-d one new old))
+                 (when too-big
+                   (report-warning (backend-host backend) "internal"
+                                   "arithmetic number too big"))
+                 ratio)))
         (page:place-xobject
          (pdf-backend-page-writer backend) (form-name document number)
          (if (and (= width (form-width form)) (= height (form-height form))

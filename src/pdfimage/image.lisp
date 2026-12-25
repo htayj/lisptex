@@ -26,6 +26,7 @@
   (ignore-unknown-images nil :type boolean)
   (pagebox :crop :type keyword)
   (find-file-hook nil :type (or null function))
+  (content-hook nil :type (or null function))
   (warning-hook nil :type (or null function))
   (ximage-count 0 :type fixnum)
   (epdf-docs (make-hash-table :test #'equal) :type hash-table)
@@ -46,8 +47,10 @@
                                 (ignore-unknown-images nil)
                                 (pagebox :crop)
                                 (find-file-hook nil)
+                                (content-hook nil)
                                 (warning-hook nil))
-  "WARNING-HOOK gets the tag and text of each warning."
+  "WARNING-HOOK gets the tag and text of each warning. CONTENT-HOOK gets the contents of a page of
+another PDF file that is recompressed and returns what to write in their place."
   (%make-image-context
    :gamma (fix-int gamma 0 1000000)
    :image-gamma (fix-int image-gamma 0 1000000)
@@ -64,6 +67,7 @@
    :ignore-unknown-images (not (null ignore-unknown-images))
    :pagebox pagebox
    :find-file-hook find-file-hook
+   :content-hook content-hook
    :warning-hook warning-hook))
 
 (defun warn-about-image (context tag control &rest arguments)
@@ -454,7 +458,7 @@
                     y (image-dict-ysize idict)))
           (when (or (<= x 0) (<= y 0) (< xr 0) (< yr 0))
             (error 'image-error
-                   :message (format nil "Invalid image dimensions (~Dx~D, res ~Dx~D)" x y xr yr)))
+                   :message "invalid image dimensions"))
           (when (or (> xr 65535) (> yr 65535))
             (setf xr 0 yr 0))
           (when (logbitp 0 (- transform (image-dict-rotation idict)))

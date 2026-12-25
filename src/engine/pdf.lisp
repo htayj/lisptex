@@ -164,48 +164,68 @@ this is the banner of the pinned TeX Live binary and not our own."
       (let ((octets (read-backend-file kind path)))
         (and octets (values octets path))))))
 
-(defvar *map-file-state* nil
-  "While a map file item is applied :IDLE, or :OPEN while the report of its file waits for its end.")
-
-(defvar *map-item-adds* nil "True while a map item with a mode character is applied.")
-
-(defun close-map-file ()
-  (when (eq *map-file-state* :open)
-    (setf *map-file-state* :idle
-          (pr:printer-current-file-name printer) nil)
-    (pr:report-stop-file printer :map)))
-
-(defun apply-map-item (backend text type)
-  "The warnings about the lines of a map file come between its name and the closing brace; the
-default map, which an item with a mode character reads first, is closed at once."
-  (let* ((start (if (and (plusp (length text)) (char= (char text 0) #\Space)) 1 0))
-         (*map-item-adds* (and (< start (length text)) (find (char text start) "+=-") t))
-         (*map-file-state* (and (eq type :file) :idle)))
-    (unless *map-item-adds* (setf (pdf-default-map-settled pdf-state) t))
-    (unwind-protect (pb:add-map-item backend text type)
-      (close-map-file))))
+(defun file-note-type (kind)
+  (ecase kind
+    ((:map :encoding) :map)
+    (:font-subset :subset)
+    ((:font :data) :font)
+    (:image :image)))
 
 (defmethod pb:note-file ((host engine-ship-host) kind path)
-  (let ((type (ecase kind
-                ((:map :encoding) :map)
-                (:font-subset :subset)
-                ((:font :data) :font)
-                (:image :image)))
-        (default (and (eq kind :map) (not (pdf-default-map-settled pdf-state)))))
-    (close-map-file)
-    (when default (setf (pdf-default-map-settled pdf-state) t))
-    (pr:report-start-file printer type (if (and (eq kind :image) (zerop (length path)))
-                                           "(null)"
-                                           path))
-    (cond ((eq kind :image))
-          ((and (eq kind :map) *map-file-state* (not default))
-           (setf *map-file-state* :open
-                 (pr:printer-current-file-name printer) path))
-          (t (pr:report-stop-file printer type)))))
+  (pr:report-start-file printer (file-note-type kind)
+                        (if (and (eq kind :image) (zerop (length path))) "(null)" path))
+  (when (eq kind :map) (setf (pr:printer-current-file-name printer) path)))
 
 (defmethod pb:note-file-end ((host engine-ship-host) kind)
-  (declare (ignore kind))
-  (pr:report-stop-file printer :image))
+  (when (eq kind :map) (setf (pr:printer-current-file-name printer) nil))
+  (pr:report-stop-file printer (file-note-type kind)))
+
+(defun pk-path-matches-p (path name dpi)
+  "Whether what kpathsea found is the font NAME, and not one it stands for, at about DPI."
+  (let* ((slash (position #\/ path :from-end t))
+         (file (subseq path (if slash (1+ slash) 0)))
+         (parent (and slash (subseq path 0 slash)))
+         (dot (position #\. file :from-end t))
+         (at (or (and dot (parse-integer file :start (1+ dot) :junk-allowed t))
+                 (let ((dpi-at (and parent (search "dpi" parent :from-end t))))
+                   (and dpi-at (parse-integer parent :start (+ dpi-at 3) :junk-allowed t))))))
+    (and dot at (string= name (subseq file 0 dot))
+         (<= (abs (- at dpi)) (1+ (truncate dpi 500))))))
+
+(defun find-pk-font (name dpi)
+  "kpse_find_pk. A font that is not there is not made with mktexpk."
+  (let ((mode (pb:pdf-tokens ship-host :pk-mode)))
+    (kp:kpse-init-prog (kpse-instance) "LUATEX" (max 72 (min 8000 (backend-integer :pk-resolution)))
+                       (and mode (octets-string (pb:tokens-octets ship-host mode)))))
+  (let ((path (kp:kpse-find-file kpse name :pk dpi)))
+    (and path (pk-path-matches-p path name dpi) path)))
+
+(defmethod pb:finds-pk-fonts-p ((host engine-ship-host)) (callback-function-p "find_pk_file"))
+
+(defmethod pb:read-pk-font ((host engine-ship-host) name dpi new-dpi)
+  (let* ((found (callback-function-p "find_pk_file"))
+         (path (if found
+                   (multiple-value-bind (ok results)
+                       (run-callback "find_pk_file" (list (string-octets name) new-dpi) "S")
+                     (and ok (octets-string (c-string-octets (first results)))))
+                   (find-pk-font name dpi)))
+         (octets (cond ((or (null path) (string= path "")) nil)
+                       ((callback-function-p "read_pk_file")
+                        (setf found t)
+                        (multiple-value-bind (ok results)
+                            (run-callback "read_pk_file" (list (string-octets path)) "bSd")
+                          (and ok (first results) (plusp (third results)) (second results))))
+                       (t (file-octets path)))))
+    (if octets (values octets path) (values nil nil (and found :skip)))))
+
+(defmethod pb:character-procedures ((host engine-ship-host))
+  (when (callback-function-p "provide_charproc_data")
+    (lambda (operation font &optional code)
+      (multiple-value-bind (ok results)
+          (run-callback "provide_charproc_data"
+                        (if code (list operation font code) (list operation font))
+                        (ecase operation (1 "") (2 "df") (3 "fR")))
+        (if ok (values-list results) (values nil nil))))))
 
 (defmethod pb:packet-image ((host engine-ship-host) (reference integer))
   (lua:lua-push-raw-ref lua-state reference)
@@ -213,13 +233,37 @@ default map, which an item with a mode character reads first, is closed at once.
     (lua:lua-pop lua-state 1)
     (if (typep image 'im:image) image (call-next-method))))
 
+(defmethod pb:process-image-content ((host engine-ship-host) octets)
+  (if (callback-function-p "process_pdf_image_content")
+      (multiple-value-bind (ok results)
+          (run-callback "process_pdf_image_content" (list (c-string-octets octets)) "S")
+        (if ok (first results) #()))
+      octets))
+
+(defmethod pb:divert-printing ((host engine-ship-host))
+  (setf selector pr:+new-string+))
+
+(defmethod pb:call-with-diverted-printing ((host engine-ship-host) function)
+  (let ((outer selector))
+    (setf selector pr:+new-string+)
+    (unwind-protect (funcall function)
+      (setf selector outer))))
+
+(defmethod pb:take-diverted-printing ((host engine-ship-host))
+  (let ((buffer (pr::printer-string-buffer printer)))
+    (prog1 (coerce buffer '(simple-array (unsigned-byte 8) (*)))
+      (setf (fill-pointer buffer) 0))))
+
 (defmethod pb:write-log ((host engine-ship-host) text)
   (when (or (plusp term-offset) (plusp file-offset)) (print-ln))
   (when log-opened
     (write-sequence (string-octets text) (pr::printer-log printer))))
 
 (defmethod pb:font-details-of ((host engine-ship-host) font)
-  (fl:font-details font-table font))
+  (let ((details (fl:font-details font-table font)) (font (fl::existing-font font-table font)))
+    (setf (pb::font-details-design-size details) (lisptex.fonts:font-design-size font)
+          (pb::font-details-last-code details) (lisptex.fonts:font-ec font))
+    details))
 
 ;;; Callbacks
 

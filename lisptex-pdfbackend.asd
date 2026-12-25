@@ -23,6 +23,7 @@
                (:file "images")
                (:file "fonts")
                (:file "wide-fonts")
+               (:file "type3")
                (:file "pages")
                (:file "place")
                (:file "finish"))
@@ -41,6 +42,7 @@
                (:file "oracle")
                (:file "properties")
                (:file "examples")
+               (:file "fonts")
                (:file "packets"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call

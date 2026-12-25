@@ -42,6 +42,10 @@
    (encodings :initform (make-hash-table :test #'equal) :reader encodings)
    (descriptors :initform (make-hash-table :test #'equal) :reader descriptors)
    (simple-fonts :initform '() :accessor simple-fonts)
+   (unicode-maps :initform (make-hash-table :test #'equal) :reader unicode-maps
+                 :documentation "What SFNT:SUBSET-SIMPLE-TRUETYPE keeps of each file.")
+   (pk-resolution :initform 72 :accessor pk-resolution)
+   (pk-fixed-dpi-p :initform nil :accessor pk-fixed-dpi-p)
    (subset-tags :initform (t1:make-tag-registry) :reader subset-tags)
    (glyph-unicodes :initform (make-hash-table :test #'equal) :reader glyph-unicodes)
 
@@ -79,21 +83,29 @@ be reserved and outlines and fonts prepared; everything it writes stays in memor
 (defmethod initialize-instance :after ((backend pdf-backend) &key)
   (with-slots (host page-writer map-table) backend
     (setf page-writer (page:make-page-writer
-                       :on-warning (lambda (tag text) (give-warning backend tag text)))
+                       :on-warning (lambda (tag text) (give-warning backend tag text))
+                       :on-capture (lambda () (divert-printing host))
+                       :while-capturing (lambda (function)
+                                          (call-with-diverted-printing host function))
+                       :take-captured (lambda () (take-diverted-printing host)))
           map-table (t1:make-map-table
                      :reader (lambda (name)
                                (multiple-value-bind (octets path) (read-data-file host :map name)
                                  (when octets
                                    (note-file host :map (or path name))
-                                   (as-octets octets))))))))
+                                   (as-octets octets))))
+                     :on-end (lambda () (note-file-end host :map))))))
 
 (defmacro with-font-warnings ((backend) &body body)
-  "Pass on the warnings of lisptex-pdffont-t1."
+  "Pass on the warnings and errors of lisptex-pdffont-t1."
   `(handler-bind ((t1:pdffont-warning
                     (lambda (warning)
                       (report-warning (backend-host ,backend) (t1:message-category warning)
                                       (t1:message-text warning))
-                      (muffle-warning warning))))
+                      (muffle-warning warning)))
+                  (t1:pdffont-error
+                    (lambda (condition)
+                      (fail (t1:message-category condition) "~a" (t1:message-text condition)))))
      ,@body))
 
 (defclass pdf-host (shipout-host)
@@ -134,6 +146,13 @@ be reserved and outlines and fonts prepared; everything it writes stays in memor
 (defun add-parameter-tokens (backend name)
   (add-tokens backend (pdf-tokens (backend-host backend) name))
   (add-table-text backend name))
+
+(defun set-document-version (backend &key major minor)
+  "pdf.setmajorversion and pdf.setminorversion as far as the open document goes. The header keeps
+what it has."
+  (with-backend (document) backend
+    (when major (setf (document-major-version document) major))
+    (when minor (setf (document-minor-version document) minor))))
 
 (defun digits (backend) (page:page-writer-decimal-digits (pdf-backend-page-writer backend)))
 

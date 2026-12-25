@@ -41,8 +41,7 @@ object is only written when a page refers to it."
           (declare (ignore path))
           (unless octets (fail "pdf backend" "cannot open file for embedding"))
           (when (zerop (length octets)) (fail "pdf backend" "empty file for embedding"))
-          (note-file host :data name)
-          (as-octets octets)))
+          (with-noted-file (host :data name) (as-octets octets))))
       (raw-object-data object)))
 
 (defun write-object (backend number)

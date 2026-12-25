@@ -87,11 +87,8 @@
       (let ((values (scan-matrix string)))
         (if values
             (push-matrix w values x y)
-            (let ((capturing-p (page-writer-capturing-output-p w)))
-              (setf (page-writer-capturing-output-p w) t)
-              (warn-user w "pdf backend" "unrecognized format of setmatrix: ~a"
-                         (map 'string #'code-char string))
-              (setf (page-writer-capturing-output-p w) capturing-p)))))
+            (warn-while-capturing w "pdf backend" "unrecognized format of setmatrix: ~a"
+                                  (map 'string #'code-char string)))))
     (let ((printed (take-string w (empty-octets))))
       (put-prepared-literal w (concatenate 'octets string printed (ascii " 0 0 cm")) :origin x y)))
   nil)

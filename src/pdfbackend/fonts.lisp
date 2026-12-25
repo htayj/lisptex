@@ -109,12 +109,17 @@ host learns that the font is used."
     (t1:process-map-item (pdf-backend-map-table backend) item type)))
 
 (defun define-glyph-unicode (backend glyph unicode)
-  "\\pdfextension glyphtounicode with GLYPH and UNICODE as strings."
-  (let ((digits (remove #\Space unicode)))
-    (setf (gethash glyph (glyph-unicodes backend))
-          (if (find #\Space (string-trim " " unicode))
-              digits
-              (parse-integer digits :radix 16)))))
+  "\\pdfextension glyphtounicode with GLYPH and UNICODE as strings: def_tounicode."
+  (let* ((text (string-left-trim " " unicode)) (digits (string-right-trim " " text)))
+    (flet ((digit-p (char) (or (char<= #\0 char #\9) (char<= #\A char #\F))))
+      (cond ((or (string= digits "") (string= glyph "") (string= glyph t1:+notdef+)
+                 (notevery (lambda (char) (or (char= char #\Space) (digit-p char))) digits))
+             (report-warning (backend-host backend) "tounicode"
+                             (format nil "invalid parameter(s): ~a -> ~a" glyph text)))
+            (t (setf (gethash glyph (glyph-unicodes backend))
+                     (if (find #\Space digits)
+                         (remove #\Space digits)
+                         (parse-integer digits :radix 16))))))))
 
 ;;; Fonts with a simple encoding
 
@@ -126,7 +131,8 @@ host learns that the font is used."
   (encoding nil :type (or null simple-encoding))
   (descriptor nil :type (or null simple-descriptor)))
 
-(defstruct (simple-encoding (:constructor make-simple-encoding (encoding number)))
+(defstruct (simple-encoding (:constructor make-simple-encoding (encoding)))
+  "NUMBER is 0 as long as only TrueType fonts use it, for which no object is written."
   (encoding nil :type t1:encoding)
   (number 0 :type fixnum))
 
@@ -159,10 +165,10 @@ host learns that the font is used."
         (let ((host (backend-host backend)))
           (multiple-value-bind (octets path) (read-data-file host :encoding name)
             (cond ((null octets) (fail "type 1" "cannot find encoding file '~a' for reading" name))
-                  (t (note-file host :encoding (or path name))
-                     (setf (gethash name (encodings backend))
-                           (make-simple-encoding (t1:parse-encoding (as-octets octets) name)
-                                                 (create-object document :other))))))))))
+                  (t (setf (gethash name (encodings backend))
+                           (make-simple-encoding
+                            (with-noted-file (host :encoding (or path name))
+                              (t1:parse-encoding (as-octets octets) name)))))))))))
 
 (defun metric-of (reader details code) (funcall (funcall reader details) code))
 
@@ -184,23 +190,85 @@ host learns that the font is used."
   (let ((file (t1:map-entry-file (font-use-map-entry use))) (table (descriptors backend)))
     (or (gethash file table) (setf (gethash file table) (new-descriptor use)))))
 
-(defun write-font-program (backend descriptor)
-  "Embed the font file of DESCRIPTOR if there is one, and return the number of the stream."
-  (with-backend (document subset-tags) backend
-    (let* ((entry (t1:descriptor-map-entry descriptor)) (host (backend-host backend)))
-      (when (and (t1:map-entry-file entry) (t1:map-entry-included-p entry))
-        (multiple-value-bind (octets path) (read-data-file host :type1 (t1:map-entry-file entry))
-          (unless octets
-            (fail "type 1" "cannot open file for reading '~a'" (t1:map-entry-file entry)))
-          (note-file host (if (t1:map-entry-subsetted-p entry) :font-subset :font)
-                     (or path (t1:map-entry-file entry)))
-          (let ((program (t1:embed-type1 descriptor (as-octets octets) :tags subset-tags))
-                (number (create-object document :other)))
-            (with-stream-object (document number (as-octets (t1:font-program-octets program)))
-              (add-entries document "Length1" :integer (t1:font-program-length1 program)
-                                    "Length2" :integer (t1:font-program-length2 program)
-                                    "Length3" :integer (t1:font-program-length3 program)))
-            number))))))
+(defparameter *font-files*
+  '((:type1 "type 1" "cannot open file for reading '~a'")
+    (:truetype "ttf font" "cannot find font file for reading '~a'")
+    (:opentype "otf font" "cannot find font file for reading '~a'"))
+  "Formats with the tag and the text of the error for a missing file.")
+
+(defun take-sfnt-metrics (descriptor metrics)
+  (loop for (key value) on metrics by #'cddr
+        do (if (eq key :bbox)
+               (loop for edge in '(:left :bottom :right :top)
+                     for n in value
+                     do (setf (t1:descriptor-metric descriptor edge) n))
+               (setf (t1:descriptor-metric descriptor key) value))))
+
+(defun unicode-map-cache (backend file)
+  (let ((table (unicode-maps backend)))
+    (or (gethash file table) (setf (gethash file table) (list :unread)))))
+
+(defun truetype-program (backend descriptor encoding codes octets warn)
+  "writettf"
+  (let* ((entry (t1:descriptor-map-entry descriptor))
+         (file (sfnt:read-simple-truetype octets warn)))
+    (take-sfnt-metrics descriptor (sfnt:simple-file-metrics file))
+    (when (sfnt:simple-file-name file)
+      (setf (t1:descriptor-font-name descriptor) (sfnt:simple-file-name file)))
+    (if (t1:map-entry-subsetted-p entry)
+        (let ((glyph-names (t1:encoding-glyph-names encoding)))
+          (sfnt:subset-simple-truetype
+           file
+           (loop for name across glyph-names
+                 for code from 0
+                 collect (and (or (member code codes) (and (= code 97) (string= name "a"))) name))
+           (t1:make-subset-tag descriptor (subset-tags backend))
+           (unicode-map-cache backend (t1:map-entry-file entry))))
+        (sfnt:copy-simple-truetype file))))
+
+(defun font-program (backend descriptor encoding codes octets)
+  "The font file to write and a list of its lengths."
+  (let ((tag "ttf font"))
+    (flet ((warn-of (text) (report-warning (backend-host backend) tag text)))
+      (handler-case
+          (ecase (t1:map-entry-format (t1:descriptor-map-entry descriptor))
+            (:type1
+             (let ((program (t1:embed-type1 descriptor octets :tags (subset-tags backend))))
+               (values (t1:font-program-octets program)
+                       (list (t1:font-program-length1 program) (t1:font-program-length2 program)
+                             (t1:font-program-length3 program)))))
+            (:truetype
+             (let ((program (truetype-program backend descriptor encoding codes octets #'warn-of)))
+               (values program (list (length program)))))
+            (:opentype
+             (multiple-value-bind (program metrics) (sfnt:read-simple-opentype octets #'warn-of)
+               (take-sfnt-metrics descriptor metrics)
+               program)))
+        (sfnt:sfnt-error (condition) (fail tag "~a" condition))))))
+
+(defun write-font-program (backend descriptor encoding codes)
+  "Embed the font file of DESCRIPTOR if there is one, and return the number of the stream. CODES are
+the codes in use of a font that does not share its file, and ENCODING is its encoding or NIL."
+  (with-backend (document) backend
+    (let* ((entry (t1:descriptor-map-entry descriptor)) (file (t1:map-entry-file entry))
+           (host (backend-host backend)) (format (t1:map-entry-format entry))
+           (subset (and (t1:map-entry-subsetted-p entry) (not (eq format :opentype)))))
+      (when (and file (t1:map-entry-included-p entry))
+        (when (and subset (eq format :truetype) (null encoding))
+          (fail "ttf font" "subset must be a reencoded font"))
+        (multiple-value-bind (octets path) (read-data-file host format file)
+          (unless octets (apply #'fail (append (rest (assoc format *font-files*)) (list file))))
+          (multiple-value-bind (program lengths)
+              (with-noted-file (host (if subset :font-subset :font) (or path file))
+                (font-program backend descriptor encoding codes (as-octets octets)))
+            (setf (t1:descriptor-embedded-p descriptor) t)
+            (let ((number (create-object document :other)))
+              (with-stream-object (document number (as-octets program))
+                (loop for length in lengths
+                      for i from 1
+                      do (add-entry document (format nil "Length~d" i) :integer length))
+                (when (eq format :opentype) (add-entry document "Subtype" :name "Type1C")))
+              number)))))))
 
 (defun descriptor-text (backend descriptor file-number)
   "The descriptor dictionary. LuaTeX puts no space before the parenthesis of /CharSet."
@@ -216,11 +284,11 @@ host learns that the font is used."
         (concatenate 'string (subseq text 0 (+ at 8)) (subseq text (+ at 9)))
         text)))
 
-(defun write-descriptor (backend simple)
+(defun write-descriptor (backend simple &optional encoding codes)
   (with-backend (document) backend
     (let* ((descriptor (simple-descriptor-descriptor simple))
            (number (descriptor-number backend (t1:descriptor-font-name descriptor)))
-           (file-number (write-font-program backend descriptor)))
+           (file-number (write-font-program backend descriptor encoding codes)))
       (setf (simple-descriptor-number simple) number)
       (with-object (document number)
         (out document (descriptor-text backend descriptor file-number))))))
@@ -234,15 +302,15 @@ host learns that the font is used."
   (with-backend (document simple-fonts) backend
     (let* ((entry (font-use-map-entry use))
            (codes (remove-if (lambda (code) (> code 255)) (used-chars use)))
-           (font (make-simple-font use codes)))
-      (unless (eq (t1:map-entry-format entry) :type1)
-        (fail "fonts" "the font file '~a' of '~a' is of a kind that is only supported with ~
-                       two-byte encodings"
-              (t1:map-entry-file entry) (font-details-name (font-use-details use))))
+           (font (make-simple-font use codes))
+           (format (t1:map-entry-format entry)))
       (when (t1:map-entry-reencoded-p entry)
         (let ((encoding (encoding-named backend (t1:map-entry-encoding entry))))
           (setf (simple-font-encoding font) encoding)
-          (t1:mark-encoding-codes (simple-encoding-encoding encoding) codes)))
+          (unless (eq format :truetype)
+            (when (zerop (simple-encoding-number encoding))
+              (setf (simple-encoding-number encoding) (create-object document :other)))
+            (t1:mark-encoding-codes (simple-encoding-encoding encoding) codes))))
       (setf (simple-font-widths font) (write-widths document (font-use-details use) codes))
       (if (t1:map-entry-builtin-p entry)
           (let ((descriptor (new-descriptor use)))
@@ -253,14 +321,24 @@ host learns that the font is used."
                               (format nil "font '~a' is not a standard font; I suppose it is ~
                                            available to your PDF viewer then"
                                       (t1:map-entry-ps-name entry)))))
-          (let ((descriptor (descriptor-for backend use)))
+          (let ((descriptor (if (eq format :type1)
+                                (descriptor-for backend use)
+                                (new-descriptor use))))
             (setf (simple-font-descriptor font) descriptor)
             (if (simple-font-encoding font)
                 (t1:mark-encoded-glyphs (simple-descriptor-descriptor descriptor)
                                         (simple-encoding-encoding (simple-font-encoding font))
                                         codes)
-                (t1:mark-builtin-codes (simple-descriptor-descriptor descriptor) codes))))
-      (push font simple-fonts))))
+                (t1:mark-builtin-codes (simple-descriptor-descriptor descriptor) codes))
+            (unless (eq format :type1)
+              (with-font-warnings (backend)
+                (write-descriptor backend descriptor
+                                  (and (simple-font-encoding font)
+                                       (simple-encoding-encoding (simple-font-encoding font)))
+                                  codes)))))
+      (if (eq format :type1)
+          (push font simple-fonts)
+          (write-simple-font backend font)))))
 
 (defun write-to-unicode (backend font)
   "The number of the ToUnicode stream, or NIL if there is no table to make it from."
@@ -293,17 +371,20 @@ host learns that the font is used."
            (codes (simple-font-codes font))
            (descriptor (simple-font-descriptor font))
            (encoding (simple-font-encoding font))
-           (to-unicode (and (flag-p backend :gen-tounicode) (write-to-unicode backend font))))
+           (format (t1:map-entry-format (font-use-map-entry use)))
+           (to-unicode (and (flag-p backend :gen-tounicode) (or encoding (eq format :type1))
+                            (write-to-unicode backend font))))
       (with-object (document (font-use-object use))
         (with-dictionary (document)
-          (add-entries document "Type" :name "Font" "Subtype" :name "Type1"
+          (add-entries document "Type" :name "Font"
+                                "Subtype" :name (if (eq format :truetype) "TrueType" "Type1")
                                 "BaseFont" :name (t1:descriptor-base-font
                                                   (simple-descriptor-descriptor descriptor))
                                 "FontDescriptor" :reference (simple-descriptor-number descriptor)
                                 "FirstChar" :integer (first codes)
                                 "LastChar" :integer (first (last codes))
                                 "Widths" :reference (simple-font-widths font))
-          (when encoding
+          (when (and encoding (not (eq format :truetype)))
             (add-entry document "Encoding" :reference (simple-encoding-number encoding)))
           (when to-unicode (add-entry document "ToUnicode" :reference to-unicode))
           (add-data document (or (font-use-attributes use) "")))))))
@@ -319,7 +400,7 @@ host learns that the font is used."
     (with-font-warnings (backend)
       (dolist (descriptor (sorted-values (descriptors backend)))
         (write-descriptor backend descriptor)))
-    (dolist (encoding (sorted-values (encodings backend)))
+    (dolist (encoding (remove 0 (sorted-values (encodings backend)) :key #'simple-encoding-number))
       (with-object (document (simple-encoding-number encoding))
         (out document (pdf:write-pdf-object-to-octets
                        (t1:encoding-dict (simple-encoding-encoding encoding))))))
@@ -330,16 +411,21 @@ host learns that the font is used."
 
 ;;; All fonts
 
-(defun merge-font-uses (backend)
-  "Fonts that share an object need the characters and attributes of each other. As in LuaTeX,
-characters that the font with the object lacks are lost."
+(defun merge-used-chars (backend)
+  "Fonts that share an object need the characters of each other. As in LuaTeX, characters that the
+font with the object lacks are lost."
   (dolist (use (sorted-uses backend))
     (let ((base (font-use-base use)))
       (when base
         (loop with metrics = (host-metrics (backend-host backend))
               for code being the hash-keys of (font-use-used use)
               when (pack:char-known-p metrics (font-use-number base) code)
-                do (mark-char base code))
+                do (mark-char base code))))))
+
+(defun merge-font-attributes (backend)
+  (dolist (use (sorted-uses backend))
+    (let ((base (font-use-base use)))
+      (when base
         (let ((own (font-use-attributes use)) (shared (font-use-attributes base)))
           (cond ((null shared) (setf (font-use-attributes base) own))
                 ((and own (string/= own shared))
@@ -357,15 +443,18 @@ characters that the font with the object lacks are lost."
     (cond ((zerop (hash-table-count (font-use-used use))))
           ((wide-p use) (write-wide-font backend use))
           ((and name (search "none" name))
-           (fail "type 3" "user type 3 fonts are not supported ('~a')" name))
+           (let ((procedures (character-procedures (backend-host backend))))
+             (when procedures (write-type3-font backend use procedures))))
           ((or (null entry) (not (or (t1:map-entry-ps-name entry) (t1:map-entry-file entry))))
-           (fail "type 3" "font '~a' needs a PK font, which is not supported"
-                 (font-details-name (font-use-details use))))
+           (write-type3-font backend use nil))
           (t (prepare-simple-font backend use)))))
 
 (defun write-fonts (backend)
   (with-backend (document) backend
-    (merge-font-uses backend)
-    (do-objects (number entry document :font)
-      (write-font backend (gethash (entry-key entry) (font-uses backend))))
-    (write-simple-fonts backend)))
+    (merge-used-chars backend)
+    (when (announce-characters backend) (merge-used-chars backend))
+    (merge-font-attributes backend)
+    (with-font-warnings (backend)
+      (do-objects (number entry document :font)
+        (write-font backend (gethash (entry-key entry) (font-uses backend))))
+      (write-simple-fonts backend))))

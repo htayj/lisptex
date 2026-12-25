@@ -17,6 +17,9 @@
   (out (sink-document sink) octets)
   (end-object (sink-document sink)))
 
+(defmethod pdf:stream-compression-level ((sink document-sink) level)
+  (zlib-level (sink-document sink) level))
+
 (defun make-object-writer (document digits)
   (pdf:make-pdf-writer :sink (make-instance 'document-sink :document document)
                        :major-version (document-major-version document)

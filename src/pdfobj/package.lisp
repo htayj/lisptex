@@ -97,6 +97,7 @@
    #:allocate-object-number
    #:open-object
    #:finish-object
+   #:stream-compression-level
 
    #:tokens
    #:write-tokens-object

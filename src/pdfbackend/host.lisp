@@ -12,6 +12,11 @@
   "normal_error"
   (error 'pdfbackend-error :kind kind :message (apply #'format nil control arguments)))
 
+(defvar *current-file* nil
+  "cur_file_name: the name of the image file that \\saveimageresource is reading or the path of the
+font or encoding being read, which LuaTeX's normal_warning puts in brackets before the tag, or NIL.
+Images of Lua's img library and the writing of images do not set it.")
+
 (defgeneric pdf-parameter (host name)
   (:documentation "An integer or dimension \\pdfvariable, by its name as a keyword: :COMPRESS-LEVEL,
 :DECIMAL-DIGITS, :MAJOR-VERSION, :H-ORIGIN, :LINK-MARGIN, :GEN-TOUNICODE ..., or :DRAFT-MODE. The
@@ -74,6 +79,11 @@ command of a virtual character: for Lua fonts the registry reference of what img
     (declare (ignore host))
     (fail "vf" "no image for the reference ~a" reference)))
 
+(defgeneric process-image-content (host octets)
+  (:documentation "The process_pdf_image_content callback: what to write for OCTETS, the contents of
+an included page that is a single stream and has been decompressed.")
+  (:method (host octets) (declare (ignore host)) octets))
+
 (defgeneric notify (host event)
   (:documentation "The finish_pdfpage (:PAGE-FINISHED, :FORM-FINISHED) and finish_pdffile
 (:FILE-FINISHED) callbacks.")
@@ -81,14 +91,54 @@ command of a virtual character: for Lua fonts the registry reference of what img
 
 (defgeneric note-file (host kind path)
   (:documentation "Report on the terminal that a file is used; KIND is :FONT, :FONT-SUBSET, :MAP,
-:ENCODING, :DATA or :IMAGE. For an image, which is noted right before it is written, the end of the
-note comes with NOTE-FILE-END, as there can be warnings between them.")
+:ENCODING, :DATA or :IMAGE. The end of the note comes with NOTE-FILE-END, as there can be warnings
+between them.")
   (:method (host kind path) (declare (ignore host kind path)) nil))
 
 (defgeneric note-file-end (host kind)
-  (:documentation "report_stop_file: called when the image that NOTE-FILE reported, of KIND :IMAGE,
-is written. For the other kinds NOTE-FILE is the whole report.")
+  (:documentation "report_stop_file: called when what NOTE-FILE reported last, of the same KIND, has
+been read or written.")
   (:method (host kind) (declare (ignore host kind)) nil))
+
+(defmacro with-noted-file ((host kind path) &body body)
+  "Run BODY, which reads the file at PATH, between the two halves of the note. Warnings and errors
+name the file."
+  (let ((object (gensym)) (type (gensym)) (name (gensym)))
+    `(let* ((,object ,host) (,type ,kind) (,name ,path) (*current-file* ,name))
+       (note-file ,object ,type ,name)
+       (multiple-value-prog1 (progn ,@body)
+         (note-file-end ,object ,type)))))
+
+(defgeneric read-pk-font (host name dpi new-dpi)
+  (:documentation "The octets and the path of the PK file of the font NAME at DPI, and NIL if there
+is none; then :SKIP as third value leaves the font out with a warning, which is what happens with the
+find_pk_file and read_pk_file callbacks. NEW-DPI is what find_pk_file gets.")
+  (:method (host name dpi new-dpi) (declare (ignore host name dpi new-dpi)) nil))
+
+(defgeneric finds-pk-fonts-p (host)
+  (:documentation "True with a find_pk_file callback, for which LuaTeX does not round the resolution
+to a magstep.")
+  (:method (host) (declare (ignore host)) nil))
+
+(defgeneric character-procedures (host)
+  (:documentation "The provide_charproc_data callback as a function of an operation, a font number and
+a character code: 1 announces a character, 2 returns the object number of its procedure and its width,
+and 3, without a code, the font scale and the resources as octets or NIL. NIL without the callback.")
+  (:method (host) (declare (ignore host)) nil))
+
+(defgeneric divert-printing (host)
+  (:documentation "Called when LuaTeX's selector stays at new_string, after it has read back an
+empty color: what the host prints from now on goes to where TAKE-DIVERTED-PRINTING finds it, until
+an error restores the selector.")
+  (:method (host) (declare (ignore host)) nil))
+
+(defgeneric call-with-diverted-printing (host function)
+  (:documentation "Call FUNCTION with printing diverted as by DIVERT-PRINTING.")
+  (:method (host function) (declare (ignore host)) (funcall function)))
+
+(defgeneric take-diverted-printing (host)
+  (:documentation "The octets printed since the last call while printing was diverted, or NIL.")
+  (:method (host) (declare (ignore host)) nil))
 
 (defgeneric write-log (host text)
   (:documentation "Write TEXT, some lines with their ends, to the log but not to the terminal.")
@@ -103,6 +153,8 @@ is written. For the other kinds NOTE-FILE is the whole report.")
 scaled points, the glyph index, or the ToUnicode string in hexadecimal digits or NIL."
   (name "" :type string)
   (size 655360 :type arith:scaled)
+  (design-size 655360 :type arith:scaled)
+  (last-code 255 :type fixnum)
   (encoding-bytes 1 :type (integer 0 2))
   (format :unknown :type (member :unknown :type1 :type3 :truetype :opentype))
   (file-name nil :type (or null string))
@@ -138,6 +190,7 @@ scaled points, the glyph index, or the ToUnicode string in hexadecimal digits or
            (lambda (code)
              (let ((metric (fonts:find-char font code))) (if metric (funcall reader metric) 0)))))
     (make-font-details :name (fonts:font-name font) :size (fonts:font-size font)
+                       :design-size (fonts:font-design-size font)
                        :x-height (fonts:font-param font 5) :quad (fonts:font-param font 6)
                        :char-width (metric #'fonts:metric-width)
                        :char-height (metric #'fonts:metric-height)
