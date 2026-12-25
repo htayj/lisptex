@@ -49,9 +49,7 @@
 
 (defun collect-csname ()
   "Expand and gather character tokens up to the first control sequence, as a name."
-  (let ((buffer (or (shiftf spare-buffer nil) (make-token-buffer))))
-    (declare (type token-buffer buffer))
-    (setf (token-buffer-count buffer) 0)
+  (let ((buffer (take-token-buffer)))
     (incf is-in-csname)
     (loop
       (get-x-token)
@@ -283,10 +281,8 @@
           (when (>= long-state +outer-call-cmd+)
             (decf long-state 2))
           (loop
-            (let ((buffer (or spare-buffer (make-token-buffer))))
-              (setf spare-buffer nil
-                    (token-buffer-count buffer) 0
-                    parameter buffer
+            (let ((buffer (take-token-buffer)))
+              (setf parameter buffer
                     match-ref buffer))
             (cond ((or (>= (info r) +end-match-token+) (< (info r) +match-token+))
                    (setf s nil))
@@ -296,6 +292,9 @@
                            m 0)))
             (prog ()
              continue
+               (when (and s (= r (the fixnum s))
+                          (not (<= +match-token+ (info r) +end-match-token+)))
+                 (incf m (the fixnum (move-plain-tokens parameter (info r)))))
                (get-token)
                (when (= cur-tok (info r))
                  (incf r)
@@ -346,6 +345,7 @@
                      (setf unbalance 1)
                      (loop
                        (store-token parameter cur-tok)
+                       (move-plain-tokens parameter)
                        (get-token)
                        (when (and (= cur-tok par-token)
                                   (/= long-state +long-call-cmd+)

@@ -7,6 +7,7 @@
     (setf scanner-status +status-skipping+
           skip-line (current-line))
     (loop
+      (skip-plain-tokens)
       (get-next)
       (cond ((= cur-cmd +fi-or-else-cmd+)
              (when (= l 0) (return))
@@ -95,14 +96,14 @@ that the closing construct was opened outside of."
                  (return)))))
 
 (defun note-name-in-buffer (name)
-  "LuaTeX's test_for_cs copies the name behind the current line, and counts up to the start of its
-last character."
+  "LuaTeX's test_for_cs copies the name behind the current line. A character that starts beyond the
+largest use so far makes that five more than its position."
   (declare (type simple-string name))
-  (when (plusp (length name))
-    (tk::note-buffer-use
-     in (+ (tk::input-first in)
-           (loop for index of-type fixnum from 0 below (1- (length name))
-                 sum (tk::utf8-size (char-code (schar name index))) of-type fixnum)))))
+  (loop with position of-type fixnum = (tk::input-first in)
+        for char across name
+        do (when (> position (tk::input-max-buffer in))
+             (setf (tk::input-max-buffer in) (+ position 4)))
+           (incf position (tk::utf8-size (char-code char)))))
 
 (defun test-for-cs ()
   (let ((name (collect-csname)))

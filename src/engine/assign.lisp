@@ -412,7 +412,7 @@
                            (read-target))
                           (t (error-with "invalid number for \\letcharcode")
                              (return-from done))))))
-               (tb:assign eqtb p cur-cmd cur-chr globalp)))
+               (tb:assign eqtb p cur-cmd (if (= cur-cmd +undefined-cs-cmd+) nil cur-chr) globalp)))
             ((= cmd +shorthand-def-cmd+)
              (let ((n cur-chr) (p 0))
                (get-r-token)

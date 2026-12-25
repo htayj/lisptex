@@ -32,8 +32,9 @@
 
 (defun current-file-level ()
   "The innermost level that reads lines and has a line number of its own."
-  (loop for i from (1- (tk:input-depth in)) downto 0
-        for level = (input-level i)
+  (loop with levels = (tk::input-levels in)
+        for i of-type fixnum from (1- (tk:input-depth in)) downto 0
+        for level = (svref levels i)
         when (and (level-file-p level) (not (<= 1 (level-iname level) 17)))
           return level))
 

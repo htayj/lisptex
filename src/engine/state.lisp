@@ -86,12 +86,14 @@
     (setf (aref (token-buffer-tokens buffer) count) token
           (token-buffer-count buffer) (1+ count))))
 
-(defun store-tokens (buffer tokens)
-  (declare (type token-buffer buffer) (type tk:token-list tokens))
-  (let ((end (+ (token-buffer-count buffer) (length tokens))))
+(defun store-tokens (buffer tokens &optional (start 0) (stop (length tokens)))
+  (declare (type token-buffer buffer) (type tk:token-list tokens)
+           (type (integer 0 #.(ash most-positive-fixnum -2)) start stop))
+  (let ((end (+ (token-buffer-count buffer) (- stop start))))
     (loop while (< (length (token-buffer-tokens buffer)) end)
           do (grow-token-buffer buffer))
-    (replace (token-buffer-tokens buffer) tokens :start1 (token-buffer-count buffer))
+    (replace (token-buffer-tokens buffer) tokens :start1 (token-buffer-count buffer)
+                                                 :start2 start :end2 stop)
     (setf (token-buffer-count buffer) end)))
 
 (defun buffer-tokens (buffer &optional (start 0) (end (token-buffer-count buffer)))
@@ -229,6 +231,12 @@
   (pre-adjust-head nil))
 
 (declaim (type engine *e*))
+
+(defun take-token-buffer ()
+  "An empty buffer: the spare one, if nothing uses it. Its user gives it back in SPARE-BUFFER."
+  (let ((buffer (or (shiftf spare-buffer nil) (make-token-buffer))))
+    (setf (token-buffer-count buffer) 0)
+    buffer))
 
 (define-symbol-macro dead-cycles (pg:dead-cycles page-builder))
 (define-symbol-macro insert-penalties (pg:insert-penalties page-builder))
