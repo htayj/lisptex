@@ -98,6 +98,7 @@
             ps.luacode
             ps.luamplib
             ps.piton
+            ps.marginalia
             ps.transparent
             ps.chemfig
             ps.simplekv
@@ -128,6 +129,9 @@
             ps.currfile
             ps.filemod
             ps.gincltex
+            ps.luatex85
+            ps.preview
+            ps.svn-prov
             ps.wrapfig
             ps.titlesec
             ps.mhchem
