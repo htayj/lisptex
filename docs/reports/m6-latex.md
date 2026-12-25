@@ -228,6 +228,11 @@ On the branch after `c1ad43f`: the direction parameter and the hyperref pass cou
 `tex.jobname` and the link state whatsit, this report. The PDF gate, the corpus table and the
 l3build counts were measured on these commits.
 
+On the last code commit all 21 families were run once more at 10 programs each: 10 of 10 in every
+family, every chunk with exit code 0 (pinned tests and `latex-ini-transcripts` included). The test
+systems `lisptex-harness`, `lisptex-texlib`, `lisptex-nodelib`, `lisptex-print` and `lisptex`
+pass there too.
+
 ## Gaps
 
 - The memory statistics are placeholders: `0,0 words of node,token memory allocated`,
