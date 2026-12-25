@@ -529,6 +529,23 @@ callers act on from the current token list to BUFFER, and return their number."
     (pack-file-name)))
 
 
+(defvar *max-in-open* nil)
+
+(defun max-in-open ()
+  (or *max-in-open*
+      (setf *max-in-open*
+            (let ((value (ignore-errors
+                          (parse-integer (or (kp:kpse-var-value kpse "max_in_open") "")))))
+              (if value (max 1 (min value 127)) 15)))))
+
+(defun check-file-levels ()
+  "The test of begin_file_reading: in_open counts the levels above the terminal that read lines."
+  (let ((open (loop for i from 1 below (tk:input-depth in)
+                    count (level-file-p (input-level i))))
+        (limit (max-in-open)))
+    (when (>= open limit)
+      (overflow "text input levels" limit))))
+
 (defun push-file-level (source kind iname)
   (let ((level (tk:push-file in source :kind kind :name iname :eager (eq kind :file))))
     (note-file-level)
@@ -536,6 +553,7 @@ callers act on from the current token list to BUFFER, and return their number."
 
 (defun start-input ()
   (scan-file-name-any)
+  (check-file-levels)
   (let ((name (pack-file-name)))
     (multiple-value-bind (source found)
         (loop
@@ -579,6 +597,7 @@ callers act on from the current token list to BUFFER, and return their number."
                                            (traced :traced-scantokens)
                                            (textokens :scantextokens)
                                            (t :scantokens)))))
+    (check-file-levels)
     (when traced
       (cond ((> term-offset (- +max-print-line+ 3)) (print-ln))
             ((or (plusp term-offset) (plusp file-offset)) (print-char 32)))
@@ -618,6 +637,7 @@ callers act on from the current token list to BUFFER, and return their number."
 
 (defun begin-inserted-line (octets)
   "The `I' option of the error dialogue: read OCTETS as a line of terminal input."
+  (check-file-levels)
   (let ((level (tk:push-file in (tk:make-pseudo-file (list octets)) :kind :scantextokens
                                                                    :name 0)))
     (declare (ignorable level))

@@ -652,6 +652,11 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            :safer (safer-setting)
                            :debug-library (not (safer-setting))
                            :kpse-used t
+                           :command-filter
+                           (lambda (command)
+                             (multiple-value-bind (code safe)
+                                 (shell-command-permission (octets-string command))
+                               (values code (and safe (string-octets safe)))))
                            :startup-file (job-lua-init job)
                            :arguments (job-arguments job)
                            :script-index (job-script-index job))))
@@ -906,9 +911,106 @@ has the limit of its previous line, so an error context printed now shows the mi
            (and ok (first results) (octets-string (c-string-octets (first results))))))
         (t (standard-read-file name))))
 
+(defun quote-shell-arguments (command)
+  "The command line shell_cmd_is_allowed runs for COMMAND in restricted mode, with every argument
+in single quotes, and the name of its program. NIL and the name for a quotation error."
+  (let* ((start (or (position-if-not #'whitespace-char-p command) (length command)))
+         (end (or (position-if #'whitespace-char-p command :start start) (length command)))
+         (name (subseq command start end))
+         (pre t)
+         (position end))
+    (values
+     (with-output-to-string (safe)
+       (write-string name safe)
+       (loop while (< position (length command))
+             do (let ((char (char command position)))
+                  (cond ((char= char #\')
+                         (return-from quote-shell-arguments (values nil name)))
+                        ((char= char #\")
+                         (unless pre (write-char #\' safe))
+                         (setf pre nil)
+                         (write-char #\' safe)
+                         (let ((close (position #\" command :start (1+ position))))
+                           (when (or (null close)
+                                     (find #\' command :start position :end close)
+                                     (and (< (1+ close) (length command))
+                                          (not (whitespace-char-p (char command (1+ close))))))
+                             (return-from quote-shell-arguments (values nil name)))
+                           (write-string command safe :start (1+ position) :end close)
+                           (setf position close)))
+                        ((and pre (not (whitespace-char-p char)))
+                         (setf pre nil)
+                         (write-char #\' safe)
+                         (write-char char safe))
+                        ((and (not pre) (whitespace-char-p char))
+                         (setf pre t)
+                         (write-char #\' safe)
+                         (write-char char safe))
+                        (t (write-char char safe))))
+                (incf position))
+       (unless pre (write-char #\' safe)))
+     name)))
+
+(defun whitespace-char-p (char)
+  (or (char= char #\Space) (<= 9 (char-code char) 13)))
+
+(defun shell-command-permission (command)
+  "shell_cmd_is_allowed: 0 if the program of COMMAND is not among shell_escape_commands, -1 for a
+quotation error, else 2 with the command line to run; and the name of the program."
+  (multiple-value-bind (safe name) (quote-shell-arguments command)
+    (let ((allowed (mapcar (lambda (entry) (string-trim " " entry))
+                           (uiop:split-string
+                            (or (kp:kpse-var-value kpse "shell_escape_commands") "")
+                            :separator ","))))
+      (cond ((or (string= name "") (not (member name allowed :test #'string=)))
+             (values 0 nil name))
+            ((null safe) (values -1 nil name))
+            (t (values 2 safe name))))))
+
+(defun allowed-shell-command (command)
+  "runpopen's choice: the command line to hand to the shell, or NIL after its message on the
+standard error stream."
+  (if (eq (shell-escape-setting) :unrestricted)
+      command
+      (multiple-value-bind (code safe name) (shell-command-permission command)
+        (case code
+          (2 safe)
+          (0 (format sb-sys:*stderr* "~%runpopen command not allowed: ~A~%" name)
+           (finish-output sb-sys:*stderr*)
+           nil)
+          (t (format sb-sys:*stderr* "~%runpopen quotation error in command line: ~A~%" command)
+           (finish-output sb-sys:*stderr*)
+           nil)))))
+
+(defun read-pipe (command)
+  "What a pipe opened to read from COMMAND delivers, as octets; NIL if it may not run."
+  (let ((line (allowed-shell-command command)))
+    (when line
+      (finish-output sb-sys:*stdout*)
+      (let ((process (sb-ext:run-program "/bin/sh" (list "-c" line)
+                                         :input nil :output :stream :error t :wait nil
+                                         :external-format :latin-1
+                                         :directory (and work-directory
+                                                         (sb-ext:native-namestring work-directory)))))
+        (unwind-protect
+             (let ((text (with-output-to-string (out)
+                           (loop for char = (read-char (sb-ext:process-output process) nil)
+                                 while char do (write-char char out)))))
+               (map 'octets #'char-code text))
+          (sb-ext:process-wait process)
+          (sb-ext:process-close process))))))
+
+(defun open-read-pipe (name)
+  "open_in_or_pipe for a name that begins with a bar."
+  (record-input (subseq name 1))
+  (let ((octets (read-pipe (subseq name 1))))
+    (and octets (values (tk:make-octets-source octets) name))))
+
 (defun open-read-source (name n)
   "lua_a_open_in: a line source for the file NAME and the name it was found under, or NIL."
-  (let ((found (find-read-file name n)))
+  (let ((found (if (and (plusp (length name)) (char= (char name 0) #\|))
+                   name
+                   (find-read-file name n))))
     (cond ((null found) nil)
           ((callback-function-p "open_read_file")
            (multiple-value-bind (ok results)
@@ -921,6 +1023,9 @@ has the limit of its previous line, so an error context printed now shows the mi
                       (lua:lua-unref lua-state reference)
                       nil)
                      (t (values (make-lua-reader reference) found))))))
+          ((and (eq found name) (char= (char found 0) #\|)
+                (not (eq (shell-escape-setting) :disabled)))
+           (open-read-pipe found))
           (t (let* ((path (standard-read-file found))
                     (stream (and path
                                  (open (native-path path) :element-type 'octet

@@ -173,18 +173,18 @@
       (t (confusion "assign internal value")))))
 
 (defun add-glue (q r)
-  "Q advanced by R, as \\advance does it."
+  "Q advanced by R, as \\advance does it: the sums wrap as C integers do."
   (let ((q (copy-glue q)))
-    (incf (glue-width q) (glue-width r))
+    (setf (glue-width q) (i32 (+ (glue-width q) (glue-width r))))
     (when (zerop (glue-stretch q)) (setf (glue-stretch-order q) 0))
     (cond ((= (glue-stretch-order q) (glue-stretch-order r))
-           (incf (glue-stretch q) (glue-stretch r)))
+           (setf (glue-stretch q) (i32 (+ (glue-stretch q) (glue-stretch r)))))
           ((and (< (glue-stretch-order q) (glue-stretch-order r)) (/= (glue-stretch r) 0))
            (setf (glue-stretch q) (glue-stretch r)
                  (glue-stretch-order q) (glue-stretch-order r))))
     (when (zerop (glue-shrink q)) (setf (glue-shrink-order q) 0))
     (cond ((= (glue-shrink-order q) (glue-shrink-order r))
-           (incf (glue-shrink q) (glue-shrink r)))
+           (setf (glue-shrink q) (i32 (+ (glue-shrink q) (glue-shrink r)))))
           ((and (< (glue-shrink-order q) (glue-shrink-order r)) (/= (glue-shrink r) 0))
            (setf (glue-shrink q) (glue-shrink r)
                  (glue-shrink-order q) (glue-shrink-order r))))

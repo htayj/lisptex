@@ -123,6 +123,8 @@
 
             LISPTEX_TEXLIVE_ROOT = "${texliveOracle}";
             LISPTEX_FORMAT_TREES = formatTrees;
+            # The clock of the builds that dumped those formats: a format keeps what it read of it.
+            LISPTEX_FORMAT_EPOCH = "315532800";
             LISPTEX_LUA_INCLUDE = "${texlua}/include";
             LISPTEX_LUA_LIB = "${texlua}/lib";
             LISPTEX_ZLIB_INCLUDE = "${pkgs.zlib.dev}/include";

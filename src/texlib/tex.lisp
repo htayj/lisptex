@@ -206,7 +206,8 @@ keeps what Lua gives it when the group ends."
     (ecase type
       ((:int :dimen)
        (when (= base +attribute-base+)
-         (setf max-used-attr (max max-used-attr key)))
+         (setf max-used-attr (max max-used-attr key))
+         (nd:invalidate-attribute-cache))
        (tb:assign-word eqtb location (i32 (first values)) globalp))
       (:glue
        (let ((glue (apply #'make-glue values)))

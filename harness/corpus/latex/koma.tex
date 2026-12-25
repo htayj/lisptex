@@ -1,0 +1,19 @@
+\documentclass[a4paper,11pt,headsepline,footsepline,parskip=half,numbers=enddot,captions=tableheading]{scrartcl}
+\usepackage{scrlayer-scrpage}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\clearpairofpagestyles\ihead{Inner}\chead{\headmark}\ohead{\pagemark}\cfoot{Centre foot}
+\automark{section}
+\setkomafont{disposition}{\rmfamily\bfseries}\addtokomafont{caption}{\small}
+\title{A KOMA-Script article}\subtitle{With a subtitle}\author{A. Author\thanks{Thanks.}}\date{9 September 2001}
+\begin{document}
+\maketitle\tableofcontents
+\section{Introduction}\filler\filler\footnote{A footnote.}
+\minisec{A minisec}\filler
+\begin{labeling}{longest}\item[short]\filler\item[longest]text\end{labeling}
+\subsection{Sub}\dictum[Somebody]{A dictum.}\filler
+\begin{table}[ht]\centering\caption{Heading above}\begin{tabular}{ll}a&b\\c&d\end{tabular}\end{table}
+\begin{addmargin}[2em]{1em}\filler\end{addmargin}
+\addsec{Unnumbered}\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\section{Second}\filler\marginline{Margin}\filler
+\end{document}

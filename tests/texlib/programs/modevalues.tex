@@ -1,0 +1,7 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\$=3
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\directlua{local v = tex.getmodevalues() local k = {} for n in pairs(v) do k[\string#k + 1] = n end table.sort(k) for _, n in ipairs(k) do show(n, v[n]) end}
+\def\mode{\directlua{show(tex.nest.top.mode, tex.getmodevalues()[math.abs(tex.nest.top.mode)])}}
+\mode \setbox0\hbox{\mode $\mode$}\setbox0\vbox{\mode \hsize=100pt \noindent\mode $$\mode\halign{#\cr\mode\cr}$$}
+\end

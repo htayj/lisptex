@@ -443,9 +443,8 @@ inside, as LuaTeX leaves them."
                (tprint " on line ")
                (print-int if-line))
              (tprint " was incomplete)")
-             (let ((record (pop cond-stack)))
-               (setf if-line (cond-line record)
-                     cur-if (cond-cur-if record))))
+             (setf if-line (cond-line (pop cond-stack))
+                   cur-if 0))
     (pr:print-transcript-hint printer)
     (when (eql c 1)
       (cond (ini

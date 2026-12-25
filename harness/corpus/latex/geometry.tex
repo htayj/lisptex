@@ -1,0 +1,14 @@
+\documentclass[twoside]{article}
+\usepackage[a5paper,landscape,left=25mm,right=15mm,top=2cm,bottom=3cm,marginparwidth=20mm,marginparsep=3mm,headheight=14pt,footskip=1cm,bindingoffset=5mm]{geometry}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\begin{document}
+\section{Layout}\filler\marginpar{A note in the margin.}\filler\filler
+\begin{itemize}\item textwidth \the\textwidth\item textheight \the\textheight
+\item paperwidth \the\paperwidth\item oddsidemargin \the\oddsidemargin\item evensidemargin \the\evensidemargin\end{itemize}
+\filler\filler\filler\newpage
+\filler\marginpar{Even page.}\filler
+\newgeometry{margin=1cm,includehead}
+\section{New geometry}\filler\filler \the\textwidth, \the\textheight.
+\restoregeometry
+\section{Restored}\filler \the\textwidth.
+\end{document}

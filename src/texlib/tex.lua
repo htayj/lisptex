@@ -901,7 +901,7 @@ function tex.getpagestate()
 end
 
 function tex.getmodevalues()
-  return { [0] = "unset", [1] = "vertical", [127] = "horizontal", [253] = "math" }
+  return { [0] = "unset", [1] = "vertical", [134] = "horizontal", [267] = "math" }
 end
 
 function tex.triggerbuildpage()

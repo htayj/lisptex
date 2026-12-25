@@ -32,8 +32,10 @@
   "Names the formats of PROGRAM dumped from the trees the environment gives."
   (format nil "~(~{~2,'0X~}~)"
           (coerce (sb-md5:md5sum-string
-                   (format nil "~{~2,'0X~}~@[ ~A~]" (coerce (sb-md5:md5sum-file program) 'list)
-                           (uiop:getenvp "LISPTEX_FORMAT_TREES")))
+                   (format nil "~{~2,'0X~}~@[ ~A~]~@[ ~A~]"
+                           (coerce (sb-md5:md5sum-file program) 'list)
+                           (uiop:getenvp "LISPTEX_FORMAT_TREES")
+                           (uiop:getenvp "LISPTEX_FORMAT_EPOCH")))
                   'list)))
 
 (defun prune-builds (root keep)

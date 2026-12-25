@@ -1,0 +1,9 @@
+\documentclass{article}
+\usepackage{pdfpages}
+\usepackage{bookmark}
+\begin{document}
+\section{Before}Text before the included pages.
+\includepdf[pages=-,nup=2x1,frame,scale=.8,pagecommand={\thispagestyle{plain}},addtotoc={1,section,1,Included,inc}]{pages.pdf}
+\includepdf[pages={1},angle=90,offset=1cm 2cm]{pages.pdf}
+\section{After}\bookmark[page=1,level=0]{Manual bookmark}Text after, see~\ref{inc}.
+\end{document}
