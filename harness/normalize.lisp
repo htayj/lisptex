@@ -102,10 +102,14 @@ Return the end position and the number of newlines skipped, or NIL."
   (member-if-not (lambda (line) (uiop:string-prefix-p prefix line)) lines))
 
 (defun drop-wrapped-block (lines prefix)
-  "LINES without the leading ones that begin with PREFIX or continue one broken at the print width."
+  "LINES without the leading ones that begin with PREFIX, or that continue a line of node counts
+broken at the print width: of a statistics block only that line goes through the printer."
   (loop with continued = nil
         while (and lines (or continued (uiop:string-prefix-p prefix (first lines))))
-        do (setf continued (and (member (length (pop lines)) *print-line-widths*) t)))
+        do (let ((line (pop lines)))
+             (setf continued (and (or continued (uiop:string-prefix-p "   " line))
+                                  (member (length line) *print-line-widths*)
+                                  t))))
   lines)
 
 (defun drop-node-memory (lines)
