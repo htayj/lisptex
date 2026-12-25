@@ -372,7 +372,7 @@
 \directlua{show(pcall(img.scan, {filename = 'nonexistent@s.png'}))}
 \directlua{show(pcall(img.scan, {filename = 'main.tex'}))}
 \directlua{local a = img.new() show(pcall(img.write, a))}
-\directlua{local a = img.new() show(tostring(a):gsub('[0-9]+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('[0-9]+', 'N'), pcall(function() return a * 'x' end))}
+\directlua{local a = img.new() show(tostring(a):gsub('[0-9]+', 'N'), tostring(img.new{filename = 'x.png', page = 'p'}):gsub('[0-9]+', 'N')) local ok, r = pcall(function() return a * 'x' end) show(ok, (tostring(r):gsub('[0-9]+', 'N')))}
 \directlua{local a = img.new{filename = 'rgb.png'} local ok, c = pcall(img.copy, a) show(ok, (tostring(c):gsub(': [0-9]+ >', ': N >'))) local b = 2 * a show(b.filename, a.ref_count == nil)}
 \line{\latelua{show(pcall(pdf.immediateobj, 'x'))}\latelua{show(pcall(img.immediatewrite, {filename = 'rgb.png'}))}\latelua{show(pcall(pdf.registerannot, 0))}x}
 \line{\latelua{show(pcall(pdf.refobj))}x}
