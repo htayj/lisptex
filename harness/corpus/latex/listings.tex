@@ -1,0 +1,35 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,keywordstyle=\bfseries\color{blue},commentstyle=\itshape\color{gray},
+  stringstyle=\color{red!70!black},numbers=left,numberstyle=\tiny,frame=single,breaklines=true,
+  showstringspaces=false,tabsize=2,captionpos=b}
+\begin{document}
+\lstlistoflistings
+\section{C}
+\begin{lstlisting}[language=C,caption={Greatest common divisor},label=lst:gcd]
+/* Euclid */
+int gcd(int a, int b) {
+	while (b != 0) { int t = a % b; a = b; b = t; }
+	return a; /* a very long comment that goes on and on until the line has to be broken by the package somewhere */
+}
+\end{lstlisting}
+Listing~\ref{lst:gcd} and inline \lstinline[language=C]|printf("%d\n", gcd(12, 18));| code.
+\section{Python}
+\begin{lstlisting}[language=Python,frame=lines,numbers=none,backgroundcolor=\color{yellow!10}]
+def fib(n):
+    """Fibonacci numbers."""
+    a, b = 0, 1
+    for _ in range(n):  # loop
+        a, b = b, a + b
+    return a
+\end{lstlisting}
+\section{TeX}
+\begin{lstlisting}[language={[LaTeX]TeX},firstnumber=10,stepnumber=2,escapechar=|]
+\newcommand\twice[1]{#1#1} % |\textrm{escaped: $x^2$}|
+\twice{ab}$a_1$
+\end{lstlisting}
+\begin{lstlisting}[language=Pascal,frame=shadowbox,rulesepcolor=\color{gray},float,caption=A float]
+program Hello; begin writeln('Hello') end.
+\end{lstlisting}
+\end{document}

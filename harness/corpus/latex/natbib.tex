@@ -1,0 +1,19 @@
+\documentclass{article}
+\usepackage[round,authoryear,sort&compress]{natbib}
+\usepackage{setspace,parskip,url}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\onehalfspacing
+\begin{document}
+\filler \citet{knuth84} and \citep[p.~3]{lamport94}; \citeauthor{knuth84} in \citeyear{knuth84};
+\citep{lamport94,knuth84}; \citealt{mittelbach04}; \citet*{mittelbach04}.
+
+\filler\footnote{\singlespacing A footnote in single spacing that is long enough to be broken into two lines at the foot of the page.}
+See \url{https://www.example.org/a/long/path/to/a_file-name.html?query=1&other=2}.
+
+\begin{spacing}{2.5}\filler\end{spacing}
+\begin{thebibliography}{3}
+\bibitem[Knuth(1984)]{knuth84}Donald E. Knuth. \newblock \emph{The \TeX book}. \newblock Addison-Wesley, 1984.
+\bibitem[Lamport(1994)]{lamport94}Leslie Lamport. \newblock \emph{\LaTeX: a document preparation system}. \newblock Addison-Wesley, 1994.
+\bibitem[Mittelbach et~al.(2004)Mittelbach, Goossens, and Braams]{mittelbach04}Frank Mittelbach, Michel Goossens, and Johannes Braams. \newblock \emph{The \LaTeX\ Companion}. \newblock 2004.
+\end{thebibliography}
+\end{document}

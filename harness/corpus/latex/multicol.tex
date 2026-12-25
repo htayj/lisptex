@@ -1,0 +1,21 @@
+\documentclass{article}
+\usepackage{multicol,ragged2e,ulem,varioref,enumerate,xspace,footnote,calc}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\setlength\columnseprule{.4pt}\setlength\columnsep{2em}
+\newcommand\fox{fox\xspace}
+\begin{document}
+\section{Columns}\label{sec:col}
+\begin{multicols}{3}[\subsection*{Three columns}]
+\filler\filler\footnote{A footnote under the columns.}\filler\filler\filler\filler\filler
+\begin{enumerate}[(a)]\item one\item two\end{enumerate}\filler\filler
+\end{multicols}
+\begin{multicols*}{2}\RaggedRight\filler\columnbreak\filler\filler\end{multicols*}
+\newpage
+\section{Other packages}
+\begin{FlushRight}\filler\end{FlushRight}\begin{Center}\filler\end{Center}\justifying
+\uline{underlined}, \uuline{twice}, \uwave{wave}, \sout{struck out}, \xout{crossed} and a long
+\uline{underlined passage that has to be broken over the end of the line by the package itself to work}.
+The \fox, the \fox and section~\vref{sec:col}, \vpageref{sec:col}.
+\newlength\mylen\setlength\mylen{\widthof{wide text}+1cm*2}\rule{\mylen}{1pt} \the\mylen
+\begin{multicols}{2}\filler\filler\filler\end{multicols}
+\end{document}

@@ -1,0 +1,26 @@
+\DocumentMetadata{lang=en-GB,pdfversion=2.0,pdfstandard=ua-2,tagging=on}
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\title{A tagged document}\author{An author}\date{9 September 2001}
+\begin{document}
+\maketitle\tableofcontents
+\section{Text}\filler\footnote{A tagged footnote.}\filler\emph{Emphasis} and \textbf{bold}.
+\begin{itemize}\item First item\item Second item\begin{enumerate}\item Inner\item List\end{enumerate}\end{itemize}
+\begin{description}\item[Term]Description\end{description}
+\section{Floats}\label{sec}
+\begin{figure}[ht]\centering\includegraphics[width=3cm,alt={Three coloured stripes}]{rgb.png}
+\caption{A picture}\label{fig}\end{figure}
+\begin{table}[ht]\centering\caption{A table}\begin{tabular}{lr}Name&Value\\one&1\\two&2\end{tabular}\end{table}
+Figure~\ref{fig} in section~\ref{sec}.
+\section{Mathematics}
+Inline $a^2+b^2=c^2$ and displayed
+\begin{equation}\int_0^1 x^2\,dx=\frac13\label{eq}\end{equation}
+\begin{align}a&=b+c\\d&=e\end{align}
+Equation~\eqref{eq}.\newpage
+\section{Second page}\filler\filler\begin{quote}A quotation.\end{quote}
+\begin{verbatim}
+verbatim text
+\end{verbatim}
+\filler\marginpar{Margin note}
+\end{document}

@@ -1,0 +1,27 @@
+\documentclass{article}
+\usepackage[dvipsnames,svgnames]{xcolor}
+\definecolor{mine}{rgb}{0.1,0.5,0.9}\definecolor{cm}{cmyk}{0.2,0.4,0.6,0.1}
+\definecolor{hs}{hsb}{0.6,0.8,0.7}\definecolor{web}{HTML}{C0FFEE}\colorlet{mix}{mine!40!cm}
+\begin{document}
+\pagecolor{yellow!5}
+Text \textcolor{red}{red}, \textcolor{mine}{mine}, \textcolor{cm}{cmyk}, \textcolor{hs}{hsb},
+\textcolor{web}{web}, \textcolor{mix}{mix}, \textcolor{ForestGreen}{ForestGreen},
+\textcolor{DarkOrchid}{DarkOrchid}, \textcolor[gray]{0.6}{gray}, \textcolor{-red}{complement},
+\textcolor{blue!30!white!50!green}{chain}.
+
+{\color{Maroon}A group in maroon with \colorbox{yellow}{a yellow box} and
+\fcolorbox{blue}{cyan!20}{a framed box} inside, and a paragraph that goes over the end of the line so
+that the colour has to be continued on the next one.}
+
+\noindent\rule{2cm}{5mm}\,{\color{red!75}\rule{2cm}{5mm}}\,{\color{red!50}\rule{2cm}{5mm}}\,%
+{\color{red!25}\rule{2cm}{5mm}}
+
+$\color{blue}a^2+{\color{red}b^2}=c^2$ and $\textcolor{OliveGreen}{\sum_i x_i}$.
+
+\begin{minipage}{4cm}\color{Navy}In a minipage\footnote{\color{Crimson}A coloured footnote.} with a
+note.\end{minipage}\quad\extractcolorspec{mix}\spec\expandafter\convertcolorspec\spec{cmyk}\cmyk
+\texttt{\cmyk}
+
+\newpage\nopagecolor Second page \textcolor{Teal}{teal} \selectcolormodel{gray}\textcolor{red}{red as
+gray}.
+\end{document}
