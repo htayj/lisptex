@@ -79,6 +79,10 @@
             ps.tex-gyre
             ps.tex-gyre-math
           ]);
+          # The trees TeX Live's formats were built against, by package: nixpkgs dumps a format with
+          # only the packages it depends on, and what INITEX finds decides what the format holds.
+          formatTrees = pkgs.lib.concatMapStringsSep ":" (env: "${env.__formatsOf}=${env.texmfdist}")
+            (builtins.filter (path: (path.__formatsOf or null) != null) texliveOracle.paths);
           lualibsModules = pkgs.callPackage ./src/lualibs/modules.nix {
             src = pkgs.texlive.bin.luatex.src;
             inherit texlua;
@@ -118,6 +122,7 @@
             ];
 
             LISPTEX_TEXLIVE_ROOT = "${texliveOracle}";
+            LISPTEX_FORMAT_TREES = formatTrees;
             LISPTEX_LUA_INCLUDE = "${texlua}/include";
             LISPTEX_LUA_LIB = "${texlua}/lib";
             LISPTEX_ZLIB_INCLUDE = "${pkgs.zlib.dev}/include";
