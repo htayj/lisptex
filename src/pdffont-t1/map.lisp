@@ -26,10 +26,13 @@
   (and (map-entry-encoding entry) t))
 
 (defstruct (map-table (:constructor make-map-table
-                          (&key reader (default-file "pdftex.map") &aux (pending default-file))))
+                          (&key reader (on-end (constantly nil)) (default-file "pdftex.map")
+                           &aux (pending default-file))))
   "ENTRIES is NIL until a map item or a lookup first needs the table. READER is called with
-a map file name and returns its octets or NIL."
+a map file name and returns its octets or NIL; ON-END is called without arguments once the lines
+of a file are done."
   (reader (constantly nil) :type function)
+  (on-end (constantly nil) :type function)
   (default-file nil :type (or null string))
   (pending nil :type (or null string))
   (entries nil :type (or null hash-table)))
@@ -222,7 +225,8 @@ the closing quote, or NIL if there is none."
 (defun load-map-file (table name mode)
   (let ((octets (funcall (map-table-reader table) name)))
     (when octets
-      (load-map-lines table (map-file-lines octets) mode))))
+      (load-map-lines table (map-file-lines octets) mode)
+      (funcall (map-table-on-end table)))))
 
 (defun flush-default-map (table)
   (ensure-map-entries table)

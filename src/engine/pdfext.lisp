@@ -473,50 +473,16 @@ writes an image; those it reads once, with the header, are for LATCH-IMAGE-SETTI
                                       (and (given depth) (list :depth depth))
                                       (and box (list :pagebox box))))))
           (setf (pdf-last-image pdf-state) number
-                (pdf-last-image-pages pdf-state) (pb:image-pages backend number)
-                (gethash number (pdf-image-rules pdf-state))
-                (list (given width) (given height) (given depth)))
+                (pdf-last-image-pages pdf-state) (pb:image-pages backend number))
           (when immediate (pb:write-image-now backend shipper number)))))))
-
-(defun rescale-saved-image (backend number rule)
-  "scan_pdfrefximage scales an image that is used without a size by the size it was saved
-with, at the resolution of the moment of use."
-  (multiple-value-bind (saved found) (gethash number (pdf-image-rules pdf-state))
-    (when found
-      (destructuring-bind (width height depth) saved
-        (let ((size (im:scale-image (im:image-dict-of (pb::image-of backend number))
-                                    (im:make-scaled-whd :wd (or width nd:+null-flag+)
-                                                        :ht (or height nd:+null-flag+)
-                                                        :dp (or depth nd:+null-flag+))
-                                    0 (max 0 (min 65535 (backend-integer :image-resolution))))))
-          (setf (nd:rule-width rule) (im:scaled-whd-wd size)
-                (nd:rule-height rule) (im:scaled-whd-ht size)
-                (nd:rule-depth rule) (im:scaled-whd-dp size)))))))
 
 (defun scan-image-reference ()
   (multiple-value-bind (width height depth) (scan-alt-rule)
     (scan-keyword "keepopen")
     (scan-int)
     (check-object-type :image cur-val)
-    (let* ((backend (backend))
-           (number cur-val)
-           (rule (pb:image-rule backend number :width (given width) :height (given height)
-                                               :depth (given depth))))
-      (tail-append rule)
-      (unless (or (given width) (given height) (given depth))
-        (rescale-saved-image backend number rule)))))
-
-(defun define-glyph-unicode (backend glyph unicode)
-  "def_tounicode, up to where the pair is stored."
-  (let* ((text (string-left-trim " " unicode))
-         (digits (string-right-trim " " text)))
-    (if (or (zerop (length digits))
-            (notevery (lambda (char) (or (char= char #\Space) (digit-char-p char) (char<= #\A char #\F)))
-                      digits)
-            (zerop (length glyph))
-            (string= glyph ".notdef"))
-        (normal-warning "tounicode" (format nil "invalid parameter(s): ~a -> ~a" glyph text))
-        (pb:define-glyph-unicode backend glyph unicode))))
+    (tail-append (pb:image-rule (backend) cur-val :width (given width) :height (given height)
+                                                  :depth (given depth)))))
 
 ;;; The rest of \pdfextension
 
@@ -640,13 +606,13 @@ with, at the resolution of the moment of use."
       ((scan-keyword "outline") (scan-outline))
       ((scan-keyword "glyphtounicode")
        (let* ((glyph (scan-string)) (unicode (scan-string)))
-         (define-glyph-unicode backend (octets-string glyph) (octets-string unicode))))
+         (pb:define-glyph-unicode backend (octets-string glyph) (octets-string unicode))))
       ((scan-keyword "catalog") (scan-catalog))
       ((scan-keyword "fontattr") (scan-font-attributes))
       ((scan-keyword "mapfile")
-       (apply-map-item backend (scan-text) :file))
+       (pb:add-map-item backend (scan-text) :file))
       ((scan-keyword "mapline")
-       (apply-map-item backend (scan-text) :line))
+       (pb:add-map-item backend (scan-text) :line))
       ((scan-keyword "includechars") (scan-include-chars))
       ((scan-keyword "info") (pb:add-document-tokens backend :info (scan-toks nil t)))
       ((scan-keyword "names") (pb:add-document-tokens backend :names (scan-toks nil t)))

@@ -70,7 +70,9 @@ pdf_dict_add_streaminfo leaves for it."
         (level (pdf-writer-compress-level (tokens-writer tokens))))
     (cond (deflate
            (when (plusp level)
-             (setf data (zlib-compress data :level level))
+             (setf data (zlib-compress data :level (stream-compression-level
+                                                    (pdf-writer-sink (tokens-writer tokens))
+                                                    level)))
              (add-entry-tokens tokens "Filter" :name "FlateDecode"))
            (add-name-token tokens "Length")
            (buf-write-ascii buffer (format nil " ~14a" (format nil "~d >>" (length data)))))

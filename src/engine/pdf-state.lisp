@@ -28,8 +28,6 @@
   (table-strings (make-hash-table) :type hash-table)
   (font-attributes (make-hash-table) :type hash-table)
   (included-characters (make-hash-table) :type hash-table)
-  (image-rules (make-hash-table) :type hash-table)
-  (default-map-settled nil)
   (after-stream nil)
   (major-version nil)
   (minor-version nil)
