@@ -10,12 +10,17 @@ names of the forms and images it paints."
   (resource-suffix (empty-octets) :type octets))
 
 (defun make-page-writer (&key (decimal-digits 3) (resource-suffix (empty-octets))
-                           (on-warning (constantly nil)))
+                           (on-warning (constantly nil)) (on-capture (constantly nil))
+                           (while-capturing #'funcall) (take-captured (constantly nil)))
   "A writer for one PDF file. DECIMAL-DIGITS is \\pdfvariable decimaldigits, clamped to 3..5.
-ON-WARNING receives LuaTeX's warning tag (NIL for a plain message) and text."
+ON-WARNING receives LuaTeX's warning tag (NIL for a plain message) and text. A host that sends its
+printing elsewhere while LuaTeX's goes to the string pool gives three functions: ON-CAPTURE is
+called when that begins for good, WHILE-CAPTURING calls its argument with printing diverted, and
+TAKE-CAPTURED returns what was printed there since it was last called, or NIL."
   (let ((w (%make-page-writer :decimal-digits (min 5 (max 3 decimal-digits))
                               :resource-suffix resource-suffix
-                              :on-warning on-warning)))
+                              :on-warning on-warning :on-capture on-capture
+                              :while-capturing while-capturing :take-captured take-captured)))
     (define-color-stack w *default-color* :mode :direct :page-start-p t)
     w))
 

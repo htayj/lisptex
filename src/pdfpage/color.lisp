@@ -26,7 +26,7 @@
 (defun put-current-color (w stack level x y)
   (let ((color (color-level-current level)))
     (when (zerop (length color))
-      (setf (page-writer-capturing-output-p w) t))
+      (start-capturing w))
     (put-color-string w stack color x y)))
 
 (defun put-color-string (w stack octets x y)
