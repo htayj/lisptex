@@ -1,0 +1,1009 @@
+== latex-filler
+The quick brown fox jumps over the lazy dog while the manuscript editor checks every table.
+A demonstration of hyphenation needs supercalifragilistic words and a narrow measure, naturally.
+Typesetting is the composition of text by means of arranging physical types or their digital equivalents.
+Paragraphs are broken into lines by an algorithm that considers the paragraph as a whole; differences are noticeable.
+In olden times when wishing still helped one, there lived a king whose daughters were all beautiful.
+Whatsoever things are true, whatsoever things are honest, whatsoever things are just, think on these things.
+Representation of information by professional typographers requires consideration, experimentation and determination.
+<<w>> <<w>> <<w>> <<w>>, <<w>> <<w>> <<w>>; <<w>> <<w>> <<w>>. <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>!
+It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.
+Short line.
+Mr.~Drofnats---or ``R. J.,'' as he preferred to be called---was happiest when he was at work typesetting documents.
+An inline formula $a^2+b^2=c^{<<s>>}$ and a fraction $\frac{<<a>>}{<<b>>+x}$ sit in the text, with \emph{emphasis} and \textbf{bold}.
+Accents such as \'e, \`a, \"o, \^u, \~n, \c{c} and letters \ae, \oe, \o, \ss, \aa{} appear in na\"\i ve words.
+\LaTeX{} and \TeX{} are logos; \textsc{Small Caps}, \textit{italic}, \texttt{typewriter} and \textsf{sans} are shapes.
+== latex-preamble
+\setlength\textheight{<<s>>0\baselineskip}\addtolength\textheight{\topskip}
+\setlength\textwidth{2<<s>>pc}
+\setlength\textwidth{1<<s>>pc}\setlength\textheight{1<<s>>pc}
+\setlength\parindent{<<e>>}
+\setlength\parskip{<<e>> plus 1pt}
+\setlength\textheight{2<<t>>pc}\setlength\textwidth{2<<t>>pc}
+\pagestyle{headings}
+\pagestyle{empty}
+\pagestyle{plain}
+\pagestyle{myheadings}\markboth{Left <<a>>}{Right <<b>>}
+\raggedbottom
+\flushbottom
+\sloppy
+\fussy
+\setlength\oddsidemargin{<<e>>}\setlength\evensidemargin{<<t>>pc}
+\setlength\topmargin{-<<e>>}\setlength\headsep{<<t>>pt}
+\setlength\footskip{2<<s>>pt}\setlength\headheight{1<<t>>pt}
+\renewcommand\baselinestretch{1.<<s>>}
+\linespread{1.<<t>>}
+\setcounter{secnumdepth}{<<t>>}
+\setcounter{tocdepth}{<<t>>}
+\pagenumbering{roman}
+\pagenumbering{Alph}
+\setlength\columnsep{<<e>>}\setlength\columnseprule{.<<s>>pt}
+\frenchspacing
+\tolerance=<<a>>
+\emergencystretch=<<e>>
+\hbadness=10000 \vbadness=10000
+\setlength\marginparwidth{<<t>>pc}\setlength\marginparsep{<<s>>pt}
+\title{A Title <<a>>}\author{An Author\and Another\thanks{Thanks <<b>>.}}\date{A date}
+\title{Second \\ Line}\author{A. U. Thor}
+\setlength\footnotesep{<<e>>}\setlength{\skip\footins}{<<e>> plus 2pt}
+\setlength\floatsep{<<e>> plus 2pt}\setlength\textfloatsep{<<e>> plus 2pt minus 1pt}
+\renewcommand\topfraction{.<<s>>}\renewcommand\bottomfraction{.<<t>>}\renewcommand\textfraction{.<<t>>}
+\setcounter{topnumber}{<<t>>}\setcounter{bottomnumber}{<<t>>}\setcounter{totalnumber}{<<s>>}
+\renewcommand\floatpagefraction{.<<s>>}
+\tracingonline=1 \showboxbreadth=10000 \showboxdepth=10000 \tracingoutput=1
+\listfiles
+\nofiles
+\typeout{textwidth \the\textwidth, textheight \the\textheight, baselineskip \the\baselineskip}
+== latex-classes
+\maketitle
+\title{Late Title <<a>>}\author{Someone}\date{}\maketitle
+\begin{abstract}An abstract of <<a>> words. <<w>> <<w>> <<w>>.\end{abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\begin{quote}A quotation: <<w>> <<w>> <<w>> <<w>>.\end{quote}
+\begin{quotation}A longer quotation.\par With <<a>> paragraphs. <<w>> <<w>>.\end{quotation}
+\begin{verse}A line of verse \\ and another <<w>>\\[<<e>>] third\\* fourth\end{verse}
+\begin{titlepage}A title page <<a>>\vfill bottom\end{titlepage}
+\appendix \section{Appendix <<a>>} Appended text <<w>>.
+\today
+\twocolumn[A heading across <<a>> columns.] Text in two columns. <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>.
+\onecolumn Back to one column <<w>>.
+\twocolumn Two columns <<w>> <<w>> <<w>> <<w>>. \newpage Next column.
+\begin{thebibliography}{9}\bibitem{k<<s>>} Author, \emph{Title <<a>>}, <<b>>. \bibitem[Lab]{l<<t>>} Other, \newblock Work.\end{thebibliography}
+\cite{k<<s>>} and \cite[p.~<<a>>]{l<<t>>} and \cite{k<<s>>,l<<t>>}\nocite{k1}
+\pagestyle{headings}\thispagestyle{empty}
+\thispagestyle{plain}
+\markboth{Left <<a>>}{Right <<b>>}\markright{Only right <<a>>}
+\pagenumbering{arabic}\typeout{page \thepage}
+\pagenumbering{roman}Text on page \thepage.
+\clearpage
+\newpage
+\cleardoublepage
+\pagebreak[<<t>>]
+\nopagebreak[<<r>>]
+\enlargethispage{<<e>>}
+\enlargethispage*{\baselineskip}
+\part{A Part <<a>>}
+\part*{Starred part}
+\begin{center}Centered <<w>>\\ lines <<w>> <<w>>\end{center}
+\begin{flushleft}Flush left <<w>>\\ lines\end{flushleft}
+\begin{flushright}Flush right <<w>>\\ lines\end{flushright}
+{\centering Centering declaration <<w>> <<w>>\par}
+{\raggedright Ragged right <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>\par}
+{\raggedleft Ragged left <<w>> <<w>>\par}
+\verb|verb \atim <<a>> {}| and \verb*+with spaces $ %+
+\noindent\rule{<<e>>}{.4pt}\rule[-<<t>>pt]{1pt}{<<e>>}
+\mbox{box}\makebox[<<e>>][r]{right}\fbox{framed}\framebox[5pc][s]{s p r e a d}\raisebox{<<t>>pt}[1pt][2pt]{raised}
+\parbox[t]{5pc}{A parbox <<w>> <<w>> <<w>>}\parbox[b][3pc][c]{4pc}{Bottom <<w>>}
+\begin{minipage}[c]{6pc}A minipage <<w>> <<w>>\footnote{Mini note <<a>>.} <<w>>.\end{minipage}
+\newsavebox\mybox<<l>> \sbox\mybox<<l>>{saved <<w>>}\usebox\mybox<<l>> \savebox\mybox<<l>>[4pc][l]{again}\usebox\mybox<<l>>
+\begin{picture}(<<s>>0,<<t>>0)\put(0,0){\line(1,1){<<t>>0}}\put(5,5){\circle{<<s>>}}\put(10,0){\vector(1,0){20}}\put(3,3){\makebox(0,0){x}}\multiput(0,0)(5,0){3}{\circle*{2}}\put(20,10){\oval(10,6)}\put(0,0){\framebox(<<s>>0,<<t>>0){}}\end{picture}
+\[ x^{<<a>>} + \sum_{i=1}^{n} i = \frac{n(n+1)}{2} \]
+\begin{equation} E = mc^{<<s>>} \label{eq<<s>>}\end{equation}
+\begin{eqnarray} a &=& b + <<a>> \\ c &=& d \nonumber \\ e &<& f\end{eqnarray}
+\begin{displaymath}\left(\begin{array}{cc} a & b \\ c & <<b>>\end{array}\right)\end{displaymath}
+\begin{math}\sqrt[<<r>>]{x+<<a>>}\end{math} and \( \alpha\beta\gamma \) and $\mathbf{v}\cdot\mathrm{w}\in\mathcal{A}$
+\marginpar{Margin <<a>>}
+\marginpar[Left <<a>>]{Right <<b>>}
+\reversemarginpar\marginpar{Reversed}\normalmarginpar
+\hspace{<<e>>}\hspace*{1em}\vspace{<<e>>}text\vspace*{<<t>>pt}
+\bigskip\medskip\smallskip\noindent Skipped.
+\hfill filled \dotfill dots \hrulefill
+\linebreak[<<t>>] \nolinebreak[<<r>>] word\\[<<e>>] next\\* last
+\begin{sloppypar}Sloppy <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>.\end{sloppypar}
+\tiny tiny \scriptsize script \footnotesize footnote \small small \normalsize normal \large large \Large Large \LARGE LARGE \huge huge \Huge Huge \normalsize
+\begin{tabbing}One \= Two <<w>> \= Three \kill a \> b \> c \\ d \> e \+ \\ f \> g \- \\ h \` right \\ \pushtabs x \= y \\ \poptabs i \> j \> k\end{tabbing}
+\begin{trivlist}\item[Triv] list <<w>>\item second\end{trivlist}
+\newtheorem{thm<<l>>}{Theorem}\begin{thm<<l>>}[Name <<a>>]Statement <<w>>.\end{thm<<l>>}\begin{thm<<l>>}Second.\end{thm<<l>>}
+\newtheorem{lem<<l>>}{Lemma}[section]\begin{lem<<l>>}Lemma text <<w>>.\label{lem<<s>>}\end{lem<<l>>}
+\begin{letter}{Nobody}\end{letter}
+\glossary{g<<a>>}\index{i<<b>>}
+\addcontentsline{toc}{section}{Added <<a>>}\addtocontents{toc}{\protect\vspace{<<e>>}}
+\include{nosuchfile<<s>>}
+\input{nosuchfile<<s>>}
+\InputIfFileExists{nosuch<<s>>}{yes}{\typeout{no file}}
+\IfFileExists{article.cls}{\typeout{article found}}{\typeout{article missing}}
+\typeout{\fmtname\space\fmtversion\space\@currname}
+\showoutput
+== latex-sectioning
+\section{A Section <<a>>}
+\section{Section with $x^{<<s>>}$ math and \textbf{bold}}
+\section[Short <<a>>]{Long title <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>}
+\section*{Starred <<a>>}
+\subsection{A Subsection <<a>>}
+\subsection*{Starred subsection}
+\subsubsection{A Subsubsection <<a>>}
+\subsubsection[Opt]{Subsubsection <<w>>}
+\paragraph{A Paragraph <<a>>} Run-in text.
+\subparagraph{A Subparagraph <<a>>} Run-in text.
+\chapter{A Chapter <<a>>}
+\chapter*{Starred chapter}
+\chapter[Short chapter]{A longer chapter title <<w>> <<w>> <<w>>}
+\part{Part <<a>>}
+\appendix
+\tableofcontents
+\section{With label}\label{sec<<s>>} See \ref{sec<<s>>} on \pageref{sec<<s>>}.
+\section{Footnote in title\protect\footnote{Title note <<a>>.}}
+\setcounter{section}{<<s>>}\section{After setting}
+\setcounter{secnumdepth}{<<t>>}\subsection{Depth <<t>>}
+\setcounter{tocdepth}{<<t>>}
+\renewcommand\thesection{\Roman{section}}\section{Roman}
+\renewcommand\thesubsection{\thesection.\alph{subsection}}\subsection{Alpha}
+\addcontentsline{toc}{subsection}{Manual entry <<a>>}
+\addtocontents{toc}{\protect\contentsline{section}{Raw <<a>>}{<<b>>}{}}
+\section{Very long section title <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>}
+\section{Fragile \texttt{verb} and \emph{emphasis} \& symbols \# \% \_}
+\markright{Mark <<a>>}\section{Marked}
+\pagestyle{headings}\section{Heading style}\newpage
+\section{}\subsection{}
+\frontmatter
+\mainmatter
+\backmatter
+\typeout{sec \thesection, sub \thesubsection, name \@currentlabel}
+\makeatletter\typeout{depth \the\c@secnumdepth, label \@currentlabel}\makeatother
+\listoffigures\listoftables
+\section{Display in section} \[ a = <<a>> \]
+\subsection{Subsection} \subsubsection{directly followed}
+\paragraph{Para} \subparagraph{Sub} directly.
+\section{Break\\in title}
+\section{\uppercase{upper} \MakeUppercase{made upper <<w>>} \MakeLowercase{LOWER}}
+\nameuse{section}{Via nameuse}
+\section{Title}\nopagebreak Text right after <<w>>.
+\clearpage\section{On a new page}
+\begin{abstract}Abstract <<w>>.\end{abstract}\section{After abstract}
+\showoutput
+== latex-lists
+\begin{itemize}\item One <<w>> \item Two <<w>> <<w>> \item Three\end{itemize}
+\begin{enumerate}\item First <<w>> \item Second \item Third <<w>> <<w>>\end{enumerate}
+\begin{description}\item[Term <<a>>] Description <<w>> <<w>> \item[Other] Text \item No label\end{description}
+\begin{itemize}\item Outer \begin{itemize}\item Inner \begin{itemize}\item Third \begin{itemize}\item Fourth\end{itemize}\end{itemize}\end{itemize}\end{itemize}
+\begin{enumerate}\item Outer \begin{enumerate}\item Inner \begin{enumerate}\item Third \begin{enumerate}\item Fourth \label{en<<s>>}\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate} Ref \ref{en<<s>>}.
+\begin{enumerate}\item A \begin{itemize}\item B \begin{description}\item[C] D \begin{enumerate}\item E\end{enumerate}\end{description}\end{itemize}\end{enumerate}
+\begin{itemize}\item[--] Dash label \item[\textbullet\textbullet] Double \item[] Empty\end{itemize}
+\begin{enumerate}\setcounter{enumi}{<<s>>}\item Starts later \item Next\end{enumerate}
+\renewcommand\labelitemi{$\star$}\begin{itemize}\item Starred\end{itemize}
+\renewcommand\labelenumi{(\roman{enumi})}\renewcommand\theenumi{\roman{enumi}}\begin{enumerate}\item Roman \label{ro<<s>>}\item Two\end{enumerate}\ref{ro<<s>>}
+\begin{list}{$\triangleright$}{\setlength\leftmargin{<<e>>}\setlength\itemsep{<<t>>pt}\setlength\parsep{0pt}}\item Custom <<w>> \item List\end{list}
+\newcounter{lc<<l>>}\begin{list}{\Alph{lc<<l>>}.}{\usecounter{lc<<l>>}\setlength\labelwidth{2em}\setlength\labelsep{<<t>>pt}\setlength\rightmargin{<<e>>}}\item Counted \item List <<w>>\end{list}
+\begin{list}{}{\setlength\listparindent{1em}\setlength\itemindent{<<e>>}\setlength\topsep{<<e>>}\setlength\partopsep{<<t>>pt}}\item Paragraphs\par second paragraph <<w>> <<w>>\end{list}
+\begin{itemize}\item Long item <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>\par Second paragraph of the item.\end{itemize}
+\begin{enumerate}\item\label{it<<s>>} Labeled \item See item \ref{it<<s>>} on page \pageref{it<<s>>}\end{enumerate}
+\begin{description}\item[A very long description label <<w>> <<w>> <<w>>] Text \item[\textit{Italic}] Text\end{description}
+\begin{quote}\begin{itemize}\item In a quote <<w>>\end{itemize}\end{quote}
+\begin{trivlist}\item Trivial \item[\textbf{X}] Labelled\end{trivlist}
+\begin{itemize}\setlength\itemsep{<<e>>}\item Sep \item Sep <<w>>\end{itemize}
+\begin{enumerate}\item $a=<<a>>$ \[ b = <<b>> \] continued \item \begin{equation} c \end{equation}\end{enumerate}
+\begin{itemize}\item One\footnote{Note in item <<a>>.} \item Two\marginpar{M}\end{itemize}
+\begin{itemize}\item Before break \pagebreak \item After break\end{itemize}
+\begin{enumerate}\item \begin{tabular}{ll}a&b\\c&d\end{tabular} \item \parbox{4pc}{Box <<w>>}\end{enumerate}
+\begin{verse}Verse one\\ verse two <<w>>\par Stanza two\\ line\end{verse}
+\begin{quotation}Quotation <<w>> <<w>>.\par Second.\end{quotation}
+\makeatletter\begin{itemize}\item depth \the\@listdepth, itemdepth \the\@itemdepth, margin \the\leftmargin, total \the\@totalleftmargin, width \the\linewidth\end{itemize}\makeatother
+\begin{enumerate}\item \typeout{enumi \theenumi, label \labelenumi}\begin{enumerate}\item \typeout{enumii \theenumii, \p@enumii}\end{enumerate}\end{enumerate}
+\begin{itemize}\item\relax [bracket] text \item {[}another{]}\end{itemize}
+\noindent Text before.\begin{itemize}\item Item\end{itemize}Text right after <<w>>.
+Text before.\par\begin{enumerate}\item Item\end{enumerate}\par Text after <<w>>.
+\begin{thebibliography}{99}\bibitem{b<<s>>} Entry <<w>> <<w>>. \bibitem[XY<<s>>]{c<<t>>} Entry two.\end{thebibliography}
+\begin{enumerate}\item One \item Two \item Three \item Four \item Five \item Six \item Seven \item Eight \item Nine \item Ten \item Eleven\end{enumerate}
+\begin{list}{\thepage}{}\item Page label \item again\end{list}
+\begin{itemize}\item \textbf{Bold start} <<w>> \item {\large Large} text \item \fbox{Box}\end{itemize}
+\showoutput
+== latex-tabular
+\begin{tabular}{lcr}left & center & right \\ a<<a>> & b & c<<b>> \\ \end{tabular}
+\begin{tabular}{|l|c|r|}\hline one & two & three \\ \hline <<a>> & <<b>> & <<s>> \\ \hline\end{tabular}
+\begin{tabular}{||l||r||}\hline\hline a & b \\ \cline{1-1} c & d \\ \cline{2-2} e & <<w>> \\ \hline\end{tabular}
+\begin{tabular}{p{<<t>>pc}p{4pc}}A paragraph cell <<w>> <<w>> <<w>> <<w>> & Another one <<w>> <<w>> \\ short & cell\end{tabular}
+\begin{tabular}{l@{ : }r@{}l}key & 12&.5 \\ <<w>> & <<a>>&.<<s>> \\ \end{tabular}
+\begin{tabular}{*{3}{c|}c}1 & 2 & 3 & 4 \\ <<a>> & <<b>> & <<s>> & <<t>>\end{tabular}
+\begin{tabular}{lll}\multicolumn{2}{c}{Spanned <<w>>} & x \\ a & \multicolumn{2}{|r|}{right} \\ \multicolumn{3}{l}{all three} \\ a & b & c\end{tabular}
+\begin{tabular}[t]{l}top \\ aligned\end{tabular} and \begin{tabular}[b]{l}bottom \\ aligned\end{tabular} and \begin{tabular}{l}middle \\ <<w>>\end{tabular}
+\begin{tabular*}{<<s>>pc}{@{\extracolsep{\fill}}lcr}a & b & c \\ <<w>> & <<w>> & <<w>>\end{tabular*}
+\begin{tabular*}{\linewidth}{l@{\extracolsep{\fill}}r}Left & Right <<a>>\end{tabular*}
+\begin{tabular}{lr}a & b \\[<<e>>] c & d \\[-2pt] e & f \\* g & h\end{tabular}
+\begin{tabular}{l|l}\hline \multicolumn{1}{|c|}{Head} & H2 \\ \hline\hline $x^{<<s>>}$ & \textbf{bold} \\ \emph{em} & \verb|verb|\end{tabular}
+\renewcommand\arraystretch{1.<<s>>}\begin{tabular}{|c|c|}\hline a & b \\ \hline c & d \\ \hline\end{tabular}
+\setlength\tabcolsep{<<e>>}\begin{tabular}{|c|c|}a & b \\ c & d<<a>>\end{tabular}
+\setlength\arrayrulewidth{<<t>>pt}\setlength\doublerulesep{<<e>>}\begin{tabular}{||c||}\hline\hline a \\ \hline\hline\end{tabular}
+\[ \begin{array}{rcl} x & = & <<a>> \\ y & = & \frac{1}{<<b>>} \end{array} \]
+$\left[\begin{array}{c|c} a & b \\ \hline c & d \end{array}\right]$ and $\begin{array}[t]{l} t \\ u \end{array}$
+\setlength\arraycolsep{<<e>>}\[ \begin{array}{ccc} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & <<s>> \end{array} \]
+\begin{tabular}{l}\begin{tabular}{|c|}\hline nested <<a>> \\ \hline\end{tabular} \\ outer\end{tabular}
+\begin{tabular}{lp{5pc}}List & \begin{itemize}\item in cell \item <<w>>\end{itemize} \\ after & cell\end{tabular}
+\begin{tabular}{l}a\footnotemark \\ b\end{tabular}\footnotetext{Table note <<a>>.}
+\begin{tabular}{@{}l@{\hspace{<<e>>}}r@{}}tight & columns \\ <<w>> & <<w>>\end{tabular}
+\begin{tabular}{l!}bad & spec\end{tabular}
+\begin{tabular}{c}\vline\ a \vline \\ \hline b\end{tabular}
+\begin{tabular}{|l|}\hline \parbox{4pc}{Parbox <<w>> <<w>> <<w>>} \\ \hline \begin{minipage}{4pc}Minipage <<w>> <<w>>\end{minipage} \\ \hline\end{tabular}
+\begin{center}\begin{tabular}{rl}1 & one \\ 2 & two \\ <<s>> & many\end{tabular}\end{center}
+\begin{tabular}{r@{.}l}3&14159 \\ 2&718 \\ <<a>>&<<b>>\end{tabular}
+\begin{tabular}{llll}a & b & c \\ d & e \\ f \\ & & & g\end{tabular}
+\begin{tabular}{|p{3pc}|p{3pc}|}\hline \raggedright Ragged <<w>> <<w>> <<w>> & \centering Centered <<w>> <<w>> \tabularnewline \hline\end{tabular}
+\begin{tabular}{l}line one \\ \noalign{\vskip <<e>>} line two \\ \noalign{\hrule height 1pt} line three\end{tabular}
+\begin{tabbing}Name \quad \= Value \quad \= Unit \\ length \> <<a>> \> pt \\ width \> <<b>> \> pc \\ \> skipped \> \end{tabbing}
+\begin{tabbing}\hspace{<<e>>} \= \hspace{4pc} \= \kill one \> two \> three \\ \> \> deep \\ a \' b \> c\end{tabbing}
+\begin{tabular}{c}$\displaystyle\sum_{i=1}^{<<a>>} i$ \\ $\int_0^1 x\,dx$\end{tabular}
+\begin{tabular}{lcr}\hline \bfseries Bold & \itshape Italic & \ttfamily Mono \\ \small small & \large large & \scshape Caps \\ \hline\end{tabular}
+\begin{tabular}{l}\end{tabular}
+\begin{tabular}{ll}& \\ & \end{tabular}
+\begin{tabular}{l}a & b \\ c\end{tabular}
+\makeatletter\begin{tabular}{lr}\typeout{col \the\@curtab, \the\tabcolsep, \the\arraycolsep}a & b\end{tabular}\makeatother
+\begin{tabular}{|l|r|}\hline\multicolumn{2}{|c|}{Title <<a>>} \\ \hline\hline Item & Price \\ \hline <<w>> & <<a>>.00 \\ <<w>> & <<b>>.50 \\ \cline{2-2} Total & 0.00 \\ \hline\end{tabular}
+\begin{tabular}{l}long <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>\end{tabular}
+\showoutput
+== latex-floats
+\begin{figure}Figure body <<w>>.\caption{A figure <<a>>}\label{fig<<s>>}\end{figure}
+\begin{table}\caption{A table <<a>>}\label{tab<<s>>}\begin{tabular}{ll}a&b\\c&d\end{tabular}\end{table}
+\begin{figure}[h]Here <<w>>.\caption{Here figure}\end{figure}
+\begin{figure}[t]\rule{2pc}{<<s>>pc}\caption{Top figure <<a>>}\end{figure}
+\begin{figure}[b]\rule{2pc}{<<t>>pc}\caption{Bottom figure <<a>>}\end{figure}
+\begin{figure}[p]\rule{2pc}{<<s>>pc}\caption{Page figure}\end{figure}
+\begin{figure}[!ht]\rule{2pc}{<<t>>pc}\caption{Forced <<a>>}\end{figure}
+\begin{figure}[htbp]\centering\fbox{Centered body}\caption[Short <<a>>]{Long caption <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>}\end{figure}
+\begin{table}[h]\centering\begin{tabular}{|c|c|}\hline 1 & <<a>> \\ \hline\end{tabular}\caption{Below}\end{table}
+\begin{figure*}Wide figure <<w>>.\caption{Starred figure}\end{figure*}
+\begin{table*}[t]Wide table.\caption{Starred table <<a>>}\end{table*}
+\begin{figure}First part.\caption{One}\par Second part.\caption{Two}\label{two<<s>>}\end{figure} See \ref{two<<s>>}.
+\begin{figure}No caption <<w>>.\end{figure}
+\begin{figure}\rule{1pc}{3<<s>>pc}\caption{Too tall?}\end{figure}
+\begin{figure}[h]\rule{1pc}{5<<s>>pc}\caption{Much too tall}\end{figure}
+\listoffigures
+\listoftables
+\clearpage
+\newpage
+\marginpar{Margin note <<a>> <<w>> <<w>>}
+\marginpar[left <<w>>]{right <<w>>}
+Text\marginpar{One}\marginpar{Two}\marginpar{Three <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>} more.
+\suppressfloats[t]
+\suppressfloats
+\begin{figure}[t]A\caption{A}\end{figure}\begin{figure}[t]B\caption{B}\end{figure}\begin{figure}[t]C\caption{C}\end{figure}\begin{figure}[t]D\caption{D}\end{figure}
+\begin{table}[b]T<<a>>\caption{Bottom table}\end{table}\begin{figure}[b]F\caption{Bottom figure after table}\end{figure}
+\renewcommand\figurename{Fig.}\renewcommand\thefigure{\Alph{figure}}\begin{figure}[h]X\caption{Renamed}\end{figure}
+\renewcommand\tablename{Tab.}\setcounter{table}{<<s>>}\begin{table}[h]X\caption{Renumbered}\end{table}
+\makeatletter\typeout{float \@captype, top \the\c@topnumber, \topfraction, \the\@colht, \the\@colroom}\makeatother
+\begin{figure}[h]\begin{minipage}{5pc}Left <<w>>\caption{Left}\end{minipage}\hfill\begin{minipage}{5pc}Right\caption{Right}\end{minipage}\end{figure}
+\begin{figure}[h]Text\footnotemark\caption{With mark}\end{figure}\footnotetext{Float note.}
+\begin{figure}[x]Bad placement.\end{figure}
+\begin{figure}[]Empty placement.\caption{Empty}\end{figure}
+\parbox{4pc}{\begin{figure}Not allowed here.\end{figure}}
+\begin{table}\caption{Caption above <<w>>}\medskip\begin{tabular}{l}a\\b\end{tabular}\end{table}
+\setcounter{totalnumber}{1}\begin{figure}[t]One\caption{Limited}\end{figure}\begin{figure}[b]Two\caption{Limited too}\end{figure}
+\renewcommand\textfraction{.9}\begin{figure}[t]\rule{1pc}{5pc}\caption{Fraction}\end{figure}
+\setlength\intextsep{<<e>>}\begin{figure}[h]Sep\caption{Intextsep}\end{figure}
+\setlength\abovecaptionskip{<<e>>}\setlength\belowcaptionskip{<<t>>pt}\begin{figure}[h]Skips\caption{Caption skips}\end{figure}
+\twocolumn\begin{figure}Column float\caption{In a column}\end{figure}\begin{figure*}Double\caption{Across columns}\end{figure*} <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>.
+\onecolumn
+\begin{figure}[h!]Bang\caption{Bang only}\end{figure}
+\enlargethispage{<<e>>}\begin{figure}[b]After enlarge\caption{Enlarged}\end{figure}
+\showoutput
+== latex-footnotes
+Text\footnote{A footnote <<a>> <<w>> <<w>>.} continues.
+Text\footnote{First.} and\footnote{Second <<w>>.} and\footnote{Third.} notes.
+Text\footnote[<<s>>]{Numbered explicitly.} here.
+Mark\footnotemark{} here and \footnotemark[<<a>>] there.\footnotetext{Text for the mark.}\footnotetext[<<a>>]{Text for <<a>>.}
+Long\footnote{A long footnote <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>.} note.
+Paragraphs\footnote{First paragraph.\par Second paragraph <<w>> <<w>>.} in a note.
+\renewcommand\thefootnote{\fnsymbol{footnote}}Symbol\footnote{Symbol note.} and\footnote{Another.}
+\renewcommand\thefootnote{\roman{footnote}}Roman\footnote{Roman note <<a>>.}
+\renewcommand\thefootnote{\alph{footnote}}Alpha\footnote{Alpha note.}\renewcommand\thefootnote{\arabic{footnote}}
+\setcounter{footnote}{<<s>>}After setting\footnote{Note after setting.}
+\renewcommand\footnoterule{\hrule width <<s>>pc \kern 2.6pt}Rule\footnote{Under another rule.}
+\renewcommand\footnoterule{}None\footnote{No rule.}
+\setlength\footnotesep{<<e>>}Sep\footnote{Footnote separation.}
+\setlength{\skip\footins}{<<e>> plus 1pt}Skip\footnote{Footins skip.}
+\begin{minipage}{8pc}Mini\footnote{Minipage note <<a>>.} page\footnote{Second mini note.} text.\end{minipage}
+\begin{minipage}{8pc}Mark\footnotemark\ in mini.\end{minipage}\footnotetext{Outside text.}
+\parbox{6pc}{Parbox\footnotemark}\footnotetext{For the parbox.}
+\begin{tabular}{l}cell\footnote{Lost in tabular?}\end{tabular}
+\section{Heading\protect\footnote{Heading note.}}
+\begin{itemize}\item Item\footnote{Item note <<w>>.}\end{itemize}
+Math $x\footnote{Math note.}$ and display \[ y \] done.
+\fbox{Boxed\footnote{In a box.}}
+Verb in note\footnote{Has \texttt{tt} and $x^2$ and \emph{em} and \textbf{bold} <<w>>.}
+Nested\footnote{Outer\footnote{Inner.} note.}
+\makeatletter\renewcommand\@makefnmark{\hbox{(\@thefnmark)}}\makeatother Paren\footnote{Parenthesized mark.}
+\makeatletter\renewcommand\@makefntext[1]{\noindent\@thefnmark.\ #1}\makeatother Dot\footnote{Dotted mark text.}
+\thanks{Thanks outside title.}
+\footnotesize Small text\footnote{Note from small text.}\normalsize
+{\large Large\footnote{Note from large text.}}
+End of page\footnote{Before break.}\newpage Next\footnote{After break.}
+\twocolumn Two\footnote{Column note <<a>>.} columns <<w>> <<w>> <<w>> <<w>>.\onecolumn
+\marginpar{Margin\footnotemark}\footnotetext{From the margin.}
+Many\footnote{1}\footnote{2}\footnote{3}\footnote{4}\footnote{5}\footnote{6}\footnote{7}\footnote{8}\footnote{9}\footnote{10} notes.
+\begin{figure}[h]Float\footnotemark\caption{C}\end{figure}\footnotetext{Float note <<a>>.}
+\typeout{footnote \thefootnote, mpfootnote \thempfootnote, \the\value{footnote}}
+\interfootnotelinepenalty=<<a>> Penalty\footnote{Split <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>.}
+\vspace{<<s>>pc}Low\footnote{Near the bottom <<w>> <<w>> <<w>>.}
+\begin{quote}Quote\footnote{Quoted note.}\end{quote}
+\begin{center}Center\footnote{Centered note.}\end{center}
+\addtocounter{footnote}{<<t>>}Added\footnote{After adding.}\addtocounter{footnote}{-1}
+\footnotemark\footnotemark\footnotetext{Shared text.}
+\begin{minipage}{8pc}\renewcommand\thempfootnote{\arabic{mpfootnote}}Arabic\footnote{Arabic mini note.}\end{minipage}
+\showoutput
+== latex-xrefs
+\section{Section <<a>>}\label{s<<s>>}
+\subsection{Subsection <<a>>}\label{ss<<t>>}
+See section \ref{s<<s>>} on page \pageref{s<<s>>}.
+See subsection \ref{ss<<t>>} and \ref{s<<t>>}.
+An undefined reference \ref{undefined<<s>>} and \pageref{undefined<<t>>}.
+\begin{equation} a = <<a>> \label{e<<s>>}\end{equation}
+Equation (\ref{e<<s>>}) on page \pageref{e<<s>>}.
+\begin{figure}[h]F\caption{Figure <<a>>}\label{f<<s>>}\end{figure}
+Figure \ref{f<<s>>}, page \pageref{f<<s>>}.
+\begin{table}[h]T\caption{Table <<a>>}\label{t<<s>>}\end{table}
+Table \ref{t<<s>>}.
+\begin{enumerate}\item\label{i<<s>>} Item \item\label{j<<t>>} Other\end{enumerate}
+Items \ref{i<<s>>} and \ref{j<<t>>}.
+\label{s<<s>>}
+Text\label{p<<s>>} with a page label; page \pageref{p<<s>>}.
+\footnote{Note\label{n<<s>>}.} Footnote \ref{n<<s>>}.
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+\clearpage
+\cite{c<<s>>}
+\cite[page <<a>>]{c<<s>>,c<<t>>}
+\begin{thebibliography}{9}\bibitem{c<<s>>} Work <<a>>.\bibitem{c<<t>>} Work <<b>>.\end{thebibliography}
+\nocite{c<<t>>}
+\bibliographystyle{plain}
+\index{entry <<a>>}\glossary{gloss <<b>>}
+\newtheorem{th<<l>>}{Theorem}\begin{th<<l>>}\label{th<<s>>}Claim.\end{th<<l>>} Theorem \ref{th<<s>>}.
+\begin{eqnarray} a &=& b \label{ea<<s>>}\\ c &=& d \label{eb<<t>>}\end{eqnarray} See \ref{ea<<s>>}, \ref{eb<<t>>}.
+\chapter{Chapter <<a>>}\label{ch<<s>>} Chapter \ref{ch<<s>>}.
+\appendix\section{Appendix}\label{ap<<s>>} Appendix \ref{ap<<s>>}.
+\makeatletter\typeout{label: \@currentlabel; r@s<<s>>: \expandafter\meaning\csname r@s<<s>>\endcsname}\makeatother
+\makeatletter\protected@write\@auxout{}{\string\typeout{from aux <<a>> page \thepage}}\makeatother
+\makeatletter\immediate\write\@auxout{\string\newlabel{manual<<s>>}{{<<a>>}{<<b>>}}}\makeatother Manual \ref{manual<<s>>}.
+\addtocontents{toc}{\protect\typeout{from toc <<a>>}}
+\addcontentsline{lof}{figure}{Manual figure entry <<a>>}
+\pagenumbering{roman}\label{rp<<s>>}Page \pageref{rp<<s>>}.
+\renewcommand\thepage{\thesection-\arabic{page}}\label{cp<<s>>}Compound \pageref{cp<<s>>}.
+\refstepcounter{section}\label{rs<<s>>}Stepped \ref{rs<<s>>}.
+\part{Part}\label{pt<<s>>} Part \ref{pt<<s>>}.
+\paragraph{Para}\label{pa<<s>>} Para \ref{pa<<s>>}.
+\section{Title with ref \ref{s<<s>>}}
+\caption{Caption outside float}
+\include{chap<<t>>}
+\includeonly{chap1,chap3}
+\section{Long <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>}\label{l<<s>>}
+\label{with space <<s>>}\ref{with space <<s>>}
+\label{sp:ecial-<<s>>_x}\ref{sp:ecial-<<s>>_x}
+\showoutput
+== latex-counters
+\newcounter{cnt<<l>>}\setcounter{cnt<<l>>}{<<a>>}\typeout{\arabic{cnt<<l>>} \roman{cnt<<l>>} \Roman{cnt<<l>>}}
+\newcounter{sub<<l>>}[section]\stepcounter{sub<<l>>}\stepcounter{sub<<l>>}\typeout{\thesub<<l>>}\stepcounter{section}\typeout{\thesub<<l>>}
+\setcounter{page}{<<a>>}\typeout{page \thepage}
+\addtocounter{section}{<<s>>}\typeout{section \thesection}
+\addtocounter{page}{-<<t>>}\typeout{\thepage}
+\stepcounter{subsection}\refstepcounter{subsubsection}\typeout{\thesubsubsection}
+\setcounter{enumi}{<<s>>}\typeout{\alph{enumi} \Alph{enumi} \fnsymbol{enumi}}
+\setcounter{enumii}{2<<s>>}\typeout{\alph{enumii}}
+\setcounter{footnote}{1<<t>>}\typeout{\fnsymbol{footnote}}
+\typeout{\roman{page} \Roman{page} \arabic{page} \the\value{page}}
+\setcounter{section}{\value{page}}\typeout{\thesection}
+\newcounter{a<<l>>}\newcounter{b<<l>>}[a<<l>>]\setcounter{b<<l>>}{5}\stepcounter{a<<l>>}\typeout{\theb<<l>>}
+\renewcommand\thesection{\Alph{section}}\typeout{\thesection}
+\renewcommand\thepage{\roman{page}}\typeout{\thepage}
+\newcounter{cnt<<l>>}\newcounter{cnt<<l>>}
+\setcounter{nosuchcounter}{1}
+\addtocounter{nocounter<<s>>}{1}\typeout{\thenocounter}
+\stepcounter{undefinedcnt}
+\setcounter{page}{<<a>>*2}
+\setcounter{section}{-<<a>>}\typeout{\thesection \Roman{section}!\roman{section}!\alph{section}}
+\setcounter{section}{<<a>>}\typeout{\Roman{section}}
+\setcounter{section}{4<<a>>}\typeout{\roman{section}}
+\counterwithin{figure}{section}\typeout{\thefigure}
+\counterwithout{figure}{section}\typeout{\thefigure}
+\counterwithin*{table}{section}\stepcounter{table}\stepcounter{section}\typeout{\thetable}
+\counterwithout*{table}{section}
+\makeatletter\@addtoreset{figure}{section}\stepcounter{figure}\stepcounter{section}\typeout{\thefigure}\makeatother
+\makeatletter\@removefromreset{figure}{section}\makeatother
+\makeatletter\typeout{\the\c@page, \the\c@section, \cl@section}\makeatother
+\newlength\len<<l>>\setlength\len<<l>>{<<e>>}\addtolength\len<<l>>{<<a>>sp}\typeout{\the\len<<l>>}
+\newlength\gl<<l>>\setlength\gl<<l>>{<<e>> plus 1fil minus <<t>>pt}\typeout{\the\gl<<l>>}
+\settowidth\parindent{Width <<w>>}\typeout{\the\parindent}
+\settoheight\parskip{Height}\settodepth\topsep{depth gy}\typeout{\the\parskip, \the\topsep}
+\setlength\parindent{1.<<s>>\parindent}\typeout{\the\parindent}
+\setlength\parindent{<<s>>em}\typeout{\the\parindent}
+\setlength\parindent{<<s>>ex}\typeout{\the\parindent}
+\newlength\parindent
+\setlength\nolength{1pt}
+\typeout{\the\value{page}+\number\value{section}*\the\numexpr\value{page}*<<a>>\relax}
+\newcounter{deep<<l>>}\begingroup\setcounter{deep<<l>>}{<<a>>}\endgroup\typeout{global: \thedeep<<l>>}
+{\setcounter{page}{<<b>>}}\typeout{\thepage}
+\setcounter{secnumdepth}{<<t>>}\setcounter{tocdepth}{-<<t>>}\typeout{\the\value{secnumdepth} \the\value{tocdepth}}
+\newcounter{p<<l>>}\renewcommand\thep<<l>>{[\arabic{p<<l>>}]}\refstepcounter{p<<l>>}\label{pl<<s>>}\ref{pl<<s>>}
+\setcounter{equation}{<<a>>}\begin{equation}x\end{equation}\typeout{\theequation}
+\typeout{\alph{page}|\Alph{section}|\fnsymbol{section}}
+\setcounter{footnote}{<<s>>}\typeout{\fnsymbol{footnote}}
+\setcounter{mpfootnote}{<<s>>}\typeout{\thempfootnote}
+\typeout{\the\value{nosuch}}
+\newcounter{x<<l>>}\loop\stepcounter{x<<l>>}\ifnum\value{x<<l>>}<<<s>> \typeout{step \thex<<l>>}\repeat
+\newcount\mycount<<l>> \mycount<<l>>=<<a>> \advance\mycount<<l>> by <<b>> \multiply\mycount<<l>> 2 \typeout{\the\mycount<<l>>}
+\newdimen\mydimen<<l>> \newskip\myskip<<l>> \newmuskip\mymu<<l>> \newbox\mybx<<l>> \newtoks\mytoks<<l>> \typeout{\meaning\mydimen<<l>>, \meaning\myskip<<l>>, \meaning\mymu<<l>>, \meaning\mybx<<l>>, \meaning\mytoks<<l>>}
+\newread\rd<<l>> \newwrite\wr<<l>> \newfam\fm<<l>> \newlanguage\lg<<l>> \typeout{\meaning\rd<<l>>, \meaning\wr<<l>>, \meaning\fm<<l>>, \meaning\lg<<l>>}
+\newattribute\att<<l>> \newcatcodetable\cct<<l>> \newluafunction\lf<<l>> \newwhatsit\wh<<l>> \typeout{\meaning\att<<l>>, \meaning\cct<<l>>, \meaning\lf<<l>>, \meaning\wh<<l>>}
+\newluabytecode\bc<<l>> \newluachunkname\ch<<l>> \typeout{\meaning\bc<<l>>, \meaning\ch<<l>>}
+\newinsert\ins<<l>> \newmarks\mk<<l>> \typeout{\meaning\ins<<l>>, \meaning\mk<<l>>}
+== latex-newcommand
+\newcommand\cmd<<l>>{text <<a>>}\cmd<<l>> \typeout{\meaning\cmd<<l>>}
+\newcommand\one<<l>>[1]{(#1)}\one<<l>>{arg}\one<<l>> x\typeout{\meaning\one<<l>>}
+\newcommand\two<<l>>[2]{#2-#1}\two<<l>>{a}{b<<a>>}
+\newcommand\opt<<l>>[2][default]{#1:#2}\opt<<l>>{x} \opt<<l>>[given]{y}\typeout{\meaning\opt<<l>>}
+\newcommand*\short<<l>>[1]{<#1>}\short<<l>>{a}\short<<l>>{a\par b}
+\newcommand\long<<l>>[1]{<#1>}\long<<l>>{a\par b}
+\newcommand\nine<<l>>[9]{#9#8#7#6#5#4#3#2#1}\nine<<l>> 123456789
+\newcommand\ten<<l>>[10]{#1}
+\renewcommand\cmd<<l>>{changed}\cmd<<l>>
+\renewcommand\undefined<<l>>{x}
+\newcommand\section{redefined}
+\newcommand\endthing{not allowed}
+\newcommand{\relax}{x}
+\providecommand\prov<<l>>{provided <<a>>}\providecommand\prov<<l>>{ignored}\prov<<l>>
+\providecommand\section{ignored}\typeout{\meaning\section}
+\DeclareRobustCommand\rob<<l>>[1]{robust #1}\typeout{\rob<<l>>{x}}\rob<<l>>{y}\typeout{\meaning\rob<<l>>}
+\DeclareRobustCommand*\robs<<l>>{star}\protected@edef\x{\robs<<l>>}\typeout{\meaning\x}
+\makeatletter\DeclareRobustCommand\rb<<l>>{r}\protected@edef\x{\rb<<l>>}\typeout{\meaning\x}\edef\y{\rb<<l>>}\typeout{\meaning\y}\makeatother
+\newcommand\frag<<l>>{\ifmmode m\else t\fi}\typeout{\frag<<l>>}$\frag<<l>>$\frag<<l>>
+\def\prim<<l>>#1#2{#2#1}\prim<<l>>{a}{b}\typeout{\meaning\prim<<l>>}
+\def\delim<<l>>#1.#2\end{[#1][#2]}\delim<<l>> ab.cd\end
+\edef\ed<<l>>{\thepage:\the\textwidth}\typeout{\meaning\ed<<l>>}
+\gdef\gd<<l>>{global}{\gdef\gd<<l>>{inner}}\gd<<l>>
+\let\lt<<l>>=\textbf \lt<<l>>{bold}\typeout{\meaning\lt<<l>>}
+\newcommand\rec<<l>>[1]{\ifnum#1>0 #1 \expandafter\rec<<l>>\expandafter{\the\numexpr#1-1\relax}\fi}\rec<<l>>{<<s>>}
+\NewCommandCopy\cp<<l>>\emph \cp<<l>>{copy}\typeout{\meaning\cp<<l>>}
+\newcommand\orig<<l>>[1][o]{#1}\NewCommandCopy\copy<<l>>\orig<<l>> \copy<<l>> \copy<<l>>[z]\ShowCommand\copy<<l>>
+\RenewCommandCopy\cmd<<l>>\textit \DeclareCommandCopy\dc<<l>>\textsf \dc<<l>>{sf}
+\ShowCommand\section
+\ShowCommand\emph
+\ShowCommand\newcommand
+\CheckCommand\cmd<<l>>{text <<a>>}
+\CheckCommand\emph[1]{wrong}
+\newcommand\frg<<l>>{\footnote{f}}\section{Moving \protect\frg<<l>>}
+\newcommand\w<<l>>[1]{\typeout{[\detokenize{#1}]}}\w<<l>>{a b  c \x #}\w<<l>>{}
+\newcommand\sp<<l>>[2][]{[#1|#2]}\sp<<l>> [not opt]{x}\sp<<l>>[]{y}\sp<<l>>[{]}]{z}
+\newcommand\nest<<l>>[1]{\newcommand\inner<<l>>[1]{#1+##1}\inner<<l>>{in}}\nest<<l>>{out}
+\newcommand\ar<<l>>[1]{#1#2}
+\newcommand\sp ace<<l>>{x}
+\newcommand\b<<l>>[3]{#1}\b<<l>>{a}{b}
+\newcommand\m<<l>>[1]{#1}\m<<l>>}
+\makeatletter\newcommand\at<<l>>{\@ifnextchar[{bracket}{none}}\at<<l>>[ \at<<l>> x\makeatother
+\makeatletter\newcommand\st<<l>>{\@ifstar{starred}{plain}}\st<<l>>* \st<<l>> x\makeatother
+\makeatletter\def\tf<<l>>{\@ifundefined{nosuch<<l>>}{undefined}{defined}}\tf<<l>> \@ifundefined{section}{u}{d}\makeatother
+\makeatletter\@namedef{name <<a>>}{named}\@nameuse{name <<a>>}\typeout{\expandafter\meaning\csname name <<a>>\endcsname}\makeatother
+\makeatletter\newcommand\df<<l>>{\@dblarg\df@<<l>>}\def\df@<<l>>[#1]#2{#1/#2}\df<<l>>{x} \df<<l>>[o]{y}\makeatother
+\makeatletter\@for\x:=a,b<<a>>,c\do{[\x]}\@tfor\y:=xyz\do{(\y)}\makeatother
+\makeatletter\@whilenum\value{page}<0\do{}\count@=<<s>> \@whilenum\count@>0\do{\the\count@\advance\count@-1 }\makeatother
+\makeatletter\typeout{\@gobble ab|\@gobbletwo abc|\@firstofone{a}|\@firstoftwo ab|\@secondoftwo ab|\@car abc\@nil|\@cdr abc\@nil}\makeatother
+\makeatletter\typeout{\@empty|\space|\@spaces|\@percentchar|\@backslashchar|\@charlb\@charrb}\makeatother
+\makeatletter\g@addto@macro\cmd<<l>>{ added}\typeout{\meaning\cmd<<l>>}\makeatother
+\makeatletter\@ifdefinable\section{yes}\@ifdefinable\notyet<<l>>{\typeout{definable}}\makeatother
+\makeatletter\typeout{\strip@pt\textwidth, \rem@pt 1.5pt, \@tempcnta\@ne \the\@tempcnta}\makeatother
+\newif\iftest<<l>> \test<<l>>true \iftest<<l>> yes\else no\fi \test<<l>>false \iftest<<l>> yes\else no\fi
+\newcommand\env<<l>>{\begin{center}x\end{center}}\env<<l>>
+\expandafter\newcommand\csname cs <<a>>\endcsname{by csname}\csname cs <<a>>\endcsname
+\newcommand\pa<<l>>[1]{\def\in<<l>>##1{#1##1}}\pa<<l>>{p}\in<<l>>{q}
+\protected\def\pr<<l>>{protected}\edef\x{\pr<<l>>}\typeout{\meaning\x}
+\MakeRobust\cmd<<l>>\typeout{\meaning\cmd<<l>>}
+\DeclareTextFontCommand\tx<<l>>{\itshape}\tx<<l>>{text font cmd}
+\DeclareOldFontCommand\of<<l>>{\normalfont\bfseries}{\mathbf}{\of<<l>> old} $\of<<l>> x$
+\NewDocumentCommand\nd<<l>>{m}{<#1>}\newcommand\nd<<l>>{clash}
+== latex-environments
+\newenvironment{env<<l>>}{[begin]}{[end]}\begin{env<<l>>}body <<a>>\end{env<<l>>}
+\newenvironment{arg<<l>>}[2]{#1(}{)}\begin{arg<<l>>}{a}{b}body\end{arg<<l>>}
+\newenvironment{opt<<l>>}[2][def]{#1:#2:}{.}\begin{opt<<l>>}{x}body\end{opt<<l>>}\begin{opt<<l>>}[given]{y}body\end{opt<<l>>}
+\newenvironment*{star<<l>>}[1]{<#1>}{}\begin{star<<l>>}{a}b\end{star<<l>>}
+\renewenvironment{quote}{\begin{center}\itshape}{\end{center}}\begin{quote}Changed <<w>>.\end{quote}
+\renewenvironment{nosuchenv<<l>>}{}{}
+\newenvironment{center}{}{}
+\newenvironment{env<<l>>}{}{}\newenvironment{env<<l>>}{}{}
+\begin{nosuchenv}text\end{nosuchenv}
+\begin{center}text\end{flushleft}
+\begin{center}text
+\end{center}
+\begin{itemize}\item a\end{enumerate}
+\newenvironment{grp<<l>>}{\bfseries\def\x{inside}}{}\begin{grp<<l>>}\x\end{grp<<l>>}\typeout{\meaning\x}
+\newenvironment{lst<<l>>}{\begin{list}{--}{\setlength\leftmargin{<<e>>}}}{\end{list}}\begin{lst<<l>>}\item a \item b <<w>>\end{lst<<l>>}
+\newenvironment{bx<<l>>}{\begin{lrbox}{0}}{\end{lrbox}\fbox{\usebox0}}\begin{bx<<l>>}Boxed <<w>>\end{bx<<l>>}
+\newenvironment{mp<<l>>}[1]{\begin{minipage}{#1}}{\end{minipage}}\begin{mp<<l>>}{5pc}Mini <<w>> <<w>> <<w>>\end{mp<<l>>}
+\newenvironment{cnt<<l>>}{\refstepcounter{equation}(\theequation)}{}\begin{cnt<<l>>}\label{cn<<s>>}Counted\end{cnt<<l>>}\ref{cn<<s>>}
+\newenvironment{ig<<l>>}{\ignorespaces}{\ignorespacesafterend}A\begin{ig<<l>>} b \end{ig<<l>>} c
+\newenvironment{tr<<l>>}{\trivlist\item[]}{\endtrivlist}\begin{tr<<l>>}Triv <<w>>\end{tr<<l>>}
+\makeatletter\newenvironment{cur<<l>>}{\typeout{\@currenvir, \@currenvline}}{\typeout{end \@currenvir}}\begin{cur<<l>>}\end{cur<<l>>}\makeatother
+\newenvironment{nest<<l>>}{(}{)}\begin{nest<<l>>}\begin{nest<<l>>}\begin{nest<<l>>}deep\end{nest<<l>>}\end{nest<<l>>}\end{nest<<l>>}
+\NewDocumentEnvironment{nde<<l>>}{O{d} m}{[#1,#2:}{:#1]}\begin{nde<<l>>}{m}body\end{nde<<l>>}\begin{nde<<l>>}[o]{m}body\end{nde<<l>>}
+\NewDocumentEnvironment{bod<<l>>}{+b}{\typeout{body: \detokenize{#1}}#1}{}\begin{bod<<l>>}Collected $x$ body <<a>>\end{bod<<l>>}
+\RenewDocumentEnvironment{quote}{}{\begin{flushright}}{\end{flushright}}\begin{quote}Right <<w>>\end{quote}
+\ProvideDocumentEnvironment{center}{}{no}{no}\DeclareDocumentEnvironment{dde<<l>>}{s}{\IfBooleanTF{#1}{star}{plain}}{}\begin{dde<<l>>}*x\end{dde<<l>>}
+\newenvironment{vb<<l>>}{\verbatim}{\endverbatim}
+\begin{document}Nested document.\end{document}
+\begin{center}\begin{flushleft}\begin{quote}Three deep <<w>>\end{quote}\end{flushleft}\end{center}
+\begin{abstract}Abstract <<w>>.\end{abstract}
+\begin{em}Emphasis as environment\end{em} \begin{bfseries}bold\end{bfseries} \begin{small}small\end{small}
+\begin{math}a+b\end{math} \begin{displaymath}c=<<a>>\end{displaymath}
+\begin{sloppypar}Sloppy <<w>> <<w>> <<w>> <<w>> <<w>>\end{sloppypar}
+\begin{lrbox}{0}Saved <<w>>\end{lrbox}\usebox0 \typeout{\the\wd0}
+\begin{picture}(20,10)\put(0,0){\line(1,0){20}}\end{picture}
+\begin{minipage}[t][5pc][b]{6pc}Mini <<w>> <<w>>\end{minipage}
+\begin{titlepage}Title page\end{titlepage}
+\begin{samepage}Same page <<w>>.\par More.\end{samepage}
+\expandafter\begin\expandafter{\romannumeral 0 center}Expanded name\end{center}
+\def\envname{quote}\begin{\envname}Macro name <<w>>\end{\envname}
+\begingroup\begin{center}Group mix\endgroup\end{center}
+{\begin{center}Brace mix}\end{center}
+\begin{center}{Unbalanced\end{center}}
+\makeatletter\@checkend{center}\makeatother
+\begin{}\end{}
+\begin{ }\end{ }
+\AtBeginEnvironment{quote}{\typeout{quote begins}}\AtEndEnvironment{quote}{\typeout{quote ends}}\begin{quote}Hooked\end{quote}
+\BeforeBeginEnvironment{center}{[before]}\AfterEndEnvironment{center}{[after]}\begin{center}C\end{center}
+\newenvironment{e<<l>>}{\begingroup}{\endgroup}\begin{e<<l>>}x\end{e<<l>>}
+\newenvironment{bad<<l>>}{\begin{center}}{}\begin{bad<<l>>}x\end{bad<<l>>}
+\newenvironment{par<<l>>}[1]{#1}{}\begin{par<<l>>}{a\par b}\end{par<<l>>}
+\newenvironment*{parx<<l>>}[1]{#1}{}\begin{parx<<l>>}{a\par b}\end{parx<<l>>}
+== latex-expl3
+\ExplSyntaxOn \tl_set:Nn \l_tmpa_tl { a<<a>> } \tl_put_right:Nn \l_tmpa_tl { ~b } \tl_put_left:Nn \l_tmpa_tl { c~ } \iow_term:x { \tl_use:N \l_tmpa_tl : \tl_count:N \l_tmpa_tl } \ExplSyntaxOff
+\ExplSyntaxOn \tl_new:N \l_my<<l>>_tl \tl_set:Nx \l_my<<l>>_tl { \int_eval:n { <<a>> * <<b>> } } \tl_show:N \l_my<<l>>_tl \ExplSyntaxOff
+\ExplSyntaxOn \tl_gset:Nn \g_tmpa_tl { abc<<a>>def } \tl_replace_all:Nnn \g_tmpa_tl { c } { C } \tl_reverse:N \g_tmpa_tl \iow_term:x { \g_tmpa_tl , \tl_head:N \g_tmpa_tl , \tl_tail:N \g_tmpa_tl , \tl_item:Nn \g_tmpa_tl { 3 } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \tl_if_empty:nTF { } { empty } { full } , \tl_if_blank:nTF { ~ } { blank } { not } , \tl_if_eq:nnTF { a } { a } { eq } { ne } , \tl_if_in:nnTF { abc } { b } { in } { out } , \tl_count:n { a{bc}d } , \tl_to_str:n { \a # b } } \ExplSyntaxOff
+\ExplSyntaxOn \tl_map_inline:nn { a b {cd} <<s>> } { \iow_term:n { [#1] } } \tl_map_function:nN { xyz } \use_none:n \iow_term:x { \tl_upper_case:n { abc<<a>> } \tl_lower_case:n { XYZ } \text_titlecase_first:n { hello~world } } \ExplSyntaxOff
+\ExplSyntaxOn \seq_set_split:Nnn \l_tmpa_seq { , } { a , b<<a>> , c , , d } \seq_put_right:Nn \l_tmpa_seq { e } \seq_reverse:N \l_tmpa_seq \iow_term:x { \seq_count:N \l_tmpa_seq : \seq_use:Nn \l_tmpa_seq { | } : \seq_item:Nn \l_tmpa_seq { 2 } } \seq_show:N \l_tmpa_seq \ExplSyntaxOff
+\ExplSyntaxOn \seq_clear:N \l_tmpa_seq \int_step_inline:nn { 1<<s>> } { \seq_put_left:Nn \l_tmpa_seq { #1 } } \seq_pop_left:NN \l_tmpa_seq \l_tmpa_tl \seq_remove_duplicates:N \l_tmpa_seq \seq_sort:Nn \l_tmpa_seq { \int_compare:nNnTF { ##1 } > { ##2 } { \sort_return_swapped: } { \sort_return_same: } } \iow_term:x { \l_tmpa_tl ; \seq_use:Nnnn \l_tmpa_seq { ~and~ } { ,~ } { ,~and~ } } \ExplSyntaxOff
+\ExplSyntaxOn \seq_set_from_clist:Nn \l_tmpb_seq { x , y , z<<a>> } \seq_map_inline:Nn \l_tmpb_seq { \iow_term:n { <#1> } } \seq_if_in:NnTF \l_tmpb_seq { y } { \iow_term:n { has~y } } { } \seq_map_indexed_inline:Nn \l_tmpb_seq { \iow_term:n { #1 = #2 } } \ExplSyntaxOff
+\ExplSyntaxOn \prop_clear:N \l_tmpa_prop \prop_put:Nnn \l_tmpa_prop { key<<s>> } { value<<a>> } \prop_put:Nnn \l_tmpa_prop { other } { v2 } \prop_get:NnNTF \l_tmpa_prop { key<<s>> } \l_tmpa_tl { \iow_term:x { got~ \l_tmpa_tl } } { \iow_term:n { missing } } \prop_show:N \l_tmpa_prop \ExplSyntaxOff
+\ExplSyntaxOn \prop_set_from_keyval:Nn \l_tmpb_prop { a = 1 , b = <<a>> , c = { x , y } } \prop_remove:Nn \l_tmpb_prop { a } \prop_map_inline:Nn \l_tmpb_prop { \iow_term:n { #1 -> #2 } } \iow_term:x { \prop_count:N \l_tmpb_prop , \prop_item:Nn \l_tmpb_prop { b } , \prop_if_in:NnTF \l_tmpb_prop { z } { y } { n } } \ExplSyntaxOff
+\ExplSyntaxOn \clist_set:Nn \l_tmpa_clist { a , b<<a>> , , c } \clist_put_right:Nn \l_tmpa_clist { d } \clist_reverse:N \l_tmpa_clist \iow_term:x { \clist_count:N \l_tmpa_clist : \clist_use:Nn \l_tmpa_clist { + } : \clist_item:Nn \l_tmpa_clist { 1 } } \clist_map_inline:Nn \l_tmpa_clist { \iow_term:n { (#1) } } \clist_show:N \l_tmpa_clist \ExplSyntaxOff
+\ExplSyntaxOn \int_set:Nn \l_tmpa_int { <<a>> } \int_incr:N \l_tmpa_int \int_add:Nn \l_tmpa_int { <<b>> } \iow_term:x { \int_use:N \l_tmpa_int , \int_eval:n { ( <<a>> + <<b>> ) * 3 / 2 - 1 } , \int_div_truncate:nn { <<a>> } { 7 } , \int_mod:nn { <<a>> } { 7 } , \int_max:nn { <<a>> } { <<b>> } , \int_abs:n { -<<a>> } , \int_sign:n { -<<b>> } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \int_to_roman:n { <<a>> } , \int_to_Roman:n { <<b>> } , \int_to_alph:n { <<a>> } , \int_to_Alph:n { <<b>> } , \int_to_bin:n { <<a>> } , \int_to_hex:n { <<a>> } , \int_to_oct:n { <<b>> } , \int_to_base:nn { <<a>> } { 36 } , \int_from_hex:n { FF } , \int_from_roman:n { mcm } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \int_compare:nTF { <<a>> < <<b>> <= 1000 } { t } { f } , \int_compare:nNnTF { <<a>> } = { <<b>> } { t } { f } , \int_if_odd:nTF { <<a>> } { odd } { even } , \int_case:nnF { <<s>> } { { 1 } { one } { 2 } { two } } { other } } \ExplSyntaxOff
+\ExplSyntaxOn \int_step_inline:nnnn { 1 } { <<r>> } { 2<<s>> } { \iow_term:n { step~#1 } } \int_zero:N \l_tmpb_int \int_do_while:nNnn { \l_tmpb_int } < { <<t>> } { \int_incr:N \l_tmpb_int } \int_show:N \l_tmpb_int \int_show:n { <<a>> + 1 } \ExplSyntaxOff
+\ExplSyntaxOn \fp_set:Nn \l_tmpa_fp { <<a>> / 7 } \iow_term:x { \fp_use:N \l_tmpa_fp , \fp_eval:n { sqrt ( <<a>> ) } , \fp_eval:n { sin ( <<b>> ) } , \fp_eval:n { exp ( <<s>> ) } , \fp_eval:n { ln ( <<a>> + 1 ) } , \fp_eval:n { <<a>> ^ 0.5 } , \fp_eval:n { round ( pi * <<b>> , 3 ) } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \fp_eval:n { 1 / 0 } , \fp_eval:n { 0 / 0 } , \fp_eval:n { -inf } , \fp_eval:n { max ( <<a>> , <<b>> , 3.5 ) } , \fp_eval:n { trunc ( <<a>>.<<b>> , 1 ) } , \fp_eval:n { 1e<<s>> * 1.5e-<<t>> } , \fp_eval:n { <<a>> > <<b>> ? 1 : 2 } , \fp_eval:n { atand ( 1 , <<s>> ) } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \fp_to_decimal:n { <<a>> / 3 } , \fp_to_scientific:n { <<a>> * 1000 } , \fp_to_int:n { <<a>>.5 } , \fp_to_dim:n { <<a>> / 10 } , \fp_to_tl:n { .<<b>> } , \fp_compare:nTF { <<a>> / 3 > <<b>> / 3 } { gt } { le } , \fp_eval:n { cosd ( <<a>> ) + tand ( <<b>> ) } } \fp_show:n { <<a>> * <<b>> / 9 } \ExplSyntaxOff
+\ExplSyntaxOn \dim_set:Nn \l_tmpa_dim { <<e>> + 1.5em } \skip_set:Nn \l_tmpa_skip { <<e>> plus 1fil } \iow_term:x { \dim_use:N \l_tmpa_dim , \dim_eval:n { \l_tmpa_dim * 2 - 1sp } , \dim_to_fp:n { <<e>> } , \dim_to_decimal_in_bp:n { <<e>> } , \skip_use:N \l_tmpa_skip , \dim_compare:nNnTF { <<e>> } > { 10pt } { big } { small } , \dim_max:nn { <<e>> } { 1pc } } \ExplSyntaxOff
+\ExplSyntaxOn \regex_replace_all:nnN { (\d+) } { <\1> } \l_tmpa_tl \tl_set:Nn \l_tmpb_tl { abc<<a>>def<<b>>ghi } \regex_replace_all:nnN { (\d+) } { [\1] } \l_tmpb_tl \regex_count:nnN { [aeiou] } { the~quick~brown~fox~<<a>> } \l_tmpa_int \iow_term:x { \l_tmpb_tl , \int_use:N \l_tmpa_int } \ExplSyntaxOff
+\ExplSyntaxOn \regex_match:nnTF { ^ \d+ $ } { <<a>> } { \iow_term:n { digits } } { \iow_term:n { no } } \regex_extract_once:nnNTF { (\w+)@(\w+)\.com } { mail~user<<s>>@example.com~x } \l_tmpa_seq { \seq_show:N \l_tmpa_seq } { } \regex_split:nnN { \s* , \s* } { a , b<<a>> ,c } \l_tmpb_seq \iow_term:x { \seq_use:Nn \l_tmpb_seq { | } } \ExplSyntaxOff
+\ExplSyntaxOn \regex_set:Nn \l_tmpa_regex { (a|b)+ c? \d{<<r>>,} } \regex_show:N \l_tmpa_regex \regex_extract_all:NnN \l_tmpa_regex { abc12345~ab1~bbac<<a>><<b>> } \l_tmpa_seq \iow_term:x { \seq_use:Nn \l_tmpa_seq { / } } \ExplSyntaxOff
+\ExplSyntaxOn \tl_set:Nn \l_tmpa_tl { Hello~\emph{World}~<<a>> } \regex_replace_all:nnN { \c{emph} \cB. (.*?) \cE. } { \c{textbf} \cB\{ \1 \cE\} } \l_tmpa_tl \tl_show:N \l_tmpa_tl \regex_replace_once:nnN { [A-Z] } { \c{relax} } \l_tmpa_tl \tl_show:N \l_tmpa_tl \ExplSyntaxOff
+\ExplSyntaxOn \str_set:Nn \l_tmpa_str { Hello~#~<<a>> } \iow_term:x { \str_count:N \l_tmpa_str , \str_range:Nnn \l_tmpa_str { 2 } { 4 } , \str_item:Nn \l_tmpa_str { -1 } , \str_if_eq:nnTF { a } { a } { same } { diff } , \str_uppercase:n { abc } , \str_foldcase:n { ÀBC } , \str_case:nnF { b } { { a } { A } { b } { B } } { none } } \str_show:N \l_tmpa_str \ExplSyntaxOff
+\ExplSyntaxOn \bool_set_true:N \l_tmpa_bool \bool_set:Nn \l_tmpb_bool { \l_tmpa_bool && ! \int_compare_p:n { <<a>> > <<b>> } || \c_false_bool } \iow_term:x { \bool_if:NTF \l_tmpb_bool { T } { F } , \bool_lazy_and:nnTF { \l_tmpa_bool } { \l_tmpb_bool } { both } { notboth } , \bool_xor:nnTF { \l_tmpa_bool } { \l_tmpb_bool } { x } { nx } } \bool_show:N \l_tmpb_bool \ExplSyntaxOff
+\ExplSyntaxOn \cs_new:Npn \my<<l>>_fn:nn #1#2 { (#1,#2) } \cs_generate_variant:Nn \my<<l>>_fn:nn { xx , Vn , e } \tl_set:Nn \l_tmpa_tl { V<<a>> } \iow_term:x { \my<<l>>_fn:nn { a } { b } \my<<l>>_fn:Vn \l_tmpa_tl { c } \my<<l>>_fn:xx { \int_eval:n { 1 + <<s>> } } { d } } \cs_show:N \my<<l>>_fn:nn \ExplSyntaxOff
+\ExplSyntaxOn \cs_new_protected:Nn \my<<l>>_p:n { \iow_term:n { p:#1 } } \cs_set_eq:NN \my<<l>>_q:n \my<<l>>_p:n \my<<l>>_q:n { <<a>> } \cs_if_exist:NTF \my<<l>>_q:n { \iow_term:n { exists } } { } \cs_if_free:cTF { nosuch_<<l>>:n } { \iow_term:n { free } } { } \iow_term:x { \cs_to_str:N \my<<l>>_p:n , \cs_meaning:N \my<<l>>_p:n } \ExplSyntaxOff
+\ExplSyntaxOn \cs_new:Npn \my<<l>>_e:w #1 . #2 \q_stop { #2 . #1 } \iow_term:x { \my<<l>>_e:w a<<a>> . b \q_stop , \exp_args:Nf \tl_to_str:n { \int_eval:n { <<b>> + 1 } } , \exp_not:N \foo , \exp_last_unbraced:Nf \use_i:nn { { x } { y } } } \ExplSyntaxOff
+\ExplSyntaxOn \prg_new_conditional:Npnn \my<<l>>_if:n #1 { p , T , F , TF } { \int_compare:nNnTF { #1 } > { <<a>> } { \prg_return_true: } { \prg_return_false: } } \iow_term:x { \my<<l>>_if:nTF { <<b>> } { yes } { no } \bool_if:nTF { \my<<l>>_if_p:n { 5 } } { p } { np } } \ExplSyntaxOff
+\ExplSyntaxOn \keys_define:nn { mod<<l>> } { width .dim_set:N = \l_tmpa_dim , name .tl_set:N = \l_tmpa_tl , flag .bool_set:N = \l_tmpa_bool , flag .default:n = true , n .int_set:N = \l_tmpa_int , ch .choices:nn = { a , b } { \iow_term:n { choice~#1 } } , unknown .code:n = \iow_term:x { unknown~ \l_keys_key_str = #1 } } \keys_set:nn { mod<<l>> } { width = <<e>> , name = N<<a>> , flag , n = <<b>> , ch = b , zzz = 3 } \iow_term:x { \dim_use:N \l_tmpa_dim , \l_tmpa_tl , \bool_if:NTF \l_tmpa_bool T F , \int_use:N \l_tmpa_int } \ExplSyntaxOff
+\ExplSyntaxOn \keys_define:nn { m<<l>> } { a .code:n = { } } \keys_set:nn { m<<l>> } { a = 1 , undefinedkey = 2 } \keys_set:nn { nomodule<<l>> } { x } \ExplSyntaxOff
+\ExplSyntaxOn \msg_new:nnn { mod<<l>> } { info } { Message~with~#1~and~#2. } \msg_info:nnnn { mod<<l>> } { info } { <<a>> } { <<b>> } \msg_warning:nnnn { mod<<l>> } { info } { w } { x } \msg_term:nnnn { mod<<l>> } { info } { t } { u } \msg_log:nnnn { mod<<l>> } { info } { l } { m } \ExplSyntaxOff
+\ExplSyntaxOn \msg_new:nnnn { mod<<l>> } { err } { An~error~about~#1. } { Extra~help~text~<<a>>. } \msg_error:nnn { mod<<l>> } { err } { something } \msg_error:nn { mod<<l>> } { undefined-msg } \ExplSyntaxOff
+\ExplSyntaxOn \box_new:N \l_my<<l>>_box \hbox_set:Nn \l_my<<l>>_box { Boxed~<<a>> } \iow_term:x { \dim_use:N \box_wd:N \l_my<<l>>_box , \dim_use:N \box_ht:N \l_my<<l>>_box } \box_use:N \l_my<<l>>_box \vbox_set:Nn \l_tmpa_box { para } \box_show:N \l_tmpa_box \coffin_new:N \l_my<<l>>_coffin \hcoffin_set:Nn \l_my<<l>>_coffin { coffin } \coffin_typeset:Nnnnn \l_my<<l>>_coffin { l } { b } { 0pt } { 0pt } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \char_generate:nn { <<c>> } { 12 } , \int_eval:n { `a } , \char_value_catcode:n { <<c>> } , \char_value_lccode:n { 65 } , \token_to_str:N \relax , \token_if_macro:NTF \section { macro } { not } , \token_if_primitive:NTF \hbox { prim } { not } , \token_if_cs:NTF a { cs } { char } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \c_sys_engine_str , \c_sys_output_str , \sys_if_engine_luatex:TF { lua } { other } , \c_sys_jobname_str , \int_use:N \c_sys_year_int , \sys_if_output_dvi:TF { dvi } { pdf } , \c_sys_backend_str } \ExplSyntaxOff
+\ExplSyntaxOn \quark_if_nil:NTF \q_nil { \iow_term:n { nil } } { } \scan_stop: \group_begin: \tl_set:Nn \l_tmpa_tl { local } \group_end: \tl_log:N \l_tmpa_tl \use:n { \iow_log:n { used~<<a>> } } \use_ii:nn { a } { \iow_term:n { second } } \ExplSyntaxOff
+\ExplSyntaxOn \intarray_new:Nn \g_my<<l>>_intarray { 1<<s>> } \intarray_gset:Nnn \g_my<<l>>_intarray { 3 } { <<a>> } \iow_term:x { \intarray_item:Nn \g_my<<l>>_intarray { 3 } , \intarray_count:N \g_my<<l>>_intarray , \intarray_item:Nn \g_my<<l>>_intarray { 99 } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \int_rand:n { 1 } , \tl_rand_item:n { a } , \fp_eval:n { floor ( rand ( ) ) } , \int_rand:nn { <<s>> } { <<s>> } } \sys_gset_rand_seed:n { <<a>> } \iow_term:x { \int_rand:n { 1000 } , \sys_rand_seed: , \fp_eval:n { randint ( 10 ) } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_new:N \g_my<<l>>_iow \iow_open:Nn \g_my<<l>>_iow { out<<s>>.txt } \iow_now:Nn \g_my<<l>>_iow { line~<<a>> } \iow_close:N \g_my<<l>>_iow \file_get:nnNTF { out<<s>>.txt } { } \l_tmpa_tl { \tl_show:N \l_tmpa_tl } { } \ior_new:N \g_my<<l>>_ior \ior_open:Nn \g_my<<l>>_ior { out<<s>>.txt } \ior_str_map_inline:Nn \g_my<<l>>_ior { \iow_term:n { read:#1 } } \ior_close:N \g_my<<l>>_ior \ExplSyntaxOff
+\ExplSyntaxOn \file_if_exist:nTF { article.cls } { \iow_term:n { exists } } { } \file_if_exist:nTF { nosuch<<a>>.xyz } { } { \iow_term:n { absent } } \iow_term:x { \file_size:n { article.cls } , \file_mdfive_hash:n { size10.clo } , \file_full_name:n { nosuch<<s>> } | } \ExplSyntaxOff
+\ExplSyntaxOn \tl_set:Nn \l_tmpa_tl { \c_space_tl \c_empty_tl \c_novalue_tl } \iow_term:x { \tl_to_str:N \l_tmpa_tl , \tl_if_novalue:nTF { -NoValue- } { nv } { v } , \tl_trim_spaces:n { ~ a~b ~ } | , \tl_range:nnn { abcdefg } { <<r>> } { -2 } , \tl_sort:nN { 3 1 <<s>> 2 } \int_compare:nNnTF } \ExplSyntaxOff
+\ExplSyntaxOn \tl_set:Nn \l_tmpa_tl { 3 , 1 , <<s>> , 2 } \clist_set:NV \l_tmpa_clist \l_tmpa_tl \clist_sort:Nn \l_tmpa_clist { \int_compare:nNnTF { #1 } > { #2 } { \sort_return_swapped: } { \sort_return_same: } } \iow_term:x { \clist_use:Nn \l_tmpa_clist { < } } \ExplSyntaxOff
+\ExplSyntaxOn \undefined_function:nn { a } { b } \tl_set:Nn \l_undeclared<<l>>_tl { x } \int_eval:n { 1 + } \ExplSyntaxOff
+\ExplSyntaxOn \cs_new:Npn \section { } \tl_new:N \l_tmpa_tl \int_new:N \l_tmpa_int \seq_item:Nn \l_tmpa_seq { 99 } \prop_get:NnN \l_tmpa_prop { missing } \l_tmpa_tl \tl_show:N \l_tmpa_tl \ExplSyntaxOff
+\ExplSyntaxOn \debug_on:n { check-declarations } \tl_set:Nn \l_nodecl<<l>>_tl { x } \debug_off:n { check-declarations } \ExplSyntaxOff
+\ExplSyntaxOn \lua_now:e { texio.write_nl("lua~" .. \int_eval:n { <<a>> + 1 } ) } \iow_term:x { \lua_escape:e { a"b\\c } , \lua_now:n { tex.sprint(-2, "from~lua") } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \text_uppercase:n { stra\ss{}e~\emph{em}~$math$~<<w>> } , \text_lowercase:n { ÀÉÎ~ABC } , \text_purify:n { \textbf{bold}~\emph{em}~a_b } , \text_expand:n { \LaTeX } } \ExplSyntaxOff
+\ExplSyntaxOn \iow_term:x { \str_convert_pdfname:n { a~b#<<a>> } , \tl_to_str:e { \iow_char:N \% \iow_char:N \\ } } \str_set_convert:Nnnn \l_tmpa_str { caf\'e~<<a>> } { } { utf8/hex } \str_show:N \l_tmpa_str \str_set_convert:Nnnn \l_tmpb_str { 6162 } { utf8/hex } { utf16/hex } \str_show:N \l_tmpb_str \ExplSyntaxOff
+\ExplSyntaxOn \flag_new:n { f<<l>> } \flag_raise:n { f<<l>> } \flag_raise:n { f<<l>> } \iow_term:x { \flag_height:n { f<<l>> } , \flag_if_raised:nTF { f<<l>> } { up } { down } } \tl_build_begin:N \l_tmpa_tl \tl_build_put_right:Nn \l_tmpa_tl { a<<a>> } \tl_build_put_left:Nn \l_tmpa_tl { b } \tl_build_end:N \l_tmpa_tl \tl_show:N \l_tmpa_tl \ExplSyntaxOff
+== latex-xparse
+\NewDocumentCommand\dc<<l>>{m}{<#1>}\dc<<l>>{a<<a>>}\ShowCommand\dc<<l>>
+\NewDocumentCommand\do<<l>>{o m}{\IfNoValueTF{#1}{none}{[#1]}#2}\do<<l>>{x} \do<<l>>[opt]{y}
+\NewDocumentCommand\dO<<l>>{O{default <<a>>} m}{(#1)(#2)}\dO<<l>>{x} \dO<<l>>[given]{y}
+\NewDocumentCommand\ds<<l>>{s m}{\IfBooleanTF{#1}{star}{plain}:#2}\ds<<l>>*{a} \ds<<l>>{b}
+\NewDocumentCommand\dt<<l>>{t+ t- m}{\IfBooleanT{#1}{plus}\IfBooleanF{#2}{nominus}#3}\dt<<l>>+{a} \dt<<l>>-{b} \dt<<l>>+-{c}
+\NewDocumentCommand\dd<<l>>{d<> D(){paren} m}{\IfValueT{#1}{angle #1} #2 #3}\dd<<l>><a>(b){c} \dd<<l>>{d}
+\NewDocumentCommand\dr<<l>>{r() R[]{missing}}{#1/#2}\dr<<l>>(a)[b] \dr<<l>>(c)
+\NewDocumentCommand\dv<<l>>{v}{\texttt{#1}}\dv<<l>>|verb \x # <<a>>| \dv<<l>>{braced %}
+\NewDocumentCommand\de<<l>>{e{^_} m}{\IfValueT{#1}{sup #1}\IfValueT{#2}{sub #2}#3}\de<<l>>^a_b{c} \de<<l>>_x{y} \de<<l>>{z}
+\NewDocumentCommand\dE<<l>>{E{^_}{{U}{L}}}{#1,#2}\dE<<l>>^a \dE<<l>>_b^c \dE<<l>>
+\NewDocumentCommand\dl<<l>>{l m}{[#1]#2}\dl<<l>> before{arg}
+\NewDocumentCommand\du<<l>>{u{stop} m}{[#1]#2}\du<<l>> until stop{arg}
+\NewDocumentCommand\dp<<l>>{+m}{long: #1}\dp<<l>>{a\par b}
+\NewDocumentCommand\dq<<l>>{m}{short: #1}\dq<<l>>{a\par b}
+\NewDocumentCommand\dx<<l>>{>{\SplitArgument{2}{,}}m}{\typeout{\detokenize{#1}}}\dx<<l>>{a,b,c<<a>>} \dx<<l>>{a}
+\NewDocumentCommand\dy<<l>>{>{\SplitList{;}}m}{\ProcessList{#1}{\fbox}}\dy<<l>>{a;b;c<<a>>}
+\NewDocumentCommand\dz<<l>>{>{\TrimSpaces}m >{\ReverseBoolean}s}{[#1]\IfBooleanTF{#2}{t}{f}}\dz<<l>>{  spaced  }* \dz<<l>>{x}
+\NewDocumentCommand\dg<<l>>{!o m}{\IfValueTF{#1}{o}{no}#2}\dg<<l>> [x]{a} \dg<<l>>[y]{b}
+\NewDocumentCommand\dh<<l>>{m o}{#1\IfValueT{#2}{+#2}}\dh<<l>>{a} [not optional] \dh<<l>>{b}[opt]
+\NewDocumentCommand\df<<l>>{O{#2} m}{#1-#2}\df<<l>>{a} \df<<l>>[b]{c}
+\NewDocumentCommand\dk<<l>>{={key}m}{\typeout{\detokenize{#1}}}\dk<<l>>{value} \dk<<l>>{k=v<<a>>}
+\NewDocumentCommand\dm<<l>>{m m m m m m m m m}{#9#1}\dm<<l>> 123456789
+\NewDocumentCommand\db<<l>>{m m m m m m m m m m}{too many}
+\NewDocumentCommand\dbad<<l>>{q}{bad spec}
+\NewDocumentCommand\dc<<l>>{}{first}\NewDocumentCommand\dc<<l>>{}{second}
+\RenewDocumentCommand\emph{m}{\textsc{#1}}\emph{changed <<w>>}
+\RenewDocumentCommand\nosuch<<l>>{}{x}
+\ProvideDocumentCommand\section{}{ignored}\ProvideDocumentCommand\pv<<l>>{m}{provided #1}\pv<<l>>{a}
+\DeclareDocumentCommand\dec<<l>>{s o m}{\IfBooleanT{#1}{*}\IfValueT{#2}{[#2]}#3}\dec<<l>>*[o]{m} \dec<<l>>{m}
+\NewExpandableDocumentCommand\ex<<l>>{O{d} m}{#1+#2}\typeout{\ex<<l>>{a} \ex<<l>>[b]{c}}\edef\x{\ex<<l>>{e}}\typeout{\meaning\x}
+\NewExpandableDocumentCommand\exs<<l>>{s m}{\IfBooleanTF{#1}{S}{N}#2}\typeout{\exs<<l>>*{a}\exs<<l>>{b}}
+\NewExpandableDocumentCommand\exb<<l>>{m o}{bad last optional}
+\NewDocumentCommand\dn<<l>>{m}{#1}\dn<<l>>
+\NewDocumentCommand\dw<<l>>{r()}{#1}\dw<<l>> x
+\NewDocumentCommand\di<<l>>{o}{\IfNoValueTF{#1}{nv}{v:#1}}\di<<l>> \di<<l>>[] \di<<l>>[{]}] \di<<l>>[-NoValue-]
+\NewDocumentCommand\dj<<l>>{O{\textbf{bold default}}}{#1}\dj<<l>> \dj<<l>>[plain]
+\NewDocumentCommand\dnest<<l>>{m}{\NewDocumentCommand\dinner<<l>>{m}{#1/##1}\dinner<<l>>{in}}\dnest<<l>>{out}
+\NewDocumentCommand\dsec<<l>>{s O{#3} m}{\IfBooleanTF{#1}{\section*{#3}}{\section[#2]{#3}}}\dsec<<l>>{Wrapped <<a>>}\dsec<<l>>*{Star}\dsec<<l>>[Short]{Long}
+\NewDocumentCommand\dblank<<l>>{m}{\IfBlankTF{#1}{blank}{[#1]}}\dblank<<l>>{} \dblank<<l>>{ } \dblank<<l>>{x}
+\NewDocumentEnvironment{xe<<l>>}{s O{<<a>>} m}{\IfBooleanT{#1}{*}[#2](#3)}{[end #3]}\begin{xe<<l>>}*{a}body\end{xe<<l>>}\begin{xe<<l>>}[o]{b}body\end{xe<<l>>}
+\NewDocumentEnvironment{xb<<l>>}{m +b}{\fbox{#1}\typeout{\detokenize{#2}}}{}\begin{xb<<l>>}{arg} Body with \emph{markup} <<a>>\par and paragraphs \end{xb<<l>>}
+\NewDocumentEnvironment{xc<<l>>}{c}{bad}{}
+\ExplSyntaxOn \NewDocumentCommand \dexp<<l>> { m } { \int_eval:n { #1 * 2 } } \ExplSyntaxOff \dexp<<l>>{<<a>>}
+\ExplSyntaxOn \NewDocumentCommand \dseq<<l>> { > { \SplitList { , } } m } { \tl_map_inline:nn { #1 } { (##1) } } \ExplSyntaxOff \dseq<<l>>{a,b<<a>>,c}
+\NewDocumentCommand\dfrag<<l>>{o m}{#2}\section{Robust \dfrag<<l>>[x]{in title}}
+\NewDocumentCommand\dtab<<l>>{o}{\IfValueTF{#1}{o}{-}}\begin{tabular}{ll}\dtab<<l>> & [x] \\ \dtab<<l>>[y] & z\end{tabular}
+\GetDocumentCommandArgSpec\dc<<l>> \typeout{\ArgumentSpecification}
+\ShowDocumentCommandArgSpec\emph
+\ShowDocumentEnvironmentArgSpec{center}
+\NewCommandCopy\dcopy<<l>>\dc<<l>> \ShowCommand\dcopy<<l>>
+== latex-hooks
+\AddToHook{cmd/section/before}{\typeout{before section <<a>>}}
+\AddToHook{cmd/section/after}{\typeout{after section}}
+\AddToHook{env/quote/begin}{\typeout{quote begin <<a>>}}\begin{quote}Q\end{quote}
+\AddToHook{env/quote/end}[lab<<l>>]{\typeout{quote end}}\begin{quote}Q\end{quote}
+\AddToHook{env/center/before}{[before]}\AddToHook{env/center/after}{[after]}\begin{center}C <<w>>\end{center}
+\AddToHook{para/begin}{\typeout{para begin \thepage}}
+\AddToHook{para/end}{\typeout{para end}}
+\AddToHook{para/before}{\typeout{para before}}\AddToHook{para/after}{\typeout{para after}}
+\RemoveFromHook{para/begin}\RemoveFromHook{para/end}\RemoveFromHook{para/before}\RemoveFromHook{para/after}
+\AddToHook{shipout/before}{\typeout{shipout before, page \thepage}}
+\AddToHook{shipout/after}{\typeout{shipout after}}
+\AddToHook{shipout/background}{\put(10,-10){BG<<a>>}}
+\AddToHook{shipout/foreground}{\put(20,-20){FG}}
+\AddToHook{shipout/firstpage}{\typeout{first page}}\AddToHook{shipout/lastpage}{\typeout{last page}}
+\AddToHook{enddocument}{\typeout{enddocument hook <<a>>}}
+\AddToHook{enddocument/afterlastpage}{\typeout{after last page}}
+\AddToHook{enddocument/afteraux}{\typeout{after aux}}
+\AddToHook{enddocument/info}{\typeout{info}}\AddToHook{enddocument/end}{\typeout{very end}}
+\AddToHook{begindocument}{\typeout{too late}}
+\AddToHookNext{para/begin}{\typeout{next para only}}
+\AddToHookNext{shipout/before}{\typeout{next shipout only}}
+\AddToHookNext{cmd/section/before}{\typeout{next section only}}\ClearHookNext{cmd/section/before}
+\NewHook{my<<l>>}\AddToHook{my<<l>>}{[a<<a>>]}\AddToHook{my<<l>>}[b]{[b]}\UseHook{my<<l>>}\UseHook{my<<l>>}\ShowHook{my<<l>>}
+\NewHook{once<<l>>}\AddToHook{once<<l>>}{[once]}\UseOneTimeHook{once<<l>>}\AddToHook{once<<l>>}{[late]}\UseOneTimeHook{once<<l>>}
+\NewHook{rule<<l>>}\AddToHook{rule<<l>>}[x]{X}\AddToHook{rule<<l>>}[y]{Y}\DeclareHookRule{rule<<l>>}{y}{before}{x}\UseHook{rule<<l>>}\LogHook{rule<<l>>}
+\NewHook{rv<<l>>}\AddToHook{rv<<l>>}[p]{P}\AddToHook{rv<<l>>}[q]{Q}\DeclareHookRule{rv<<l>>}{p}{voids}{q}\UseHook{rv<<l>>}\ShowHook{rv<<l>>}
+\NewHook{cy<<l>>}\AddToHook{cy<<l>>}[m]{M}\AddToHook{cy<<l>>}[n]{N}\DeclareHookRule{cy<<l>>}{m}{before}{n}\DeclareHookRule{cy<<l>>}{n}{before}{m}\UseHook{cy<<l>>}
+\NewHook{inc<<l>>}\AddToHook{inc<<l>>}[m]{M}\AddToHook{inc<<l>>}[n]{N}\DeclareHookRule{inc<<l>>}{m}{incompatible-error}{n}\UseHook{inc<<l>>}
+\NewReversedHook{rev<<l>>}\AddToHook{rev<<l>>}[a]{A}\AddToHook{rev<<l>>}[b]{B}\UseHook{rev<<l>>}\ShowHook{rev<<l>>}
+\NewMirroredHookPair{mb<<l>>}{me<<l>>}\AddToHook{mb<<l>>}[a]{(a}\AddToHook{mb<<l>>}[b]{(b}\AddToHook{me<<l>>}[a]{a)}\AddToHook{me<<l>>}[b]{b)}\UseHook{mb<<l>>}\UseHook{me<<l>>}
+\NewHookWithArguments{arg<<l>>}{2}\AddToHookWithArguments{arg<<l>>}{[#1|#2]}\UseHookWithArguments{arg<<l>>}{2}{a<<a>>}{b}\ShowHook{arg<<l>>}
+\AddToHookWithArguments{cmd/emph/before}{\typeout{emph of \detokenize{#1}}}\emph{argument <<a>>}
+\AddToHook{cmd/textbf/before}{\typeout{textbf hook}}\textbf{b}
+\NewHook{my<<l>>}\NewHook{my<<l>>}
+\UseHook{undeclared<<l>>}\AddToHook{undeclared<<l>>}{x}\ShowHook{undeclared<<l>>}
+\RemoveFromHook{my<<l>>}[nolabel]
+\ShowHook{cmd/section/before}
+\ShowHook{begindocument}
+\LogHook{shipout/before}
+\ShowHook{para/begin}
+\DebugHooksOn \AddToHook{env/quote/begin}{x}\DebugHooksOff
+\PushDefaultHookLabel{pkg<<l>>}\AddToHook{env/quote/begin}{\typeout{labelled}}\PopDefaultHookLabel \ShowHook{env/quote/begin}
+\SetDefaultHookLabel{top<<l>>}\AddToHook{env/quote/begin}{\typeout{top}}\LogHook{env/quote/begin}
+\IfHookEmptyTF{my<<l>>}{\typeout{empty}}{\typeout{not empty}}\IfHookExistsTF{para/begin}{\typeout{exists}}{}
+\ActivateGenericHook{cmd/nosuch<<l>>/before}\ShowHook{cmd/nosuch<<l>>/before}
+\DisableGenericHook{cmd/quad/before}\AddToHook{cmd/quad/before}{x}
+\AddToHook{file/article.cls/after}{\typeout{never}}\AddToHook{package/nosuch/after}{}\AddToHook{class/article/after}{\typeout{class hook}}
+\AddToHook{file/before}{\typeout{file before \CurrentFile}}\input{size10.clo}\RemoveFromHook{file/before}
+\AddToHook{include/before}{\typeout{include before}}\AddToHook{include/end}{\typeout{include end}}\include{inc<<s>>}
+\AtBeginDocument{\typeout{at begin document, late}}\AtEndDocument{\typeout{at end document <<a>>}}
+\AtBeginShipout{\typeout{AtBeginShipout \thepage}}\AtBeginShipoutNext{\typeout{only next}}
+\AtBeginShipout{\AtBeginShipoutDiscard}
+\AtBeginShipoutFirst{first}\AtEndDvi{\typeout{at end dvi}}
+\AddEverypageHook{x}
+\AddToHook{build/page/before}{\typeout{build page before}}\AddToHook{build/column/after}{\typeout{column after}}
+\AddToHook{insertmark}{\typeout{insertmark}}\markright{M<<a>>}
+\AddToHook{selectfont}{\typeout{selectfont \f@size}}\large\normalsize\RemoveFromHook{selectfont}
+\AddToHook{label}{\typeout{label hook}}\label{hk<<s>>}
+\AddToHook{rmfamily}{\typeout{rm}}\AddToHook{bfseries}{\typeout{bf}}\rmfamily\bfseries\normalfont
+\AddToHook{begindocument/end}{x}\AddToHook{begindocument/before}{y}
+\NewSocket{sock<<l>>}{1}\NewSocketPlug{sock<<l>>}{plug}{[#1]}\AssignSocketPlug{sock<<l>>}{plug}\UseSocket{sock<<l>>}{a<<a>>}\ShowSocket{sock<<l>>}
+\NewSocket{s<<l>>}{0}\UseSocket{s<<l>>}\LogSocket{s<<l>>}\NewSocket{s<<l>>}{0}\AssignSocketPlug{s<<l>>}{noplug}
+\NewTemplateType{tt<<l>>}{1}\DeclareTemplateInterface{tt<<l>>}{std}{1}{key:tokenlist=default}\DeclareTemplateCode{tt<<l>>}{std}{1}{key=\l_tmpa_tl}{[#1:\l_tmpa_tl]}\UseTemplate{tt<<l>>}{std}{key=v<<a>>}{arg}
+\DocumentMetadata{}
+\NewMarkClass{mc<<l>>}\InsertMark{mc<<l>>}{mark <<a>>}\typeout{\FirstMark{mc<<l>>}{page}|\TopMark{mc<<l>>}{page}|\LastMark{mc<<l>>}{page}}
+\NewProperty{pr<<l>>}{now}{d}{<<a>>}\RecordProperties{rl<<s>>}{pr<<l>>,page,label}\typeout{\RefProperty{rl<<s>>}{pr<<l>>}|\RefProperty{rl<<s>>}{page}}
+\RecordProperties{rm<<s>>}{abspage,pagenum,counter,xpos,ypos}\typeout{\RefProperty{rm<<s>>}{abspage}|\RefUndefinedWarn{rm<<s>>}{page}}
+== latex-nfss
+\rmfamily roman \sffamily sans \ttfamily mono \normalfont normal
+\bfseries bold \mdseries medium \itshape italic \slshape slanted \scshape Caps \upshape upright \normalfont
+\textrm{rm} \textsf{sf} \texttt{tt} \textbf{bf} \textmd{md} \textit{it} \textsl{sl} \textsc{Sc} \textup{up} \textnormal{normal} \emph{em \emph{nested}}
+\fontfamily{lmss}\selectfont sans \fontseries{bx}\selectfont bold \fontshape{sl}\selectfont slanted \normalfont
+\fontsize{<<s>>}{1<<t>>pt}\selectfont Sized <<w>> \normalsize
+\fontsize{1<<s>>.<<t>>}{2<<t>>}\selectfont Odd size <<w>> \normalsize
+\fontencoding{OT1}\fontfamily{cmr}\selectfont Computer Modern <<w>> fi fl ff -- --- `` '' \normalfont
+\fontencoding{OT1}\fontfamily{cmss}\fontseries{bx}\selectfont CM sans bold \fontfamily{cmtt}\fontseries{m}\selectfont CM mono \normalfont
+\fontencoding{OT1}\fontfamily{cmr}\fontshape{it}\selectfont Italic \fontshape{sl}\selectfont Slanted \fontshape{sc}\selectfont Caps \fontseries{bx}\fontshape{n}\selectfont Bold \normalfont
+\fontencoding{T1}\fontfamily{cmr}\selectfont EC fonts \"a\"o\"u \ss{} \'e <<w>> \normalfont
+\fontencoding{T1}\fontfamily{lmr}\selectfont LM T1 \k{a} \th \dh \dj \ng <<w>> \normalfont
+\fontencoding{OML}\fontfamily{cmm}\fontshape{it}\selectfont abc \normalfont
+\usefont{OT1}{cmr}{m}{n}Use font <<w>> \usefont{OT1}{cmtt}{m}{n}mono \normalfont
+\usefont{OT1}{cmfib}{m}{n}Fibonacci \usefont{OT1}{cmdh}{m}{n}Dunhill \usefont{OT1}{cmfr}{m}{n}Funny \normalfont
+\usefont{OT1}{nosuchfamily}{m}{n}Substituted family \normalfont
+\usefont{OT1}{cmr}{xyz}{n}Substituted series \usefont{OT1}{cmr}{m}{zz}substituted shape \normalfont
+\fontencoding{NOSUCH}\selectfont Bad encoding \normalfont
+\fontencoding{OT1}\fontfamily{cmr}\fontsize{<<a>>}{<<b>>}\selectfont Any size <<w>> \normalfont\normalsize
+\fontencoding{OT1}\fontfamily{cmr}\fontsize{17.28}{20}\selectfont cmr17 \fontsize{5}{6}\selectfont cmr5 \fontsize{8}{9}\selectfont cmr8 \normalfont\normalsize
+\DeclareFontFamily{OT1}{my<<l>>}{}\DeclareFontShape{OT1}{my<<l>>}{m}{n}{<-> cmr10}{}\usefont{OT1}{my<<l>>}{m}{n}Declared <<w>> \normalfont
+\DeclareFontFamily{OT1}{sc<<l>>}{\hyphenchar\font=-1}\DeclareFontShape{OT1}{sc<<l>>}{m}{n}{<5-8> cmr7 <8-> s*[1.<<s>>] cmr10}{}\usefont{OT1}{sc<<l>>}{m}{n}Scaled supercalifragilistic \fontsize{6}{7}\selectfont small \normalfont\normalsize
+\DeclareFontFamily{OT1}{sub<<l>>}{}\DeclareFontShape{OT1}{sub<<l>>}{m}{n}{<-> ssub * cmtt/m/n}{}\DeclareFontShape{OT1}{sub<<l>>}{b}{n}{<-> sub * cmr/bx/n}{}\usefont{OT1}{sub<<l>>}{m}{n}silent \usefont{OT1}{sub<<l>>}{b}{n}loud \normalfont
+\DeclareFontFamily{OT1}{fx<<l>>}{}\DeclareFontShape{OT1}{fx<<l>>}{m}{n}{<10> cmr10 <12> cmr12 <-> fixed * [<<s>>] cmr9}{}\usefont{OT1}{fx<<l>>}{m}{n}ten \fontsize{11}{12}\selectfont fixed \normalfont\normalsize
+\DeclareFontShape{OT1}{undeclared<<l>>}{m}{n}{<-> cmr10}{}
+\DeclareFontFamily{XX<<l>>}{f}{}
+\DeclareFontEncoding{EN<<l>>}{}{}\DeclareFontSubstitution{EN<<l>>}{cmr}{m}{n}\DeclareFontFamily{EN<<l>>}{cmr}{}\DeclareFontShape{EN<<l>>}{cmr}{m}{n}{<-> cmr10}{}\fontencoding{EN<<l>>}\selectfont New encoding \normalfont
+\DeclareMathAlphabet\mathxx{OT1}{cmr}{bx}{it}$\mathxx{abc<<a>>} + \mathbf{b} + \mathit{it} + \mathsf{sf} + \mathtt{tt} + \mathrm{rm} + \mathcal{CAL} + \mathnormal{n}$
+\DeclareSymbolFont{sym<<l>>}{OT1}{cmss}{m}{n}\DeclareMathSymbol{\ms<<l>>}{\mathord}{sym<<l>>}{`A}$\ms<<l>> + x$
+\DeclareSymbolFontAlphabet\mathss{sym<<l>>}
+\SetMathAlphabet\mathbf{bold}{OT1}{cmr}{bx}{n}\mathversion{bold}$a+\mathbf{b}=\alpha$\mathversion{normal}$a+b$
+\boldmath $a^2+\beta$ \unboldmath $a^2+\beta$
+\DeclareMathVersion{mv<<l>>}\mathversion{mv<<l>>}$x$\mathversion{normal}
+\mathversion{nosuch}
+\DeclareMathSizes{<<s>>}{<<s>>}{6}{5}\fontsize{<<s>>}{12}\selectfont $x^{y^z}$ \normalsize
+\DeclareMathDelimiter{\md<<l>>}{\mathopen}{operators}{"28}{largesymbols}{"00}$\left\md<<l>> x\right)$
+\DeclareMathAccent{\ma<<l>>}{\mathalpha}{operators}{"5E}$\ma<<l>>{x}$ \DeclareMathRadical{\mr<<l>>}{symbols}{"70}{largesymbols}{"70}$\mr<<l>>{y}$
+\renewcommand\familydefault{\sfdefault}\normalfont Sans default <<w>> \renewcommand\familydefault{\rmdefault}\normalfont
+\renewcommand\rmdefault{cmr}\renewcommand\encodingdefault{OT1}\normalfont OT1 default <<w>> \'e\"o \renewcommand\encodingdefault{TU}\renewcommand\rmdefault{lmr}\normalfont
+\renewcommand\bfdefault{b}\textbf{b series} \renewcommand\bfdefault{bx}\textbf{bx series}
+\DeclareFontSeriesDefault[rm]{bf}{sb}\textbf{semibold?} \DeclareFontSeriesDefault[rm]{bf}{bx}
+\makeatletter\typeout{\f@encoding/\f@family/\f@series/\f@shape/\f@size/\f@baselineskip, \fontname\font, \the\fontdimen2\font, \the\fontdimen6\font}\makeatother
+\makeatletter\large\typeout{\f@size, \tf@size, \sf@size, \ssf@size}$x$\typeout{\fontname\textfont0, \fontname\scriptfont1, \fontname\scriptscriptfont2, \fontname\textfont3}\normalsize\makeatother
+\DeclareTextSymbol{\ts<<l>>}{OT1}{`*}\DeclareTextSymbolDefault{\ts<<l>>}{OT1}\ts<<l>> {\fontencoding{OT1}\selectfont\ts<<l>>}
+\DeclareTextCommand{\tc<<l>>}{OT1}{ot1 text}\DeclareTextCommandDefault{\tc<<l>>}{default text}\tc<<l>> {\fontencoding{OT1}\selectfont\tc<<l>>}
+\DeclareTextAccent{\ta<<l>>}{OT1}{"7F}\DeclareTextComposite{\ta<<l>>}{OT1}{a}{`@}{\fontencoding{OT1}\selectfont\ta<<l>>{o}\ta<<l>>{a}\ta<<l>> e}
+\DeclareTextCompositeCommand{\'}{OT1}{x}{[x-acute]}{\fontencoding{OT1}\selectfont\'x\'e}
+\ProvideTextCommandDefault{\textbullet}{ignored}\UseTextSymbol{OT1}{\ss}\UseTextAccent{OT1}{\'}{e}
+\textasciicircum\textasciitilde\textbackslash\textbar\textless\textgreater\textbraceleft\textbraceright\textdollar\textunderscore\textsection\textparagraph\textcopyright\textregistered\texttrademark\textbullet\textperiodcentered\textdagger\textdaggerdbl\textellipsis\textemdash\textendash\textexclamdown\textquestiondown\textquotedblleft\textquoteright\textsterling\textvisiblespace
+\textsuperscript{sup<<a>>} \textsubscript{sub} \textcircled{a} \textcompwordmark \textordfeminine \textordmasculine \texteuro \textdegree \textyen \textcent
+\oldstylenums{0123456789} \legacyoldstylenums{<<a>>} \textlegacydegree
+\em emphasis \em back \normalfont \emph{out \emph{in \emph{out}}} \eminnershape{\scshape}\emph{a \emph{caps}}
+\DeclareEmphSequence{\itshape,\scshape\upshape}\emph{one \emph{two \emph{three}}}
+\textsw{swash} \textssc{spaced caps} \textulc{ulc} \swshape sw \sscshape ssc \ulcshape\normalfont
+\fontseriesforce{bx}\selectfont forced \fontshapeforce{it}\selectfont forced \normalfont
+\DeclareFontShapeChangeRule{it}{sc}{scit}{sc}\itshape\scshape rule \normalfont
+\DeclareFontSeriesChangeRule{bx}{c}{bc}{}\bfseries\fontseries{c}\selectfont rule \normalfont
+\normalshape\fontseries{m}\selectfont \textbf{\textit{\textsf{combined <<w>>}}} \textsc{\textbf{sc bold}} \texttt{\textit{tt it}} \texttt{\textsc{tt sc}} \textsf{\textsl{sf sl}}
+\DeclareFixedFont\fx<<l>>{OT1}{cmr}{m}{n}{<<s>>}\fx<<l>> Fixed font <<w>> \normalfont
+\DeclareErrorFont{OT1}{cmr}{m}{n}{10}\DeclareFontSubstitution{OT1}{cmr}{m}{n}\DeclareSizeFunction{zz}{}
+\font\raw<<l>>=cmr10 at <<s>>pt \raw<<l>> Raw font <<w>> \normalfont \font\rawb<<l>>=cmbx12 scaled 1<<s>>00 \rawb<<l>> Bold \normalfont
+\font\otf<<l>>={name:Latin Modern Roman:+smcp} at 1<<s>>pt \otf<<l>> OpenType Small Caps <<w>> \normalfont
+\font\otb<<l>>={file:lmroman10-bold.otf:+onum;+liga} \otb<<l>> File 0123456789 fi fl \normalfont
+\font\otm<<l>>={name:Latin Modern Mono:mode=base} at <<s>>pt \otm<<l>> Mono base mode \normalfont
+\fontfamily{lmtt}\selectfont TU mono \fontfamily{lmss}\selectfont TU sans \fontfamily{lmdh}\selectfont dunhill \fontfamily{lmvtt}\selectfont variable tt \fontfamily{lmssq}\selectfont quotation \normalfont
+\fontseries{b}\selectfont b \fontseries{l}\selectfont light \fontseries{sb}\selectfont semi \fontseries{c}\selectfont condensed \fontseries{bc}\selectfont bold condensed \normalfont
+\'e \`a \^o \"u \~n \=a \.z \u{g} \v{s} \H{o} \t{oo} \c{c} \d{h} \b{k} \r{a} \k{e} \i \j \l \L \o \O \ae \AE \oe \OE \aa \AA \ss \SS \dh \th \ng
+é à ô ü ñ ā ż ğ š ő ç ḥ ḵ å ę ı ł ø æ œ ß ð þ ŋ — – “ ” ‘ ’ … € £ § ¶ © ® ™ ° ± × ÷
+Ligatures: fi fl ff ffi ffl -- --- `` '' ,, << >> !` ?` and kerning AV To Wa P. <<w>>
+\showoutput
+\tracingonline=1 \tracingfonts=<<r>> \fontfamily{lmss}\selectfont x \normalfont \tracingfonts=0
+== latex-errors
+\undefinedcommand<<l>>
+\begin{nosuchenvironment}
+\end{center}
+\begin{center}\end{flushleft}
+}
+{
+$
+$$
+\]
+\[ x
+\( x \[ y \] \)
+$ x \( y \) $
+x^2
+a_b
+& misplaced
+# misplaced
+\item outside a list
+\begin{itemize}text before item\end{itemize}
+\begin{itemize}\end{itemize}
+\begin{enumerate}\begin{enumerate}\begin{enumerate}\begin{enumerate}\begin{enumerate}\item too deep\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}
+\begin{itemize}\begin{itemize}\begin{itemize}\begin{itemize}\begin{itemize}\begin{itemize}\begin{itemize}\item deeper\end{itemize}\end{itemize}\end{itemize}\end{itemize}\end{itemize}\end{itemize}\end{itemize}
+\newcommand\section{x}
+\renewcommand\undefined<<l>>{x}
+\newenvironment{center}{}{}
+\newcounter{section}
+\setcounter{nosuch}{1}
+\newlength\textwidth
+\usepackage{article}
+\documentclass{book}
+\begin{document}
+\caption{Outside float}
+\label{dup<<t>>}\label{dup<<t>>}
+\ref{undefined<<s>>}
+\cite{undefined<<s>>}
+\begin{tabular}{ll}a & b & c\end{tabular}
+\begin{tabular}{x}a\end{tabular}
+\begin{tabular}{l}a \\ \hline\hline\multicolumn{2}{c}{too wide}\end{tabular}
+\begin{tabular}{l}\multicolumn{1}{c}{a} b & c\end{tabular}
+\hline
+\cline{1-2}
+\multicolumn{2}{c}{outside}
+\begin{array}{c}x\end{array}
+\begin{equation}x\par y\end{equation}
+\begin{eqnarray}a&=&b&c\end{eqnarray}
+\begin{figure}[q]X\end{figure}
+\parbox{4pc}{\begin{figure}X\end{figure}}
+\marginpar{\marginpar{nested}}
+\footnotemark[x]
+\footnote
+\verb
+\verb|unterminated
+\section{\verb|in argument|}
+\begin{verbatim}x\end{verbatim}
+\input{nosuchfile<<s>>.tex}
+\usefont{OT1}{nosuch}{m}{n}x
+\fontsize{0}{0}\selectfont x
+\fontencoding{BAD<<l>>}\selectfont x
+\symbol{<<a>><<b>>}
+\char"110000
+\rule{1pt}
+\hspace{1xx}
+\vspace{<<a>>}
+\setlength\parindent{<<a>>}
+\setlength{<<a>>pt}{1pt}
+\addtolength\parskip{bad}
+\makebox[1zz]{x}
+\raisebox{x}{y}
+\parbox[q]{4pc}{x}
+\begin{minipage}[t]x\end{minipage}
+\begin{picture}(a,b)\end{picture}
+\put(1,2){x}
+\begin{picture}(10,10)\put(0,0){\line(7,3){5}}\put(0,0){\vector(1,5){3}}\put(0,0){\circle{}}\put{x}\end{picture}
+\frac{a}
+$\frac{a}{b$
+$\left( x$
+$\right) x$
+$x \over y \over z$
+$\sqrt[3]$
+$a^b^c$ $a_b_c$ $a''^b$
+$\mathbf$
+$\begin{array}{c}a\\b\end{tabular}$
+$\alpha$ \alpha
+\textbf{unclosed
+\textbf{a\par b}
+\emph{}}
+\newcommand\x<<l>>[1]{#2}
+\newcommand\y<<l>>[x]{#1}
+\newcommand\z<<l>>[1][d][e]{#1}
+\def\w<<l>>#1#3{}
+\def\v<<l>>{#}
+\v<<l>>
+\newcommand\u<<l>>[2]{#1#2}\u<<l>>{a}\par
+\csname
+\endcsname
+\expandafter
+\the\undefined<<l>>
+\the\section
+\number x
+\dimen0=1pt plus
+\count300000=1
+\catcode`\a=99
+\romannumeral -<<a>>
+\uppercase
+\noexpand
+\relax\relax\end{nosuch}
+\typeout
+\typeout{#}
+\message{\undefinedinmessage<<l>>}
+\immediate\write99{to the log}
+\write18{echo not run}
+\openout\undefined<<l>>=x
+\input
+\endinput
+\par\par\par\noindent\par
+\hbox{\par}
+\vbox{\hsize=0pt x y z}
+\hbox to <<e>>{overfull overfull overfull overfull}
+\hbox to <<s>>00pt{underfull}
+\vbox to <<e>>{x\par y\par z}
+\vskip 1pt plus 1fil minus 1fill \hskip 1pt
+\noindent\hskip <<s>>000pt x
+\penalty<<a>>000000
+\leavevmode\vadjust{\vadjust{x}}
+\insert255{x}
+\insert300{x}
+\vsplit0 to 1pt
+\setbox0\hbox{x}\unvbox0
+\box0 \box0 \copy256000
+\mark{\par}
+\accent"7F x \accent 300 y
+\discretionary{a}{b}{\hskip 1pt}
+\discretionary{\vrule}{\penalty1}{c}x
+\hyphenation{bad1word}
+\patterns{a1b}
+\language=<<a>>00 hyphenation supercalifragilistic
+\parshape=2 1pt 2pt hanging
+\endgroup
+\begingroup
+\aftergroup
+\global\global\def\q<<l>>{x}
+\long\relax
+\outer\def\o<<l>>{}\message{\o<<l>>}
+\ifx
+\fi
+\else
+\if a\else
+\ifnum 1=
+\ifdim 1pt<x \fi
+\ifcase 2 a\or b\fi\or
+\DeclareRobustCommand
+\NewDocumentCommand\n<<l>>{mm}{#3}
+\NewDocumentCommand\o<<l>>{m o}{}\o<<l>>
+\AddToHook{nosuchhook<<l>>}{x}\UseHook{nosuchhook<<l>>}
+\ExplSyntaxOn \int_eval:n { 1 / 0 } \fp_eval:n { 1 + } \tl_set:Nn \l_undefined<<l>>_tl { } \seq_item:Nn \l_undefined_seq { 1 } \ExplSyntaxOff
+\ExplSyntaxOn \msg_error:nn { nomodule } { nomessage } \cs_new:Npn \relax { } \cs_undefine:N \nosuch \use:c { nosuch<<l>> } \ExplSyntaxOff
+\ExplSyntaxOn \regex_match:nnTF { ( } { x } { } { } \regex_replace_all:nnN { a* } { \1\2 } \l_tmpa_tl \int_to_roman:n { x } \keys_set:nn { x } { y = } \ExplSyntaxOff
+\directlua{error("lua error <<a>>")}
+\directlua{tex.error("tex.error <<a>>", {"help one", "help two"})}
+\directlua{tex.print("\\undefinedfromlua")}
+\directlua{syntax error here}
+\directlua{texio.write_nl("ok") nosuchfunction()}
+\directlua{tex.sprint(nil)} \directlua{tex.count[70000] = 1} \directlua{tex.setdimen("nosuch", 1)}
+\directlua{luatexbase.add_to_callback("nosuchcallback", function() end, "x")}
+\directlua{luatexbase.remove_from_callback("pre_linebreak_filter", "notthere")}
+\directlua{luatexbase.new_attribute("a<<l>>") luatexbase.new_attribute("a<<l>>")}
+\directlua{luatexbase.module_error("mod", "module error <<a>>")}
+\directlua{luatexbase.module_warning("mod", "module warning\nsecond line") luatexbase.module_info("mod", "info <<a>>")}
+\luafunction 99999
+\latelua{error("late error <<a>>")}
+\latelua{texio.write_nl("late ok <<a>>")}
+\attribute70000=1
+\catcodetable 77
+\savecatcodetable 0
+\Umathchar 9 0 0
+\Uchar "110000
+\pdfextension nosuch
+\pdfvariable nosuch
+\special{at shipout <<a>>}
+\errmessage{User error <<a>>}
+\errhelp{Help <<a>>}\errmessage{With help}
+\PackageError{pkg}{Package error <<a>>}{Help text.}
+\PackageWarning{pkg}{Package warning <<a>>}\PackageWarningNoLine{pkg}{No line}\PackageInfo{pkg}{Info\MessageBreak second line}
+\ClassError{cls}{Class error}{Class help.}\ClassWarning{cls}{Class warning}\ClassInfo{cls}{Class info}
+\GenericError{(cont)}{Generic error}{See <<a>>}{Help}\GenericWarning{(cont)}{Generic warning <<w>>}\GenericInfo{}{Generic info}
+\makeatletter\@latex@error{Kernel error <<a>>}\@ehc \@latex@warning{Kernel warning}\@latex@info{Kernel info}\@font@warning{Font warning}\makeatother
+\makeatletter\@notdefinable\@nolnerr\@noitemerr\@badmath\@preamerr{<<t>>}\@badlinearg\@parmoderr\makeatother
+\makeatletter\@toodeep\@toomanytabs\@badtab\@notprerr\@nocounterr{x}\@ctrerr\@badpoptabs\makeatother
+\RequirePackage{nosuchpackage<<s>>}
+\usepackage[opt]{array}
+\NeedsTeXFormat{LaTeX2e}[2099/01/01]
+\ProvidesPackage{x}[2020/01/01]\ProcessOptions\ExecuteOptions{a}\DeclareOption{a}{}
+\IfFormatAtLeastTF{2020-10-01}{\typeout{new enough}}{}\IfClassAtLeastTF{article}{2099/01/01}{}{\typeout{class old}}\IfPackageLoadedTF{nosuch}{}{\typeout{not loaded}}
+\stop
+\batchmode\undefined<<l>>\errorstopmode
+\scrollmode\undefined<<l>>
+\nonstopmode\read-1 to\x
+\errorcontextlines=<<t>> \def\a<<l>>{\b<<l>>}\def\b<<l>>{\c<<l>>}\def\c<<l>>{\undefined}\a<<l>>
+\tracingonline=1 \showboxbreadth=<<s>> \showboxdepth=<<t>> \setbox0\hbox{a\hbox{b\hbox{c}}}\showbox0
+\showthe\textwidth \show\section \showlists \showgroups \showtokens{a#b} \showifs
+\tracingonline=1 \tracingcommands=2 \tracingmacros=2 \tracingassigns=1 \textbf{x}\tracingcommands=0 \tracingmacros=0 \tracingassigns=0
+\tracingonline=1 \tracingparagraphs=1 \tracingpages=1 Traced paragraph <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>> <<w>>.\par\tracingparagraphs=0 \tracingpages=0
+{\tracingall \emph{x}}
+\tracingonline=1 \tracingrestores=1 \tracinggroups=1 \tracingifs=1 \tracingnesting=2 {\def\x{}\ifnum1=1 \parindent=<<e>>\fi}\tracingrestores=0 \tracinggroups=0 \tracingifs=0

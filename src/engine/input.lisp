@@ -239,8 +239,17 @@
 (defun back-token (token)
   (tk:back-input in token))
 
+(defun print-input-level ()
+  "print_input_level with level_max at its default of zero: only the callback prints."
+  (multiple-value-bind (ok results)
+      (run-callback "input_level_string" (list (1- (tk:input-depth in))) "S")
+    (let ((text (and ok (first results))))
+      (when (and text (plusp (length text)))
+        (tprint-nl (c-string-octets text))))))
+
 (defun trace-token-list (tokens type)
   (begin-diagnostic)
+  (print-input-level)
   (cond ((= type +token-mark-text+) (tprint-esc "mark"))
         ((= type +token-write-text+) (tprint-esc "write"))
         (t (print-cmd-chr +assign-toks-cmd+ (+ (- type +token-output-text+) +output-routine-loc+))))
@@ -503,9 +512,10 @@
 
 (defun open-output-stream (name)
   (handler-case
-      (open (merge-pathnames (sb-ext:parse-native-namestring name)
+      (and (or (null kpse) (kp:kpse-out-name-ok kpse name))
+       (open (merge-pathnames (sb-ext:parse-native-namestring name)
                              (or output-directory work-directory *default-pathname-defaults*))
-            :direction :output :if-exists :supersede :element-type 'octet)
+            :direction :output :if-exists :supersede :element-type 'octet))
     (error () nil)))
 
 (defun open-log-file ()

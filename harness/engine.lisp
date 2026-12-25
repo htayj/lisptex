@@ -21,6 +21,7 @@ With a PRELUDE there is no format file: INITEX reads those commands before the d
    (loop for (name program engine file) in '(("luatex" "luatex" "luatex" "luatex")
                                             ("luahbtex" "luahbtex" "luahbtex" "luahbtex")
                                             ("lualatex" "lualatex" "luahbtex" "lualatex")
+                                            ("dvilualatex" "dvilualatex" "luatex" "dvilualatex")
                                             ("luahblatex" "lualatex" "luahbtex" "lualatex")
                                             ("lualatex-dev" "lualatex-dev" "luahbtex" "lualatex-dev"))
         collect (make-document-format :name name :program program :engine engine :file file)))

@@ -121,6 +121,11 @@ is the first line of the terminal, which LuaTeX still has as its current input."
 (defmethod pr:insert-line ((host environment) octets)
   (begin-inserted-line octets))
 
+(defmethod pr:terminal-eof ((host environment))
+  (let ((level (top-level)))
+    (when (and level (level-file-p level))
+      (setf (tk:level-limit level) 0))))
+
 (defmethod pr:drop-finished-insertions ((host environment))
   (loop for level = (top-level)
         while (and level (> (tk:input-depth in) 1) (level-file-p level)
@@ -133,11 +138,22 @@ is the first line of the terminal, which LuaTeX still has as its current input."
   (finish-shipping fatal-p))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
+  "The lines that count LuaTeX's strings, memory words, fonts and stack positions have no
+counterpart here. The node memory report goes through the printer as print_node_mem_stats does, so
+it reaches the terminal and leaves both at the start of a line."
   (when (plusp (int-par +tracing-stats-code+))
     (write-sequence
      (string-octets
-      (format nil "~%~%Here is how much of LuaTeX's memory you used:~% ~D multiletter control sequences out of 65536+600000~%"
-              (tb:cs-count eqtb)))
+      (format nil "~%~%Here is how much of LuaTeX's memory you used:~% 0,0 words of node,token memory allocated"))
+     log)
+    (pr:tprint-nl p " 0 words of node memory still in use:")
+    (pr:tprint-nl p "   ")
+    (pr:tprint p " nodes")
+    (pr:tprint-nl p "   avail lists: ")
+    (pr:print-nlp p)
+    (write-sequence
+     (string-octets
+      (format nil " ~D multiletter control sequences out of 65536+600000~%" (tb:cs-count eqtb)))
      log)))
 
 (defun back-error ()
