@@ -1,0 +1,88 @@
+== run-contexts
+!message [ !iffalse a @p b !else c @q !fi d ]
+!message [ !iftrue a @p b !else c @q !fi d ]
+!message [ !iffalse a !iftrue b @p !fi @q !else c !fi d ]
+!message [ !unless !iftrue a @p @q b !else c !fi d ]
+!message [ !ifcase 2 _ a @p !or b @q !or c !else d !fi e ]
+!message [ !ifcase 1 _ a @p !or b !or c @q !else d !fi e ]
+!message [ !delim a @p b ; c ]
+!message [ !delim @p ; !delim a @q ; ]
+!message [ !und [ a @p b ] !und @q ]
+!message [ !two a @p ; [ b @q c ] d ]
+!message [ !csend a @p b !stop c @q ]
+!message [ !detokenize [ a @p b @q ] ]
+!message [ !unexpanded [ a @p b @q ] ]
+!def !x [ a @p b @q c ] !show !x
+!def !x * 1 [ a @p b * 1 c @q ] !show !x !message [ !x [ Q ] ]
+!def !x * 1 [ a @p 1 b !hash 1 c ] !show !x !message [ !x [ Q ] ]
+!def !x * 1 @p [ a * 1 b ] !show !x
+!def !x [ !def !y * * 1 [ a @p * * 1 b ] ] !x !show !y
+!edef !x * 1 [ a !iffalse b @p !else c !fi @q * 1 ] !show !x
+!edef !x [ a !delim b @p ; !unexpanded [ c @q ] ] !show !x
+!toks 0 [ a @p b @q ] !showthe !toks 0
+!toks 0 [ !iffalse a @p b !else c !fi ] !message [ !the !toks 0 ]
+!lowercase [ !def !x [ A @p B ] ] !show !x
+!setbox 0 !vbox [ !halign [ * & * !cr !iffalse a @p b !fi & !delim c @q ; !cr ] ]
+!setbox 0 !vbox [ !halign [ !delim a @p ; * & !iffalse @q !fi * !cr & !cr ] ]
+== run-names
+!hash
+!hash 1
+!hash !hash
+* !hash
+!hash * 1
+* * 1
+!open @i !close
+[ @i ]
+[ !open @i ] !close
+!myamp
+&
+!mycr
+!myfi
+!myelse
+!myor
+!myif @i !myfi
+!myif @i !myelse a !myfi
+!myiff @i !myelse b !myfi
+!mycase 1 _ @i !myor b !myfi
+!mypar
+!par
+!sp
+_
+!out
+!prot
+^
+^ @i ^
+== run-raw
+<2.fi_or_else>
+<3.fi_or_else>
+<4.fi_or_else>
+<14.if_test> @i <2.fi_or_else>
+<14.if_test> @i <3.fi_or_else> a !fi
+<15.if_test> @i <3.fi_or_else> b <2.fi_or_else>
+<15.if_test> @i !myelse b !fi
+<16.if_test> 1 _ @i <4.fi_or_else> b <2.fi_or_else>
+!iftrue @i <2.fi_or_else>
+<35.mac_param>
+<35.mac_param> 1
+<64.mac_param> 1
+<38.tab_mark>
+<123.left_brace> @i <125.right_brace>
+<65.left_brace> @i <66.right_brace>
+<32.spacer>
+<65.letter>
+<59.other_char>
+<59.letter>
+== run-active
+\let~=#
+\let~={
+\let~=}
+\let~=&
+\let~=\fi
+\let~=\else
+\let~=\or
+\let~=\iftrue
+\let~=\iffalse
+\let~=\par
+\let~=\undefined
+\def~{T}
+\outer\def~{T}
