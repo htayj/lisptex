@@ -114,7 +114,7 @@ status; a failed call leaves its error value on the stack."
          (base (- (lua:lua-get-top state) argument-count)))
     (lua:lua-push-ref state lua-traceback)
     (lua:lua-insert state base)
-    (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) argument-count 0 base)))
+    (let ((status (lua:lua-raw-pcall state argument-count 0 base)))
       (lua:lua-remove state base)
       (resume-pending-exit)
       status)))
@@ -289,7 +289,9 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
                           ((= cmd tk:+end-match-cmd+)
                            (when (zerop chr) (out-byte 45) (out-byte 62)))
                           (quiet)
-                          (t (out-esc "BAD"))))))))
+                          (t (let ((text (pr:internal-token-text (pr:printer-host printer)
+                                                                 cmd chr)))
+                               (when text (out-esc text))))))))))
     (coerce out 'octets)))
 
 ;;; What Lua prints for TeX to read (the spindles of ltexlib.c).
@@ -576,7 +578,7 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
          (handler-case (lua:lua-load-file state path)
            (lua:lua-condition (condition)
              (quit-startup "~A~%" (lua:lua-condition-message condition))))
-         (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) 0 0 0)))
+         (let ((status (lua:lua-raw-pcall state 0 0 0)))
            (resume-pending-exit)
            (unless (= status lua:+lua-ok+)
              (quit-startup "~A~%" (failure-text)))))
@@ -694,7 +696,7 @@ Returns T and the list, or NIL."
     (dolist (argument arguments)
       (push-lua-value state argument))
     (incf lua-active)
-    (let ((status (lua::%lua-pcall (lua:lua-state-ptr state)
+    (let ((status (lua:lua-raw-pcall state
                                    (+ argument-count (length arguments)) (length spec) 0)))
       (decf lua-active)
       (resume-pending-exit)

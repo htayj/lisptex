@@ -1,0 +1,48 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}\outputmode=1
+\pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\font\a=cmr10 \a
+\pagewidth=300pt \pageheight=200pt
+\directlua{
+local function w(...) texio.write_nl('log', table.concat({...}, ' ')) end
+local function try(name, f, ...) local ok, m = pcall(f, ...) w('TRY', name, tostring(ok), tostring(m)) end
+local a = pdf.immediateobj('<< /A 1 >>')
+local b = pdf.immediateobj('stream', 'abc def', '/B 2')
+local c = pdf.obj('<< /C 3 >>')
+local d = pdf.obj{type = 'stream', string = 'xyz', attr = '/D 4', immediate = true}
+local e = pdf.obj{type = 'raw', string = '[1 2 3]'}
+local f = pdf.reserveobj()
+local g = pdf.reserveobj('annot')
+pdf.immediateobj(f, '<< /F 6 >>')
+pdf.refobj(c) pdf.refobj(e)
+w('OBJ', a, b, c, d, e, f, g, pdf.getmaxobjnum(), pdf.maxobjnum())
+w('TYPE', tostring(pdf.objtype(a)), tostring(pdf.objtype(g)), tostring(pdf.objtype(999)), tostring(pdf.getobjtype(c)))
+w('LAST', pdf.getlastobj(), pdf.getlastannot(), pdf.getlastlink(), pdf.getretval())
+pdf.setcatalog('/PageMode /UseOutlines') pdf.setinfo('/Title (lua)') pdf.setnames('/N 1') pdf.settrailer('/T 2')
+pdf.setpageattributes('/PA 1') pdf.setpageresources('/PR 2') pdf.setpagesattributes('/PS 3')
+w('GET', pdf.getcatalog(), pdf.getinfo(), pdf.getnames(), pdf.gettrailer(), pdf.getpageattributes(), pdf.getpageresources(), pdf.getpagesattributes(), tostring(pdf.getxformattributes()))
+w('VAR', pdf.getcompresslevel(), pdf.getobjcompresslevel(), pdf.getdecimaldigits(), pdf.getmajorversion(), pdf.getminorversion(), pdf.getpkresolution())
+pdf.setcompresslevel(12) pdf.setdecimaldigits(3) pdf.setminorversion(7) pdf.setorigin(10, 20)
+w('VAR', pdf.getcompresslevel(), pdf.getdecimaldigits(), pdf.getminorversion(), pdf.getorigin())
+pdf.setcompresslevel(0) pdf.setorigin()
+pdf.setlinkmargin(65536) pdf.setdestmargin(2.6) pdf.setthreadmargin(3) pdf.setxformmargin(4)
+w('MARGIN', pdf.getlinkmargin(), pdf.getdestmargin(), pdf.getthreadmargin(), pdf.getxformmargin())
+w('FONT', tostring(pdf.getfontname(font.current())), tostring(pdf.getfontobjnum(font.current())), tostring(pdf.getfontsize(font.current())))
+w('DATE', pdf.getcreationdate(), tostring(pdf.getpageref(1)), tostring(pdf.hasmatrix()), pdf.getmatrix())
+w('POS', pdf.getpos()) w('HV', pdf.gethpos(), pdf.getvpos())
+w('STACK', pdf.newcolorstack('0 g 0 G', 'direct', true), pdf.newcolorstack('1 g'))
+w('NOF', pdf.getnofobjects())
+try('print0', pdf.print) try('print1', pdf.print, 'bad', 'x') try('print2', pdf.print, {})
+try('imm0', pdf.immediateobj) try('imm1', pdf.immediateobj, 'foo', 'x') try('imm2', pdf.immediateobj, a, 'x')
+try('obj0', pdf.obj) try('obj1', pdf.obj, {}) try('obj2', pdf.obj, {type = 'x'}) try('obj3', pdf.obj, {type = 'raw'})
+try('obj4', pdf.obj, {type = 'raw', string = 'a', attr = 'b'}) try('obj5', pdf.obj, 'file', 'nonexistent.xyz')
+try('ref0', pdf.refobj) try('ref1', pdf.refobj, 'a') try('res', pdf.reserveobj, 'x') try('reg', pdf.registerannot, 3)
+try('stack', pdf.newcolorstack, 3) try('stack2', pdf.newcolorstack, 'a', 'b')
+try('inc', pdf.includechar, font.current(), 65)
+}
+Hello \latelua{pdf.print('page', 'q 1 0 0 1 5 5 cm Q') pdf.print('0 g') pdf.print('direct', '1 w')
+ texio.write_nl('log', 'LATE '..table.concat({pdf.getpos()}, ' ')..' '..tostring(pdf.getpageref(1)))
+ pdf.refobj(3)} world
+\shipout\hbox{\box0 \a Hello}
+\directlua{texio.write_nl('log', 'AFTER '..tostring(pdf.getfontname(font.current()))..' '..tostring(pdf.getfontobjnum(font.current()))..' '..table.concat({pdf.getnofobjects()}, ' '))}
+\end

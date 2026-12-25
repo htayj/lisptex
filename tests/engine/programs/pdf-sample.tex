@@ -1,0 +1,24 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable horigin=1in \pdfvariable vorigin=1in
+\pagewidth=300pt \pageheight=200pt
+\font\f=cmr10 \font\g=cmti10 at 12pt \f
+\message{[\the\pdfvariable compresslevel,\the\pdfvariable horigin,\the\pdfvariable majorversion]}
+\pdfextension info{/Title (Test)}
+\pdfextension catalog{/PageMode /UseOutlines}
+\immediate\pdfextension obj{<< /A 1 >>}
+\message{[\pdffeedback lastobj]}
+\pdfextension obj stream attr{/X 2}{hello}
+\edef\x{\pdffeedback colorstackinit page direct{0 g 0 G}}
+\message{[\x,\pdffeedback creationdate,\pdffeedback fontsize\g]}
+\setbox1\hbox{\g form}
+\saveboxresource 1
+\shipout\vbox{\hbox{Hello \g World\pdfextension literal{q 1 0 0 RG Q}\pdfextension colorstack\x push{1 0 0 rg}red\pdfextension colorstack\x pop}
+ \hbox{\pdfextension refobj \numexpr\pdffeedback lastobj\relax\useboxresource\lastsavedboxresourceindex}
+ \hbox{\pdfextension dest name{a} xyz\pdfextension startlink width 20pt height 10pt depth 2pt attr{/Border [0 0 1]} goto name{a}link\pdfextension endlink}
+ \hbox{\pdfextension annot width 10pt height 10pt depth 0pt{/Subtype /Text /Contents (hi)}}
+ \hbox{\pdfextension save\pdfextension setmatrix{0 1 -1 0}\f rot\pdfextension restore}
+ \pdfextension outline goto name{a}{Title}
+ \hrule width 50pt height 2pt}
+\showbox1
+\end
