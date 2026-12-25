@@ -629,6 +629,11 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            :safer (safer-setting)
                            :debug-library (not (safer-setting))
                            :kpse-used t
+                           :command-filter
+                           (lambda (command)
+                             (multiple-value-bind (code safe)
+                                 (shell-command-permission (octets-string command))
+                               (values code (and safe (string-octets safe)))))
                            :startup-file (job-lua-init job)
                            :arguments (job-arguments job)
                            :script-index (job-script-index job))))
@@ -926,26 +931,33 @@ in single quotes, and the name of its program. NIL and the name for a quotation 
 (defun whitespace-char-p (char)
   (or (char= char #\Space) (<= 9 (char-code char) 13)))
 
+(defun shell-command-permission (command)
+  "shell_cmd_is_allowed: 0 if the program of COMMAND is not among shell_escape_commands, -1 for a
+quotation error, else 2 with the command line to run; and the name of the program."
+  (multiple-value-bind (safe name) (quote-shell-arguments command)
+    (let ((allowed (mapcar (lambda (entry) (string-trim " " entry))
+                           (uiop:split-string
+                            (or (kp:kpse-var-value kpse "shell_escape_commands") "")
+                            :separator ","))))
+      (cond ((or (string= name "") (not (member name allowed :test #'string=)))
+             (values 0 nil name))
+            ((null safe) (values -1 nil name))
+            (t (values 2 safe name))))))
+
 (defun allowed-shell-command (command)
   "runpopen's choice: the command line to hand to the shell, or NIL after its message on the
 standard error stream."
   (if (eq (shell-escape-setting) :unrestricted)
       command
-      (multiple-value-bind (safe name) (quote-shell-arguments command)
-        (let ((allowed (mapcar (lambda (entry) (string-trim " " entry))
-                               (uiop:split-string
-                                (or (kp:kpse-var-value kpse "shell_escape_commands") "")
-                                :separator ","))))
-          (cond ((or (string= name "") (not (member name allowed :test #'string=)))
-                 (format sb-sys:*stderr* "~%runpopen command not allowed: ~A~%" name)
-                 (finish-output sb-sys:*stderr*)
-                 nil)
-                ((null safe)
-                 (format sb-sys:*stderr* "~%runpopen quotation error in command line: ~A~%"
-                         command)
-                 (finish-output sb-sys:*stderr*)
-                 nil)
-                (t safe))))))
+      (multiple-value-bind (code safe name) (shell-command-permission command)
+        (case code
+          (2 safe)
+          (0 (format sb-sys:*stderr* "~%runpopen command not allowed: ~A~%" name)
+           (finish-output sb-sys:*stderr*)
+           nil)
+          (t (format sb-sys:*stderr* "~%runpopen quotation error in command line: ~A~%" command)
+           (finish-output sb-sys:*stderr*)
+           nil)))))
 
 (defun read-pipe (command)
   "What a pipe opened to read from COMMAND delivers, as octets; NIL if it may not run."
