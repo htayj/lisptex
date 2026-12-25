@@ -66,16 +66,8 @@
 
 ;;; Languages: the hyphenation module keeps its own copy of the \lccode table.
 
-(defun note-lc-code (code)
-  (setf (gethash code touched-lc-codes) t))
-
 (defun sync-lc-codes ()
-  (maphash (lambda (code present)
-             (declare (ignore present))
-             (let ((value (tb:lc-code eqtb code)))
-               (when (/= value (hy:get-lc-code code languages))
-                 (hy:set-lc-code code value languages))))
-           touched-lc-codes))
+  (tb:map-changed-lc-codes (lambda (code value) (hy:set-lc-code code value languages)) eqtb))
 
 (defun language-object (n)
   (sync-lc-codes)

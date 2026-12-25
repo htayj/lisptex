@@ -23,7 +23,7 @@
 
   +if-code+ 1 +fi-code+ 2 +else-code+ 3 +or-code+ 4
 
-  +token-backed-up+ 3 +token-inserted+ 4 +token-macro+ 5 +token-output-text+ 6
+  +token-parameter+ 0 +token-backed-up+ 3 +token-inserted+ 4 +token-macro+ 5 +token-output-text+ 6
   +token-every-par-text+ 7 +token-every-hbox-text+ 10 +token-every-vbox-text+ 11
   +token-every-job-text+ 12 +token-mark-text+ 14 +token-every-eof-text+ 15
   +token-write-text+ 16 +token-local-text+ 17
@@ -67,6 +67,40 @@
   (cur-if 0 :type fixnum)
   (line 0 :type fixnum))
 
+(defstruct (token-buffer (:constructor make-token-buffer ()))
+  (tokens (make-array 32 :element-type '(unsigned-byte 32)) :type tk:token-list)
+  (count 0 :type (integer 0 #.(ash most-positive-fixnum -2))))
+
+(defun grow-token-buffer (buffer)
+  (declare (type token-buffer buffer))
+  (let ((tokens (token-buffer-tokens buffer)))
+    (setf (token-buffer-tokens buffer)
+          (replace (make-array (* 2 (length tokens)) :element-type '(unsigned-byte 32)) tokens))))
+
+(declaim (inline store-token))
+(defun store-token (buffer token)
+  (declare (type token-buffer buffer) (type (unsigned-byte 32) token))
+  (let ((count (token-buffer-count buffer)))
+    (when (= count (length (token-buffer-tokens buffer)))
+      (grow-token-buffer buffer))
+    (setf (aref (token-buffer-tokens buffer) count) token
+          (token-buffer-count buffer) (1+ count))))
+
+(defun store-tokens (buffer tokens &optional (start 0) (stop (length tokens)))
+  (declare (type token-buffer buffer) (type tk:token-list tokens)
+           (type (integer 0 #.(ash most-positive-fixnum -2)) start stop))
+  (let ((end (+ (token-buffer-count buffer) (- stop start))))
+    (loop while (< (length (token-buffer-tokens buffer)) end)
+          do (grow-token-buffer buffer))
+    (replace (token-buffer-tokens buffer) tokens :start1 (token-buffer-count buffer)
+                                                 :start2 start :end2 stop)
+    (setf (token-buffer-count buffer) end)))
+
+(defun buffer-tokens (buffer &optional (start 0) (end (token-buffer-count buffer)))
+  (declare (type token-buffer buffer) (type fixnum start end))
+  (let ((result (make-array (- end start) :element-type '(unsigned-byte 32))))
+    (replace result (token-buffer-tokens buffer) :start2 start :end2 end)))
+
 (defclass environment (host pr:print-host) ()
   (:documentation "The object the table of equivalents and the tokenizer call back into."))
 
@@ -79,6 +113,15 @@
              collect `(define-symbol-macro ,name (,(intern (format nil "E-~A" name)) *e*)))))
 
 (defvar *e*)
+
+(defparameter *prim-keys*
+  (let ((keys (make-hash-table)))
+    (loop for (name command chr) in cm:*primitive-rows*
+          when (integerp chr)
+            do (setf (gethash (+ (ash command 32) chr) keys)
+                     (intern (string-upcase name) :keyword)))
+    keys)
+  "The primitive names as keywords, by command and character code.")
 
 (define-engine-state
   (eqtb nil)
@@ -99,6 +142,7 @@
   (warning-index 0 :type fixnum)
   (def-ref nil)
   (match-ref nil)
+  (spare-buffer nil :type (or null token-buffer))
   (long-state 0 :type fixnum)
   (cond-stack '() :type list)
   (if-limit 0 :type fixnum)
@@ -122,7 +166,7 @@
   (rng nil)
   (random-seed 0)
   (last-badness 0)
-  (prim-keys (make-hash-table))
+  (prim-keys *prim-keys* :type hash-table)
   (pseudo-files '())
   (set-box-allowed t)
   (stdin nil)
@@ -161,6 +205,7 @@
   (direct-callback-count 0 :type fixnum)
   (function-callback-count 0 :type fixnum)
   (nest (make-array 16 :adjustable t :fill-pointer 0))
+  (max-nest 0 :type fixnum)
   (cur-list nil)
   (font-table nil)
   (packer nil)
@@ -179,7 +224,6 @@
   (pdf-state nil)
   (last-line-fill nil)
   (just-box nil)
-  (touched-lc-codes (make-hash-table))
   (biggest-used-mark 0 :type fixnum)
   (node-library nil)
   (lang-binding nil)
@@ -187,6 +231,12 @@
   (pre-adjust-head nil))
 
 (declaim (type engine *e*))
+
+(defun take-token-buffer ()
+  "An empty buffer: the spare one, if nothing uses it. Its user gives it back in SPARE-BUFFER."
+  (let ((buffer (or (shiftf spare-buffer nil) (make-token-buffer))))
+    (setf (token-buffer-count buffer) 0)
+    buffer))
 
 (define-symbol-macro dead-cycles (pg:dead-cycles page-builder))
 (define-symbol-macro insert-penalties (pg:insert-penalties page-builder))
@@ -223,24 +273,6 @@
 (defun prim-key (cmd chr)
   "The primitive name bound to CMD and CHR, as a keyword; NIL if there is none."
   (values (gethash (+ (ash cmd 32) chr) prim-keys)))
-
-(defun initialize-prim-keys ()
-  (loop for (name command chr) in cm:*primitive-rows*
-        when (integerp chr)
-          do (setf (gethash (+ (ash command 32) chr) prim-keys)
-                   (intern (string-upcase name) :keyword))))
-
-(defun make-token-buffer ()
-  (make-array 32 :element-type '(unsigned-byte 32) :adjustable t :fill-pointer 0))
-
-(declaim (inline store-token))
-(defun store-token (buffer token)
-  (vector-push-extend token buffer))
-
-(defun buffer-tokens (buffer &optional (start 0))
-  (let ((result (make-array (- (length buffer) start) :element-type '(unsigned-byte 32))))
-    (replace result buffer :start2 start)
-    result))
 
 (defvar *empty-tokens* (make-array 0 :element-type '(unsigned-byte 32)))
 

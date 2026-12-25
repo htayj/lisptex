@@ -144,11 +144,13 @@
   (%with-state-registry-lock
     (remhash (cffi:pointer-address ptr) *state-registry*)))
 
-(defun %resolve-lua-state (raw-ptr)
+(sb-ext:defglobal **last-resolved-state** nil)
+
+(defun %find-lua-state (raw-ptr)
   (let ((found (%with-state-registry-lock
                  (gethash (cffi:pointer-address raw-ptr) *state-registry*))))
     (when found
-      (return-from %resolve-lua-state found))
+      (return-from %find-lua-state found))
     (%lua-rawgeti raw-ptr +lua-registryindex+ +lua-ridx-mainthread+)
     (let ((main-ptr (%lua-tothread raw-ptr -1)))
       (%lua-pop raw-ptr 1)
@@ -157,6 +159,16 @@
                             (gethash (cffi:pointer-address main-ptr) *state-registry*))))
           (when main-state
             (%make-lua-state :ptr raw-ptr :core (lua-state-core main-state))))))))
+
+(defun %resolve-lua-state (raw-ptr)
+  (let ((last **last-resolved-state**))
+    (if (and (lua-state-p last)
+             (cffi:pointer-eq raw-ptr (lua-state-ptr last))
+             (state-core-open-p (lua-state-core last)))
+        last
+        (let ((state (%find-lua-state raw-ptr)))
+          (when state (setf **last-resolved-state** state))
+          state))))
 
 (declaim (inline %state-ptr))
 (defun %state-ptr (state)
@@ -398,7 +410,8 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
         (unwind-protect
             ;; Call lua_close while state is still registered so __gc callbacks resolve cleanly.
             (%with-lua-float-modes (%lua-close main-ptr))
-          (setf (state-core-open-p core) nil)
+          (setf (state-core-open-p core) nil
+                **last-resolved-state** nil)
           (%unregister-state main-ptr)
           (%handle-table-clear (state-core-handles core))
           (%free-trampoline (shiftf (state-core-trampoline core) nil))

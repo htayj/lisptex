@@ -1,0 +1,78 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\%=14
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\def\run#1{#1}
+\def\say#1{\immediate\write16{#1}}
+\def\showm#1{\immediate\write16{[\meaning#1]}}
+\def\empty{}
+\def\delim#1;{[#1]}
+\def\undelim#1{[#1]}
+
+\let\myfi=\fi \let\myelse=\else \let\myor=\or
+\let\myif=\iftrue \let\myiff=\iffalse \let\myifcond=\ifcondition
+\run{\say{[\iffalse abc \myif def \myfi ghi \myelse OK1 \myfi]}}
+\run{\say{[\ifcase 2 abc \myor def \myor OK2 \myelse BAD \myfi]}}
+{\let\fi=\relax \run{\say{[\iffalse abc \fi def \myelse OK3 \myfi]}}}
+\run{\say{[\iffalse abc \myifcond def \myfi ghi \myelse OK4 \myfi]}}
+\run{\say{[\iffalse abc \unless\myif def \myfi ghi \myelse OK5 \myfi]}}
+
+\expandafter\def\expandafter\frelax\expandafter{\ifnum0=0\else\fi}
+\expandafter\def\expandafter\fprim\expandafter{\primitive\relax}
+\run{\say{\delim a\frelax b\fprim c;}}
+\run{\say{[\iffalse a\frelax b\fprim c\else OK6\fi]}}
+{\expandafter\let\csname\endcsname=#
+ \expandafter\def\expandafter\mk\expandafter{\expandafter\def\expandafter\na\expandafter#\expandafter1\expandafter{\expandafter x\csname\endcsname 1y}}
+ \mk \showm\na \say{\na{Q}}}
+{\expandafter\let\csname\endcsname=\fi
+ \expandafter\def\expandafter\sk\expandafter{\expandafter\iffalse\expandafter a\expandafter b\csname\endcsname OK7}
+ \say{[\sk]}}
+
+\def\parta{\delim abc} \def\partb{def;} \def\both{\parta\empty\partb}
+\say{\both} \say{\parta xyz;}
+\def\halfif{\iffalse abc}
+\say{[\halfif def\else OK8\fi]}
+\say{[\scantokens{\halfif def}\else OK9\fi]}
+\say{\scantokens{\parta}def;}
+{\everyeof={EOF;}\say{\scantokens{\parta}}}
+{\everyeof={\else EVEOF\fi}\say{[\scantokens{\halfif}]}}
+\scantokens{\halfif}
+\scantokens{\parta}
+
+\def\ten{abcdefghij}
+\edef\hundred{\ten\ten\ten\ten\ten\ten\ten\ten\ten\ten}
+\edef\fivehundred{\hundred\hundred\hundred\hundred\hundred}
+\expandafter\def\expandafter\longdef\expandafter{\fivehundred}
+\say{longdef-eq=\ifx\longdef\fivehundred YES\else NO\fi}
+\say{skip-long=[\expandafter\iffalse\fivehundred\else OK10\fi]}
+
+\def\out{}
+\def\longbraced{\undelim{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\par bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb}}
+\def\longskip{\iffalse aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\out bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\fi}
+\outer\def\out{}
+\longbraced \longskip
+
+{\tracingcommands=3 \tracingmacros=2 \tracingifs=1 \tracingonline=1
+ \run{\say{\delim abcdef;}}
+ \run{\def\td#1{abc#1def}}\say{\td{X}}
+ \run{\say{[\iffalse abcdef\iftrue ghijkl\fi mnop\else OK11\fi]}}}
+
+\directlua{
+  callback.register('input_level_string', function(n) return '[L' .. tostring(n) .. ']' end)
+}
+{\tracingmacros=2 \tracingonline=1 \def\wrap{\delim abc;} \wrap}
+\directlua{callback.register('input_level_string', nil)}
+
+\toks1={\def\rta{hello world}\say{[\iffalse skip me\else OK12\fi]}}
+\directlua{tex.runtoks(1)}
+\showm\rta
+
+\count0=12000
+\def\tailnext#1\fi{\fi#1}
+\def\tailclean#1;{%
+  \advance\count0 by -1
+  \ifnum\count0>0
+    \tailnext\tailclean abc;%
+  \fi
+}
+\tailclean xyz;
+\say{tail=\the\count0 max_in=\directlua{tex.sprint(status.max_in_stack)} max_param=\directlua{tex.sprint(status.max_param_stack)}}
+\end
