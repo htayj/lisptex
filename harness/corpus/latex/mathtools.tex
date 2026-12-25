@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{mathtools,amsthm,amssymb}
+\newtheorem{theorem}{Theorem}[section]\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}\newtheorem{definition}{Definition}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\DeclarePairedDelimiter\abs{\lvert}{\rvert}\DeclarePairedDelimiter\norm{\lVert}{\rVert}
+\mathtoolsset{showonlyrefs}
+\begin{document}
+\section{Theorems}
+\begin{definition}A \emph{norm} satisfies $\norm{x+y}\le\norm{x}+\norm{y}$.\end{definition}
+\begin{theorem}[Pythagoras]\label{thm}For a right triangle
+\begin{equation}\label{eq:p}a^2+b^2=c^2.\end{equation}\end{theorem}
+\begin{proof}By \eqref{eq:p} and theorem~\ref{thm}:
+\[\abs*{\frac{a}{b}}\coloneqq\smashoperator{\sum_{i\in\mathbb{N}}}x_i\xrightarrow[n\to\infty]{\text{limit}}0.\qedhere\]\end{proof}
+\begin{lemma}$\mathclap{\sum}$ and $\prescript{14}{6}{\mathrm{C}}$.\end{lemma}
+\begin{remark}Cases:\end{remark}
+\begin{align}f(x)&=\begin{dcases}\frac1x&x>0\\0&\text{otherwise}\end{dcases}\\
+A&=\begin{pmatrix*}[r]-1&2\\3&-4\end{pmatrix*}\qquad B=\begin{bsmallmatrix}a&b\\c&d\end{bsmallmatrix}\notag\\
+\shortintertext{and}
+x&\vcentcolon=\underbracket{a+b}_{\text{sum}}+\overbrace{c+d}^{\mathclap{\text{another sum}}}\label{eq:x}
+\end{align}
+See \eqref{eq:x}.
+\[y=\begin{multlined}[t]a+b+c\\+d+e\end{multlined}\]
+\begin{gather}a=b\\\cramped{x^2}\ne x^2\end{gather}
+\end{document}

@@ -1,0 +1,23 @@
+\documentclass{article}
+\usepackage[font=small,labelfont=bf,labelsep=endash,justification=centering]{caption}
+\usepackage{subcaption,float,rotating,pdflscape}
+\newfloat{program}{thp}{lop}\floatname{program}{Program}
+\captionsetup[table]{position=top,skip=4pt}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\begin{document}
+\listoffigures
+\begin{figure}[ht]\centering
+\begin{subfigure}{.4\textwidth}\centering\rule{2cm}{1cm}\caption{Left}\label{fig:a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}\centering\rule{1cm}{2cm}\caption{Right}\label{fig:b}\end{subfigure}
+\caption{Two subfigures with a caption that is long enough to take two lines when it is centred under the
+figures}\label{fig}\end{figure}
+\filler Figure~\ref{fig}, \subref{fig:a} and~\ref{fig:b}.
+\begin{table}[H]\caption{Here}\centering\begin{tabular}{cc}1&2\\3&4\end{tabular}\end{table}
+\begin{program}[H]\begin{verbatim}
+print("hello")
+\end{verbatim}\caption{A new float type}\end{program}
+\begin{figure}[H]\centering\rule{1cm}{1cm}\caption*{No number}\end{figure}
+\begin{sidewaystable}\centering\caption{Sideways}\begin{tabular}{lll}a&b&c\\d&e&f\end{tabular}\end{sidewaystable}
+\begin{landscape}\filler\captionof{figure}{In landscape}\end{landscape}
+\filler\begin{turn}{30}Turned\end{turn} \rotatebox{90}{rotated}
+\end{document}

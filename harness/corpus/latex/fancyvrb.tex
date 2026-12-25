@@ -1,0 +1,36 @@
+\documentclass{article}
+\usepackage{fancyvrb,upquote,xcolor}
+\DefineVerbatimEnvironment{code}{Verbatim}{numbers=left,frame=lines,fontsize=\small,label=code}
+\DefineShortVerb{\|}
+\begin{document}
+Short |verb_atim %$#| text and \Verb+more{}+.
+\begin{Verbatim}[frame=single,rulecolor=\color{blue},framesep=3mm,xleftmargin=1cm]
+First 'line' `quoted`
+  indented	tab
+\end{Verbatim}
+\begin{code}
+for (i = 0; i < n; i++)
+    sum += a[i];
+\end{code}
+\begin{Verbatim}[commandchars=\\\{\},gobble=2,firstline=2,lastline=3,numbers=right,stepnumber=1]
+  skipped
+  \textbf{bold} and \textcolor{red}{red}
+  third
+  skipped
+\end{Verbatim}
+\begin{SaveVerbatim}{saved}
+saved text
+\end{SaveVerbatim}
+\fbox{\BUseVerbatim{saved}} \UseVerbatim{saved}
+\begin{BVerbatim}[baseline=t]
+boxed
+lines
+\end{BVerbatim}
+\begin{verbatim*}
+visible spaces here
+\end{verbatim*}
+\begin{VerbatimOut}{main.out}
+written to a file
+\end{VerbatimOut}
+\VerbatimInput[frame=leftline]{main.out}
+\end{document}

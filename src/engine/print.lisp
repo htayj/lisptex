@@ -93,10 +93,16 @@
 
 (defun print-meaning ()
   (print-cmd-chr cur-cmd cur-chr)
-  (when (>= cur-cmd +call-cmd+)
-    (print-char 58)
-    (print-ln)
-    (token-show cur-chr)))
+  (cond ((>= cur-cmd +call-cmd+)
+         (print-char 58)
+         (print-ln)
+         (token-show cur-chr))
+        ((and (= cur-cmd +top-bot-mark-cmd+) (< cur-chr 5))
+         (print-char 58)
+         (print-ln)
+         (token-show (mark-tokens (ecase cur-chr
+                                    (0 :top) (1 :first) (2 :bot) (3 :split-first) (4 :split-bot))
+                                  0)))))
 
 (defun print-if-line (line)
   (when (/= line 0)
@@ -124,12 +130,18 @@
 (defun limited-token-text (tokens limit)
   "The text show_token_list prints for TOKENS when it stops at LIMIT characters, and whether it
 stopped. The tally of the printer does not count what goes to a string, so the prefixes are
-measured here."
-  (let ((count (length tokens)))
+measured here; the arrow that ends the parameters is a tprint, which the tally leaves out."
+  (let ((count (length tokens))
+        (arrow (position-if (lambda (token)
+                              (and (not (tk:cs-token-p token))
+                                   (= (tk:token-cmd token) tk:+end-match-cmd+)
+                                   (zerop (tk:token-chr token))))
+                            tokens)))
     (loop for shown from 0
           for octets = (with-new-string () (show-token-list tokens 0 shown))
+          for tally = (- (length octets) (if (and arrow (> shown arrow)) 2 0))
           do (cond ((= shown count) (return (values (octets-string octets) nil)))
-                   ((>= (length octets) limit) (return (values (octets-string octets) t)))))))
+                   ((>= tally limit) (return (values (octets-string octets) t)))))))
 
 (defmethod host-print-token-list ((host environment) value limit stream)
   (when value

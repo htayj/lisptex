@@ -1,0 +1,12 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\directlua{function attrs(b) local t = {} for n in node.traverse(tex.box[b].head) do t[\string#t + 1] = node.type(n.id) .. ":" .. tostring(node.has_attribute(n, 1)) .. ":" .. tostring(node.has_attribute(n, 2)) end show(table.concat(t, " ")) end}
+\attribute1=5
+\setbox0\hbox{\vrule\directlua{tex.setattribute(1, 7)}\vrule\directlua{tex.attribute[2] = 3}\vrule
+  \directlua{tex.setattribute("global", 1, -0x7FFFFFFF)}\vrule\kern1pt
+  {\directlua{tex.setattribute(2, 9)}\vrule}\vrule\directlua{tex.set("attribute", 2, 4)}\vrule}
+\directlua{attrs(0)}
+\setbox0\hbox{\vrule\directlua{tex.attribute[1] = 1 tex.attribute[2] = -0x7FFFFFFF}\penalty0\vrule}
+\directlua{attrs(0) show(tex.attribute[1], tex.getattribute(2))}
+\end

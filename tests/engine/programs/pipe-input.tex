@@ -1,0 +1,10 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\def\try#1{\openin3=#1 \ifeof3 \message{[closed]}\else\read3 to\line \message{[\meaning\line]}\fi\closein3 }
+\try{"|kpsewhich plain.tex"}
+\try{"|kpsewhich   plain.tex  etex.src"}
+\try{"|kpsewhich 'plain.tex'"}
+\try{"|ls"}
+\try{"|kpsewhich nosuchfile.tex; ls"}
+\try{|kpsewhich}
+\message{(}\input "|kpsewhich --var-value=nosuchvariable" \message{)}
+\end

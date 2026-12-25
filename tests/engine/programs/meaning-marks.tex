@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\message{[\meaning\topmark][\meaning\firstmark][\meaning\botmark][\meaning\splitfirstmark][\meaning\splitbotmark][\meaning\topmarks][\meaning\botmarks]}
+\output={\message{[\meaning\topmark][\meaning\firstmark][\meaning\botmark][\meaning\firstmarks][\meaning\splitbotmark]}\show\botmark \setbox0\box255 \deadcycles=0 }
+\vsize=30pt
+\hrule height 10pt \mark{one \relax#} \hrule height 10pt \marks3{three}\mark{two}\penalty-10000
+\hrule height 10pt \mark{later}\penalty-10000
+\setbox1\vbox{\hrule height 10pt \mark{s1}\hrule height 10pt \mark{s2}\hrule height 10pt}
+\setbox2\vsplit1 to 20pt
+\message{[\meaning\splitfirstmark][\meaning\splitbotmark][\meaning\topmark]}
+\end

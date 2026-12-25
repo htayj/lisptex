@@ -179,6 +179,7 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
                (dolist (code codes)
                  (store-token buffer (if (= code 32) +space-token+ (+ code +other-token+))))))
             (t
+             (check-file-levels)
              (tk:push-file in (tk:make-pseudo-file (list line)) :kind :read :name (1+ m))
              (loop
                (get-token)

@@ -1,0 +1,13 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\directlua{show(os.execute())
+show(os.execute("kpsewhich --var-value=nosuchvariable"))
+show(os.execute("kpsewhich  \string"--var-value=nosuch variable\string" "))
+show(os.execute("ls"))
+show(os.execute("kpsewhich 'x'"))
+show(os.execute("kpsewhich nosuchfile.tex; ls"))
+local f, m = io.popen("kpsewhich plain.tex") show(f and f:read("a"), m) if f then f:close() end
+show(io.popen("ls"))
+show(os.spawn("kpsewhich --var-value=nosuchvariable"), os.spawn("ls"))}
+\end

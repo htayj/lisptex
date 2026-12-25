@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,dcolumn,array}
+\newcolumntype{d}[1]{D{.}{.}{#1}}
+\begin{document}
+\begin{table}[ht]\centering\caption{Rules of three weights}\label{tab:rules}
+\begin{tabular}{@{}llr@{}}\toprule
+\multicolumn{2}{c}{Item}\\\cmidrule(r){1-2}
+Animal&Description&Price (\$)\\\midrule
+Gnat&per gram&13.65\\&each&0.01\\\addlinespace Gnu&stuffed&92.50\\Emu&stuffed&33.33\\
+\specialrule{1pt}{2pt}{2pt}Armadillo&frozen&8.99\\\bottomrule\end{tabular}\end{table}
+Table~\ref{tab:rules} on page~\pageref{tab:rules}.
+
+\noindent\begin{tabularx}{\linewidth}{>{\bfseries}lXd{3.2}>{\raggedleft\arraybackslash}p{2cm}}\toprule
+Key&Text&\multicolumn{1}{c}{Value}&Note\\\midrule
+a&A cell whose text is long enough to be broken into more than one line of the table&3.14&right\\
+\rowcolor{yellow!30}b&Short&12.5&ragged\\
+c&\cellcolor[gray]{.8}Grey&100.25&\textcolor{red}{red}\\\bottomrule\end{tabularx}
+
+\medskip\rowcolors{2}{blue!10}{white}
+\begin{tabular}{|c|c|c|}\hline\rowcolor{blue!40}1&2&3\\4&5&6\\7&8&9\\10&11&12\\\hline\end{tabular}
+\qquad{\setlength\heavyrulewidth{2pt}\setlength\aboverulesep{1ex}%
+\begin{tabular}{cc}\toprule x&y\\\cmidrule(lr){1-1}\cmidrule(lr){2-2}1&2\\\bottomrule\end{tabular}}
+\end{document}
