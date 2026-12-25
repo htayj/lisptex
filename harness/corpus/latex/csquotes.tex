@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage[french,ngerman,english]{babel}
+\usepackage[autostyle=true]{csquotes}
+\MakeOuterQuote{"}
+\begin{document}
+\section{English Quotes}
+She said, "This is an outer quote with \enquote{an inner quote} inside."
+A formal quote: \textquote[Knuth]{Premature optimization is the root of all evil.}
+
+\blockquote[Lamport]{%
+  A longer block quotation that exceeds the threshold length so that csquotes switches from
+  inline quotation to a displayed block environment automatically in the output document.}
+
+\section{German and French}
+\selectlanguage{ngerman}
+Er sagte: \enquote{Ein deutsches Zitat mit \enquote{innerem Zitat} darin.}
+\foreignquote{french}{Un exemple français avec \enquote{citation imbriquée}.}
+
+\selectlanguage{french}
+Elle répond : \enquote{Voici une citation française avec \enquote{un second niveau} !}
+\begin{displayquote}
+Une citation en bloc dans le style typographique français.
+\end{displayquote}
+\end{document}

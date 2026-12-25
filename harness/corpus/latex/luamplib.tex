@@ -1,0 +1,61 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{luamplib}
+\mplibtextextlabel{enable}
+\mplibnumbersystem{double}
+\mplibcodeinherit{enable}
+\directlua{
+  function mp_wave(n)
+    local out = {}
+    for i = 0, n do
+      local x = i / n * 4
+      local y = math.exp(-0.35 * x) * math.cos(2 * math.pi * x / 1.6)
+      table.insert(out, string.format("(\csstring\%.4f*u, \csstring\%.4f*v)", x, y))
+    end
+    return table.concat(out, "..")
+  end
+}
+\everymplib{beginfig(0);}
+\everyendmplib{endfig;}
+\begin{document}
+\section{Geometric Construction}
+\begin{mplibcode}
+  u := 1.2cm;
+  pair A, B, C, M;
+  A := (0, 0); B := (3u, 0); C := (1.1u, 2.2u);
+  M := 0.5[B, C];
+  fill A--B--C--cycle withcolor (0.88, 0.93, 1.0);
+  draw A--B--C--cycle withpen pencircle scaled 1pt;
+  draw A--M dashed evenly withcolor (0.7, 0.1, 0.1);
+  path arc;
+  arc := fullcircle scaled 1.1u shifted A cutbefore (A--B) cutafter (A--C);
+  draw arc withcolor (0.1, 0.5, 0.2);
+  dotlabel.llft("$A$", A);
+  dotlabel.lrt("$B$", B);
+  dotlabel.top("$C$", C);
+  dotlabel.urt("$M$", M);
+  label.urt("$\theta$", A + (0.65u, 0.22u));
+\end{mplibcode}
+
+\section{Computed Plot with Lua Data}
+\begin{mplibcode}
+  u := 2.4cm; v := 1.8cm;
+  drawarrow (-0.2u, 0)--(4.3u, 0);
+  drawarrow (0, -1.2v)--(0, 1.3v);
+  for k = 1 upto 4:
+    draw (k*u, -2pt)--(k*u, 2pt);
+    label.bot("$" & decimal(k) & "$", (k*u, -3pt));
+  endfor
+  path env;
+  env := for i = 0 upto 40:
+    hide(x := i * 0.1) (x*u, mexp(-0.35 * x * 256) * v)
+    if i < 40: .. fi
+  endfor;
+  draw env dashed withdots withcolor (0.5, 0.5, 0.5);
+  path wave;
+  wave := runscript("return mp_wave(48)");
+  draw wave withpen pencircle scaled 1.2pt withcolor (0.1, 0.25, 0.75);
+  label.rt("$t$", (4.3u, 0));
+  label.top("$e^{-0.35t}\cos(\omega t)$", (2.0u, 1.15v));
+\end{mplibcode}
+\end{document}

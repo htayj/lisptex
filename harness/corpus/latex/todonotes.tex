@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage{todonotes}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\begin{document}
+\listoftodos
+\section{Draft Notes}
+\filler\todo{Check citation year.}\filler\todo[color=green!30]{Verify the constant.}
+
+\todo[inline,color=blue!15]{An inline note spanning the text width with detailed editorial remarks.}
+
+\filler\todo[fancyline,color=red!25]{Margin note with fancy connector.}\filler
+
+\missingfigure[figwidth=6cm,figheight=2.5cm]{Placeholder for experimental plot}
+
+\newpage
+\section{Second Page}
+\filler\todo[noline]{No connecting line on page two.}\filler
+\end{document}

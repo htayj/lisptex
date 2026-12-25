@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\titleformat{\section}[frame]
+  {\normalfont\sffamily\bfseries\color{blue!70!black}}
+  {\filright\footnotesize\enspace SECTION \thesection\enspace}
+  {6pt}
+  {\Large\filcenter}
+\titleformat{\subsection}[hang]
+  {\normalfont\sffamily\bfseries\large\color{red!60!black}}
+  {\thesubsection}{0.75em}{}[\titlerule]
+\titlespacing*{\subsection}{0pt}{14pt plus 4pt minus 2pt}{6pt}
+\titlecontents{section}[1.5em]{\addvspace{4pt}\bfseries}{\contentslabel{1.5em}}{}{\titlerule*[0.5pc]{.}\contentspage}
+\begin{document}
+\tableofcontents
+\section{Framed Section}
+Body text beneath a framed section heading with custom typography and spacing.
+\subsection{Ruled Subsection}
+Text below a subsection with a full-width rule underneath the title.
+\subsubsection{Default Subsubsection}
+More text in a deeper level.
+\section{Second Section}
+\subsection{Another Subsection}
+Closing paragraph for the custom table of contents.
+\end{document}

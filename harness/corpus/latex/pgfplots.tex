@@ -1,0 +1,62 @@
+\documentclass{article}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.18,lua backend=true}
+\directlua{
+  local nl = string.char(10)
+  local f = assert(io.open("lissajous.dat", "w"))
+  f:write("x y" .. nl)
+  for i = 0, 24 do
+    local t = i * math.pi / 12
+    f:write(string.format("\csstring\%.4f \csstring\%.4f", math.sin(t) * 2.5 + 3, math.sin(2 * t) * 0.6) .. nl)
+  end
+  f:close()
+}
+\pgfplotstableread[row sep=\\]{
+x y err\\
+0 0.10 0.05\\
+1 0.85 0.08\\
+2 0.90 0.10\\
+3 0.15 0.06\\
+4 -0.75 0.09\\
+5 -0.95 0.07\\
+6 -0.25 0.05\\
+}\measured
+\begin{document}
+\section{Analytic and Lua-Computed Curves}
+\begin{tikzpicture}
+\begin{axis}[
+  width=11cm, height=5.5cm,
+  xlabel={$x$}, ylabel={$y$},
+  grid=both, legend pos=south west,
+  title={Damped Oscillation and Measured Points}
+]
+\addplot[blue,thick,domain=0:6,samples=60] {exp(-x/4)*sin(deg(x))};
+\addlegendentry{$e^{-x/4}\sin x$}
+\addplot[red,only marks,mark=*,error bars/.cd,y dir=both,y explicit]
+  table[x=x,y=y,y error=err]{\measured};
+\addlegendentry{Measured}
+\addplot[green!50!black,dashed,thick] table {lissajous.dat};
+\addlegendentry{Lua curve}
+\end{axis}
+\end{tikzpicture}
+
+\section{Surface Plot and Derived Table}
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=5.5cm,view={45}{35},colormap/viridis,colorbar,xlabel=$u$,ylabel=$v$]
+\addplot3[surf,samples=11,domain=-2:2] {exp(-(x^2+y^2)/2)};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\pgfplotstabletypeset[
+  create on use/sq/.style={create col/expr={\thisrow{y}*\thisrow{y}}},
+  columns={x,y,err,sq},
+  columns/x/.style={column name=$x$},
+  columns/y/.style={column name=$y$,fixed,precision=2},
+  columns/err/.style={column name=$\sigma$,fixed,precision=2},
+  columns/sq/.style={column name=$y^2$,fixed,precision=3},
+  every head row/.style={before row=\toprule,after row=\midrule},
+  every last row/.style={after row=\bottomrule}
+]{\measured}
+\end{document}

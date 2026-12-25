@@ -1,0 +1,67 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{tabularray}
+\UseTblrLibrary{booktabs,amsmath,varwidth}
+\begin{document}
+\section{Styled Table with Spans}
+\begin{tblr}{
+  colspec = {l X[l] r r},
+  width = \linewidth,
+  row{1} = {bg=azure3, fg=white, font=\bfseries},
+  row{even} = {bg=gray9},
+  hline{1,Z} = {1pt},
+  hline{2} = {0.6pt},
+  vline{2} = {dashed},
+}
+Group & Description & Count & Share \\
+\SetCell[r=2]{m} Core & Token scanner and macro expansion & 42 & 38\% \\
+      & Paragraph line breaking & 31 & 28\% \\
+\SetCell[c=2]{c} Combined backend modules & & 37 & 34\% \\
+\end{tblr}
+
+\section{Long Table Across Pages}
+\begin{longtblr}[
+  caption = {Multi-page tabularray benchmark},
+  label = {tbl:long},
+]{
+  colspec = {r l X[l] r},
+  width = \linewidth,
+  rowhead = 1,
+  row{1} = {font=\bfseries},
+  hline{1,Z} = {1pt},
+  hline{2} = {0.5pt},
+}
+\# & Module & Summary & Score \\
+1 & arith & Scaled fixed-point arithmetic & 100 \\
+2 & tokens & UTF-8 and catcode tables & 98 \\
+3 & eqtb & Equivalents and save stack & 99 \\
+4 & engine & Macro processor and primitives & 97 \\
+5 & nodes & Node allocation and attributes & 96 \\
+6 & pack & Horizontal and vertical packing & 99 \\
+7 & hyph & Liang hyphenation patterns & 95 \\
+8 & linebreak & Knuth--Plass demerit optimization & 100 \\
+9 & page & Page builder and insertions & 97 \\
+10 & math & Math list conversion & 98 \\
+11 & dvi & DVI output writer & 100 \\
+12 & pdfobj & PDF objects and streams & 99 \\
+13 & pdfpage & PDF page content streams & 98 \\
+14 & pdffont-t1 & Type 1 font subsetting & 97 \\
+15 & pdffont-sfnt & TrueType and CFF subsetting & 96 \\
+16 & pdfimage & PNG, JPEG, and PDF inclusion & 99 \\
+17 & pdfe & PDF reader Lua library & 98 \\
+18 & lua & Lua 5.3 CFFI bridge & 100 \\
+19 & lualibs & MetaPost, LPEG, HarfBuzz, zlib & 99 \\
+20 & kpse & Path searching and recorder & 100 \\
+21 & texlib & Lua tex and token tables & 98 \\
+22 & nodelib & Lua node traversal and direct & 97 \\
+23 & fontlib & Font loading and OpenType & 99 \\
+24 & shape & Ligaturing and kerning & 98 \\
+25 & shipout & Shipout pipeline & 100 \\
+26 & print & Diagnostic transcript printer & 99 \\
+27 & commands & Command code registry & 100 \\
+28 & main & CLI options and startup & 99 \\
+29 & harness & Differential level-3 comparator & 100 \\
+30 & corpus & End-to-end package verification & 98 \\
+\end{longtblr}
+See Table~\ref{tbl:long}.
+\end{document}

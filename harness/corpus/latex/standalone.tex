@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage[subpreambles=true]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\section{Included Standalone Graphic}
+The diagram in Figure~\ref{fig:pipe} is loaded from a standalone source file whose preamble
+is stripped automatically.
+
+\begin{figure}[ht]\centering
+  \includestandalone[width=0.75\textwidth]{standalone-fig}
+  \caption{Pipeline included via \texttt{standalone}.}\label{fig:pipe}
+\end{figure}
+\end{document}
