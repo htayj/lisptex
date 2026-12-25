@@ -467,6 +467,12 @@ killed run where it was.")
             (values outcome comparison))))
       verdict))
 
+(defun otf-shard ()
+  "LISPTEX_OTF_SHARD, a number added to the seed: a long family runs as several shorter runs with
+different programs."
+  (let ((text (uiop:getenvp "LISPTEX_OTF_SHARD")))
+    (if text (parse-integer text) 0)))
+
 (defmacro define-otf-family (name render &optional (verdict '#'otf-verdict))
   `(define-test ,name
      :parent parity
@@ -474,10 +480,11 @@ killed run where it was.")
                  (not (member ,(string name) *only-families* :test #'string=)))
             (skip "not among LISPTEX_ENGINE_FAMILIES"))
            ((and (engines-available-p) (otf-format-ready-p))
-            (is = 0 (tally-diverged
-                     (check-generated ',name (generator (otf-atoms))
-                                      (lambda (parts) (,render (apply #'append parts)))
-                                      (traced ',name ,verdict)))))
+            (let ((*seed* (+ *seed* (otf-shard))))
+              (is = 0 (tally-diverged
+                       (check-generated ',name (generator (otf-atoms))
+                                        (lambda (parts) (,render (apply #'append parts)))
+                                        (traced ',name ,verdict))))))
            (t (skip "luatex or build/lisptex is not available, or no format was dumped")))))
 
 (defparameter *text-sections*
