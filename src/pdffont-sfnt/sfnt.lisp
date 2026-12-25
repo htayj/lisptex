@@ -125,7 +125,7 @@
   (declare (type sfnt-font sfont) (type string tag))
   (let ((tab (sfnt-find-table sfont tag)))
     (unless tab
-      (error 'sfnt-parse-error :message (format nil "SFNT table '~A' not found" tag)))
+      (error 'sfnt-missing-table :message (format nil "~A table not found" tag)))
     (if (sfnt-table-data tab)
         (sfnt-table-data tab)
         (let* ((off (sfnt-table-offset tab))
