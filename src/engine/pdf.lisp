@@ -87,6 +87,17 @@ the first image is made, whichever comes first."
         ((typep tokens '(array (unsigned-byte 32) (*))) (tokenlist-to-cstring tokens t))
         (t tokens)))
 
+(defmethod pb:tokens-octets ((host engine-ship-host) (reference integer))
+  "lua_pdf_literal: the data of a literal made in Lua is a registry reference to a string."
+  (let ((state lua-state))
+    (lua:lua-check-stack state 1)
+    (lua:lua-push-raw-ref state reference)
+    (prog1 (or (lua:lua-to-bytes state -1)
+               (let ((text (and (lua:lua-number-p state -1)
+                                (lua:lua-to-string state -1 :coerce t :encoding :latin-1))))
+                 (map '(vector (unsigned-byte 8)) #'char-code (or text ""))))
+      (lua:lua-pop state 1))))
+
 (defun start-time ()
   "get_start_time: seconds since 1970, from SOURCE_DATE_EPOCH if that is set."
   (or (pdf-start-time pdf-state)
@@ -264,6 +275,11 @@ this is the banner of the pinned TeX Live binary and not our own."
     (setf (pb::font-details-design-size details) (lisptex.fonts:font-design-size font)
           (pb::font-details-last-code details) (lisptex.fonts:font-ec font))
     details))
+
+(defmethod pb:marked-characters ((host engine-ship-host) font)
+  (let ((font (fl::existing-font font-table font)))
+    (loop for code being the hash-keys of (lisptex.fonts:font-chars font) using (hash-value char)
+          when (lisptex.fonts:char-info-used char) collect code)))
 
 ;;; Callbacks
 

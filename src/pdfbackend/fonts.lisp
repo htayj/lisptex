@@ -449,8 +449,14 @@ font with the object lacks are lost."
            (write-type3-font backend use nil))
           (t (prepare-simple-font backend use)))))
 
+(defun include-marked-characters (backend)
+  (dolist (use (sorted-uses backend))
+    (dolist (code (marked-characters (backend-host backend) (font-use-number use)))
+      (mark-char use code))))
+
 (defun write-fonts (backend)
   (with-backend (document) backend
+    (include-marked-characters backend)
     (merge-used-chars backend)
     (when (announce-characters backend) (merge-used-chars backend))
     (merge-font-attributes backend)
