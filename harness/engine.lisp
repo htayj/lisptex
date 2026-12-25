@@ -36,15 +36,18 @@ With a PRELUDE there is no format file: INITEX reads those commands before the d
   "The TeX Live package that owns a format file.")
 
 (defun format-dump-environment (file)
-  "What INITEX needs in its environment to dump the format FILE from the files the reference's
-format was dumped from: LISPTEX_FORMAT_TREES lists PACKAGE=TREE entries, separated by colons."
+  "What INITEX needs in its environment to dump the format FILE as the reference's format was
+dumped: from the same files, as LISPTEX_FORMAT_TREES lists PACKAGE=TREE entries separated by
+colons, and at the same time, LISPTEX_FORMAT_EPOCH."
   (let* ((package (cdr (assoc file *format-packages* :test #'string=)))
          (prefix (and package (concatenate 'string package "=")))
          (entry (and prefix
                      (find-if (lambda (entry) (uiop:string-prefix-p prefix entry))
                               (uiop:split-string (or (uiop:getenvp "LISPTEX_FORMAT_TREES") "")
                                                  :separator ":")))))
-    (and entry (list (concatenate 'string "TEXMFDIST=" (subseq entry (length prefix)))))))
+    (append (and entry (list (concatenate 'string "TEXMFDIST=" (subseq entry (length prefix)))))
+            (let ((epoch (uiop:getenvp "LISPTEX_FORMAT_EPOCH")))
+              (and epoch (list (concatenate 'string "SOURCE_DATE_EPOCH=" epoch)))))))
 
 (define-condition engine-not-found (error)
   ((engine :initarg :engine :reader missing-engine))

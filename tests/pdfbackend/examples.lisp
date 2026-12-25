@@ -299,6 +299,20 @@ draws the same pixels for both."
                        do (same-p (list :compress-level level :minor-version 7) '()
                                   (pdf-page (append (text "BACE" 7) (text "Hello")))))))))
 
+(p:define-test wide-font-opening-an-object-stream
+  (let ((path (find-tex-file "lmroman10-regular.otf")))
+    (if (null path)
+        (p:skip "not installed" (p:true path))
+        (let ((*extra-fonts*
+                (list (wide-font 7 :opentype path "LMRoman10-Regular" '(1 5 6 7 20 33)))))
+          (loop for count from 90 to 101
+                do (same-p '(:minor-version 5 :object-compress-level 2) '()
+                           (pdf-page (append (text "BACE" 7)
+                                             (loop for n below count
+                                                   collect (marker "destination" "r" "r" "r" 1
+                                                                   (format nil "d~d" n)
+                                                                   0 0 0))))))))))
+
 (p:define-test unusual-page-boxes
   (loop with source = '(:pdf :pages ((:media (0 0 200 100) :crop (5 5 150 90) :bleed (6 6 140 80)
                                       :trim (7 7 130 70) :art (8 8 120 60))))
