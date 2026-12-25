@@ -476,12 +476,16 @@ keeps what Lua gives it when the group ends."
           ((string= name "luatex") :luatex))))
 
 (defun hash-names ()
-  (let ((names '()))
-    (maphash (lambda (name id)
-               (declare (ignore id))
-               (unless (tb:active-name-p name) (push name names)))
+  "Every name of the hash as tex_hashpairs walks it: by hash value, and within one value in the
+order of entry, which is the order of the locations."
+  (let ((entries '()))
+    (maphash (lambda (name location)
+               (push (list* (tb::compute-hash name) location name) entries))
              (tb::%ids eqtb))
-    (coerce (sort names #'string<) 'vector)))
+    (map 'vector #'cddr
+         (sort entries (lambda (a b)
+                         (or (< (car a) (car b))
+                             (and (= (car a) (car b)) (< (cadr a) (cadr b)))))))))
 
 ;;; The semantic nest: the M1 engine has its outer level only.
 
@@ -541,6 +545,8 @@ keeps what Lua gives it when the group ends."
           ((string= name "hold_head") (detached (nd:node-next (pg:hold-head builder))))
           ((string= name "adjust_head") (detached (nd:node-next adjust-head)))
           ((string= name "pre_adjust_head") (detached (nd:node-next pre-adjust-head)))
+          ((string= name "align_head")
+           (and cur-alignment (detached (al-first-glue cur-alignment))))
           ((string= name "best_page_break") (pg:best-page-break builder))
           ((string= name "least_page_cost") (pg:least-page-cost builder))
           ((string= name "best_size") (pg:best-size builder))
@@ -581,7 +587,9 @@ keeps what Lua gives it when the group ends."
                 (setf (nd:node-next (pg:hold-head builder)) node))
                ((string= name "adjust_head") (setf (nd:node-next adjust-head) node))
                ((string= name "pre_adjust_head")
-                (setf (nd:node-next pre-adjust-head) node))))))
+                (setf (nd:node-next pre-adjust-head) node))
+               ((string= name "align_head")
+                (when cur-alignment (setf (al-first-glue cur-alignment) node)))))))
     nil))
 
 ;;; The table of primitives for tex.lua.

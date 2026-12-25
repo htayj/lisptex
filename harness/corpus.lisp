@@ -83,13 +83,13 @@
   (first (sort (mapcar #'result-verdict results) #'>
                :key (lambda (verdict) (position verdict *verdicts*)))))
 
-(defun compare-document (document level &key reference subject cache accept limit)
+(defun compare-document (document level &key reference subject cache accept limit keep)
   "Compare the runs of DOCUMENT. It is broken, whatever the comparison says, if the reference itself
 reports an error; an .lvt file may do so."
   (let* ((level (or level (document-level document)))
          (comparison (apply #'compare (document-path document)
                             :reference reference :subject subject :cache cache :accept accept
-                            (document-options document level)))
+                            :keep keep (document-options document level)))
          (worst (worst-verdict (comparison-results comparison)))
          (broken-p (and (not (test-file-p document))
                         (not (eql 0 (run-code (comparison-reference comparison)))))))
@@ -102,10 +102,17 @@ reports an error; an .lvt file may do so."
                     ((clean-p comparison) "clean")
                     (t "different"))
      :divergences (mapcar #'divergence-artifact (comparison-divergences comparison))
-     :report (if (and (clean-p comparison) (member worst '(nil :identical)))
-                 ""
-                 (with-output-to-string (stream)
-                   (report-comparison comparison :stream stream :limit limit))))))
+     :report (concatenate
+              'string
+              (if (and (clean-p comparison) (member worst '(nil :identical)))
+                  ""
+                  (with-output-to-string (stream)
+                    (report-comparison comparison :stream stream :limit limit)))
+              (if keep
+                  (format nil "kept ~A~%     ~A~%"
+                          (run-directory (comparison-reference comparison))
+                          (run-directory (comparison-subject comparison)))
+                  "")))))
 
 (defun run-document (document level &key reference cache &allow-other-keys)
   "Only run the reference. An .lvt file has to reach its \\END, any other document must end with 0."
@@ -230,6 +237,7 @@ and lisptex and compare them. Auxiliary files are made stable first, by up to 6 
    --summary=FILE       JSON summary; default build/corpus-summary.json
    --quiet              no reports about differences, only the table
    --full               do not truncate diffs
+   --keep               keep the run directories and print their paths
    --list               list the documents and stop
 
 Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
@@ -271,6 +279,7 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
                     ((is "summary") (put :summary (merge-pathnames (parse-native value) (uiop:getcwd))))
                     ((is "quiet") (put :quiet t))
                     ((is "full") (put :limit nil))
+                    ((is "keep") (put :keep t))
                     ((is "list") (put :list t))
                     (t (usage-error "unknown option ~A" argument)))))))
     (list* :tags tags :names names options)))
@@ -280,6 +289,7 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
           (when (uiop:file-exists-p *lvt-manifest*) (read-manifest *lvt-manifest*))))
 
 (defun run-corpus (documents &key (mode "compare") level subject cache accept limit jobs summary quiet
+                                 keep
                                &allow-other-keys)
   (let* ((reference (reference-engine))
          (self-p (string= mode "self"))
@@ -293,7 +303,8 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
                      (lambda (document)
                        (let ((outcome (funcall function document level :reference reference
                                                :subject subject :cache (if self-p nil cache)
-                                               :accept (if self-p :identical accept) :limit limit)))
+                                               :accept (if self-p :identical accept) :limit limit
+                                               :keep keep)))
                          (sb-thread:with-mutex (lock)
                            (write-row outcome width)
                            (unless quiet (write-string (outcome-report outcome))))
