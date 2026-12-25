@@ -106,7 +106,4 @@ only slower to start; with one, a job that fails is an error."
                (call-restoring-variables (lambda () (run-warm-up-jobs directory))))
           (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore)))
       (format *error-output* "~&No TeX Live found: the image is saved without a warm-up.~%"))
-  ;; The collector does not move large arrays. After a full collection the new ones lie low in the
-  ;; heap, and the image file, which reaches up to the highest object, stays short.
-  (sb-ext:gc :full t)
   (lisptex.engine::prepare-eqtb))
