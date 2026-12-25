@@ -67,9 +67,13 @@ only LaTeX has; the last lines give \\shipout what LaTeX's does.")
 (defparameter *otf-pdf-preamble*
   '("\\outputmode=1 \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 "
     "\\pagewidth=300pt \\pageheight=400pt "
+    "\\directlua{local made = 0 os.tmpdir = function() made = made + 1"
+    " local name = 'luatex.tmp' .. made lfs.mkdir(name) return name end}"
     "\\input luaotfload.sty"
     "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}")
-  "PDF output, streams not compressed, and luaotfload.")
+  "PDF output, streams not compressed, and luaotfload. os.tmpdir gives directories with random
+names, which harf mode uses for the images of a bitmap font and which the log shows; here their
+names are counted.")
 
 (defvar *otf-ini* nil
   "True while programs read what luatex.ini reads themselves, under --ini. Otherwise they run from
@@ -412,6 +416,9 @@ files it adds under KEY. One run per font keeps the reference and this process s
                                                (first entry))))))))
 
 (defun otf-verdict (source &key cold)
+  ;; The files of two runs with fonts embedded are large; without this the heap of a 300-program
+  ;; run with PDF output was exhausted.
+  (when *otf-pdf* (sb-ext:gc :full t))
   (multiple-value-bind (reference subject) (otf-engines (source-engine source))
     (let* ((comparison (harness:compare source :level 2 :timeout *program-timeout*
                                                :format (source-format source)
@@ -460,6 +467,12 @@ killed run where it was.")
             (values outcome comparison))))
       verdict))
 
+(defun otf-shard ()
+  "LISPTEX_OTF_SHARD, a number added to the seed: a long family runs as several shorter runs with
+different programs."
+  (let ((text (uiop:getenvp "LISPTEX_OTF_SHARD")))
+    (if text (parse-integer text) 0)))
+
 (defmacro define-otf-family (name render &optional (verdict '#'otf-verdict))
   `(define-test ,name
      :parent parity
@@ -467,10 +480,11 @@ killed run where it was.")
                  (not (member ,(string name) *only-families* :test #'string=)))
             (skip "not among LISPTEX_ENGINE_FAMILIES"))
            ((and (engines-available-p) (otf-format-ready-p))
-            (is = 0 (tally-diverged
-                     (check-generated ',name (generator (otf-atoms))
-                                      (lambda (parts) (,render (apply #'append parts)))
-                                      (traced ',name ,verdict)))))
+            (let ((*seed* (+ *seed* (otf-shard))))
+              (is = 0 (tally-diverged
+                       (check-generated ',name (generator (otf-atoms))
+                                        (lambda (parts) (,render (apply #'append parts)))
+                                        (traced ',name ,verdict))))))
            (t (skip "luatex or build/lisptex is not available, or no format was dumped")))))
 
 (defparameter *text-sections*

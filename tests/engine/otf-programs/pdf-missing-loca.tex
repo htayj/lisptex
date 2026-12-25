@@ -1,0 +1,21 @@
+%% engine: luahbtex pdf
+\deffont{f0}={file:mpchessfont.ttf:mode=node} 
+\deffont{f1}={file:mpchessfont.ttf:mode=node} 
+\deffont{f2}={file:mpchessfont.ttf:mode=node} 
+\deffont{f3}={[notocoloremoji-subset.ttf]:mode=node;onum=true;liga=false;kern=yes;smcp=no} 
+\deffont{f4}={file:mpchessfont.ttf:mode=node} scaled 700 
+\f0 
+\directlua{luaotfload.add_fallback('fba', {'file:amiri-regular.ttf:mode=node', 'file:Rajdhani-Regular.ttf:mode=node', 'file:Philokalia-Regular.otf:mode=node'})}
+\directlua{luaotfload.add_fallback('fbb', {'file:Philokalia-Regular.otf:mode=harf', 'file:amiri-regular.ttf:mode=harf;script=arab'})}
+\directlua{luaotfload.add_fallback('fbc', {'file:nosuchfont.otf:mode=node', 'file:lmroman10-regular.otf:mode=base'})}
+\directlua{luaotfload.add_multiscript('msa', {arab = 'file:amiri-regular.ttf:mode=node;script=arab', deva = 'file:Rajdhani-Regular.ttf:mode=node;script=dev2', grek = 'file:Philokalia-Regular.otf:mode=node;script=grek'})}
+\f3 ^^^^^^01f600 ^^^^^^01f603 ^^^^2764 ^^^^^^01f1fa^^^^^^01f1f8 ^^^^^^01f468^^^^200d^^^^^^01f469 ^^^^263a^^^^fe0f abc\par
+\par
+\def\sample{AVA To fi ffl Wo. -- ``xy'' 1234 Office}
+\setbox3\vbox{\hsize=180pt \f0 \sample\ \f1 \sample\ \f2 \sample\ \f3 \sample\ \f4 \sample\par}
+\showbox3
+\message{[\fontname\f0][\fontname\f1][\fontname\f2][\fontname\f3][\fontname\f4][\fontname\font]}
+\directlua{for i = 0, 4 do fontinfo(font.id('f'..i)) end}
+\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.name) .. ' '
+ .. tostring(f.size) .. ' ' .. tostring(f.used)) end}
+\shipout\box3

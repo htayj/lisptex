@@ -31,6 +31,15 @@ function img.boxes() return copy(boxes, 1) end
 
 local meta = getmetatable(prim.prototype())
 
+-- LuaTeX holds a registry reference for every image object until it is collected.
+local held = setmetatable({}, { __mode = "k" })
+
+local function hold(a)
+  local reference = prim.hold()
+  held[a] = setmetatable({}, { __gc = function() prim.release(reference) end })
+  return a
+end
+
 local function isimage(v)
   return type(v) == "userdata" and getmetatable(v) == meta
 end
@@ -214,7 +223,7 @@ function meta.__mul(a, b)
   if message then
     error(message, 2)
   end
-  return result
+  return hold(result)
 end
 
 function meta.__tostring(a)
@@ -227,7 +236,7 @@ local function new(n, t, level)
   if n > 0 and type(t) ~= "table" then
     error("img.new needs table as optional argument", level)
   end
-  local a = prim.new()
+  local a = hold(prim.new())
   if n > 0 then
     for key, v in next, t do
       set(a, key, v, level + 1)
@@ -261,7 +270,7 @@ function img.copy(...)
   if message then
     error(message, 2)
   end
-  return result
+  return hold(result)
 end
 
 -- The image an argument stands for: itself, or a new one made from a table. DEPTH counts the

@@ -1,35 +1,48 @@
 # m8-otf: OpenType text and math through luaotfload
 
-Branch `w/m8-otf`, on master `6998591`. Plain TeX programs that `\input luaotfload.sty`
-(luaotfload 3.29 of TeX Live 2025) and load OpenType and TrueType fonts by name and by file, in
-base, node and harf mode, are compared with `luatex` and `luahbtex` at level 2: terminal, log,
-DVI octets and the shipped node lists (`main.nodes` of `nodedump.lua`).
+Branch `w/m8-otf`, with master merged up to fix-up batch 5. Plain TeX programs that
+`\input luaotfload.sty` (luaotfload 3.29 of TeX Live 2025) and load OpenType and TrueType fonts
+by name and by file, in base, node and harf mode, are compared with `luatex` and `luahbtex` at
+level 2: terminal, log, the octets of the DVI or PDF file and the shipped node lists
+(`main.nodes` of `nodedump.lua`).
 
 ## Gate result
 
-Run on `2096dc8` (the last commit that changes the engine), DVI output, level 2 against `luatex`
-and `luahbtex` of TeX Live 2025, 300 programs per family, one family per hold of the test slot
-(`LISPTEX_ENGINE_FAMILIES`, `LISPTEX_ENGINE_TIMEOUT=60`, `JOBS=1`). 13 OpenType families, 3900
-programs, 0 diverged, 0 timed out, 0 crashed; every run ended with exit status 0.
+Run on `e696054` (the last commit that changes the engine; `17a7d77` after it changes only the tests),
+level 2 against `luatex` and `luahbtex` of TeX Live 2025, one or two families per hold of the test slot
+(`LISPTEX_ENGINE_FAMILIES`, `LISPTEX_ENGINE_TIMEOUT=60`, `JOBS=1`). 21 OpenType families, 6300
+programs: 6300 agreed, 0 diverged, 0 timed out, 0 crashed. `OTF-COLD` is the sum of three runs of 100
+different programs (`LISPTEX_OTF_SHARD`).
 
 ```
 GATE OTF-BASE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-NODE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-COLD: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-FALLBACK: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-HARF: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-MIXED: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-NODE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-SCRIPTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-FALLBACK: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-SPACING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-COLD: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-MATH-DISPLAYS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-MATH-STYLES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-MATH-PARAMETERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-MATH-STYLES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-BASE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-FALLBACK: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-HARF: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-MIXED: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-NODE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-SCRIPTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-SPACING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-MATH: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 ```
 
-Five existing math families were run again on the same binary because the `\delcode` fix below
-touches plain math:
+On the same binary, at 20 programs each and with 0 diverged: `lua-node-access`, `whatsits`, `pdf-forms`,
+`pdf-images`, `pdf-text`, `pdf-virtual`. The pinned programs of `tests/engine/otf-programs/` agree.
+
+Five existing math families were run at 300 on the earlier commit `2096dc8`, because the `\delcode` fix
+below touches plain math:
 
 ```
 GATE MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
@@ -39,12 +52,10 @@ GATE MATH-LISTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 cras
 GATE MATH-PARAMETERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 ```
 
-The six pinned programs of `tests/engine/otf-programs/` agree (`otf-pinned-programs`).
-
 Earlier runs of 300 on the way, before the fixes below: `otf-fallback` 297 agreed, 2 diverged,
 1 reference killed by a signal; `otf-spacing` 293 agreed, 7 diverged; `otf-math-parameters` 299
-agreed, 1 diverged; `otf-harf` 16 diverged in the first 100. The other engine families were not
-run again on this branch.
+agreed, 1 diverged; `otf-harf` 16 diverged in the first 100. The other engine families were run at
+12 programs each on an earlier merge of this branch, not on `e696054`.
 
 ## What the programs are
 
@@ -64,13 +75,14 @@ run again on this branch.
 | `otf-spacing` | `letterspace`, `kernfactor`, `color`, `extend`, `slant`, `embolden`, font expansion and protrusion (`\adjustspacing`, `\protrudechars`, `expansion=`, `protrusion=`) |
 | `otf-errors` | missing font, unknown feature, bad feature value, bad mode, bad syntax |
 | `otf-cold` | no font cache at all: the names database and the font caches are built in the run, under `--ini` |
+| `otf-pdf-base`, `-node`, `-harf`, `-mixed`, `-scripts`, `-fallback`, `-spacing`, `-math` | the programs of the families above (math: the displays) with `\outputmode=1`: the octets of `main.pdf` are compared, so font embedding and subsetting (CFF and TrueType CID fonts), widths, ToUnicode maps, the colour stacks and literals of luaotfload, and the images of the bitmap colour font |
 | `otf-math-inline`, `otf-math-displays`, `otf-math-styles`, `otf-math-parameters` | an OpenType math font (latinmodern-math, the TeX Gyre math fonts, the others of the flake) in families 0 to 3 with `ssty` for script sizes, set up without unicode-math (`\Umathcode`, `\Udelcode`, `\Umathchardef`, `\Uradical`, `\Umathaccent`, `tex.setmathcode` loops); the generated formulas of `tests/engine/math.lisp` (fractions, radicals, delimiters, accents, scripts, limits, `\left..\right`, styles), and the `\Umath...` parameters read back |
 
 All families but `otf-cold` run from a format that each engine dumps itself from the lines of
 `luatex.ini` (`otfplain-luatex.fmt`, `otfplain-luahbtex.fmt`), which brings a program from about
 10 s to about 1.2 s. luaotfload is loaded by the program, not by the format.
 
-DVI is the output format everywhere. In DVI mode luaotfload needs the `pre_shipout_filter`
+DVI is the output format of the families without `pdf` in their name. In DVI mode luaotfload needs the `pre_shipout_filter`
 callback that only LaTeX's `ltshipout` provides, so the preamble of the tests creates it and wraps
 `\shipout` as LaTeX does. Without that every non-harf font is reported as not loadable, in LuaTeX
 as well.
@@ -110,9 +122,13 @@ from run to run and the harness reports the program as transient. None was seen.
   it with `new_char` (subtype 1, current `\language`, `\lefthyphenmin`, `\righthyphenmin`,
   `\uchyph`). luaotfload's node mode looks at it. `src/pack/expansion.lisp`.
 - Terminal order: text that Lua writes to stdout with `io.write` (luaotfload's log) and text of
-  the engine came out in a different order. The engine now flushes its terminal whenever Lua
-  gets control (calls, callbacks, and the return from a Lisp function into Lua), and C's stdout
-  is unbuffered.
+  the engine came out in a different order. LuaTeX's terminal is C's `stdout`, the same `FILE`
+  Lua writes to: one buffer, so both come out in the order written, at the next `fflush`
+  (`update_terminal`) or when the buffer is full, and what goes to stderr in between comes out
+  first. The engine's terminal is now a stream that writes with stdio (`stdio-terminal` in
+  `src/engine/main.lisp`). A first attempt, flushing the terminal whenever Lua got control,
+  agreed on the OpenType families but broke the order of buffered terminal text against stderr
+  messages in the texlib suite (CALLBACKS 12/15, MIXED 14/15) and was taken out.
 - `glyph_info` callback: called when a glyph is shown (`print_character_info`).
 - Registry references: `\showbox` prints the `luaL_ref` number of Lua data in `\pdfliteral`,
   `\latelua` and user-defined whatsits (`<lua data reference 792>`); harf mode puts such
@@ -132,6 +148,15 @@ from run to run and the harness reports the program as transient. None was seen.
   (`! error:  (linebreak): font expansion: using fonts with different limit ...`); they now keep
   their own module, here `(font expansion)`. Found with two OpenType fonts of different
   `expansion=` settings in one paragraph.
+- PDF output, found by the `otf-pdf-*` families:
+  - a `\pdfliteral` whose data is Lua data (a registry reference, as harf mode makes them)
+    had no way into the page stream and stopped the shipout with a Lisp error;
+  - characters that a font table marks `used` (luaotfload's harf mode does that for every
+    shaped glyph in `finish_pdffile`, through `font.addcharacters`) now enter the subset, the
+    widths and the ToUnicode map, as in LuaTeX where that mark is the backend's own;
+  - a TrueType subset without glyphs ended lisptex with a Lisp error; it is LuaTeX's fatal
+    error `(type 2): there are no glyphs in the subset`;
+  - `PTEX.FullBanner` said LuaTeX when running as luahbtex.
 - `\delcode` with a negative value: LuaTeX does not store "no delimiter" but takes the number
   apart with C's division and remainder and cuts the pieces to the bit fields, so
   `\delcode`\[=-1` reads back as 2100991. Not an OpenType matter; the math parameter family
@@ -155,18 +180,18 @@ sees the difference.
   registry start state and references, module of line breaker errors, negative `\delcode`.
   m6-latex was told of the changes to shared files.
 - `src/linebreak/package.lisp`: readers of `linebreak-error` exported.
+- `src/engine/pdf.lisp`, `src/pdfbackend/host.lisp`, `fonts.lisp`, `wide-fonts.lisp`,
+  `package.lisp`, `src/pdffont-sfnt/tt-glyf.lisp`: the four PDF fixes above
+  (`pb:marked-characters` is a new generic function of the backend's host).
 
 ## Gaps
 
-- DVI output only. PDF output, and with it `pdf.*` calls of luaotfload that write (colour stacks
-  with transparency, page resources), wait for `w/m9-enginepdf` on master. Until then the
-  preamble has `\directlua{pdf = pdf or {}}`, and the colour tests use opaque colours only.
-- A bitmap colour font (`notocoloremoji-subset.ttf`, CBDT) in harf mode: luaotfload makes an
-  image per glyph with `img.scan`. The `img` library is on `w/m9-enginepdf`, not on master, so
-  lisptex raises a Lua error where luahbtex warns that `img.scan` is not allowed in DVI mode
-  (2 programs of 300 in the first run of `otf-fallback`). In one further program luahbtex
-  itself was killed by a signal. The generators now give that font node mode only; the SVG and
-  COLR colour fonts stay in harf mode.
+- A bitmap colour font (`notocoloremoji-subset.ttf`, CBDT) in harf mode is tested with PDF
+  output only. In DVI mode luahbtex warns that `img.scan` is not allowed, and in one program of
+  300 it was killed by a signal, so the DVI generators give that font node mode.
+- PDF streams are compared uncompressed (`compresslevel=0`, `objcompresslevel=0`) in the
+  `otf-pdf-*` families; compressed output of the same documents is not tested here (the `pdf-*`
+  families of m9 test compression with other fonts).
 - LuaTeX itself does not terminate for `mode=base` with `+aalt` on the TeX Gyre fonts, and for
   `mode=base` with `+onum` and `+lnum` together (a cycle of substitutions built as ligatures).
   lisptex loops in the same way. The generators leave these out.
@@ -181,4 +206,4 @@ sees the difference.
   LuaTeX needs 0.35 s; with a format a warm program takes about 1.2 s against 0.6 s.
 - Jobs of the test slot were killed by systemd-oomd several times (memory pressure of the
   `agentjobs` slice from other sessions, swap full). The runner waits for the pressure to fall
-  and repeats a killed chunk; no result below comes from a partial run.
+  and repeats a killed chunk; no result above comes from a partial run.

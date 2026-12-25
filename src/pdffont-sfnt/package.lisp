@@ -20,7 +20,7 @@
                 #:pdf-writer-major-version)
   (:export
    #:sfnt-error
-   #:sfnt-parse-error
+   #:sfnt-parse-error #:sfnt-missing-table
    #:cff-error
    #:tounicode-error
 
@@ -341,6 +341,8 @@
   (:report (lambda (c s) (write-string (sfnt-error-message c) s))))
 
 (define-condition sfnt-parse-error (sfnt-error) ())
+(define-condition sfnt-missing-table (sfnt-parse-error) ()
+  (:documentation "sfnt_locate_table found no such table; LuaTeX reports it under `ttf'."))
 (define-condition cff-error (sfnt-error) ())
 (define-condition tounicode-error (sfnt-error) ())
 
