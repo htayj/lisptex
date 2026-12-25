@@ -48,6 +48,13 @@
   (let ((run (run-engine (shell-engine "true") "")))
     (false (uiop:directory-exists-p (concatenate 'string (run-directory run) "/")))))
 
+(define-test entries-for-the-environment-replace-the-pinned-ones
+  :parent engines
+  (flet ((zone (&rest environment)
+           (run-terminal (run-engine (shell-engine "echo zone $TZ") "" :environment environment))))
+    (true (search "zone UTC" (zone)))
+    (true (search "zone XYZ5" (zone "TZ=XYZ5")))))
+
 (define-test inputs-and-stdin-reach-the-engine
   :parent engines
   (let ((run (run-engine (shell-engine "cat; cat main.tex extra") '("source")
