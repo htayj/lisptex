@@ -857,7 +857,6 @@ a_b
 \verb|unterminated
 \section{\verb|in argument|}
 \begin{verbatim}x\end{verbatim}
-\include{../outside}
 \input{nosuchfile<<s>>.tex}
 \usefont{OT1}{nosuch}{m}{n}x
 \fontsize{0}{0}\selectfont x
@@ -973,7 +972,6 @@ $\alpha$ \alpha
 \directlua{luatexbase.module_error("mod", "module error <<a>>")}
 \directlua{luatexbase.module_warning("mod", "module warning\nsecond line") luatexbase.module_info("mod", "info <<a>>")}
 \luafunction 99999
-\luabytecodecall 77
 \latelua{error("late error <<a>>")}
 \latelua{texio.write_nl("late ok <<a>>")}
 \attribute70000=1

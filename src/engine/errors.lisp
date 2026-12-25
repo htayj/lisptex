@@ -121,6 +121,11 @@ is the first line of the terminal, which LuaTeX still has as its current input."
 (defmethod pr:insert-line ((host environment) octets)
   (begin-inserted-line octets))
 
+(defmethod pr:terminal-eof ((host environment))
+  (let ((level (top-level)))
+    (when (and level (level-file-p level))
+      (setf (tk:level-limit level) 0))))
+
 (defmethod pr:drop-finished-insertions ((host environment))
   (loop for level = (top-level)
         while (and level (> (tk:input-depth in) 1) (level-file-p level)
