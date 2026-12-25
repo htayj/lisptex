@@ -1,9 +1,10 @@
 # m8-otf: OpenType text and math through luaotfload
 
-Branch `w/m8-otf`, on master `6998591`. Plain TeX programs that `\input luaotfload.sty`
-(luaotfload 3.29 of TeX Live 2025) and load OpenType and TrueType fonts by name and by file, in
-base, node and harf mode, are compared with `luatex` and `luahbtex` at level 2: terminal, log,
-DVI octets and the shipped node lists (`main.nodes` of `nodedump.lua`).
+Branch `w/m8-otf`, with master merged up to fix-up batch 5. Plain TeX programs that
+`\input luaotfload.sty` (luaotfload 3.29 of TeX Live 2025) and load OpenType and TrueType fonts
+by name and by file, in base, node and harf mode, are compared with `luatex` and `luahbtex` at
+level 2: terminal, log, the octets of the DVI or PDF file and the shipped node lists
+(`main.nodes` of `nodedump.lua`).
 
 ## Gate result
 
@@ -64,13 +65,14 @@ run again on this branch.
 | `otf-spacing` | `letterspace`, `kernfactor`, `color`, `extend`, `slant`, `embolden`, font expansion and protrusion (`\adjustspacing`, `\protrudechars`, `expansion=`, `protrusion=`) |
 | `otf-errors` | missing font, unknown feature, bad feature value, bad mode, bad syntax |
 | `otf-cold` | no font cache at all: the names database and the font caches are built in the run, under `--ini` |
+| `otf-pdf-base`, `-node`, `-harf`, `-mixed`, `-scripts`, `-fallback`, `-spacing`, `-math` | the programs of the families above (math: the displays) with `\outputmode=1`: the octets of `main.pdf` are compared, so font embedding and subsetting (CFF and TrueType CID fonts), widths, ToUnicode maps, the colour stacks and literals of luaotfload, and the images of the bitmap colour font |
 | `otf-math-inline`, `otf-math-displays`, `otf-math-styles`, `otf-math-parameters` | an OpenType math font (latinmodern-math, the TeX Gyre math fonts, the others of the flake) in families 0 to 3 with `ssty` for script sizes, set up without unicode-math (`\Umathcode`, `\Udelcode`, `\Umathchardef`, `\Uradical`, `\Umathaccent`, `tex.setmathcode` loops); the generated formulas of `tests/engine/math.lisp` (fractions, radicals, delimiters, accents, scripts, limits, `\left..\right`, styles), and the `\Umath...` parameters read back |
 
 All families but `otf-cold` run from a format that each engine dumps itself from the lines of
 `luatex.ini` (`otfplain-luatex.fmt`, `otfplain-luahbtex.fmt`), which brings a program from about
 10 s to about 1.2 s. luaotfload is loaded by the program, not by the format.
 
-DVI is the output format everywhere. In DVI mode luaotfload needs the `pre_shipout_filter`
+DVI is the output format of the families without `pdf` in their name. In DVI mode luaotfload needs the `pre_shipout_filter`
 callback that only LaTeX's `ltshipout` provides, so the preamble of the tests creates it and wraps
 `\shipout` as LaTeX does. Without that every non-harf font is reported as not loadable, in LuaTeX
 as well.
@@ -110,9 +112,13 @@ from run to run and the harness reports the program as transient. None was seen.
   it with `new_char` (subtype 1, current `\language`, `\lefthyphenmin`, `\righthyphenmin`,
   `\uchyph`). luaotfload's node mode looks at it. `src/pack/expansion.lisp`.
 - Terminal order: text that Lua writes to stdout with `io.write` (luaotfload's log) and text of
-  the engine came out in a different order. The engine now flushes its terminal whenever Lua
-  gets control (calls, callbacks, and the return from a Lisp function into Lua), and C's stdout
-  is unbuffered.
+  the engine came out in a different order. LuaTeX's terminal is C's `stdout`, the same `FILE`
+  Lua writes to: one buffer, so both come out in the order written, at the next `fflush`
+  (`update_terminal`) or when the buffer is full, and what goes to stderr in between comes out
+  first. The engine's terminal is now a stream that writes with stdio (`stdio-terminal` in
+  `src/engine/main.lisp`). A first attempt, flushing the terminal whenever Lua got control,
+  agreed on the OpenType families but broke the order of buffered terminal text against stderr
+  messages in the texlib suite (CALLBACKS 12/15, MIXED 14/15) and was taken out.
 - `glyph_info` callback: called when a glyph is shown (`print_character_info`).
 - Registry references: `\showbox` prints the `luaL_ref` number of Lua data in `\pdfliteral`,
   `\latelua` and user-defined whatsits (`<lua data reference 792>`); harf mode puts such
@@ -132,6 +138,15 @@ from run to run and the harness reports the program as transient. None was seen.
   (`! error:  (linebreak): font expansion: using fonts with different limit ...`); they now keep
   their own module, here `(font expansion)`. Found with two OpenType fonts of different
   `expansion=` settings in one paragraph.
+- PDF output, found by the `otf-pdf-*` families:
+  - a `\pdfliteral` whose data is Lua data (a registry reference, as harf mode makes them)
+    had no way into the page stream and stopped the shipout with a Lisp error;
+  - characters that a font table marks `used` (luaotfload's harf mode does that for every
+    shaped glyph in `finish_pdffile`, through `font.addcharacters`) now enter the subset, the
+    widths and the ToUnicode map, as in LuaTeX where that mark is the backend's own;
+  - a TrueType subset without glyphs ended lisptex with a Lisp error; it is LuaTeX's fatal
+    error `(type 2): there are no glyphs in the subset`;
+  - `PTEX.FullBanner` said LuaTeX when running as luahbtex.
 - `\delcode` with a negative value: LuaTeX does not store "no delimiter" but takes the number
   apart with C's division and remainder and cuts the pieces to the bit fields, so
   `\delcode`\[=-1` reads back as 2100991. Not an OpenType matter; the math parameter family
@@ -155,18 +170,18 @@ sees the difference.
   registry start state and references, module of line breaker errors, negative `\delcode`.
   m6-latex was told of the changes to shared files.
 - `src/linebreak/package.lisp`: readers of `linebreak-error` exported.
+- `src/engine/pdf.lisp`, `src/pdfbackend/host.lisp`, `fonts.lisp`, `wide-fonts.lisp`,
+  `package.lisp`, `src/pdffont-sfnt/tt-glyf.lisp`: the four PDF fixes above
+  (`pb:marked-characters` is a new generic function of the backend's host).
 
 ## Gaps
 
-- DVI output only. PDF output, and with it `pdf.*` calls of luaotfload that write (colour stacks
-  with transparency, page resources), wait for `w/m9-enginepdf` on master. Until then the
-  preamble has `\directlua{pdf = pdf or {}}`, and the colour tests use opaque colours only.
-- A bitmap colour font (`notocoloremoji-subset.ttf`, CBDT) in harf mode: luaotfload makes an
-  image per glyph with `img.scan`. The `img` library is on `w/m9-enginepdf`, not on master, so
-  lisptex raises a Lua error where luahbtex warns that `img.scan` is not allowed in DVI mode
-  (2 programs of 300 in the first run of `otf-fallback`). In one further program luahbtex
-  itself was killed by a signal. The generators now give that font node mode only; the SVG and
-  COLR colour fonts stay in harf mode.
+- A bitmap colour font (`notocoloremoji-subset.ttf`, CBDT) in harf mode is tested with PDF
+  output only. In DVI mode luahbtex warns that `img.scan` is not allowed, and in one program of
+  300 it was killed by a signal, so the DVI generators give that font node mode.
+- PDF streams are compared uncompressed (`compresslevel=0`, `objcompresslevel=0`) in the
+  `otf-pdf-*` families; compressed output of the same documents is not tested here (the `pdf-*`
+  families of m9 test compression with other fonts).
 - LuaTeX itself does not terminate for `mode=base` with `+aalt` on the TeX Gyre fonts, and for
   `mode=base` with `+onum` and `+lnum` together (a cycle of substitutions built as ligatures).
   lisptex loops in the same way. The generators leave these out.

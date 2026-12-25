@@ -86,19 +86,36 @@
                              (or path name))
         (funcall function (as-octets octets))))))
 
-(defun wide-to-unicode (backend details glyphs name tag)
+(defun wide-unicodes (backend use)
+  "write_cid_tounicode: what each glyph index maps to. The fonts that share the object of USE are
+asked in the order of their numbers, each for the characters used in it, and the first answer for
+an index stays: the font's own tounicode, else that of USE, else the code if neither font has
+tounicode strings."
+  (let ((found (make-hash-table)) (base (font-use-details use)))
+    (dolist (other (sorted-uses backend))
+      (when (or (eq other use) (eq (font-use-base other) use))
+        (let ((details (font-use-details other)))
+          (dolist (code (used-chars other))
+            (let ((index (funcall (font-details-char-index details) code)))
+              (unless (gethash index found)
+                (let ((own (font-details-to-unicode-p details))
+                      (parent (and (not (eq other use)) (font-details-to-unicode-p base))))
+                  (setf (gethash index found)
+                        (or (and own (funcall (font-details-char-to-unicode details) code))
+                            (and parent (funcall (font-details-char-to-unicode base) code))
+                            (and (not own) (not parent) code))))))))))
+    found))
+
+(defun wide-to-unicode (backend use glyphs name tag)
   "The number of the ToUnicode stream."
   (with-backend (document) backend
-    (let ((number (create-object document :other)))
+    (let ((number (create-object document :other)) (unicodes (wide-unicodes backend use)))
       (with-stream-object
           (document number
                     (as-octets
                      (sfnt:generate-cid-tounicode-cmap
-                      (loop for (index nil code) in glyphs
-                            for unicode = (if (font-details-to-unicode-p details)
-                                              (funcall (font-details-char-to-unicode details)
-                                                       code)
-                                              code)
+                      (loop for (index) in glyphs
+                            for unicode = (gethash index unicodes)
                             when unicode collect (cons index unicode))
                       :font-name name :subset-tag tag))))
       number)))
@@ -192,4 +209,4 @@
             (write-wide-descriptor backend details glyphs names)
           (write-wide-dictionaries
            backend use names descriptor widths
-           (wide-to-unicode backend details glyphs name (wide-names-tag names)) format))))))
+           (wide-to-unicode backend use glyphs name (wide-names-tag names)) format))))))

@@ -113,6 +113,12 @@
   (pr:replay-print-operations printer operations)
   (end-diagnostic nil))
 
+(defmethod tb:host-destroy ((host environment) command value)
+  "eq_destroy of a box: its nodes are flushed, which releases the Lua data of its whatsits; the
+registry references LuaTeX hands out afterwards depend on that."
+  (when (and (= command +box-ref-cmd+) (nd:node-p value))
+    (nd:flush-node-list value)))
+
 (defmethod tb:host-error ((host environment) message help)
   (let ((lines (uiop:split-string message :separator (string #\Newline))))
     (print-err (first lines))
