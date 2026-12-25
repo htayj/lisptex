@@ -727,7 +727,7 @@ are used."
 (define-otf-pdf-family otf-pdf-math render-otf-math-displays)
 
 ;;; Programs that once diverged, kept in tests/engine/otf-programs/: the first line names the
-;;; engine, the rest follows the setup of the families.
+;;; engine, with "pdf" after it for PDF output; the rest follows the setup of the families.
 
 (define-test otf-pinned-programs
   (if (and (engines-available-p) (otf-format-ready-p))
@@ -736,6 +736,7 @@ are used."
                                                "lisptex-engine" "tests/engine/otf-programs/")))
                           #'string< :key #'namestring))
         (let* ((lines (uiop:read-file-lines path :external-format :latin-1))
+               (*otf-pdf* (and (search " pdf" (first lines)) t))
                (source (otf-source (source-engine (format nil "~A~%" (first lines)))
                                    (rest lines))))
           (multiple-value-bind (verdict comparison) (otf-verdict source)
