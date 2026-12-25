@@ -8,29 +8,41 @@ level 2: terminal, log, the octets of the DVI or PDF file and the shipped node l
 
 ## Gate result
 
-Run on `2096dc8` (the last commit that changes the engine), DVI output, level 2 against `luatex`
-and `luahbtex` of TeX Live 2025, 300 programs per family, one family per hold of the test slot
-(`LISPTEX_ENGINE_FAMILIES`, `LISPTEX_ENGINE_TIMEOUT=60`, `JOBS=1`). 13 OpenType families, 3900
-programs, 0 diverged, 0 timed out, 0 crashed; every run ended with exit status 0.
+Run on `e696054` (the last commit that changes the engine; `17a7d77` after it changes only the tests),
+level 2 against `luatex` and `luahbtex` of TeX Live 2025, one or two families per hold of the test slot
+(`LISPTEX_ENGINE_FAMILIES`, `LISPTEX_ENGINE_TIMEOUT=60`, `JOBS=1`). 21 OpenType families, 6300
+programs: 6300 agreed, 0 diverged, 0 timed out, 0 crashed. `OTF-COLD` is the sum of three runs of 100
+different programs (`LISPTEX_OTF_SHARD`).
 
 ```
 GATE OTF-BASE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-NODE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-COLD: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-FALLBACK: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-HARF: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-MIXED: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-NODE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-SCRIPTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-FALLBACK: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-SPACING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-ERRORS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-COLD: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-MATH-DISPLAYS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
-GATE OTF-MATH-STYLES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 GATE OTF-MATH-PARAMETERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-MATH-STYLES: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-BASE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-FALLBACK: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-HARF: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-MIXED: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-NODE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-SCRIPTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-SPACING: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
+GATE OTF-PDF-MATH: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 ```
 
-Five existing math families were run again on the same binary because the `\delcode` fix below
-touches plain math:
+On the same binary, at 20 programs each and with 0 diverged: `lua-node-access`, `whatsits`, `pdf-forms`,
+`pdf-images`, `pdf-text`, `pdf-virtual`. The pinned programs of `tests/engine/otf-programs/` agree.
+
+Five existing math families were run at 300 on the earlier commit `2096dc8`, because the `\delcode` fix
+below touches plain math:
 
 ```
 GATE MATH-INLINE: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
@@ -40,12 +52,10 @@ GATE MATH-LISTS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 cras
 GATE MATH-PARAMETERS: programs=300 agreed=300 transient=0 diverged=0 timed-out=0 crashed=0
 ```
 
-The six pinned programs of `tests/engine/otf-programs/` agree (`otf-pinned-programs`).
-
 Earlier runs of 300 on the way, before the fixes below: `otf-fallback` 297 agreed, 2 diverged,
 1 reference killed by a signal; `otf-spacing` 293 agreed, 7 diverged; `otf-math-parameters` 299
-agreed, 1 diverged; `otf-harf` 16 diverged in the first 100. The other engine families were not
-run again on this branch.
+agreed, 1 diverged; `otf-harf` 16 diverged in the first 100. The other engine families were run at
+12 programs each on an earlier merge of this branch, not on `e696054`.
 
 ## What the programs are
 
@@ -196,4 +206,4 @@ sees the difference.
   LuaTeX needs 0.35 s; with a format a warm program takes about 1.2 s against 0.6 s.
 - Jobs of the test slot were killed by systemd-oomd several times (memory pressure of the
   `agentjobs` slice from other sessions, swap full). The runner waits for the pressure to fall
-  and repeats a killed chunk; no result below comes from a partial run.
+  and repeats a killed chunk; no result above comes from a partial run.
