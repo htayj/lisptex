@@ -23,7 +23,7 @@
     (:restricted 2)))
 
 (defparameter *status-fields*
-  `(("output_active" . ,(lambda () :false))
+  `(("output_active" . ,(lambda () (if (output-active-p) t :false)))
     ("best_page_break" . ,(lambda () nil))
     ("filename" . ,#'current-file-name)
     ("inputid" . ,(lambda () (let ((level (top-level))) (if (level-file-p level) (level-iname level) 0))))
@@ -37,8 +37,10 @@
     ("pdf_ptr" . ,(lambda () 0))
     ("dvi_gone" . ,(lambda () 0))
     ("dvi_ptr" . ,(lambda () 0))
-    ("total_pages" . ,(lambda () 0))
-    ("output_file_name" . ,(lambda () nil))
+    ("total_pages" . ,(lambda () (if shipper (so:shipper-total-pages shipper) 0)))
+    ("output_file_name" . ,(lambda ()
+                             (let ((name (and shipper (so:shipper-output-name shipper))))
+                               (and name (plusp (length name)) name))))
     ("log_name" . ,(lambda () (pr:printer-log-name printer)))
     ("banner" . ,(lambda () (string-right-trim " " (pr:printer-banner printer))))
     ("luatex_version" . ,(lambda () 122))
