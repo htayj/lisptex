@@ -2,8 +2,8 @@
 
 ;;; Alignments (align.c, and do_endv of maincontrol.c).
 ;;;
-;;; The preamble is a node list of tabskip glue and unset boxes, as LuaTeX has it once fin_align
-;;; has turned the align records into unset nodes. What an align record carries besides its
+;;; The preamble is a node list of tabskip glue and align records, which fin_align turns into
+;;; unset nodes; an align record has the structure of an unset node. What it carries besides its
 ;;; width (templates, span widths, the command that ended the cell) lives in a COLUMN beside the
 ;;; node. The span nodes of a column are an alist from span count to width, in increasing order.
 
@@ -60,6 +60,10 @@
     (nd:flush-node (al-pre-adjust-head a))
     (setf align-state (al-saved-align-state a)
           cur-alignment (al-parent a))))
+
+(defun new-align-record ()
+  "The node of a column while the alignment is read; fin_align makes it an unset node."
+  (nd:retype-node (nd:new-node nd:+unset+) nd:+align-record+))
 
 (defun copy-glue-node (node &optional (subtype 0))
   "new_glue"
@@ -177,7 +181,7 @@
         (when (= cur-cmd +car-ret-cmd+)
           (return))
         (let* ((u (scan-u-template a last))
-               (column (make-column :node (nd:new-node nd:+unset+) :u u)))
+               (column (make-column :node (new-align-record) :u u)))
           (setf last (append-column a last column)
                 (al-cur-align a) column
                 (col-v column) (scan-v-template a)))))
@@ -269,7 +273,7 @@
   "Another column for a periodic preamble, after COLUMN, the last one."
   (let* ((marker (al-cur-loop a))
          (source (if (eq marker :head) (al-first-column a) (col-next marker)))
-         (new (make-column :node (nd:new-node nd:+unset+)
+         (new (make-column :node (new-align-record)
                            :u (col-u source) :v (col-v source))))
     (nd:couple-nodes (col-glue column) (col-node new))
     (setf (col-next column) new
@@ -418,8 +422,8 @@
                      (nd:spacing-shrink-order glue) 0))
              (when (col-spans column)
                (merge-span-widths column))
-             (setf (nd:node-subtype node) 0
-                   (nd:box-height node) 0
+             (nd:retype-node node nd:+unset+ 0)
+             (setf (nd:box-height node) 0
                    (nd:box-depth node) 0
                    (nd:box-glue-order node) 0
                    (nd:box-glue-sign node) 0

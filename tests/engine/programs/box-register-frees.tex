@@ -1,0 +1,15 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\showboxdepth=5 \showboxbreadth=100
+\def\late{\directlua{local n = node.new("whatsit", "user_defined") n.type = 108 n.user_id = 7 n.value = {} node.write(n)}}
+\def\probe{\setbox2\hbox{\late}\showbox2 \setbox2\hbox{}}
+\probe
+\setbox0\hbox{\late\late}\probe
+\setbox0\hbox{\late}\probe
+{\setbox0\hbox{\late\late\late}\probe}\probe
+\global\setbox0\hbox{}\probe
+\setbox0\hbox{\late}\setbox1\copy0 \probe \setbox1\box0 \probe
+\directlua{tex.box[1] = nil}\probe
+\setbox2\hbox{\late}\directlua{tex.setbox("global", 0, node.copy_list(tex.box[2]))}\probe
+\localleftbox{\late}\probe \localleftbox{}\probe
+\end

@@ -1,0 +1,12 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\def\status{\directlua{show(status.total_pages, status.output_file_name, status.output_active)}}
+\outputmode=1 \pagewidth=100pt \pageheight=100pt
+\status
+\shipout\hbox{\latelua{show("late", status.total_pages)}}\status
+\shipout\vbox{\hbox{\latelua{show("late", status.total_pages)}}}\status
+\output={\status\shipout\box255 \status}
+\vsize=20pt \hrule height 5pt \penalty-10000 \status
+\hrule height 5pt \penalty-10000 \status
+\end

@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\directlua{function preamble() local head = tex.lists.align_head local t, h = {}, head while h do t[\string#t + 1] = node.type(h.id) .. (h.id == node.id("glue") and ":" .. h.width or "") h = h.next end show(head and node.count(node.id("align_record"), head) or "none", head and head.prev, table.concat(t, " ")) end}
+\directlua{preamble()}
+\tabskip=3pt
+\setbox0\vbox{\halign{#\tabskip=5pt&#\directlua{preamble()}&\hfil#\tabskip=0pt\cr a&b&c\cr \directlua{preamble()}d&e&f\cr\noalign{\directlua{preamble()}}g\cr}\directlua{preamble()}}
+\setbox0\vbox{\halign{#\cr\vbox{\halign{#&#\cr\directlua{preamble()}a&b\cr}}\directlua{preamble()}\cr}}
+\setbox0\hbox{\valign{#\vfil&&#\cr \hbox{a}&\hbox{b}&\hbox{c}\directlua{preamble()}\cr}}
+\directlua{preamble()}
+\end
