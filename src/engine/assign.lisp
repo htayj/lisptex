@@ -691,7 +691,11 @@
       (setf after-token 0))))
 
 (defun scan-direction ()
-  (loop do (get-x-token) while (= cur-cmd +spacer-cmd+))
+  (get-x-token)
+  (when (= cur-cmd +assign-dir-cmd+)
+    (setf cur-val (eq-word cur-chr))
+    (return-from scan-direction))
+  (loop while (= cur-cmd +spacer-cmd+) do (get-x-token))
   (back-input)
   (setf cur-val (cond ((scan-keyword "TLT") 0)
                       ((scan-keyword "TRT") 1)

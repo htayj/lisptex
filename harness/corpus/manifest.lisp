@@ -43,7 +43,7 @@
 ("latex/fontspec.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 3 :tags (:latex :opentype :dvi))
 ("latex/babel.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 3 :tags (:latex :languages :dvi))
 ("latex/polyglossia.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :languages :opentype :dvi))
-("latex/hyperref.tex" :format "dvilualatex" :output :dvi :passes 3 :grade 4 :tags (:latex :links :dvi))
+("latex/hyperref.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :links :dvi))
 ("latex/unicode-math.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :math :opentype :dvi))
 ("latex/microtype.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :dvi))
 ("latex/tikz.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :tikz :dvi))
