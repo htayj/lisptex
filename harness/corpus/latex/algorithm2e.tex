@@ -1,0 +1,33 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\begin{document}
+\listofalgorithms
+\section{Shortest Paths}
+Algorithm~\ref{alg:dijkstra} computes single-source shortest paths.
+
+\begin{algorithm}[ht]
+\caption{Dijkstra's Algorithm}\label{alg:dijkstra}
+\KwIn{Graph $G=(V,E)$ with weights $w(u,v)\ge 0$ and source $s\in V$}
+\KwOut{Distance array $d[v]$ for all $v\in V$}
+\ForEach{$v \in V$}{
+  $d[v] \gets \infty$\;
+}
+$d[s] \gets 0$\;
+$Q \gets V$\tcp*{priority queue keyed by $d$}
+\While{$Q \ne \emptyset$}{
+  $u \gets \arg\min_{v\in Q} d[v]$\;
+  $Q \gets Q \setminus \{u\}$\;
+  \ForEach{$(u,v) \in E$}{
+    \uIf{$d[u] + w(u,v) < d[v]$}{
+      $d[v] \gets d[u] + w(u,v)$\;
+    }
+    \Else{
+      \tcc{edge $(u,v)$ is not tense}
+      \textbf{continue}\;
+    }
+  }
+}
+\Return{$d$}\;
+\end{algorithm}
+\end{document}

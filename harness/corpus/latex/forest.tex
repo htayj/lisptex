@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{forest}
+\begin{document}
+\section{Syntax Tree}
+\begin{forest}
+  for tree={draw, rounded corners=2pt, s sep=12pt, l sep=14pt, font=\sffamily\small}
+  [S
+    [NP [Det [the]] [N [engine]]]
+    [VP
+      [V [builds]]
+      [NP [Adj [exact]] [N [pages]]]
+    ]
+  ]
+\end{forest}
+
+\section{Expression Tree with Annotations}
+\begin{forest}
+  for tree={circle, draw, minimum size=18pt, inner sep=1pt, l sep=14pt, s sep=16pt}
+  [$+$
+    [$\times$ [$a$] [$b$, name=bnode]]
+    [$-$ [$c$, name=cnode] [$d$]]
+  ]
+  \draw[->, dashed, red] (bnode) to[bend right=35] (cnode);
+\end{forest}
+\end{document}

@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=alphabetic,backref=true,giveninits=true]{biblatex}
+\usepackage{hyperref}
+\addbibresource{main.bib}
+\begin{document}
+\tableofcontents
+\section{Unicode Authors and Back-References}
+Random graph theory starts with \textcite{erdos59}, while algebraic topology traces back to
+\parencite{poincare95}. Micro-typographic ideas are surveyed in \parencite[pp.~50--55]{muller07}.
+For engine internals see \fullcite{luatex25}.
+
+\section{Second Citation}
+We revisit \textcite{erdos59} and \parencite{poincare95,luatex25}.
+
+\printbibliography[heading=bibintoc,type=book,title={Books}]
+\printbibliography[heading=bibintoc,nottype=book,title={Articles and Manuals}]
+\end{document}

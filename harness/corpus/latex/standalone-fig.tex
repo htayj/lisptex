@@ -1,0 +1,11 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+  \node[draw,rounded corners,fill=blue!10] (in) at (0,0) {Input};
+  \node[draw,rounded corners,fill=green!10] (tok) at (2.8,0) {Tokens};
+  \node[draw,rounded corners,fill=orange!10] (box) at (5.6,0) {Boxes};
+  \draw[->,thick] (in) -- (tok);
+  \draw[->,thick] (tok) -- (box);
+\end{tikzpicture}
+\end{document}

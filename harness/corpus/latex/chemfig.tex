@@ -1,0 +1,23 @@
+\documentclass{article}
+\usepackage{chemfig}
+\begin{document}
+\section{Organic Structures}
+Benzene: \chemfig{*6(=-=-=-)} \qquad
+Aspirin: \chemfig{*6(-=-=(-O-(=[2]O)-CH_3)=(-C(=[1]O)-[7]OH)-=)}
+
+\medskip
+Stereochemistry and charges:
+\chemfig{C(<:[7]H)(<[5]H_3C)(-[2]OH)(-[0]\charge{90=\:,0=\:,270=\:}{Cl})}
+
+\section{Reaction Scheme and Polymer}
+\schemestart
+  \chemfig{R-C(=[1]O)-[7]OH} \+ \chemfig{R'-OH}
+  \arrow{<=>[$\mathrm{H^+}$][$\Delta$]}
+  \chemfig{R-C(=[1]O)-[7]O-R'} \+ \chemfig{H_2O}
+\schemestop
+
+\medskip
+Polyethylene:
+\chemfig{-[@{op,.75}]CH_2-CH_2-[@{cl,0.25}]}
+\polymerdelim[delimiters={[]},height=10pt,depth=6pt,indice=\!\!n]{op}{cl}
+\end{document}

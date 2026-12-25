@@ -1,0 +1,33 @@
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage[acronym,toc]{glossaries}
+\makenoidxglossaries
+\newglossaryentry{tfm}{
+  name={TFM},
+  description={TeX Font Metric file storing glyph dimensions, ligatures, and kerns},
+}
+\newglossaryentry{glue}{
+  name={glue},
+  plural={glues},
+  description={Stretchable and shrinkable whitespace inserted between boxes},
+}
+\newglossaryentry{penalty}{
+  name={penalty},
+  plural={penalties},
+  description={Integer cost associated with breaking a line or page at a point},
+}
+\newacronym{otf}{OTF}{OpenType Font}
+\newacronym{pdf}{PDF}{Portable Document Format}
+\newacronym{dvi}{DVI}{Device Independent}
+\begin{document}
+\tableofcontents
+\section{Typesetting Terms}
+An engine reads \gls{tfm} metrics or \gls{otf} tables, inserts \glspl{glue} and
+\glspl{penalty}, and emits \gls{pdf} or \gls{dvi} output.
+\Gls{glue} shrinks only down to its finite limit.
+On second mention: \gls{otf}, \gls{pdf}, and \gls{dvi} use short forms; explicitly
+\acrlong{otf} (\acrshort{otf}) and \acrfull{dvi}.
+
+\printnoidxglossary[sort=letter]
+\printnoidxglossary[type=\acronymtype,sort=letter]
+\end{document}

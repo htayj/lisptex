@@ -1,0 +1,43 @@
+\documentclass{article}
+\usepackage[inline]{enumitem}
+\newlist{steps}{enumerate}{2}
+\setlist[steps,1]{label=\textbf{Step~\arabic*:},leftmargin=*,nosep}
+\setlist[steps,2]{label=(\alph*),ref=\thestepsi.\alph*}
+\begin{document}
+\section{Resumed and Referenced Lists}
+\begin{enumerate}[label=(\roman*),ref=\roman*,series=main]
+  \item First roman item.\label{it:one}
+  \item Second roman item with a nested list:
+    \begin{itemize}[label=$\triangleright$,noitemsep]
+      \item Nested bullet one.
+      \item Nested bullet two.
+    \end{itemize}
+\end{enumerate}
+Intervening paragraph referencing item~\ref{it:one} and item~\ref{it:three}.
+\begin{enumerate}[resume*=main]
+  \item Third roman item continuing the series.\label{it:three}
+  \item Fourth roman item.
+\end{enumerate}
+
+\section{Inline and Description Lists}
+Inline choices:
+\begin{enumerate*}[label=(\Alph*),itemjoin={{; }},itemjoin*={{; and }}]
+  \item parse tokens
+  \item build boxes
+  \item ship pages
+\end{enumerate*}.
+
+\begin{description}[style=nextline,font=\sffamily\bfseries,leftmargin=2em]
+  \item[Catcode table] Maps character codes to TeX syntactic categories.
+  \item[Glue node] Carries natural width, stretchability, and shrinkability.
+\end{description}
+
+\begin{steps}
+  \item Prepare the input.
+    \begin{steps}
+      \item Check syntax.\label{st:sub}
+      \item Expand macros.
+    \end{steps}
+  \item Emit output after \ref{st:sub}.
+\end{steps}
+\end{document}

@@ -1,0 +1,13 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=bibtex,style=authoryear,sorting=nyt]{biblatex}
+\addbibresource{main.bib}
+\begin{document}
+\section{Citations}
+Line breaking was formalized by \textcite{knuth81}, and the engine itself is documented in
+\parencite[ch.~14]{knuth84}. For document markup see \autocite[see][pp.~21--25]{lamport94}.
+Later extensions were introduced by \citeauthor{hagen05} in \citeyear{hagen05}\footcite{hagen05}.
+Multiple works can be cited together \parencite{knuth84,lamport94,knuth81}.
+
+\printbibliography[title={References}]
+\end{document}

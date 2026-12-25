@@ -1,0 +1,33 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{piton}
+\PitonOptions{line-numbers,background-color=gray!8,left-margin=1em}
+\begin{document}
+\section{Python with Piton}
+Inline code \piton{def square(x): return x * x} inside a paragraph.
+\begin{Piton}[language=Python]
+def sieve(limit: int) -> list[int]:
+    """Return primes up to limit."""
+    flags = [True] * (limit + 1)
+    for p in range(2, int(limit ** 0.5) + 1):
+        if flags[p]:
+            for m in range(p * p, limit + 1, p):
+                flags[m] = False
+    return [i for i in range(2, limit + 1) if flags[i]]
+\end{Piton}
+
+\section{C and OCaml}
+\begin{Piton}[language=C,line-numbers=false]
+#include <stdint.h>
+uint32_t gcd(uint32_t a, uint32_t b) {
+    while (b != 0) { uint32_t t = a % b; a = b; b = t; }
+    return a;
+}
+\end{Piton}
+
+\begin{Piton}[language=OCaml]
+let rec fold_left f acc = function
+  | [] -> acc
+  | x :: xs -> fold_left f (f acc x) xs
+\end{Piton}
+\end{document}

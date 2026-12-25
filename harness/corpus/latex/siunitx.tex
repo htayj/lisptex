@@ -1,0 +1,35 @@
+\documentclass{article}
+\usepackage{amsmath,booktabs}
+\usepackage{siunitx}
+\sisetup{
+  uncertainty-mode = separate,
+  range-phrase = { to },
+  list-final-separator = { and },
+  per-mode = symbol,
+}
+\DeclareSIUnit\parsec{pc}
+\begin{document}
+\section{Numbers and Quantities}
+Speed of light: \qty{2.99792458e8}{\meter\per\second}.
+Planck constant: \qty{6.62607015(12)e-34}{\joule\second}.
+Temperature range: \qtyrange{273.15}{373.15}{\kelvin}.
+Frequencies: \qtylist{50;60;400}{\hertz}.
+Angles: \ang{45;30;15} and \ang{-12.5}.
+Impedance: \complexqty{50 - 12.5i}{\ohm}.
+Distance: \qty{1.301}{\parsec}, precision \num{123456.78901}.
+In math: $E = \qty{1.602e-19}{\joule} = \qty{1}{\electronvolt}$.
+
+\section{Aligned Table}
+\begin{table}[ht]\centering
+\caption{Physical measurements}
+\begin{tabular}{l S[table-format=3.2] S[table-format=-1.3(2)] S[table-format=1.2e-2]}
+\toprule
+{Sample} & {Mass (\unit{\gram})} & {Shift (\unit{\milli\meter})} & {Rate (\unit{\per\second})} \\
+\midrule
+Alpha & 12.4   &  0.125(14) & 3.45e-4 \\
+Beta  & 108.75 & -1.040(8)  & 1.20e-12 \\
+Gamma & 0.5    &  0.002(5)  & 9.81e2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{document}

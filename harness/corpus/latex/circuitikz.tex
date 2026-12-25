@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage{siunitx}
+\usepackage[american,siunitx]{circuitikz}
+\begin{document}
+\section{RLC Low-Pass Filter}
+\begin{circuitikz}[scale=0.95]
+  \draw (0,0) node[ground]{}
+    to[sV, l=$V_{\text{in}}$] (0,3)
+    to[R, l=10<\kilo\ohm>, i=$I$] (3,3)
+    to[L, l=2.2<\milli\henry>] (6,3)
+    to[C, l=100<\nano\farad>, v=$V_{\text{out}}$] (6,0)
+    node[ground]{} -- (0,0);
+  \draw (6,3) to[short, -o] (7.5,3) node[right]{$V_{\text{out}}$};
+\end{circuitikz}
+
+\section{Inverting Amplifier}
+\begin{circuitikz}[scale=0.9]
+  \draw (0,0) node[op amp] (op) {}
+    (op.-) to[R, l_=$R_1$] (-3.5,0.5) node[left]{$v_i$}
+    (op.-) -- ++(0,1.5) to[R, l=$R_f$] ++(2.8,0) -| (op.out)
+    (op.+) -- ++(0,-0.6) node[ground]{}
+    (op.out) to[short, -o] ++(1,0) node[right]{$v_o$};
+\end{circuitikz}
+\end{document}

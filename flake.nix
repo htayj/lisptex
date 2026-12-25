@@ -78,6 +78,70 @@
             ps.lualatex-math
             ps.tex-gyre
             ps.tex-gyre-math
+
+            ps.biblatex
+            ps.biber
+            ps.logreq
+            ps.xstring
+            ps.siunitx
+            ps.translations
+            ps.enumitem
+            ps.pgfplots
+            ps.tcolorbox
+            ps.environ
+            ps.trimspaces
+            ps.pdfcol
+            ps.tikzfill
+            ps.verbatimbox
+            ps.listingsutf8
+            ps.cleveref
+            ps.luacode
+            ps.luamplib
+            ps.piton
+            ps.marginalia
+            ps.transparent
+            ps.chemfig
+            ps.simplekv
+            ps.algorithm2e
+            ps.ifoddpage
+            ps.relsize
+            ps.algorithmicx
+            ps.algorithms
+            ps.todonotes
+            ps.tabularray
+            ps.ninecolors
+            ps.varwidth
+            ps.circuitikz
+            ps.csquotes
+            ps.glossaries
+            ps.glossaries-english
+            ps.mfirstuc
+            ps.tracklang
+            ps.datatool
+            ps.xfor
+            ps.fp
+            ps.substr
+            ps.supertabular
+            ps.imakeidx
+            ps.standalone
+            ps.adjustbox
+            ps.collectbox
+            ps.currfile
+            ps.filemod
+            ps.gincltex
+            ps.luatex85
+            ps.preview
+            ps.svn-prov
+            ps.wrapfig
+            ps.titlesec
+            ps.mhchem
+            ps.chemgreek
+            ps.tikz-cd
+            ps.forest
+            ps.elocalloc
+            ps.inlinedef
+            ps.pgfopts
+            ps.fandol
           ]);
           # The trees TeX Live's formats were built against, by package: nixpkgs dumps a format with
           # only the packages it depends on, and what INITEX finds decides what the format holds.

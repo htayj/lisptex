@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage{wrapfig}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\begin{document}
+\section{Right-Wrapped Figure}
+\begin{wrapfigure}{r}{0.32\textwidth}
+  \centering
+  \fbox{\rule{0pt}{2cm}\rule{3cm}{0pt}}
+  \caption{Right box}
+\end{wrapfigure}
+\filler\filler\filler
+
+\filler\filler
+
+\section{Left-Wrapped Table}
+\begin{wraptable}{l}{0.36\textwidth}
+  \centering
+  \begin{tabular}{lr}
+    \hline
+    Key & Val \\
+    \hline
+    $\alpha$ & 1.25 \\
+    $\beta$  & 2.50 \\
+    $\gamma$ & 3.75 \\
+    \hline
+  \end{tabular}
+  \caption{Left table}
+\end{wraptable}
+\filler\filler\filler
+
+\filler\filler\filler
+\end{document}

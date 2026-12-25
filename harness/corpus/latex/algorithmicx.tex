@@ -1,0 +1,39 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\begin{document}
+\listofalgorithms
+\section{Merge Sort}
+See Algorithm~\ref{alg:mergesort}.
+
+\begin{algorithm}[ht]
+\caption{Merge Sort}\label{alg:mergesort}
+\begin{algorithmic}[1]
+\Require Array $A[1..n]$ of comparable keys
+\Ensure Sorted array $A[1..n]$
+\Procedure{MergeSort}{$A, l, r$}
+  \If{$l < r$}
+    \State $m \gets \lfloor (l + r)/2 \rfloor$ \Comment{midpoint}
+    \State \Call{MergeSort}{$A, l, m$}
+    \State \Call{MergeSort}{$A, m+1, r$}
+    \State \Call{Merge}{$A, l, m, r$}
+  \EndIf
+\EndProcedure
+\Function{BinarySearch}{$A, x$}
+  \State $lo \gets 1$, $hi \gets |A|$
+  \While{$lo \le hi$}
+    \State $mid \gets \lfloor (lo + hi)/2 \rfloor$
+    \If{$A[mid] = x$}
+      \State \Return $mid$
+    \ElsIf{$A[mid] < x$}
+      \State $lo \gets mid + 1$
+    \Else
+      \State $hi \gets mid - 1$
+    \EndIf
+  \EndWhile
+  \State \Return $-1$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\end{document}
