@@ -100,4 +100,7 @@ slower to start."
            (error (condition)
              (format *error-output* "~&warm-up: ~A~%" condition)))
       (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore)))
+  ;; The collector does not move large arrays. After a full collection the new ones lie low in the
+  ;; heap, and the image file, which reaches up to the highest object, stays short.
+  (sb-ext:gc :full t)
   (lisptex.engine::prepare-eqtb))

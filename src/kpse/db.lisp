@@ -52,28 +52,29 @@
          (cur-dir nil)
          (file-count 0))
     (declare (type fixnum file-count))
-    (loop for line = (read-kpse-line stream)
-          while line
-          for len fixnum = (length line)
-          do (cond
-               ((and (> len 0)
-                     (char= (char line (1- len)) #\:)
-                     (kpse-absolute-p line t))
-                (if (ignore-dir-p line)
-                    (setf cur-dir nil)
-                    (let ((dir-line (concatenate 'string
-                                                 (subseq line 0 (1- len))
-                                                 "/")))
-                      (setf cur-dir
-                            (if (char= (char dir-line 0) #\.)
-                                (concatenate 'string clean-top (subseq dir-line 2))
-                                dir-line)))))
-               ((and (> len 0)
-                     cur-dir
-                     (not (string= line "."))
-                     (not (string= line "..")))
-                (queue-table-insert qtable line cur-dir)
-                (incf file-count))))
+    (map-kpse-lines
+     (lambda (line)
+       (declare (type (simple-array character (*)) line))
+       (let ((len (length line)))
+         (cond
+           ((and (> len 0)
+                 (char= (char line (1- len)) #\:)
+                 (kpse-absolute-p line t))
+            (if (ignore-dir-p line)
+                (setf cur-dir nil)
+                (let ((dir-line (concatenate 'string
+                                             (subseq line 0 (1- len))
+                                             "/")))
+                  (setf cur-dir
+                        (if (char= (char dir-line 0) #\.)
+                            (concatenate 'string clean-top (subseq dir-line 2))
+                            dir-line)))))
+           ((and (> len 0)
+                 cur-dir
+                 (not (and (<= len 2) (every (lambda (ch) (char= ch #\.)) line))))
+            (queue-table-insert qtable line cur-dir)
+            (incf file-count)))))
+     stream)
     (values qtable file-count clean-top)))
 
 (defun parse-ls-r-stream (stream top-dir)
@@ -170,7 +171,7 @@
          (raw-db-files (path-search-list kpse db-path '("ls-r" "ls-R")
                                          :must-exist t :all t))
          (db-files (deduplicate-ls-r-files kpse raw-db-files))
-         (db-qtable (make-hash-table :test #'equal :size 8192))
+         (db-qtable (make-hash-table :test #'equal :size 32768))
          (db-dirs nil)
          (any-db-p nil))
     (dolist (db-file db-files)
