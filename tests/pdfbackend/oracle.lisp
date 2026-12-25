@@ -63,6 +63,9 @@
   (getf (settings host) name (if (eq name :major-version) 1 0)))
 (defmethod backend:pdf-tokens ((host pdf-run-host) name) (getf (settings host) name))
 
+(defmethod backend:pdf-table-string ((host pdf-run-host) name)
+  (and (eq name :trailer-id) (getf (settings host) :lua-trailer-id)))
+
 (defmethod backend:job-property ((host pdf-run-host) name)
   (ecase name
     (:start-time 1000000000)
@@ -259,10 +262,11 @@ for font.define.")
   (with-output-to-string (s)
     (loop for (name value) on settings by #'cddr
           for (variable unit) = (rest (assoc name *settings*))
-          do (if variable
-                 (format s "\\pdfvariable ~a=~d~@[~a~] " variable value unit)
-                 (format s "\\pdfvariable ~a{~a} "
-                         (second (assoc name *token-settings*)) value)))))
+          do (cond (variable (format s "\\pdfvariable ~a=~d~@[~a~] " variable value unit))
+                   ((eq name :lua-trailer-id)
+                    (format s "\\directlua{pdf.settrailerid('~a')} " value))
+                   (t (format s "\\pdfvariable ~a{~a} "
+                              (second (assoc name *token-settings*)) value))))))
 
 (defparameter *driver-lua* "
 function add(list, number) list[#list + 1] = number end

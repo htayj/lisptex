@@ -202,6 +202,11 @@
 \directlua{def('f@t', vmini('vtwo', 655360, function(c) return { { 'char', c }, { 'right', -@a*50 }, { 'char', c } } end))}
 \directlua{def('f@t', vmini('vlua', 655360, function(c) return { { 'lua', function(f, ch) texio.write_nl('vf ' .. f .. ' ' .. ch) end }, { 'char', c } } end))}
 \directlua{def('f@t', vmini('vcode', 655360, function(c) return { { 'lua', 'texio.write_nl("code @a")' }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vfun', 655360, function(c) return { { 'lua', function(f, ch) vf.fontid(font.id('g0')) vf.push() vf.right(@s * 10000) vf.char(ch) vf.pop() vf.rule(20000, @t * 10000) vf.down(1000) vf.special('vf @a') vf.nop() end } } end))}
+\directlua{def('f@t', vmini('vstr', 655360, function(c) return { { 'lua', 'vf.fontid(font.id("g1")) vf.char(' .. c .. ') vf.right(@a)' }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vnode', 655360, function(c) return { { 'push' }, { 'lua', function(f, ch) vf.fontid(font.id('g2')) vf.down(-@s * 5000) vf.char(ch) end }, { 'pop' }, { 'right', 300000 } } end))}
+\directlua{def('f@t', vmini('verr', 655360, function(c) return { { 'lua', function(f, ch) error('packet @a') end }, { 'char', c } } end))}
+\directlua{def('f@t', vmini('vsyn', 655360, function(c) return { { 'lua', 'not lua at all @a' }, { 'char', c } } end))}
 \directlua{def('f@t', vmini('vpdf', 655360, function(c) return { { 'pdf', 'origin', 'q' }, { 'char', c } } end))}
 \directlua{def('f@t', vmini('vempty', 655360, function(c) return { } end))}
 \directlua{local t = vmini('vid', 655360, function(c) return { { 'slot', 1, c } } end) t.fonts = { { id = font.id('tenit') } } def('f@t', t)}
@@ -226,6 +231,7 @@
 \setbox@r\hbox{\f@t @w fi}\showbox@r
 \setbox@r\hbox{\f@t @w}\shipout\copy@r \shipout\box@r
 \noindent\f@t @w @w\par
+\tracinglostchars=@s
 \tracinglostchars=3
 \tracinglostchars=1
 {\tracinglostchars=5 \setbox@r\hbox{\f@t\char2@a\char@c}}
@@ -338,6 +344,7 @@
 \message{\rightmarginkern@r}
 \setbox9\vbox{}\message{\leftmarginkern 9}
 \setbox9\hbox{}\message{\leftmarginkern 9,\rightmarginkern 9}
+\tracinglostchars=@s
 \tracinglostchars=3
 \tracinglostchars=1
 {\tracinglostchars=@t \setbox@r\hbox{\f@t\char200\char2@a}}
@@ -378,6 +385,9 @@
 \directlua{callback.register('read_vf_file', function(name) return true, 'garbage', 7 end)}\font\x=ptmr7t \message{\fontname\x}
 \directlua{callback.register('read_vf_file', nil)}
 \directlua{callback.register('glyph_not_found', function(f, c) texio.write_nl('lost ' .. f .. ' ' .. c) end)}
+\directlua{callback.register('glyph_not_found', function(f, c) error('lost ' .. c .. ' @a') end)}
+\directlua{callback.register('glyph_not_found', function(f, c) local x = nil .. c end)}
+\directlua{def('f@t', vmini('vrec', 655360, function(c) return { { 'lua', function(f, ch) vf.char(ch) end } } end))}\setbox@r\hbox{\f@t a}\shipout\box@r
 \directlua{local n = node.new('glyph') n.font = font.id('f@t') n.char = 2@a tex.box[@r] = node.hpack(n)}\shipout\box@r
 \shipout\hbox{\x @w}
 \x

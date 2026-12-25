@@ -41,22 +41,39 @@
   (timed-out 0 :type fixnum)
   (crashed 0 :type fixnum))
 
+(defun opaque-octets (run name octets)
+  "OCTETS of the file NAME of RUN as they are compared: a PDF file without the /ID that depends
+on the directory of the run."
+  (if (uiop:string-suffix-p name ".pdf")
+      (harness::mask-trailer-id (if (stringp octets)
+                                    (map '(simple-array (unsigned-byte 8) (*)) #'char-code octets)
+                                    octets)
+                                (harness:run-directory run) name)
+      octets))
+
 (defun same-opaque-files-p (comparison)
-  "True if the DVI files of both runs are the same octets; the harness only looks at their
-presence."
-  (loop for (name . octets) in (harness:run-files (harness:comparison-reference comparison))
-        always (or (not (uiop:string-suffix-p name ".dvi"))
-                   (equalp octets
-                           (cdr (assoc name (harness:run-files
-                                             (harness:comparison-subject comparison))
-                                       :test #'string=))))))
+  "True if the DVI and PDF files of both runs are the same octets; the harness only looks at
+their presence."
+  (let ((reference (harness:comparison-reference comparison))
+        (subject (harness:comparison-subject comparison)))
+    (loop for (name . octets) in (harness:run-files reference)
+          always (or (not (or (uiop:string-suffix-p name ".dvi")
+                              (uiop:string-suffix-p name ".pdf")))
+                     (let ((other (cdr (assoc name (harness:run-files subject)
+                                              :test #'string=))))
+                       (and other
+                            (equalp (opaque-octets reference name octets)
+                                    (opaque-octets subject name other))))))))
+
+(defvar *inputs* '()
+  "Files a program reads besides itself: an alist of names and contents or pathnames.")
 
 (defun verdict (source)
   "One of :AGREED, :DIVERGED, :TIMED-OUT or :CRASHED, with the comparison as second value. A
 program is timed out when the reference does not finish in time, and crashed when a signal ends
 the reference and the subject stops with a failure too; neither can be compared further. Where
 the reference aborts (signal 6), the subject has to end with the exit code of an abort, 134."
-  (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout*))
+  (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout* :inputs *inputs*))
          (reference (harness:comparison-reference comparison))
          (subject (harness:comparison-subject comparison)))
     (values (cond ((eq :timeout (harness:run-status reference))
@@ -77,7 +94,7 @@ the reference aborts (signal 6), the subject has to end with the exit code of an
   (format stream "~&--- ~A ~A:~%~A~&" family label source)
   (harness:report-comparison comparison :stream stream)
   (unless (same-opaque-files-p comparison)
-    (format stream "== the DVI files differ~%")))
+    (format stream "== the DVI or PDF files differ~%")))
 
 (defun check-family (family generator render &key (trials *trials*) (stream *standard-output*))
   "Compare TRIALS generated programs with the reference at level 1. A program diverges when it

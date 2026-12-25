@@ -9,6 +9,8 @@
                (:static-file "callback.lua")
                (:static-file "status.lua")
                (:static-file "texio.lua")
+               (:static-file "pdf.lua")
+               (:static-file "img.lua")
                (:file "package")
                (:file "support")
                (:file "tex")
@@ -16,6 +18,8 @@
                (:file "callback")
                (:file "status")
                (:file "texio")
+               (:file "pdf")
+               (:file "img")
                (:file "install"))
   :in-order-to ((test-op (test-op "lisptex-texlib/tests"))))
 

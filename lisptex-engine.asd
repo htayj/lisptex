@@ -4,11 +4,12 @@
                "lisptex-lua" "lisptex-lualibs" "lisptex-kpse" "lisptex-luakpse"
                "lisptex-nodes" "lisptex-fonts" "lisptex-hyph" "lisptex-pack" "lisptex-shape"
                "lisptex-linebreak" "lisptex-nodelib" "lisptex-math" "lisptex-page" "lisptex-shipout"
-               "lisptex-fontlib")
+               "lisptex-fontlib" "lisptex-pdfbackend" "lisptex-pdfimage" "lisptex-pdfpage")
   :pathname "src/engine/"
   :serial t
   :components ((:file "package")
                (:file "state")
+               (:file "pdf-state")
                (:file "print")
                (:file "errors")
                (:file "nest")
@@ -25,6 +26,8 @@
                (:file "build")
                (:file "page")
                (:file "shipout")
+               (:file "pdf")
+               (:file "pdfext")
                (:file "paragraph")
                (:file "align")
                (:file "math")
@@ -49,6 +52,7 @@
                (:file "pages")
                (:file "fonts-families")
                (:file "math")
+               (:file "pdf")
                (:file "plain")
                (:file "otf"))
   :perform (test-op (o c)

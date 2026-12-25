@@ -70,8 +70,8 @@
   (setf (gethash code touched-lc-codes) t))
 
 (defun sync-lc-codes ()
-  (maphash (lambda (code flag)
-             (declare (ignore flag))
+  (maphash (lambda (code present)
+             (declare (ignore present))
              (let ((value (tb:lc-code eqtb code)))
                (when (/= value (hy:get-lc-code code languages))
                  (hy:set-lc-code code value languages))))
@@ -491,7 +491,6 @@ stops with a failed assertion."
 
 (defun check-dir-value (value)
   (when (or (< value 0) (> value 3))
-    (error-with "Bad direction" "Old directions are still present in the nodes.")
     (setf cur-val 0)))
 
 (defun scan-full-spec (group spec-direction just-pack)

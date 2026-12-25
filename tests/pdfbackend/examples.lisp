@@ -199,6 +199,13 @@ draws the same pixels for both."
                                                           (our-document run (scratch-job directory)))))
                   collect (subseq note 0 (+ 4 (search ".png" note))))))))
 
+(p:define-test trailer-id-set-from-lua
+  (loop for settings in '((:lua-trailer-id "[ <00> <01> ]")
+                          (:lua-trailer-id "word" :trailer-id "[ <02> <03> ]")
+                          (:lua-trailer-id "[ <04> <05> ]" :minor-version 5 :object-compress-level 2)
+                          (:trailer-id "[ <06> <07> ]"))
+        do (same-p settings '() (pdf-page (text "a")))))
+
 (p:define-test registered-objects-are-not-written-as-annotations
   (loop for settings in '(() (:minor-version 5 :object-compress-level 2))
         do (same-p settings '((:object "<< /Type /Annot /Subtype /Text /Rect [ 0 0 9 9 ] >>" :immediate t)

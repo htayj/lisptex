@@ -43,7 +43,7 @@ sees the results on the stack. Returns true and what READER returned if the call
              (let ((count (funcall push-arguments state)))
                (incf lua-active)
                (enter-lua)
-               (let ((status (lua::%lua-pcall (lua:lua-state-ptr state) count result-count 0)))
+               (let ((status (lua:lua-raw-pcall state count result-count 0)))
                  (decf lua-active)
                  (resume-pending-exit)
                  (cond ((/= status lua:+lua-ok+)
@@ -519,28 +519,11 @@ the new \\prevdepth or NIL."
     (nl:close-node-library node-library)
     (setf node-library nil)))
 
-(defun guard-font-functions (state)
-  "Put the functions of the font table behind CALL-GUARDED, so that a fatal error in one of them
-ends the run without a Lisp exit through Lua's frames."
-  (lua:with-lua-stack-guard (state 0)
-    (lua:lua-get-global state "font")
-    (loop for (name . function) in fl::*functions*
-          do (let ((function function))
-               (lua:lua-push-function
-                state (guarded-function (lambda (state) (funcall function font-table state))))
-               (lua:lua-set-field state -2 name)))
-    (lua:lua-get-field state lua:+lua-registryindex+ "tex.fonts")
-    (lua:lua-get-field state -2 "getfont")
-    (lua:lua-set-field state -2 "__index")
-    (lua:lua-get-field state -2 "setfont")
-    (lua:lua-set-field state -2 "__newindex")
-    (lua:lua-pop state 2)))
-
 (defun install-font-library (state libraries)
   (declare (ignore libraries))
   (setf (fl:font-table-node-library font-table) node-library)
-  (fl:open-font-library font-table state)
-  (guard-font-functions state))
+  (fl:open-font-library font-table state :wrapper #'guarded-function)
+  (fl:open-vf-library font-table state (lambda () shipper) :wrapper #'guarded-function))
 
 (register-lua-library "font" 'install-font-library)
 

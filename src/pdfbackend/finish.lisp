@@ -165,7 +165,7 @@
       (let ((host (backend-host backend)))
         (add-name document "ID")
         (cond ((table-text backend :trailer-id)
-               (add-raw document (table-text backend :trailer-id)))
+               (out document (table-text backend :trailer-id)))
               ((pdf-tokens host :trailer-id) (add-tokens backend (pdf-tokens host :trailer-id)))
               (t (let ((digest (job-digest host (shipper-output-name shipper))))
                    (with-array (document)

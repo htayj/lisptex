@@ -8,7 +8,9 @@
                     (#:lb #:lisptex.linebreak) (#:fn #:lisptex.fonts) (#:hy #:lisptex.hyph)
                     (#:nl #:lisptex.nodelib) (#:fl #:lisptex.fontlib)
                     (#:mt #:lisptex.math)
-                    (#:pg #:lisptex.page) (#:so #:lisptex.shipout))
+                    (#:pg #:lisptex.page) (#:so #:lisptex.shipout)
+                    (#:pb #:lisptex.pdfbackend) (#:pp #:lisptex.pdfpage)
+                    (#:im #:lisptex.pdfimage))
   (:import-from #:lisptex.print
                 #:+no-print+ #:+term-only+ #:+log-only+ #:+term-and-log+ #:+pseudo+ #:+new-string+
                 #:+batch-mode+ #:+nonstop-mode+ #:+scroll-mode+ #:+error-stop-mode+
