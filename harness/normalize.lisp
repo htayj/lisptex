@@ -121,21 +121,31 @@ that if the line was broken at the print width."
           ((member (length (nth lists lines)) *print-line-widths*) (nthcdr (+ lists 2) lines))
           (t (nthcdr (1+ lists) lines)))))
 
-(defun control-sequence-count-line-p (line)
-  (and (uiop:string-prefix-p " " line)
-       (search " multiletter control sequences out of " line)))
+(defun mask-between (line start end)
+  "LINE with what stands between the texts START and END masked."
+  (let* ((from (+ (search start line) (length start)))
+         (to (search end line :start2 from)))
+    (concatenate 'string (subseq line 0 from) "<N>" (subseq line to))))
+
+(defun compared-statistics-line (line)
+  "What of LINE of a statistics block both engines have to agree on, if anything: the number of
+control sequences, the number of fonts, and the largest use of every stack but the buffer."
+  (cond ((not (uiop:string-prefix-p " " line)) nil)
+        ((search " multiletter control sequences out of " line) line)
+        ((and (search " font" line) (search " using " line) (uiop:string-suffix-p line " bytes"))
+         (mask-between line " using " " bytes"))
+        ((search "s stack positions out of " line) (mask-between line "p," "b,"))))
 
 (defun mask-statistics (lines)
-  "The statistics blocks are masked but for the count of control sequences, which both engines
-have to agree on."
+  "The statistics blocks are masked but for what compared-statistics-line keeps."
   (loop while lines
         for line = (pop lines)
         for block = (assoc-if (lambda (prefix) (uiop:string-prefix-p prefix line)) *statistics-blocks*)
         append (cond (block
                       (let ((rest (drop-wrapped-block lines " ")))
                         (prog1 (cons (cdr block)
-                                     (remove-if-not #'control-sequence-count-line-p
-                                                    (ldiff lines rest)))
+                                     (remove nil (mapcar #'compared-statistics-line
+                                                         (ldiff lines rest))))
                           (setf lines rest))))
                      ((node-memory-line-p line)
                       (setf lines (drop-node-memory lines))

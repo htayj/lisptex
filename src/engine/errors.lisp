@@ -141,9 +141,9 @@ is the first line of the terminal, which LuaTeX still has as its current input."
   (finish-shipping fatal-p))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
-  "The lines that count LuaTeX's strings and the octets of its fonts have no counterpart here, and
-the memory words are zeros. The node memory report goes through the printer as print_node_mem_stats does, so
-it reaches the terminal and leaves both at the start of a line."
+  "The line that counts LuaTeX's strings has no counterpart here, and the words of memory and the
+octets of the fonts are zeros. The node memory report goes through the printer as
+print_node_mem_stats does, so it reaches the terminal and leaves both at the start of a line."
   (when (plusp (int-par +tracing-stats-code+))
     (write-sequence
      (string-octets
@@ -156,7 +156,8 @@ it reaches the terminal and leaves both at the start of a line."
     (pr:print-nlp p)
     (write-sequence
      (string-octets
-      (format nil " ~D multiletter control sequences out of 65536+600000~%" (tb:cs-count eqtb)))
+      (format nil " ~D multiletter control sequences out of 65536+600000~% ~D font~:P using 0 bytes~%"
+              (tb:cs-count eqtb) (fl:max-font-id font-table)))
      log)
     (write-sequence
      (string-octets

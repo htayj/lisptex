@@ -298,7 +298,7 @@ callers act on from the current token list to BUFFER, and return their number."
                       (or (= token par)
                           (<= +tab-mark-cmd+ command +mac-param-cmd+)
                           (>= command +outer-call-cmd+)))
-                    (<= (tk:token-cmd token) +mac-param-cmd+)))
+                    (not (< +mac-param-cmd+ (tk:token-cmd token) tk:+cat-active+))))
         (return)))
     (when level
       (setf moved (- (tk:level-loc level) start))
@@ -324,7 +324,9 @@ callers act on from the current token list to BUFFER, and return their number."
           (let ((command (tk:token-cmd token)))
             (cond ((= command tk:+cat-left-brace+) (incf (tk:input-align-state input)))
                   ((= command tk:+cat-right-brace+) (decf (tk:input-align-state input)))
-                  ((<= +tab-mark-cmd+ command +car-ret-cmd+) (return))))))))
+                  ((or (<= +tab-mark-cmd+ command +car-ret-cmd+)
+                       (>= command tk:+cat-active+))
+                   (return))))))))
 
 (defun back-input ()
   (tk:back-input in cur-tok))
