@@ -1,0 +1,61 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\def\say#1{\immediate\write16{#1}}
+\def\showm#1{\immediate\write16{[\meaning#1]}}
+\def\delim#1;{[#1]}
+\def\undel#1{[#1]}
+
+\say{1a:[\expandafter\iffalse\directlua{
+  local f = token.command_id('fi_or_else')
+  token.put_next(token.create(120), token.new(3, f), token.create(65), token.new(2, f))
+}]}
+\say{1b:[\expandafter\iffalse\directlua{
+  local f = token.command_id('fi_or_else')
+  token.put_next(token.create(120), token.new(2, f))
+}B]}
+\say{1c:[\expandafter\iffalse\directlua{
+  local t = token.command_id('if_test')
+  token.put_next(token.create(120), token.new(14, t), token.create(121),
+                 token.create('fi'), token.create('else'), token.create(67), token.create('fi'))
+}]}
+\def\caseone{\ifcase 1 }
+\say{1d:[\expandafter\caseone\directlua{
+  local f = token.command_id('fi_or_else')
+  token.put_next(token.create(120), token.new(4, f), token.create(68), token.create('fi'))
+}]}
+\say{1e:[\expandafter\iffalse\directlua{
+  local f = token.command_id('fi_or_else')
+  token.unchecked_put_next({token.create(122), token.create(3, f), token.create(69), token.create(2, f)})
+}]}
+
+\setbox0=\vbox{\halign{\say{C1}#&\say{C2}#\cr
+  \expandafter\iffalse\directlua{
+    token.put_next(token.new(65, 0), token.create(120), token.create('fi'))
+  }ok & second\cr
+  \expandafter\iffalse\directlua{
+    token.put_next(token.new(0, 1), token.create(38), token.new(65, 2), token.create('fi'))
+  }ok & second\cr
+  \expandafter\iffalse\directlua{
+    token.put_next(token.create(97), token.new(38, 4), token.create('fi'))
+  }ok & second\cr
+}}
+
+\expandafter\def\expandafter\pdef\expandafter#\expandafter1\expandafter{\directlua{
+  token.put_next(token.create(120), token.new(64, 6), token.create(49), token.create(121))
+}}\showm\pdef \say{\pdef{Q}}
+
+\say{sp32=\expandafter\undel\directlua{token.put_next(token.new(32, 10), token.create(90))}}
+\say{sp65=\expandafter\undel\directlua{token.put_next(token.new(65, 10), token.create(90))}}
+\say{dsp65=\expandafter\delim\directlua{token.put_next(token.create(97), token.new(65, 10), token.create(98), token.create(59))}}
+
+\toks0=\expandafter{\directlua{
+  token.put_next(token.create(97), token.new(35, 13), token.new(0, 14),
+                 token.new(0, 149), token.new(0, 151), token.new(0, 152), token.create(98))
+}}
+\say{high-toks=[\detokenize\expandafter{\the\toks0}]}
+\say{high-skip=[\expandafter\iffalse\directlua{
+  token.put_next(token.create(97), token.new(35, 13), token.new(0, 14),
+                 token.new(0, 149), token.new(0, 151), token.new(0, 152),
+                 token.create('else'), token.create(75), token.create('fi'))
+}]}
+\end

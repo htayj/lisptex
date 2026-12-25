@@ -1,0 +1,49 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\^=7
+\catcode`\@=6 \catcode`\[=1 \catcode`\]=2 \catcode`\~=13 \catcode"00E9=13
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\let\hash=# \let\athash=@ \let\open={ \let\close=} \let\sp= 
+\def\run#1{#1}
+\def\say#1{\immediate\write16{#1}}
+\def\showm#1{\immediate\write16{[\meaning#1]}}
+
+\run{\def\a#1{x\hash1y}}\showm\a \say{\a{P}}
+\run{\def\b#1{x\hash\hash y}}\showm\b \say{\b{P}}
+\run{\def\c#1{x#\hash y}}\showm\c
+\run{\def\d#1{x\hash#y}}\showm\d
+\run{\def\e#1{x\athash1y}}\showm\e \say{\e{P}}
+\run{\def\f#1{x@1y}}\showm\f \say{\f{P}}
+\run{\def\g#1\hash2{x#1y\hash2z}}\showm\g \say{\g{P}{Q}}
+\def\h#1#[{(#1)}
+\run{\say{\h abc[def]}} \run{\say{\h {x}[y]}} \run{\say{\h abc{x}[y]}}
+\def\i#1\open{(#1)}
+\run{\say{\i ab\open}} \run{\say{\i ab{c}\open}}
+\def\j#1\sp{(#1)}
+\run{\say{\j ab\sp}} \run{\say{\j ab \sp}}
+\def\k#1{(#1)}
+\run{\say{\k \sp}} \run{\say{\k   z}}
+\def\l#1;{(#1)}
+\run{\say{\l {a};}} \run{\say{\l  {a};}} \run{\say{\l {a} ;}} \run{\say{\l \open a\close;}} \run{\say{\l [a];}}
+\run{\toks0={abc\hash1\athash2\open\close\sp}}\say{t0=[\the\toks0]}
+\run{\say{unexp=[\detokenize\expandafter{\unexpanded{abc\hash1\open\close\sp}}]}}
+\run{\def\bad#1{abc\hash9def}}\showm\bad
+
+{\let~=# \run{\def\aa#1{p~1q}}\showm\aa \say{\aa{Z}} \run{\def\ab#1{p~~q}}\showm\ab}
+{\let~={ \leté=} \run{\say{\l a~bé;}} \run{\toks0={a~bé}}\say{t1=[\the\toks0]}}
+{\let~=  \run{\say{\k ~}} \def\da#1~{[#1]} \run{\say{\da ab ~}}}
+{\let~=\fi \leté=\else \run{\say{[\iffalse a b c é OK1 ~]}} \run{\say{[\iftrue OK2 é a b c ~]}}}
+{\let~=\iftrue \leté=\fi \run{\say{[\iffalse a ~ b é c \else OK3 \fi]}}}
+{\let~=\or \leté=\fi \run{\say{[\ifcase 2 a ~ b ~ OK4 é]}}}
+{\protected\def~{PROT} \run{\edef\ap{a~b}}\showm\ap}
+
+\def\skipit#1{[\iffalse a #1 b \else OK5\fi]}
+\say{\skipit{xyz}} \say{\skipit{}}
+\def\skipelse#1{[\iffalse a #1 b \fi]}
+\say{\skipelse{x\else HIT}}
+\say{\skipelse{x\iftrue y\fi z\else HIT2}}
+\def\nested#1{\skipelse{p#1q}}
+\say{\nested{r\else NEST}}
+\def\mkdef#1{\def\inner##1{a #1 b ##1}}
+\mkdef{p\hash1q}\showm\inner \say{\inner{Q}}
+\def\calldelim#1{\l a #1 b;}
+\say{\calldelim{xyz}} \say{\calldelim{}} \say{\calldelim{p;q}} \say{\calldelim{p{;}q}}
+\end
