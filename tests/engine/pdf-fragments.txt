@@ -122,6 +122,7 @@
 \directlua{local n = pdf.obj{type = 'raw', file = 'main.tex', immediate = true} local m = pdf.obj{type = 'stream', file = 'main.tex'} pdf.refobj(m)}
 \directlua{local n = pdf.reserveobj() pdf.obj{type = 'raw', objnum = n, string = '@a', immediate = true}}
 \directlua{local n = pdf.obj{type = 'stream', string = 'level @s', compresslevel = @s, immediate = true}}
+\directlua{for _, l in ipairs{@s, 9, 1} do pdf.obj{type = 'stream', string = 'one level for all, one level for all', compresslevel = l, immediate = true} end}\immediate\saveimageresource{rgb.png}
 \directlua{local n = pdf.obj{type = 'raw', string = '<< /NC @a >>', objcompression = false, immediate = true}}
 \line{\latelua{pdf.print('@s w ') pdf.print('direct', '0.@s g ') pdf.print('page', 'q Q ') pdf.print('text', '0 Tr ') pdf.print('raw', 'ET BT ')}@w}
 \line{\latelua{pdf.print('origin', 'q 0 0 m @s @t l S Q') texio.write_nl('pos ' .. table.concat({pdf.getpos()}, ' ') .. ' ' .. pdf.gethpos() .. ' ' .. pdf.getvpos())}@w}
