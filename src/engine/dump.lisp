@@ -87,18 +87,20 @@
   (or (null object) (eq object t) (typep object '(or fixnum character symbol single-float))))
 
 (defun slot-plans (class)
-  "For each slot of the structure or standard class CLASS its name and, for a structure slot
-that is an ordinary boxed one, its index in the instance."
+  "For each slot of the structure or standard class CLASS its name and, for a structure slot that is
+an ordinary boxed one, its index in the instance and the function that sets it, which checks its type."
   (if (typep class 'structure-class)
       (loop for slot in (sb-kernel:dd-slots (sb-kernel:find-defstruct-description
                                              (class-name class)))
-            collect (cons (sb-kernel:dsd-name slot)
-                          (and (eq t (sb-kernel:dsd-raw-type slot)) (sb-kernel:dsd-index slot))))
+            for setter = `(setf ,(sb-kernel:dsd-accessor-name slot))
+            collect (list (sb-kernel:dsd-name slot)
+                          (and (eq t (sb-kernel:dsd-raw-type slot)) (sb-kernel:dsd-index slot))
+                          (and (fboundp setter) (fdefinition setter))))
       (loop for slot in (progn (unless (sb-mop:class-finalized-p class)
                                  (sb-mop:finalize-inheritance class))
                                (sb-mop:class-slots class))
             when (eq :instance (sb-mop:slot-definition-allocation slot))
-              collect (cons (sb-mop:slot-definition-name slot) nil))))
+              collect (list (sb-mop:slot-definition-name slot) nil nil))))
 
 (defvar *slot-plans* (make-hash-table :test 'eq))
 
@@ -113,7 +115,7 @@ reader follow it in a loop, so that long lists do not take control stack."
 
 (declaim (inline planned-slot))
 (defun planned-slot (instance plan)
-  (cond ((cdr plan) (sb-kernel:%instance-ref instance (the fixnum (cdr plan))))
+  (cond ((second plan) (sb-kernel:%instance-ref instance (the fixnum (second plan))))
         ((slot-boundp instance (car plan)) (slot-value instance (car plan)))
         (t 'unbound-slot-marker)))
 
@@ -219,12 +221,17 @@ are constant or count up over long stretches."
                      (dw-octets writer))))))
 
 (defun write-token-list (writer tokens)
-  (declare (type dump-writer writer) (type tk:token-list tokens))
-  (let ((size (* 4 (length tokens))))
-    (write-unsigned writer (length tokens))
-    (ensure-octet-room writer size)
-    (sb-kernel:ub8-bash-copy tokens 0 (dw-octets writer) (dw-fill writer) size)
-    (incf (dw-fill writer) size)))
+  (declare (type dump-writer writer) (type tk:token-list tokens) (optimize speed))
+  (write-unsigned writer (length tokens))
+  (ensure-octet-room writer (* 4 (length tokens)))
+  (let ((octets (dw-octets writer))
+        (fill (dw-fill writer)))
+    (declare (type octets octets) (type dump-index fill))
+    (loop for token across tokens
+          do (loop for shift from 0 above -32 by 8
+                   do (setf (aref octets fill) (logand 255 (ash token shift)))
+                      (incf fill)))
+    (setf (dw-fill writer) fill)))
 
 (defun write-class (writer class)
   (let ((id (gethash class (dw-classes writer))))
@@ -452,7 +459,7 @@ value of true."
     string))
 
 (defun read-token-list (reader)
-  (declare (type dump-reader reader))
+  (declare (type dump-reader reader) (optimize speed))
   (let* ((length (read-index reader))
          (tokens (make-array length :element-type '(unsigned-byte 32)))
          (start (dr-position reader))
@@ -460,7 +467,13 @@ value of true."
     (declare (type dump-index length))
     (unless (<= (+ start size) (length (dr-octets reader)))
       (format-failure "the format file is cut short"))
-    (sb-kernel:ub8-bash-copy (dr-octets reader) start tokens 0 size)
+    (loop with octets of-type octets = (dr-octets reader)
+          for k of-type dump-index below length
+          for position of-type dump-index from start by 4
+          do (setf (aref tokens k) (logior (aref octets position)
+                                           (ash (aref octets (+ position 1)) 8)
+                                           (ash (aref octets (+ position 2)) 16)
+                                           (ash (aref octets (+ position 3)) 24))))
     (setf (dr-position reader) (+ start size))
     tokens))
 
@@ -534,7 +547,7 @@ value of true."
           (setf (svref (dr-classes reader) id) entry)))))
 
 (defun set-planned-slot (instance plan value)
-  (cond ((cdr plan) (setf (sb-kernel:%instance-ref instance (the fixnum (cdr plan))) value))
+  (cond ((third plan) (funcall (the function (third plan)) value instance))
         ((eq value 'unbound-slot-marker))
         (t (setf (slot-value instance (car plan)) value))))
 
@@ -705,9 +718,7 @@ and the second value is its number if it is shared."
          (format-failure "the format file was written with another ~S" (type-of object)))
        (loop for plan in plans
              for value in (cdr contents)
-             do (cond ((cdr plan) (setf (sb-kernel:%instance-ref object (cdr plan)) value))
-                      ((eq value 'unbound-slot-marker))
-                      (t (setf (slot-value object (car plan)) value))))))))
+             do (set-planned-slot object plan value))))))
 
 (defun format-octets (ident name)
   (serialize (list :banner banner
