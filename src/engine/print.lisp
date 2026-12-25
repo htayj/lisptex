@@ -130,16 +130,20 @@
 (defun limited-token-text (tokens limit)
   "The text show_token_list prints for TOKENS when it stops at LIMIT characters, and whether it
 stopped. The tally of the printer does not count what goes to a string, so the prefixes are
-measured here; the arrow that ends the parameters is a tprint, which the tally leaves out."
+measured here. The arrow that ends the parameters is a tprint, which adds to the tally only when
+it writes to the terminal."
   (let ((count (length tokens))
         (arrow (position-if (lambda (token)
                               (and (not (tk:cs-token-p token))
                                    (= (tk:token-cmd token) tk:+end-match-cmd+)
                                    (zerop (tk:token-chr token))))
-                            tokens)))
+                            tokens))
+        (terminal-p (or (= selector pr:+term-only+)
+                        (and (= selector pr:+term-and-log+)
+                             (plusp (int-par +tracing-online-code+))))))
     (loop for shown from 0
           for octets = (with-new-string () (show-token-list tokens 0 shown))
-          for tally = (- (length octets) (if (and arrow (> shown arrow)) 2 0))
+          for tally = (- (length octets) (if (and arrow (not terminal-p) (> shown arrow)) 2 0))
           do (cond ((= shown count) (return (values (octets-string octets) nil)))
                    ((>= tally limit) (return (values (octets-string octets) t)))))))
 
