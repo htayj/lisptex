@@ -93,10 +93,16 @@
 
 (defun print-meaning ()
   (print-cmd-chr cur-cmd cur-chr)
-  (when (>= cur-cmd +call-cmd+)
-    (print-char 58)
-    (print-ln)
-    (token-show cur-chr)))
+  (cond ((>= cur-cmd +call-cmd+)
+         (print-char 58)
+         (print-ln)
+         (token-show cur-chr))
+        ((and (= cur-cmd +top-bot-mark-cmd+) (< cur-chr 5))
+         (print-char 58)
+         (print-ln)
+         (token-show (mark-tokens (ecase cur-chr
+                                    (0 :top) (1 :first) (2 :bot) (3 :split-first) (4 :split-bot))
+                                  0)))))
 
 (defun print-if-line (line)
   (when (/= line 0)
