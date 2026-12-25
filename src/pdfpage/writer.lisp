@@ -47,6 +47,9 @@
   (decimal-digits 4 :type (integer 3 5))
   (resource-suffix (empty-octets) :type octets)
   (on-warning (constantly nil) :type function)
+  (on-capture (constantly nil) :type function)
+  (while-capturing #'funcall :type function)
+  (take-captured (constantly nil) :type function)
 
   (data (make-array 4096 :element-type 'octet) :type octets)
   (fill 0 :type (and fixnum unsigned-byte))
@@ -107,9 +110,24 @@
         (concatenate 'octets (page-writer-captured writer) octets))
   writer)
 
+(defun start-capturing (writer)
+  "LuaTeX's selector stays on the string pool from here on."
+  (setf (page-writer-capturing-output-p writer) t)
+  (funcall (page-writer-on-capture writer)))
+
+(defun warn-while-capturing (writer tag control &rest arguments)
+  "A warning that LuaTeX prints into its string pool."
+  (let ((outer (page-writer-capturing-output-p writer)))
+    (setf (page-writer-capturing-output-p writer) t)
+    (funcall (page-writer-while-capturing writer)
+             (lambda () (apply #'warn-user writer tag control arguments)))
+    (setf (page-writer-capturing-output-p writer) outer)))
+
 (defun take-string (writer octets)
   "OCTETS as LuaTeX's make_string would return them, after any captured output."
   (declare (type octets octets))
+  (let ((printed (funcall (page-writer-take-captured writer))))
+    (when printed (capture-output writer printed)))
   (let ((captured (page-writer-captured writer)))
     (cond ((zerop (length captured)) octets)
           (t (setf (page-writer-captured writer) (empty-octets))

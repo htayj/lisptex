@@ -5,8 +5,10 @@
 ;;;   (:object text &key stream attributes immediate uncompressed)
 ;;;   (:form box &key type attributes resources margin)      (:tokens name text)
 ;;;   (:outline title action count attributes), an action being the list RANDOM-ACTION makes
-;;;   (:image source width height depth &key page pagebox attributes immediate)
-;;;   (:unicode glyph text)
+;;;   (:image source width height depth &key page pagebox attributes immediate saved resolution)
+;;;       SAVED being the (width height depth) of \saveimageresource, and RESOLUTION the
+;;;       \pdfvariable imageresolution set between it and \useimageresource
+;;;   (:unicode glyph text)      (:map text type), TYPE being :line or :file
 
 (defparameter *settings*
   '((:compress-level "compresslevel") (:object-compress-level "objcompresslevel")
@@ -14,6 +16,7 @@
     (:minor-version "minorversion") (:h-origin "horigin" "sp") (:v-origin "vorigin" "sp")
     (:link-margin "linkmargin" "sp") (:destination-margin "destmargin" "sp")
     (:thread-margin "threadmargin" "sp") (:form-margin "xformmargin" "sp")
+    (:pk-resolution "pkresolution") (:pk-fixed-dpi "pkfixeddpi")
     (:linking "linking") (:omit-charset "omitcharset") (:omit-cidset "omitcidset")
     (:omit-infodict "omitinfodict") (:omit-mediabox "omitmediabox")
     (:omit-procset "omitprocset") (:gen-tounicode "gentounicode")
@@ -31,24 +34,33 @@
 (defparameter *default-settings* '(:h-origin 4736286 :v-origin 4736286 :decimal-digits 3))
 
 (defclass pdf-run-host (st::run-host backend:pdf-host)
-  ((settings :initarg :settings :reader settings)
+  ((settings :initarg :settings :accessor settings)
    (job :initarg :job :reader job :documentation "The answers to JOB-PROPERTY.")
    (log :initform "" :accessor log-only :documentation "What went to the log alone.")))
 
-(defmethod st::current-file ((host pdf-run-host)) backend:*current-file*)
+(defvar *run-files* '() "Lists (name octets) of files both sides find in the directory of the run.")
+
+(defun shown-path (host path)
+  "kpathsea finds the files that are in the directory of the run as ./name."
+  (let ((directory (concatenate 'string (getf (job host) :directory) "/")))
+    (if (eql 0 (search directory path))
+        (concatenate 'string "./" (subseq path (length directory)))
+        path)))
+
+(defmethod st::current-file ((host pdf-run-host))
+  (and backend:*current-file* (shown-path host backend:*current-file*)))
 
 (defmethod backend:write-log ((host pdf-run-host) text)
   (setf (log-only host) (concatenate 'string (log-only host) text)))
 
-(defmethod backend:note-file ((host pdf-run-host) (kind (eql :image)) path)
-  "kpathsea finds the files that are in the directory of the run as ./name."
-  (let ((directory (concatenate 'string (getf (job host) :directory) "/")))
-    (nodes:put-text (shipout:host-printer host)
-                    (if (eql 0 (search directory path))
-                        (format nil "<./~a" (subseq path (length directory)))
-                        (format nil "<~a" path)))))
-(defmethod backend:note-file-end ((host pdf-run-host) (kind (eql :image)))
-  (nodes:put-text (shipout:host-printer host) ">"))
+(defmethod backend:note-file ((host pdf-run-host) kind path)
+  "Only files in the directory of the run and images are looked at, by IMAGE-NOTES."
+  (let ((path (shown-path host path)))
+    (when (or (eq kind :image) (eql 0 (search "./" path)))
+      (nodes:put-text (shipout:host-printer host)
+                      (format nil "~a~a" (if (member kind '(:map :encoding)) "{" "<") path)))))
+(defmethod backend:note-file-end ((host pdf-run-host) kind)
+  (nodes:put-text (shipout:host-printer host) (if (member kind '(:map :encoding)) "}" ">")))
 
 (defmethod shipout:run-late-lua ((host pdf-run-host) node)
   "The marker register calls pdf.registerannot."
@@ -82,7 +94,21 @@
                                                         :ignore-error-status t)))
     (and (plusp (length path)) path)))
 
+(defun run-file-path (host name) (concatenate 'string (getf (job host) :directory) "/" name))
+
+(defmethod backend:read-pk-font ((host pdf-run-host) name dpi new-dpi)
+  (declare (ignore new-dpi))
+  (loop with tolerance = (1+ (truncate dpi 500))
+        for near in (cons dpi (loop for n from (- dpi tolerance) to (+ dpi tolerance) collect n))
+        for file = (format nil "~a.~dpk" name near)
+        for octets = (second (assoc file *run-files* :test #'string=))
+        when octets return (values octets (run-file-path host file))))
+
 (defmethod backend:read-data-file ((host pdf-run-host) kind name)
+  (let ((file (assoc name *run-files* :test #'string=)))
+    (when file
+      (return-from backend:read-data-file
+        (values (second file) (run-file-path host name)))))
   (when (eq kind :image)
     (let ((path (merge-pathnames name (concatenate 'string (getf (job host) :directory) "/"))))
       (return-from backend:read-data-file
@@ -133,13 +159,21 @@ for font.define.")
          (cons :form number))))
     (:tokens (backend:add-document-tokens backend (second command) (third command)) nil)
     (:unicode (backend:define-glyph-unicode backend (second command) (third command)) nil)
+    (:map (backend:add-map-item backend (second command) (third command)) nil)
     (:image
-     (destructuring-bind (source width height depth &key (page 1) pagebox attributes immediate)
+     (destructuring-bind (source width height depth &key (page 1) pagebox attributes immediate
+                                                      saved resolution)
          (rest command)
        (let ((number (apply #'backend:define-image backend (image-file-name source commands)
                             :page page :attr attributes
-                            (and pagebox (list :pagebox pagebox)))))
+                            (append (loop for size in saved
+                                          for key in '(:width :height :depth)
+                                          when size append (list key size))
+                                    (and pagebox (list :pagebox pagebox))))))
          (when immediate (backend:write-image-now backend shipper number))
+         (when resolution
+           (let ((host (backend::backend-host backend)))
+             (setf (settings host) (list* :image-resolution resolution (settings host)))))
          (cons :image (backend:image-rule backend number :width width :height height
                                                          :depth depth)))))
     (:outline
@@ -243,15 +277,19 @@ for font.define.")
     (:tokens (format nil "\\pdfextension ~(~a~){~a}~%" (second command) (third command)))
     (:unicode (format nil "\\pdfextension glyphtounicode{~a}{~a}~%" (second command)
                       (third command)))
+    (:map (format nil "\\pdfextension map~(~a~){~a}~%" (third command) (second command)))
     (:image
-     (destructuring-bind (source width height depth &key (page 1) pagebox attributes immediate)
+     (destructuring-bind (source width height depth &key (page 1) pagebox attributes immediate
+                                                      saved resolution)
          (rest command)
-       (format nil "~:[~;\\immediate~]\\saveimageresource ~@[attr{~a} ~]page ~d ~
-                    ~@[~(~a~)box ~]{~a}\\setbox1=\\hbox{\\useimageresource ~
+       (format nil "~:[~;\\immediate~]\\saveimageresource ~@[width ~dsp ~]~@[height ~dsp ~]~
+                    ~@[depth ~dsp ~]~@[attr{~a} ~]page ~d ~
+                    ~@[~(~a~)box ~]{~a}~@[\\pdfvariable imageresolution=~d ~]\\setbox1=\\hbox{\\useimageresource ~
                     ~@[width ~dsp ~]~@[height ~dsp ~]~@[depth ~dsp ~]~
                     \\lastsavedimageresourceindex}~
                     \\directlua{add(images,node.copy(tex.box[1].head))}~%"
-               immediate attributes page pagebox (image-file-name source commands)
+               immediate (first saved) (second saved) (third saved) attributes page pagebox
+               (image-file-name source commands) resolution
                width height depth)))
     (:outline
      (destructuring-bind (title action count attributes) (rest command)
@@ -324,10 +362,14 @@ function markers.image(f) return node.copy(images[f[2] + 1]) end
           do (format s "if n == ~d then assert(font.define(~a) == n) end~%" number lua))
     (format s "end~%")))
 
+(sb-posix:setenv "MKTEXPK" "0" 1)
+
 (defun reference-document (run directory)
   "The file LuaTeX makes, or NIL, the terminal output, the facts about the job, and the log."
   (let ((packer (pack:make-packer :fonts (extended-metrics))))
     (write-image-files (second run) directory)
+    (loop for (name octets) in *run-files*
+          do (st::write-octets octets (merge-pathnames name directory)))
     (loop for (name . source) in *extra-images*
           do (st::write-octets (image-octets source) (merge-pathnames name directory)))
     (flet ((path (name) (merge-pathnames name directory)))
@@ -356,25 +398,24 @@ function markers.image(f) return node.copy(images[f[2] + 1]) end
 (defun log-lines (log)
   "The warnings of the back end and the statistics in LOG."
   (let ((statistics (search "PDF statistics:" log)))
-    (append (loop for line in (uiop:split-string (subseq log 0 statistics)
+    (append (loop with more = nil
+                  for line in (uiop:split-string (subseq log 0 statistics)
                                                  :separator '(#\Newline))
-                  when (and (eql 0 (search "warning  (" line))
-                            (or (search "(pdf backend)" line) (search "(pdf inclusion)" line)))
-                    collect line)
+                  when (or more (eql 0 (search "warning  (" line)))
+                    collect line and do (setf more (= (length line) 79))
+                  else do (setf more nil))
             (and statistics
                  (remove "" (uiop:split-string (subseq log statistics) :separator '(#\Newline))
                          :test #'string=)))))
 
 (defun image-notes (log)
   "The files of images as LuaTeX notes them, with what is printed while each is written. Lines are
-broken at other places on the two sides, for only LuaTeX's log has the rest of the output. The readjpg
-warnings are left out, as lisptex-pdfimage has none."
+broken at other places on the two sides, for only LuaTeX's log has the rest of the output."
   (let ((text (remove #\Newline log)))
     (loop for start = (search "<./" text) then (search "<./" text :start2 end)
           for end = (and start (position #\> text :start start))
           while end
-          collect (let ((note (subseq text start end)))
-                    (subseq note 0 (search "warning  (readjpg)" note))))))
+          collect (subseq text start end))))
 
 (defun log-difference (ours theirs)
   (let* ((ours (append (image-notes ours) (log-lines ours)))

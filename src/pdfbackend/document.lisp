@@ -61,6 +61,7 @@ object stream holding it."
   (major-version nil :type (or null fixnum))
   (minor-version nil :type (or null fixnum))
   (compress-level 0 :type (integer 0 9))
+  (zlib-level nil :type (or null (integer 1 9)))
   (object-compress-level 0 :type (integer 0 3))
   (streams-enabled-p nil :type boolean)
   (entries (make-array 64 :adjustable t :fill-pointer 0) :type (and vector (not simple-array)))
@@ -249,11 +250,16 @@ more."
        (with-object (,document ,number ,threshold) ,@body)
        ,number)))
 
+(defun zlib-level (document level)
+  "The level of the first compressed stream, which LuaTeX's one zlib state keeps for all others."
+  (or (document-zlib-level document) (setf (document-zlib-level document) level)))
+
 (defun finish-stream (document data)
   "End the dictionary being written with the filter and length entries and write DATA."
   (declare (type octets data))
   (let* ((level (document-compress-level document))
-         (data (if (plusp level) (pdf:zlib-compress data :level level) data)))
+         (data (if (plusp level) (pdf:zlib-compress data :level (zlib-level document level))
+                   data)))
     (when (plusp level) (add-entry document "Filter" :name "FlateDecode"))
     (setf (document-stream-begun-p document) t)
     (add-name document "Length")
