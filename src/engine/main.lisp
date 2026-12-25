@@ -519,13 +519,28 @@ inside, as LuaTeX leaves them."
 (defun make-stdin-stream ()
   (sb-sys:make-fd-stream 0 :input t :element-type '(unsigned-byte 8) :buffering :full))
 
+;;; The table of equivalents of INITEX takes some 10 ms to build. An image can hold one, which the
+;;; first job of the process uses up.
+
+(sb-ext:defglobal **prepared-eqtb** nil)
+
+(defun prepare-eqtb ()
+  (setf **prepared-eqtb** (cm:make-primitive-eqtb :host (make-instance 'environment)
+                                                  :zero-glue *zero-glue*)))
+
+(defun take-initial-eqtb (environment)
+  (let ((prepared (shiftf **prepared-eqtb** nil)))
+    (cond (prepared (setf (tb::%host prepared) environment)
+                    prepared)
+          (t (cm:make-primitive-eqtb :host environment :zero-glue *zero-glue*)))))
+
 (defun initialize-engine (job)
   (setf (job-first-line job) (string-right-trim " " (job-first-line job)))
   (let* ((environment (make-instance 'environment))
          (engine (make-engine :env environment :job job)))
     (setf *e* engine)
     (setf catcodes (tk:make-catcode-store)
-          eqtb (cm:make-primitive-eqtb :host environment :zero-glue *zero-glue*)
+          eqtb (take-initial-eqtb environment)
           in (tk:make-input environment)
           work-directory (job-directory job)
           output-directory (and (job-output-directory job)
@@ -552,7 +567,6 @@ inside, as LuaTeX leaves them."
                                   (:batchmode +batch-mode+)
                                   (:nonstopmode +nonstop-mode+)
                                   (:scrollmode +scroll-mode+))))
-    (initialize-prim-keys)
     (initialize-builder)
     (setf (eq-word (+ +backend-int-base+ 5)) 1)
     (set-date-and-time)
