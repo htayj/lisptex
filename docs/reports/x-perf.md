@@ -233,13 +233,23 @@ and 5 of 10 of `token-runs-raw`.
 
 ## Two differences to LuaTeX found on the way
 
-Both were there before this branch. They are not fixed in `2d23b99`.
+Both were there before this branch and are in `2d23b99`. The commits after this report's first version
+fix them. The descriptions below are of the state before.
+
+- Tests: `dates-are-in-local-time-unless-utc-is-asked-for` compares four time zones, two start times,
+  with and without `--utc`; without the fix the 12 cases outside UTC fail.
+  `undefined-name-from-lua.tex` is a pinned program.
+- The harness could not see the first one even when asked: an entry of `:environment` did not replace a
+  pinned variable of the same name, because `sh` takes the last of two. This is fixed with a test. It
+  also means that `LISPTEX_FORMAT_EPOCH` now takes effect when `tests/engine/latex.lisp` dumps formats.
+- Checked with both fixes: suites `lisptex-harness` and `lisptex`, the pinned programs, 6 engine
+  families with 10 programs each, 62 of 62 LaTeX documents.
 
 **Dates with `SOURCE_DATE_EPOCH`, and `--utc`.** Without `SOURCE_DATE_EPOCH` and `--utc` the engines agree in every time
 zone tried. With `SOURCE_DATE_EPOCH` LuaTeX shows local time everywhere, whatever
 `FORCE_SOURCE_DATE` says; lisptex shows UTC in `\year` to `\time`, the log and the DVI file, and local
 time in the PDF dates. With `--utc` LuaTeX shows UTC everywhere; lisptex keeps local time in the PDF
-dates and the log. The harness sets `TZ=UTC` and cannot see this.
+dates and the log. The harness sets `TZ=UTC`.
 
 ```
 TZ=XYZ5 SOURCE_DATE_EPOCH=1700000000 luatex --ini '\showthe\time\end'      1033, lisptex 1333
