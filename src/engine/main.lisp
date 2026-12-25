@@ -18,6 +18,7 @@
   (arguments '())
   (script-index 0)
   (progname nil)
+  (utc nil)
   (lua-only nil)
   (format nil)
   (after-format nil))
@@ -461,7 +462,7 @@ inside, as LuaTeX leaves them."
                         (+ epoch (encode-universal-time 0 0 0 1 1 1970 0))
                         (get-universal-time))))
     (multiple-value-bind (second minute hour date month-number year-number)
-        (if epoch
+        (if (job-utc job)
             (decode-universal-time universal 0)
             (decode-universal-time universal))
       (declare (ignore second))
