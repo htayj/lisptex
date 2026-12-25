@@ -121,17 +121,26 @@ that if the line was broken at the print width."
           ((member (length (nth lists lines)) *print-line-widths*) (nthcdr (+ lists 2) lines))
           (t (nthcdr (1+ lists) lines)))))
 
+(defun control-sequence-count-line-p (line)
+  (and (uiop:string-prefix-p " " line)
+       (search " multiletter control sequences out of " line)))
+
 (defun mask-statistics (lines)
+  "The statistics blocks are masked but for the count of control sequences, which both engines
+have to agree on."
   (loop while lines
         for line = (pop lines)
         for block = (assoc-if (lambda (prefix) (uiop:string-prefix-p prefix line)) *statistics-blocks*)
-        collect (cond (block
-                       (setf lines (drop-wrapped-block lines " "))
-                       (cdr block))
-                      ((node-memory-line-p line)
-                       (setf lines (drop-node-memory lines))
-                       "<NODE MEMORY>")
-                      (t line))))
+        append (cond (block
+                      (let ((rest (drop-wrapped-block lines " ")))
+                        (prog1 (cons (cdr block)
+                                     (remove-if-not #'control-sequence-count-line-p
+                                                    (ldiff lines rest)))
+                          (setf lines rest))))
+                     ((node-memory-line-p line)
+                      (setf lines (drop-node-memory lines))
+                      (list "<NODE MEMORY>"))
+                     (t (list line)))))
 
 (defun mask-pdf-size (line)
   (let ((comma (and (uiop:string-prefix-p "Output written on " line)

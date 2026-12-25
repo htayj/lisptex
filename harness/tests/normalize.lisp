@@ -61,6 +61,12 @@
       (normalize (lines-text '("a" "Here is how much of LuaTeX's memory you used:"
                                " 704 strings out of 498916" "   avail lists: 2:5" "b"))
                  :transcript t))
+  (is equal '("a" "<MEMORY STATISTICS>" " 22968 multiletter control sequences out of 65536+600000" "b")
+      (normalize (lines-text '("a" "Here is how much of LuaTeX's memory you used:"
+                               " 704 strings out of 498916" "   avail lists: 2:5"
+                               " 22968 multiletter control sequences out of 65536+600000"
+                               " 29 fonts using 4063279 bytes" "b"))
+                 :transcript t))
   (is equal '("<NODE MEMORY>" " kept")
       (normalize (lines-text '(" 215 words of node memory still in use:" "   2 hlist"
                                "   avail lists: 2:5" " kept"))
