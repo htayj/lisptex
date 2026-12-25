@@ -1,0 +1,6 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{function show(...) local t = {} for i = 1, select("\string#", ...) do t[i] = tostring((select(i, ...))) end texio.write_nl(table.concat(t, " ")) end}
+\catcode`\~=13 \def~{x} \catcode`\!=13 \let!\relax \def\zzzlongname{} \def\zzzlongnamf{} \def\azzlongname{}
+\directlua{local t = tex.hashtokens() local seen = {} for i, n in ipairs(t) do if n:find("longnam", 1, true) then seen[\string#seen + 1] = i .. "=" .. n elseif n:byte(1) == 239 then seen[\string#seen + 1] = i .. "=active:" .. n:byte(2) .. ":" .. n:byte(3) .. ":" .. n:sub(4) end end show(\string#t, status.cs_count, table.concat(seen, " ")) show(table.concat(t, " ", 1, 40))}
+\end

@@ -714,6 +714,12 @@ stops with a failed assertion."
            (setf cur-box nil)
            (box-end context)))))
 
+(defmethod tb:host-destroy ((host environment) command value)
+  "eq_destroy for a box: the list a register or a local box held is freed, and with it the
+registry references of its literals."
+  (when (and (= command +box-ref-cmd+) (nd:node-p value) (not (nd:node-freed value)))
+    (nd:flush-node-list value)))
+
 (defun box-reg (n)
   (equiv (+ +box-base+ n)))
 

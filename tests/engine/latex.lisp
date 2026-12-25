@@ -154,6 +154,7 @@ With PDF the streams of the file are left uncompressed."
                                   :arguments (list (format nil "--jobname=~A" name)
                                                    (format nil "--progname=~A" name)
                                                    (format nil "--engine=~A" engine))
+                                  :environment (harness::format-dump-environment name)
                                   :timeout 300))
          (format (cdr (assoc (format nil "~A.fmt" name) (harness:run-files run)
                              :test #'string=))))

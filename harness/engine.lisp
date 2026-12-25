@@ -30,6 +30,22 @@ With a PRELUDE there is no format file: INITEX reads those commands before the d
 (defun find-document-format (name)
   (find name *document-formats* :key #'document-format-name :test #'string=))
 
+(defparameter *format-packages*
+  '(("lualatex" . "latex-bin") ("dvilualatex" . "latex-bin") ("lualatex-dev" . "latex-bin-dev")
+    ("luahbtex" . "luahbtex") ("luatex" . "luatex"))
+  "The TeX Live package that owns a format file.")
+
+(defun format-dump-environment (file)
+  "What INITEX needs in its environment to dump the format FILE from the files the reference's
+format was dumped from: LISPTEX_FORMAT_TREES lists PACKAGE=TREE entries, separated by colons."
+  (let* ((package (cdr (assoc file *format-packages* :test #'string=)))
+         (prefix (and package (concatenate 'string package "=")))
+         (entry (and prefix
+                     (find-if (lambda (entry) (uiop:string-prefix-p prefix entry))
+                              (uiop:split-string (or (uiop:getenvp "LISPTEX_FORMAT_TREES") "")
+                                                 :separator ":")))))
+    (and entry (list (concatenate 'string "TEXMFDIST=" (subseq entry (length prefix)))))))
+
 (define-condition engine-not-found (error)
   ((engine :initarg :engine :reader missing-engine))
   (:report (lambda (condition stream)

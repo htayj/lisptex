@@ -29,7 +29,12 @@
        (merge-pathnames ".cache/lisptex-formats/" (user-homedir-pathname)))))
 
 (defun build-hash (program)
-  (format nil "~(~{~2,'0X~}~)" (coerce (sb-md5:md5sum-file program) 'list)))
+  "Names the formats of PROGRAM dumped from the trees the environment gives."
+  (format nil "~(~{~2,'0X~}~)"
+          (coerce (sb-md5:md5sum-string
+                   (format nil "~{~2,'0X~}~@[ ~A~]" (coerce (sb-md5:md5sum-file program) 'list)
+                           (uiop:getenvp "LISPTEX_FORMAT_TREES")))
+                  'list)))
 
 (defun prune-builds (root keep)
   (let ((old (nthcdr *kept-builds*
@@ -59,7 +64,8 @@
                        (format nil "--jobname=~A" file)
                        ini))
          :search t :directory work :input nil :output nil :error nil
-         :environment (lisptex.harness::run-environment))
+         :environment (let ((trees (lisptex.harness::format-dump-environment file)))
+                        (append trees (lisptex.harness::run-environment trees))))
         (cond ((uiop:file-exists-p made)
                (rename-file made (merge-pathnames (format nil "~A.fmt" file) directory))
                (format *error-output* "~&~A.fmt: ~,1F s~%" file
