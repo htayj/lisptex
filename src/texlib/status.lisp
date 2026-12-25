@@ -47,7 +47,7 @@
     ("luatex_hashtype" . ,(lambda () "lua"))
     ("luatex_hashchars" . ,(lambda () 6))
     ("luatex_engine" . ,(lambda () "luatex"))
-    ("ini_version" . ,(lambda () t))
+    ("ini_version" . ,(lambda () (and (job-ini job) t)))
     ("shell_escape" . ,#'shell-escape-number)
     ("safer_option" . ,(lambda () (if (job-safer job) 1 0)))
     ("luadebug_option" . ,(lambda () 0))

@@ -460,7 +460,7 @@ that is an ordinary boxed one, its index in the instance."
 
 (defun format-roots ()
   (list eqtb catcodes languages touched-lc-codes
-        (ll:libraries-bytecodes lua-libraries)))
+        (ll:libraries-bytecodes lua-libraries) (ll:libraries-names lua-libraries)))
 
 (defun format-externals ()
   (list* env *zero-glue* *empty-tokens* (format-roots)))

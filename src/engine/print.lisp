@@ -128,27 +128,28 @@ registry references LuaTeX hands out afterwards depend on that."
   (tex-error))
 
 (defun limited-token-text (tokens limit)
-  "The text show_token_list prints for TOKENS when it stops at LIMIT characters. The tally of
-the printer does not count what goes to a string, so the prefixes are measured here."
+  "The text show_token_list prints for TOKENS when it stops at LIMIT characters, and whether it
+stopped. The tally of the printer does not count what goes to a string, so the prefixes are
+measured here."
   (let ((count (length tokens)))
     (loop for shown from 0
           for octets = (with-new-string () (show-token-list tokens 0 shown))
-          do (cond ((= shown count) (return (octets-string octets)))
-                   ((>= (length octets) limit)
-                    (return (concatenate 'string (octets-string octets)
-                                         (octets-string
-                                          (with-new-string () (tprint-esc "ETC."))))))))))
+          do (cond ((= shown count) (return (values (octets-string octets) nil)))
+                   ((>= (length octets) limit) (return (values (octets-string octets) t)))))))
 
 (defmethod host-print-token-list ((host environment) value limit stream)
   (when value
-    (let* ((tokens (if (macro-p value) (macro-tokens value) value))
-           (text (limited-token-text tokens limit))
-           (arrow (and (macro-p value) (search "->" text))))
-      (cond (arrow
-             (write-string text stream :end arrow)
-             (tb:tprint-text "->" stream)
-             (write-string text stream :start (+ arrow 2)))
-            (t (write-string text stream))))))
+    (multiple-value-bind (text cut-p)
+        (limited-token-text (if (macro-p value) (macro-tokens value) value) limit)
+      (let ((arrow (and (macro-p value) (search "->" text))))
+        (cond (arrow
+               (write-string text stream :end arrow)
+               (tb:tprint-text "->" stream)
+               (write-string text stream :start (+ arrow 2)))
+              (t (write-string text stream)))
+        (when cut-p
+          (write-string (octets-string (with-new-string () (tprint-esc ""))) stream)
+          (tb:tprint-text "ETC." stream))))))
 
 (defmethod host-print-glue ((host environment) value unit stream)
   (flet ((order (n) (svref #(:normal :fi :fil :fill :filll) n)))
