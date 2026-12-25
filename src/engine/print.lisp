@@ -130,12 +130,18 @@
 (defun limited-token-text (tokens limit)
   "The text show_token_list prints for TOKENS when it stops at LIMIT characters, and whether it
 stopped. The tally of the printer does not count what goes to a string, so the prefixes are
-measured here."
-  (let ((count (length tokens)))
+measured here; the arrow that ends the parameters is a tprint, which the tally leaves out."
+  (let ((count (length tokens))
+        (arrow (position-if (lambda (token)
+                              (and (not (tk:cs-token-p token))
+                                   (= (tk:token-cmd token) tk:+end-match-cmd+)
+                                   (zerop (tk:token-chr token))))
+                            tokens)))
     (loop for shown from 0
           for octets = (with-new-string () (show-token-list tokens 0 shown))
+          for tally = (- (length octets) (if (and arrow (> shown arrow)) 2 0))
           do (cond ((= shown count) (return (values (octets-string octets) nil)))
-                   ((>= (length octets) limit) (return (values (octets-string octets) t)))))))
+                   ((>= tally limit) (return (values (octets-string octets) t)))))))
 
 (defmethod host-print-token-list ((host environment) value limit stream)
   (when value
