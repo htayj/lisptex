@@ -16,7 +16,10 @@
     ("alpha.png" . "harness/corpus/latex/alpha.png")
     ("photo.jpg" . "harness/corpus/latex/photo.jpg")
     ("pages.pdf" . "harness/corpus/latex/pages.pdf")
-    ("bits.jb2" . "tests/engine/pdf-files/bits.jb2")))
+    ("bits.jb2" . "tests/engine/pdf-files/bits.jb2")
+    ("chess.enc" . "tests/engine/pdf-files/chess.enc")))
+
+(sb-posix:setenv "MKTEXPK" "0" 1)
 
 (defun pdf-inputs ()
   (loop for (name . file) in *pdf-files*

@@ -19,6 +19,11 @@
 \line{\f@s\hbox dir TRT{@w} \hbox{\bodydirection0 @w}}
 \break
 \line{\f0\vrule height@e depth1pt width@d\ @w}
+\pdfextension mapline{=cmss10 LMRoman10-Regular <<lmroman10-regular.otf}\deffont{f@s}=cmss10 \line{\f@s one byte @w}
+\pdfextension mapline{=cmss10 LMRoman10-Regular <8r.enc <lmroman10-regular.otf}\deffont{f@s}=cmss10 \line{\f@s encoded @w}
+\pdfextension mapline{=cmss12 MPChess <<mpchessfont.ttf}\deffont{f@s}=cmss12 \line{\f@s @w}
+\pdfextension mapline{=cmss12 MPChess <chess.enc <mpchessfont.ttf}\deffont{f@s}=cmss12 \line{\f@s @w}
+\pdfvariable pkresolution=600 \pdfextension mapline{-cmr12}\deffont{f@s}=cmr12 \line{\f@s bitmaps @w}
 == pdf-rules
 \line{\vrule height@e width@d depth 2pt \hskip@e \vrule width 1@spt height 4pt}
 \hrule height@d
@@ -127,6 +132,7 @@
 \directlua{texio.write_nl('font ' .. tostring(pdf.getfontname(font.id('f@t'))) .. ' ' .. tostring(pdf.getfontobjnum(font.id('f@t'))) .. ' ' .. tostring(pdf.getfontsize(font.id('f@t'))))}
 \message{[\pdffeedback fontname\f@t,\pdffeedback fontobjnum\f@t,\pdffeedback fontsize\f@t]}
 \directlua{texio.write_nl('stack ' .. pdf.newcolorstack('@s g', 'direct', true) .. ' ' .. pdf.newcolorstack('0 g'))}
+\line{\latelua{pdf.registerannot(pdf.reserveobj('annot'))}reserved}
 \line{\latelua{pdf.registerannot(pdf.reserveobj())}\savepos x\latelua{texio.write_nl('saved ' .. tex.lastxpos .. ' ' .. tex.lastypos)}}
 \break
 \directlua{texio.write_nl('date ' .. pdf.getcreationdate() .. ' ' .. tostring(pdf.pageref(@s)) .. ' ' .. tostring(pdf.getretval()))}
@@ -201,6 +207,13 @@
 \line{\useimageresource width 2@spt \imga\ \useimageresource height 1@spt width 3@tpt \imgb}
 \break
 \pdfvariable imageaddfilename=@t
+\pdfvariable pagebox=1@s \saveimageresource{pages.pdf}\edef\imgc{\the\lastsavedimageresourceindex}
+\saveimageresource{rgb.png}\pdfvariable imageresolution=@s00 \line{\useimageresource\lastsavedimageresourceindex}
+\saveimageresource width @spt{photo.jpg}\pdfvariable imageresolution=@s00 \line{\useimageresource\lastsavedimageresourceindex}
+\directlua{callback.register('process_pdf_image_content', function(s) texio.write_nl('content') return '0.@s g ' .. s end)}
+\directlua{callback.register('process_pdf_image_content', nil)}
+\directlua{img.immediatewrite{stream = '0.@s g 0 0 9 9 re f', attr = '/Tag @t', bbox = {0, 0, '@spt', '9bp'}}}
+\directlua{local a = img.new{stream = 'q Q', bbox = {0, 0, '2@sbp', '10bp'}} tex.box[2] = node.hpack(img.node(a * 0.5)) texio.write_nl(a.width .. ' ' .. a.objnum)}\line{\box2 x}
 == pdf-document
 \pdfextension catalog{/PageMode /UseOutlines /N @a}
 \pdfextension catalog{/PageLayout /TwoColumnLeft} openaction goto page 1 {/Fit}
@@ -259,6 +272,8 @@
 \line{\savepos\f0 @w\write-1{pos \the\lastxpos,\the\lastypos}}
 \pdfextension mapline{+ptmr8r Times-Roman " TeXBase1Encoding ReEncodeFont " <8r.enc}
 \pdfextension mapfile{pdftex.map}
+\draftmode=1
+\directlua{pdf.setminorversion(@s) pdf.immediateobj('stream', 'x') texio.write_nl('version ' .. pdf.getminorversion())}
 \line{\pdfextension fontattr\f@t{/FontAttr @s}\f@t @w}
 \line{\pdfextension includechars\f@t{@w}\f@t x}
 \directlua{pdf.setfontattributes(font.id('f@t'), '/LuaFontAttr @s') pdf.includechar(font.id('f@t'), 6@s)}
@@ -341,6 +356,10 @@
 \pdfextension mapline{+garbage @a}
 \pdfextension mapline{=cmr10 Wrong <nofile.pfb}
 \pdfextension glyphtounicode{bad}{xyz}
+\pdfextension glyphtounicode{}{0041}\pdfextension glyphtounicode{a@s}{004a}\pdfextension glyphtounicode{.notdef}{ 0041 }
+\pdfvariable pkresolution=1000 \pdfextension mapline{-cmr12}\deffont{f@s}=cmr12 \line{\f@s no bitmaps @w}
+\line{\pdfextension colorstack \stackb set{}A\pdfextension literal{@s w}B}\message{after an empty color}
+\line{\pdfextension colorstack \stackb push{}\latelua{texio.write_nl('captured @s')}\pdfextension colorstack \stackb set{0 g}C}
 \pdfextension fontattr\nullfont{x}
 \pdfextension includechars\nullfont{x}
 \pdfextension catalog{/A 1} openaction goto num 1 \pdfextension catalog{/B 2} openaction goto num 2
@@ -390,6 +409,7 @@
 \directlua{def('f0', vmini('n@s', 655360, function(c) local r = node.new('rule') r.width = 100000 r.height = 100000 r.depth = 0 return { { 'node', node.hpack(r) }, { 'char', c } } end))}
 \directlua{def('f1', vmini('x@s', 655360, function(c) return { { 'scale', 0.@s + 0.5, { { 'char', c } } }, { 'right', 100000 } } end))}
 \directlua{def('f2', vmini('i@s', 655360, function(c) return { { 'image', img.scan{filename = 'rgb.png', width = 300000} } } end))}
+\directlua{def('f3', vmini('e@s', 655360, function(c) return { { 'pdf', '' }, { 'char', c } } end))}
 \line{\f0 @w \f1 @w}
 \line{\f2 @w \f3 @w \f4 @w}
 \line{\f@t AVA fi \f@s @w}

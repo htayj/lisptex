@@ -71,7 +71,8 @@
                   (t (when stem (sfnt:apply-sfnt-metrics metrics nil :stem-v stem))
                      (values program cids :truetype))))))))
 
-(defun read-wide-font (backend details)
+(defun call-with-wide-font (backend details function)
+  "Call FUNCTION with the octets of the font file."
   (let ((host (backend-host backend)) (name (font-details-file-name details)))
     (multiple-value-bind (octets path)
         (read-data-file host (if (eq (font-details-format details) :truetype) :truetype :opentype)
@@ -79,9 +80,9 @@
       (unless octets
         (fail (if (eq (font-details-format details) :truetype) "type 2" "type 0")
               "cannot find file '~a'" name))
-      (note-file host (if (eq (font-details-embedding details) :full) :font :font-subset)
-                 (or path name))
-      (as-octets octets))))
+      (with-noted-file (host (if (eq (font-details-embedding details) :full) :font :font-subset)
+                             (or path name))
+        (funcall function (as-octets octets))))))
 
 (defun wide-to-unicode (backend details glyphs name tag)
   "The number of the ToUnicode stream."
@@ -115,8 +116,11 @@
            (cid-set nil) (file nil))
       (unless (eq (font-details-embedding details) :none)
         (multiple-value-bind (program cids found)
-            (wide-font-program details (read-wide-font backend details) (mapcar #'first glyphs)
-                               (wide-names-name names) (wide-names-tag names) metrics)
+            (call-with-wide-font
+             backend details
+             (lambda (octets)
+               (wide-font-program details octets (mapcar #'first glyphs) (wide-names-name names)
+                                  (wide-names-tag names) metrics)))
           (setf format found)
           (when (and cids (wide-names-tag names) (not (flag-p backend :omit-cidset))
                      (= (document-major-version document) 1))

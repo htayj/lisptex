@@ -10,12 +10,14 @@
 
    #:pdf-parameter #:pdf-tokens #:pdf-table-string #:tokens-octets #:job-property
    #:read-data-file #:font-details-of #:page-list-of #:draw-user-rule #:packet-image #:notify
-   #:note-file #:note-file-end
+   #:process-image-content
+   #:divert-printing #:call-with-diverted-printing #:take-diverted-printing
+   #:note-file #:note-file-end #:read-pk-font #:finds-pk-fonts-p #:character-procedures
    #:next-descriptor-number
    #:font-details #:make-font-details #:tfm-font-details
 
    #:pdf-backend #:pdf-backend-document #:pdf-backend-page-writer #:pdf-backend-map-table
-   #:pdf-host #:host-backend
+   #:pdf-host #:host-backend #:set-document-version
 
    #:reserve-object #:define-object #:refer-to-object #:write-object-now
    #:reserve-annotation #:define-annotation #:register-annotation #:reserve-link

@@ -298,3 +298,85 @@ draws the same pixels for both."
                  (loop for level in '(0 9)
                        do (same-p (list :compress-level level :minor-version 7) '()
                                   (pdf-page (append (text "BACE" 7) (text "Hello")))))))))
+
+(p:define-test unusual-page-boxes
+  (loop with source = '(:pdf :pages ((:media (0 0 200 100) :crop (5 5 150 90) :bleed (6 6 140 80)
+                                      :trim (7 7 130 70) :art (8 8 120 60))))
+        for box in '(-1 0 1 2 5 6 99)
+        do (same-p (list :page-box box) (list (list :image source nil nil nil))
+                   (pdf-page (list (marker "image" 0))))))
+
+(p:define-test resolution-changed-before-an-image-is-used
+  (let ((png (cons :png (it::make-deterministic-png-spec :width 30 :height 20 :color-type 2)))
+        (dense '(:jpeg :width 30 :height 20 :jfif (1 150 300))))
+    (loop for source in (list png dense)
+          do (loop for saved in '(nil (nil nil nil) (1000000 nil nil) (nil 700000 90000)
+                                  (nil nil 50000) (900000 800000 700000))
+                   do (loop for (width height depth) in '((nil nil nil) (2000000 nil nil)
+                                                          (nil nil 30000))
+                            do (same-p '(:image-resolution 72)
+                                       (list (list :image source width height depth :saved saved
+                                                                                    :resolution 300))
+                                       (pdf-page (list (marker "image" 0)))))))
+    (same-p '() (list (list :image png nil nil nil :resolution -5))
+            (pdf-page (list (marker "image" 0))))))
+
+(p:define-test glyph-unicodes-with-invalid-text
+  (loop for (glyph unicode) in '(("a" "zz") ("" "0041") (".notdef" "0041") ("a" "") ("a" " ")
+                                 ("a" " 0041 ") ("a" "00 41") ("a" "004a") ("a" "D800")
+                                 ("a" "10FFFF") ("a" "1F600") ("a" "1 F600"))
+        do (same-p '(:gen-tounicode 1)
+                   (list (list :unicode "b" "0062") (list :unicode glyph unicode))
+                   (pdf-page (text "ab")))))
+
+(p:define-test resolutions-of-photographs
+  (loop for exif in (append
+                     '(nil)
+                     (loop for unit in '(1 2 3 4)
+                           append (loop for (x a y b) in '((300 1 300 1) (72 1 72 1) (0 1 300 1)
+                                                           (300 0 300 1) (5 2 7 3) (20000 1 9 1)
+                                                           (4000000000 1 72 1))
+                                        collect (list :big-endian t :orientation 1 :mode :standard
+                                                      :xnum x :xden a :ynum y :yden b :unit unit)))
+                     '((:big-endian t :orientation 8 :mode :orientation-only)
+                       (:big-endian nil :orientation 3 :mode :ms :xnum 11811 :ynum 11811 :unit 1)))
+        do (loop for jfif in '(nil (1 300 300) (2 100 100) (1 72 144) (0 1 1))
+                 do (same-p '() (list (list :image (list :jpeg :width 16 :height 12 :jfif jfif
+                                                                                    :exif exif)
+                                            nil nil nil))
+                            (pdf-page (list (marker "image" 0)))))))
+
+(defclass content-host (pdf-run-host) ())
+
+(defvar *new-content* "")
+
+(defmethod backend:process-image-content ((host content-host) octets)
+  (concatenate '(simple-array (unsigned-byte 8) (*)) (map 'vector #'char-code *new-content*)
+               (subseq octets 0 (or (position 0 octets) (length octets)))))
+
+(p:define-test contents-of-included-pages-changed-by-the-callback
+  (let ((*host-class* 'content-host))
+    (dolist (*new-content* (list "" "1 0 0 rg " (make-string 3000 :initial-element #\Space)))
+      (let ((*extra-lua* (format nil "callback.register('process_pdf_image_content', ~
+                                      function(s) return '~a' .. s end)~%"
+                                 *new-content*)))
+        (loop for settings in '((:compress-level 0) (:compress-level 9)
+                                (:compress-level 9 :recompress 1))
+              do (loop for array in '(nil t)
+                       do (loop for level in '(0 6)
+                                do (same-p settings
+                                           (list (list :image
+                                                       (list :pdf :compress-level level
+                                                                  :pages (list (list :media '(0 0 90 80)
+                                                                                     :array-contents
+                                                                                     array)))
+                                                       nil nil nil))
+                                           (pdf-page (list (marker "image" 0)))))))))))
+
+(p:define-test forms-stretched-out-of-range
+  "A form without a size, placed with and without one, and one that is stretched too far."
+  (dolist (size '((0 0 0) (900000 0 0) (0 600000 0) (900000 600000 100)))
+    (same-p '(:compress-level 0) '((:form (:box :h 0 0 0 ())))
+            (pdf-page (list (apply #'marker "form" 0 size)))))
+  (same-p '(:compress-level 0) '((:form (:box :h 1 1 0 ())))
+          (pdf-page (list (marker "form" 0 900000 600000 0)))))
