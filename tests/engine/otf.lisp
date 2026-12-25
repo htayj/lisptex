@@ -22,12 +22,25 @@
 (defun otf-section (name)
   (or (gethash name *otf-fragments*) (error "no fragments ~A" name)))
 
+(defvar *otf-pdf* nil
+  "True while programs write PDF: main.pdf is then compared octet by octet.")
+
+(defun without-bitmap-harf (line)
+  "The bitmap colour font is in harf mode only with PDF output; see OTF-DEFINITION."
+  (let* ((harf "notocoloremoji-subset.ttf:mode=harf")
+         (at (and (not *otf-pdf*) (search harf line))))
+    (if at
+        (concatenate 'string (subseq line 0 at) "notocoloremoji-subset.ttf:mode=node"
+                     (subseq line (+ at (length harf))))
+        line)))
+
 (defun otf-fragment (name atom &optional (rotate 0))
   (destructuring-bind (i a b) atom
     (let ((numbers (list i a b)))
-      (fill-fragment (pick (otf-section name) (nth (mod rotate 3) numbers))
-                     (nth (mod (+ rotate 1) 3) numbers)
-                     (nth (mod (+ rotate 2) 3) numbers)))))
+      (without-bitmap-harf
+       (fill-fragment (pick (otf-section name) (nth (mod rotate 3) numbers))
+                      (nth (mod (+ rotate 1) 3) numbers)
+                      (nth (mod (+ rotate 2) 3) numbers))))))
 
 (defparameter *otf-format-source*
   '("\\input luatexconfig.tex"
@@ -38,7 +51,6 @@
 
 (defparameter *otf-preamble*
   '("\\outputmode=0"
-    "\\directlua{pdf = pdf or {}}"
     "\\input luaotfload.sty"
     "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}"
     "\\newbox\\otfbox \\newcount\\otflevel"
@@ -51,6 +63,13 @@
     " if not (result == head) then tex.setbox(\\the\\otfbox, result or nil) end}\\otfshipout\\box\\otfbox}")
   "DVI output and luaotfload. In DVI mode luaotfload wants the callback pre_shipout_filter, which
 only LaTeX has; the last lines give \\shipout what LaTeX's does.")
+
+(defparameter *otf-pdf-preamble*
+  '("\\outputmode=1 \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 "
+    "\\pagewidth=300pt \\pageheight=400pt "
+    "\\input luaotfload.sty"
+    "\\directlua{luaotfload.parsers.read_fonts_conf = function() return {} end}")
+  "PDF output, streams not compressed, and luaotfload.")
 
 (defvar *otf-ini* nil
   "True while programs read what luatex.ini reads themselves, under --ini. Otherwise they run from
@@ -172,9 +191,10 @@ substitutions into ligatures that undo each other, and LuaTeX never leaves the l
   (destructuring-bind (i a b) atom
     (let* ((request (otf-request (pick fonts i) (+ a (floor i 7))))
            (features (otf-feature-list modes atom extra))
-           ;; A bitmap colour font in harf mode makes images with the img library, which belongs
-           ;; to the PDF backend; in DVI mode luahbtex ends some of those runs with a signal.
-           (features (if (search "notocoloremoji" request :test #'char-equal)
+           ;; A bitmap colour font in harf mode makes images with the img library. In DVI mode
+           ;; that is not allowed, and luahbtex ends some of those runs with a signal.
+           (features (if (and (not *otf-pdf*)
+                              (search "notocoloremoji" request :test #'char-equal))
                          (substitute "mode=node" "mode=harf" features :test #'string=)
                          features))
            (spec (format nil "~A~@[:~{~A~^;~}~]" request features)))
@@ -239,7 +259,9 @@ substitutions into ligatures that undo each other, and LuaTeX never leaves the l
 (defun otf-source (engine lines)
   (format nil "%% engine: ~A~:[~; ini~]~%~{~A~%~}"
           engine *otf-ini*
-          (append (and *otf-ini* *otf-format-source*) *otf-preamble* *reserve-node-memory*
+          (append (and *otf-ini* *otf-format-source*)
+                  (if *otf-pdf* *otf-pdf-preamble* *otf-preamble*)
+                  *reserve-node-memory*
                   *otf-setup* lines '("\\bye"))))
 
 (defun otf-engine (modes atoms)
@@ -481,7 +503,7 @@ killed run where it was.")
 (defun spacing-feature (atom)
   (destructuring-bind (i a b) atom
     (list (pick #("letterspace=@s" "letterspace=-@t" "letterspace=1@s.@t" "kernfactor=0.@s"
-                  "color=@x" "color=0000FF" "expansion=default" "protrusion=default"
+                  "color=@x" "color=0000FF" "color=@x80" "expansion=default" "protrusion=default"
                   "expansion=quality;protrusion=quality" "protrusion=punctuation"
                   "extend=1.@s" "slant=0.@t" "embolden=@t" "squeeze=0.9" "upper" "lower"
                   "letterspace=@s;-liga" "letterspace=@s;liga=true" "tlig;trep"
@@ -524,6 +546,25 @@ killed run where it was.")
 (define-otf-family otf-spacing render-otf-spacing)
 (define-otf-family otf-errors render-otf-errors)
 (define-otf-family otf-cold render-otf-cold #'otf-cold-verdict)
+
+;;; The same programs with PDF output: font embedding and subsetting, CID fonts, ToUnicode, the
+;;; colour stacks and page resources luaotfload writes. The bitmap colour font is in harf mode
+;;; here too.
+
+(defmacro define-otf-pdf-family (name render)
+  (let ((pdf-render (intern (format nil "RENDER-~A" name))))
+    `(progn
+       (defun ,pdf-render (atoms)
+         (let ((*otf-pdf* t)) (,render atoms)))
+       (define-otf-family ,name ,pdf-render))))
+
+(define-otf-pdf-family otf-pdf-base render-otf-base)
+(define-otf-pdf-family otf-pdf-node render-otf-node)
+(define-otf-pdf-family otf-pdf-harf render-otf-harf)
+(define-otf-pdf-family otf-pdf-mixed render-otf-mixed)
+(define-otf-pdf-family otf-pdf-scripts render-otf-scripts)
+(define-otf-pdf-family otf-pdf-fallback render-otf-fallback)
+(define-otf-pdf-family otf-pdf-spacing render-otf-spacing)
 
 ;;; OpenType math. The fonts of families 0 to 3 are one OpenType math font in three sizes, read
 ;;; by luaotfload, with Unicode math codes set by hand as unicode-math would. The formulas are
@@ -683,6 +724,7 @@ are used."
 (define-otf-family otf-math-parameters render-otf-math-parameters)
 (define-otf-family otf-math-displays render-otf-math-displays)
 (define-otf-family otf-math-styles render-otf-math-styles)
+(define-otf-pdf-family otf-pdf-math render-otf-math-displays)
 
 ;;; Programs that once diverged, kept in tests/engine/otf-programs/: the first line names the
 ;;; engine, the rest follows the setup of the families.

@@ -42,7 +42,6 @@ sees the results on the stack. Returns true and what READER returned if the call
              (incf callback-count)
              (let ((count (funcall push-arguments state)))
                (incf lua-active)
-               (enter-lua)
                (let ((status (lua:lua-raw-pcall state count result-count 0)))
                  (decf lua-active)
                  (resume-pending-exit)

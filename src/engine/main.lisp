@@ -473,8 +473,48 @@ inside, as LuaTeX leaves them."
             (int-par +month-code+) month
             (int-par +year-code+) year))))
 
+;;; LuaTeX's terminal is C's stdout, and Lua's print and io.write go to the same FILE: one buffer,
+;;; so the text of the engine and of Lua comes out in the order it was written, at the next
+;;; fflush or when the buffer is full, and what goes to stderr in between comes out before it.
+;;; The terminal is therefore a stream that writes with stdio.
+
+(defclass stdio-terminal (sb-gray:fundamental-binary-output-stream) ())
+
+(declaim (inline c-stdout))
+(defun c-stdout ()
+  (sb-alien:extern-alien "stdout" sb-alien:system-area-pointer))
+
+(defmethod sb-gray:stream-write-byte ((stream stdio-terminal) byte)
+  (sb-alien:alien-funcall
+   (sb-alien:extern-alien "fputc" (function sb-alien:int sb-alien:int
+                                            sb-alien:system-area-pointer))
+   byte (c-stdout))
+  byte)
+
+(defmethod sb-gray:stream-write-sequence ((stream stdio-terminal) sequence
+                                          &optional (start 0) end)
+  (loop for index from start below (or end (length sequence))
+        do (sb-gray:stream-write-byte stream (elt sequence index)))
+  sequence)
+
+(defun flush-c-stdout ()
+  (sb-alien:alien-funcall
+   (sb-alien:extern-alien "fflush" (function sb-alien:int sb-alien:system-area-pointer))
+   (c-stdout)))
+
+(defmethod sb-gray:stream-finish-output ((stream stdio-terminal))
+  (flush-c-stdout)
+  nil)
+
+(defmethod sb-gray:stream-force-output ((stream stdio-terminal))
+  (flush-c-stdout)
+  nil)
+
+(defmethod stream-element-type ((stream stdio-terminal))
+  '(unsigned-byte 8))
+
 (defun make-terminal-stream ()
-  (sb-sys:make-fd-stream 1 :output t :element-type '(unsigned-byte 8) :buffering :full))
+  (make-instance 'stdio-terminal))
 
 (defun make-stdin-stream ()
   (sb-sys:make-fd-stream 0 :input t :element-type '(unsigned-byte 8) :buffering :full))

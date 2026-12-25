@@ -107,15 +107,6 @@ token, callback, status, texio and node libraries reach the engine's state.")
         (normal-error "lua" message)
         (normal-warning "lua" message))))
 
-(defun unbuffer-c-stdout ()
-  "setvbuf(stdout, NULL, _IONBF, 0): what Lua writes to stdout appears at once, as it does in
-LuaTeX relative to the terminal, with which it shares the buffer there."
-  (sb-alien:alien-funcall
-   (sb-alien:extern-alien "setvbuf" (function sb-alien:int sb-alien:system-area-pointer
-                                              sb-alien:system-area-pointer sb-alien:int
-                                              sb-alien:unsigned-long))
-   (sb-alien:extern-alien "stdout" sb-alien:system-area-pointer) (sb-sys:int-sap 0) 2 0))
-
 (defun luatex-registry-state ()
   "How many entries the array of Lua's registry has when LuaTeX 1.22 starts to read its input (the
 names of lua_key_index and what luainit.c keeps there), and the references it has released by then.
@@ -148,12 +139,6 @@ first, and so takes a registry reference for each."
           when (and language (hy:tex-language-exceptions language))
             do (funcall hy:*exception-table-hook* language :create))))
 
-(defun enter-lua ()
-  "LuaTeX's terminal is C's stdout, which Lua writes to as well. Ours is a stream of its own, so
-it is flushed whenever Lua gets control: here, and by LUA:*RETURN-TO-LUA-HOOK*."
-  (when (and (boundp '*e*) printer)
-    (update-terminal)))
-
 (defun lua-traced-pcall (argument-count)
   "lua_pcall of the function below its ARGUMENT-COUNT arguments, under lua_traceback. Returns the
 status; a failed call leaves its error value on the stack."
@@ -161,7 +146,6 @@ status; a failed call leaves its error value on the stack."
          (base (- (lua:lua-get-top state) argument-count)))
     (lua:lua-push-ref state lua-traceback)
     (lua:lua-insert state base)
-    (enter-lua)
     (let ((status (lua:lua-raw-pcall state argument-count 0 base)))
       (lua:lua-remove state base)
       (resume-pending-exit)
@@ -648,9 +632,7 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            :startup-file (job-lua-init job)
                            :arguments (job-arguments job)
                            :script-index (job-script-index job))))
-           (setf lua:*return-to-lua-hook* #'enter-lua
-                 hy:*exception-table-hook* (exception-table-references))
-           (unbuffer-c-stdout)
+           (setf hy:*exception-table-hook* (exception-table-references))
            (setf lua-state state
                  lua-libraries libraries
                  lua-kpse (lk:install-kpse-library state libraries :instance (kpse-instance)))
@@ -751,7 +733,6 @@ Returns T and the list, or NIL."
     (dolist (argument arguments)
       (push-lua-value state argument))
     (incf lua-active)
-    (enter-lua)
     (let ((status (lua:lua-raw-pcall state
                                    (+ argument-count (length arguments)) (length spec) 0)))
       (decf lua-active)

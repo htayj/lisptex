@@ -107,7 +107,7 @@ the first image is made, whichever comes first."
 this is the banner of the pinned TeX Live binary and not our own."
   (or (uiop:getenvp "LISPTEX_PDF_BANNER")
       (format nil "This is ~a, Version 1.22.0 (TeX Live 2025/nixos.org)"
-              (if (eq ll:*engine* :luahbtex) "LuaHBTeX" "LuaTeX"))))
+              (if (equal ll:*engine* "luahbtex") "LuaHBTeX" "LuaTeX"))))
 
 (defmethod pb:job-property ((host engine-ship-host) name)
   (ecase name

@@ -226,6 +226,7 @@ $\hbox{\f@t @w fi}\mathchoice{}{}{}{}$ \f@t @w
 \deffont{f@t}="file:lmroman10-bold.otf:mode=node;multiscript=msa;fallback=fba"
 \deffont{f@t}="file:notocoloremoji-subset.ttf:mode=node" at 1@spt
 \deffont{f@t}="file:notocoloremoji-subset.ttf:mode=node;+liga"
+\deffont{f@t}="file:notocoloremoji-subset.ttf:mode=harf"
 \deffont{f@t}="file:TwitterColorEmoji-SVGinOT.ttf:mode=node"
 \deffont{f@t}="file:TwitterColorEmoji-SVGinOT.ttf:mode=harf"
 \deffont{f@t}="file:amiriquran-colored.ttf:mode=node;script=arab"
