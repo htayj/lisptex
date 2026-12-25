@@ -23,7 +23,11 @@
     (2 (if big-endian-p (u16-be bytes pos) (u16-le bytes pos)))
     (4 (if big-endian-p (u32-be bytes pos) (u32-le bytes pos)))))
 
-(defun parse-app1-exif (bytes start length xx yy orient)
+(defun double-to-int (x)
+  "C's conversion of a double to an int on x86."
+  (let ((n (truncate x))) (if (typep n '(signed-byte 32)) n (- (expt 2 31)))))
+
+(defun parse-app1-exif (context bytes start length xx yy orient)
   (declare (type octet-vector bytes)
            (type fixnum start length xx yy orient))
   (let ((end (+ start length))
@@ -61,17 +65,17 @@
               (xres-ms 0)
               (yres-ms 0)
               (res-unit-ms 0.0d0)
-              (orientation 1))
+              (orientation 1)
+              (val 0)
+              (num 0)
+              (den 0))
           (incf p 2)
           (dotimes (idx num-fields)
             (when (> (+ p 12) end)
               (return))
             (let* ((tag (read-exif-int bytes p 2 big-endian-p))
                    (ftype (read-exif-int bytes (+ p 2) 2 big-endian-p))
-                   (val-off (+ p 8))
-                   (val 0)
-                   (num 0)
-                   (den 0))
+                   (val-off (+ p 8)))
               (case ftype
                 ((1 7) (setf val (aref bytes val-off)))
                 ((3 8) (setf val (read-exif-int bytes val-off 2 big-endian-p)))
@@ -100,23 +104,37 @@
             (cond
               ((and found-x found-y (> res-unit 0.0d0))
                (setf found-res t
-                     tempx (truncate (+ (* xres res-unit) 0.5d0))
-                     tempy (truncate (+ (* yres res-unit) 0.5d0))))
+                     tempx (double-to-int (+ (* xres res-unit) 0.5d0))
+                     tempy (double-to-int (+ (* yres res-unit) 0.5d0))))
               ((and found-x-ms found-y-ms (= res-unit-ms 0.0254d0))
                (setf found-res t
-                     tempx (truncate (+ (* (coerce xres-ms 'double-float) res-unit-ms) 0.5d0))
-                     tempy (truncate (+ (* (coerce yres-ms 'double-float) res-unit-ms) 0.5d0)))))
-            (when (and found-res (> tempx 0) (> tempy 0))
-              (setf xx tempx
-                    yy tempy)))
+                     tempx (double-to-int (+ (* xres-ms res-unit-ms) 0.5d0))
+                     tempy (double-to-int (+ (* yres-ms res-unit-ms) 0.5d0)))))
+            (cond ((not found-res))
+                  ((and (> tempx 0) (> tempy 0))
+                   (when (and (or (/= tempx xx) (/= tempy yy)) (/= xx 0) (/= yy 0))
+                     (warn-about-image context "readjpg"
+                                       "Exif resolution ~ddpi x ~ddpi differs from the input resolution ~ddpi x ~ddpi"
+                                       tempx tempy xx yy))
+                   (when (or (= tempx 1) (= tempy 1))
+                     (warn-about-image context "readjpg"
+                                       "Exif resolution ~ddpi x ~ddpi looks weird" tempx tempy))
+                   (setf xx tempx
+                         yy tempy))
+                  (t (warn-about-image context "readjpg"
+                                       "Bad Exif resolution ~ddpi x ~ddpi (zero or negative value of a signed integer)"
+                                       tempx tempy))))
           (values xx yy orientation))))))
 
 (defparameter *sig-jfif* (ascii-octets (format nil "JFIF~C" (code-char 0))))
 (defparameter *sig-exif* (ascii-octets (format nil "Exif~C" (code-char 0))))
 (defparameter *sig-adobe* (ascii-octets "Adobe"))
 
-(defun read-jpg-info (idict &optional context)
-  (declare (ignore context)
+(defun parameterless-marker-p (marker)
+  (or (= marker 1) (<= #xD0 marker #xD9)))
+
+(defun read-jpg-info (idict context)
+  (declare (type image-context context)
            (type image-dict idict))
   (unless (eq (image-dict-image-type idict) :jpg)
     (error 'image-read-error :message "read-jpg-info: conflicting image dictionary type"))
@@ -129,27 +147,20 @@
     (declare (type octet-vector bytes)
              (type fixnum len pos))
     (when (or (< len 2) (/= (u16-be bytes 0) #xFFD8))
-      (error 'image-format-error :message "readjpg: no SOI header found"))
+      (error 'image-format-error :message "readjpg: no header found"))
     (setf (image-dict-total-pages idict) 1
           (image-dict-page-num idict) 1
           (image-dict-xres idict) 0
           (image-dict-yres idict) 0
           (image-dict-orientation idict) 0)
     (loop
-      (when (>= pos len)
-        (if okay
-            (return)
-            (error 'image-format-error :message "readjpg: premature end of file")))
-      (unless (= (aref bytes pos) #xFF)
+      (unless (and (< (+ pos 1) len)
+                   (= (aref bytes pos) #xFF)
+                   (or (parameterless-marker-p (aref bytes (1+ pos))) (<= (+ pos 4) len)))
         (if okay
             (return)
             (error 'image-format-error :message "readjpg: no marker found")))
       (incf pos)
-      ;; Skip optional 0xFF fill bytes
-      (loop while (and (< pos len) (= (aref bytes pos) #xFF))
-            do (incf pos))
-      (when (>= pos len)
-        (if okay (return) (error 'image-format-error :message "readjpg: premature end of file")))
       (let ((marker (aref bytes pos))
             (seg-pos (1+ pos))
             (seg-len 0))
@@ -197,7 +208,10 @@
                    (yr (u16-be bytes (+ pos 12))))
                (case units
                  (1 (setf (image-dict-xres idict) xr
-                          (image-dict-yres idict) yr))
+                          (image-dict-yres idict) yr)
+                  (when (or (= xr 1) (= yr 1))
+                    (warn-about-image context "readjpg" "unusual resolution of ~ddpi by ~ddpi"
+                                      xr yr)))
                  (2 (setf (image-dict-xres idict) (truncate (* (coerce xr 'double-float) 2.54d0))
                           (image-dict-yres idict) (truncate (* (coerce yr 'double-float) 2.54d0))))
                  (otherwise (setf (image-dict-xres idict) 0
@@ -209,7 +223,7 @@
                       (match-prefix-p bytes (+ pos 2) *sig-exif*))
              (setf (jpeg-info-exif-p jinfo) t)
              (multiple-value-bind (nx ny no)
-                 (parse-app1-exif bytes (+ pos 7) (- seg-len 7)
+                 (parse-app1-exif context bytes (+ pos 7) (- seg-len 7)
                                   (image-dict-xres idict)
                                   (image-dict-yres idict)
                                   (image-dict-orientation idict))
@@ -226,15 +240,8 @@
                    (jpeg-info-adobe-flags0 jinfo) (u16-be bytes (+ pos 9))
                    (jpeg-info-adobe-flags1 jinfo) (u16-be bytes (+ pos 11))
                    (jpeg-info-adobe-color-transform jinfo) (aref bytes (+ pos 13)))))
-          (#xDA ;; SOS: stop once SOF was found
-           (setf seg-len (u16-be bytes pos))
-           (when okay
-             (return)))
-          ((#xD8 #xD9 #x01 #xD0 #xD1 #xD2 #xD3 #xD4 #xD5 #xD6 #xD7)
-           (when (and (= marker #xD9) okay)
-             (return)))
           (otherwise
-           (setf seg-len (u16-be bytes pos))))
+           (unless (parameterless-marker-p marker) (setf seg-len (u16-be bytes pos)))))
         (when (> seg-len 0)
           (setf pos (+ seg-pos seg-len)))))
     (when (and (zerop (image-dict-xres idict)) (/= (image-dict-yres idict) 0))
@@ -247,17 +254,25 @@
         (setf (image-dict-raw-bytes idict) nil))
     idict))
 
+(defun reopen-jpg (context idict)
+  "reopen_jpg, which reads the header again, warnings included."
+  (flet ((facts ()
+           (list (image-dict-xsize idict) (image-dict-ysize idict)
+                 (image-dict-xres idict) (image-dict-yres idict))))
+    (let ((before (and (image-dict-format-data idict) (facts))))
+      (setf (image-dict-keepopen idict) t)
+      (read-jpg-info idict context)
+      (when (and before (not (equal before (facts))))
+        (error 'image-write-error :message "writejpg: image dimensions have changed")))))
+
 (defun write-jpg (context writer idict)
   (declare (type image-context context)
            (type pdf-writer writer)
            (type image-dict idict))
-  (let* ((bytes (or (image-dict-raw-bytes idict)
-                    (read-file-octets (image-dict-filepath idict))))
-         (jinfo (image-dict-format-data idict)))
-    (unless (jpeg-info-p jinfo)
-      (setf (image-dict-raw-bytes idict) bytes)
-      (read-jpg-info idict context)
-      (setf jinfo (image-dict-format-data idict)))
+  (unless (and (image-dict-raw-bytes idict) (jpeg-info-p (image-dict-format-data idict)))
+    (reopen-jpg context idict))
+  (let ((bytes (image-dict-raw-bytes idict))
+        (jinfo (image-dict-format-data idict)))
     (with-image-tokens (tokens writer idict)
       (add-attributes tokens (image-dict-attr idict))
       (add-entry-tokens tokens "Width" :integer (image-dict-xsize idict)
