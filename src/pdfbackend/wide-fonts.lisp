@@ -66,7 +66,9 @@
       (if (eq (outline-format octets (font-details-format details)) :opentype)
           (compact)
           (multiple-value-bind (program cids stem)
-              (sfnt:subset-truetype-cid octets indices :subset-p subset :ttc-index sub-font)
+              (handler-case
+                  (sfnt:subset-truetype-cid octets indices :subset-p subset :ttc-index sub-font)
+                (sfnt:sfnt-error (condition) (fail "type 2" "~a" condition)))
             (cond ((eq program :cff-in-ttc) (compact))
                   (t (when stem (sfnt:apply-sfnt-metrics metrics nil :stem-v stem))
                      (values program cids :truetype))))))))

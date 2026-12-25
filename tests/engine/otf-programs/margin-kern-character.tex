@@ -1,0 +1,6 @@
+%% engine: luatex
+\deffont{f0}="file:lmroman10-regular.otf:mode=node"
+\f0\rpcode\f0`.=1000 \rpcode\f0`,=1000 \lpcode\f0`A=200 \protrudechars=2
+\setbox3\vbox{\hsize=120pt \f0 A banana reiteration is, banana reiteration is. A banana.\par}
+\showbox3
+\shipout\box3

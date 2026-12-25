@@ -306,7 +306,7 @@ Returns (values sfnt-bytes cidset-bytes stem-v glyphs) or :cff-in-ttc if TTC con
         (setf glyphs (tt-build-init))
         (let* ((sorted (sort (remove-duplicates (remove-if-not #'plusp used-cids)) #'<)))
           (when (null sorted)
-            (error 'sfnt-error :message "There are no glyphs in the TrueType subset"))
+            (error 'sfnt-error :message "there are no glyphs in the subset"))
           (dolist (cid sorted)
             (tt-add-glyph glyphs cid cid))
           (multiple-value-bind (sf sv) (tt-build-tables sfont glyphs)

@@ -446,7 +446,8 @@ the new \\prevdepth or NIL."
         (glue "rightskip" lb:parameters-right-skip))
       (setf (nd:node-prev head) nil)
       (current-packer)
-      (let ((result (with-linebreak-errors
+      (let* ((pk:*character-language-data* (cur-lang-data))
+             (result (with-linebreak-errors
                       (lb:line-break head par (make-instance 'nest-builder)
                                      :final-par-glue final-par-glue))))
         (setf prev-graf (lb:result-prev-graf result))
@@ -622,3 +623,12 @@ the new \\prevdepth or NIL."
                                       :escape-char (int-par +escape-char-code+)
                                       :tracing-fonts (int-par +tracing-fonts-code+))
                        value)))
+
+(defmethod nd:put-glyph ((p node-printer) glyph)
+  "print_character_info"
+  (if (callback-function-p "glyph_info")
+      (multiple-value-bind (ok results) (run-callback "glyph_info" (list glyph) "R")
+        (if (and ok (first results))
+            (tprint (first results))
+            (print-hex (nd:glyph-char glyph))))
+      (print-code (nd:glyph-char glyph))))
