@@ -181,9 +181,12 @@ cannot write it: begun, with the stream open."
    (setf (backend-variable (variable-name name)) value)
    (values))
   ("setversion" (which value)
-   (if (string= (octets-string which) "major")
-       (setf (pdf-major-version pdf-state) value)
-       (setf (pdf-minor-version pdf-state) value))
+   (let ((document (pb:pdf-backend-document (backend))))
+     (cond ((string= (octets-string which) "major")
+            (setf (pdf-major-version pdf-state) value
+                  (pb::document-major-version document) value))
+           (t (setf (pdf-minor-version pdf-state) value
+                    (pb::document-minor-version document) value))))
    (values))
   ("setforcefile" (on)
    (setf (pb::force-output-p (backend)) (truth on))

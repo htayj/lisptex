@@ -289,7 +289,9 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
                           ((= cmd tk:+end-match-cmd+)
                            (when (zerop chr) (out-byte 45) (out-byte 62)))
                           (quiet)
-                          (t (out-esc "BAD"))))))))
+                          (t (let ((text (pr:internal-token-text (pr:printer-host printer)
+                                                                 cmd chr)))
+                               (when text (out-esc text))))))))))
     (coerce out 'octets)))
 
 ;;; What Lua prints for TeX to read (the spindles of ltexlib.c).
