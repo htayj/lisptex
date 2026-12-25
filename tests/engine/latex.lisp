@@ -96,13 +96,15 @@ cannot be used."
         collect (latex-filler atom)
         collect ""))
 
-(defun render-latex (sections atoms &key (tracing 6) (params 4) (classes *latex-classes*)
+(defun render-latex (sections atoms &key (tracing 6) (params 4) (classes *latex-classes*) pdf
                      &allow-other-keys)
-  "One atom in PARAMS gives a preamble line; one program in TRACING shows the pages it ships."
+  "One atom in PARAMS gives a preamble line; one program in TRACING shows the pages it ships.
+With PDF the streams of the file are left uncompressed."
   (let* ((count (min (floor (length atoms) params) (1- (length atoms))))
          (first (first atoms)))
     (format nil "~{~A~%~}"
             (append (list (latex-class-line first classes) (latex-geometry first))
+                    (and pdf '("\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 "))
                     (loop for atom in (subseq atoms 0 count)
                           collect (latex-fragment "latex-preamble" atom))
                     (list "\\begin{document}")
@@ -130,7 +132,17 @@ cannot be used."
       (latex-hooks #("latex-hooks" "latex-hooks" "latex-classes" "latex-sectioning"))
       (latex-nfss #("latex-nfss" "latex-nfss" "latex-classes"))
       (latex-errors #("latex-errors" "latex-classes" "latex-errors" "latex-tabular"
-                      "latex-errors" "latex-lists" "latex-floats" "latex-errors")))))
+                      "latex-errors" "latex-lists" "latex-floats" "latex-errors"))
+      (latex-pdf-classes #("latex-classes") :format "lualatex" :pdf t)
+      (latex-pdf-sectioning #("latex-sectioning" "latex-sectioning" "latex-classes")
+       :classes #("article" "report" "book") :format "lualatex" :pdf t)
+      (latex-pdf-text #("latex-lists" "latex-tabular" "latex-footnotes" "latex-environments")
+       :format "lualatex" :pdf t)
+      (latex-pdf-floats #("latex-floats" "latex-floats" "latex-tabular" "latex-classes")
+       :format "lualatex" :pdf t)
+      (latex-pdf-xrefs #("latex-xrefs" "latex-xrefs" "latex-sectioning" "latex-floats") :passes 2
+       :classes #("article" "report" "book") :format "lualatex" :pdf t)
+      (latex-pdf-nfss #("latex-nfss" "latex-nfss" "latex-classes") :format "lualatex" :pdf t))))
 
 ;;; The format. lisptex dumps dvilualatex.fmt once for the test process into the directory that
 ;;; LISPTEX_FORMATS names; the reference finds TeX Live's file.
@@ -153,15 +165,17 @@ cannot be used."
            (write-string format out)
            run))))
 
-(defvar *latex-format-ready* nil)
+(defvar *latex-formats-ready* '())
 
-(defun latex-format-ready-p ()
-  (or *latex-format-ready*
-      (setf *latex-format-ready* (and (dump-latex-format "dvilualatex" "luatex") t))))
+(defun latex-format-ready-p (name)
+  (or (member name *latex-formats-ready* :test #'string=)
+      (and (dump-latex-format name (harness::document-format-engine
+                                    (harness:find-document-format name)))
+           (push name *latex-formats-ready*))))
 
-(defun latex-verdict (source &key (passes 1))
+(defun latex-verdict (source &key (passes 1) (format "dvilualatex"))
   (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout*
-                                             :format (harness:find-document-format "dvilualatex")
+                                             :format (harness:find-document-format format)
                                              :passes passes))
          (reference (harness:comparison-reference comparison))
          (subject (harness:comparison-subject comparison)))
@@ -181,13 +195,14 @@ cannot be used."
      (cond ((and *only-families*
                  (not (member ,(string name) *only-families* :test #'string=)))
             (skip "not among LISPTEX_ENGINE_FAMILIES"))
-           ((and (engines-available-p) (latex-format-ready-p))
+           ((and (engines-available-p) (latex-format-ready-p ,(getf options :format "dvilualatex")))
             (is = 0 (tally-diverged
                      (check-generated
                       ',name (generator (page-atoms))
                       (lambda (parts) (render-latex ,sections (apply #'append parts) ,@options))
                       (lambda (source)
-                        (latex-verdict source :passes ,(getf options :passes 1)))))))
+                        (latex-verdict source :passes ,(getf options :passes 1)
+                                              :format ,(getf options :format "dvilualatex")))))))
            (t (skip "luatex or build/lisptex is not available, or no format was dumped")))))
 
 (macrolet ((define-all ()
