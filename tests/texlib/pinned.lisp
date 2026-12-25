@@ -91,3 +91,20 @@
           (format t "~&LOOKUP files=~D disagreements=~D~%" (length names) disagreements)
           (is = 0 disagreements))
         (skip "luatex, build/lisptex or the TeX Live tree is not available"))))
+
+;;; The names the libraries take from the engine: those it defines, so that the set does not
+;;; depend on whether the engine was compiled or loaded in the process that built the libraries.
+
+(define-test engine-names
+  (let ((texlib (find-package :lisptex.texlib))
+        (engine (find-package :lisptex.engine))
+        (missing '())
+        (stray '()))
+    (do-symbols (symbol engine)
+      (when (eq (symbol-package symbol) engine)
+        (multiple-value-bind (other status) (find-symbol (symbol-name symbol) texlib)
+          (let ((same (and status (eq other symbol))))
+            (cond ((lisptex.texlib::engine-name-p symbol) (unless same (push symbol missing)))
+                  (same (push symbol stray)))))))
+    (is equal '() missing)
+    (is equal '() stray)))

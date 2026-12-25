@@ -1,0 +1,41 @@
+\documentclass{article}
+\newattribute\markattr
+\begin{document}
+\directlua{
+  local glyph, glue, hlist = node.id("glyph"), node.id("glue"), node.id("hlist")
+  local count = 0
+  luatexbase.add_to_callback("pre_linebreak_filter", function(head)
+    for n in node.traverse_id(glyph, head) do
+      if node.has_attribute(n, luatexbase.attributes.markattr) == 1 and n.char == string.byte("o") then
+        n.char = string.byte("0")
+      end
+    end
+    return head
+  end, "zeros")
+  luatexbase.add_to_callback("post_linebreak_filter", function(head)
+    for line in node.traverse_id(hlist, head) do
+      count = count + 1
+      local rule = node.new("rule") rule.width = 2 * 65536 rule.height = 3 * 65536 rule.depth = 0
+      local kern = node.new("kern") kern.kern = -2 * 65536
+      line.head = node.insert_before(line.head, line.head, rule)
+      node.insert_after(line.head, rule, kern)
+    end
+    return head
+  end, "ticks")
+  function lines() tex.sprint(count) end
+  function squares(n) for i = 1, n do tex.sprint(i * i, i < n and ", " or ".") end end
+}
+A paragraph of ordinary words. {\markattr=1 Words with zeros for the o of fox and dog and so on.}
+More ordinary words follow to fill a second line of the paragraph so that two lines get ticks.\par
+Lines so far: \directlua{lines()}. Squares: \directlua{squares(8)}
+
+\newcommand\shout[1]{\directlua{tex.sprint(-2, string.upper("\luaescapestring{#1}"))}}
+\shout{loud & clear_} \directlua{tex.print(string.format("\csstring\%.4f", math.pi))}
+\ifnum\outputmode>0
+\latelua{pdf.print("page", "q 1 0 0 rg 100 100 20 20 re f Q")}%
+\directlua{local w = node.new("whatsit", "pdf_literal") w.mode = 1 w.data = "0 0 1 RG 100 130 20 20 re S" node.write(w)}%
+\fi
+\setbox0\hbox{boxed}\directlua{local b = tex.box[0] tex.sprint(string.format("\csstring\%.2fpt", b.width / 65536))}
+\directlua{luatexbase.remove_from_callback("post_linebreak_filter", "ticks")}
+\luafunction\directlua{local t = lua.get_functions_table() t[\string#t + 1] = function() tex.sprint("from a Lua function") end tex.sprint(\string#t)} \relax.
+\end{document}

@@ -1,0 +1,14 @@
+\documentclass[a5paper,twoside,open=any,chapterprefix=true,toc=listof,bibliography=totoc,headings=small]{scrbook}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\begin{document}
+\frontmatter\titlehead{Title head}\title{A book}\author{An author}\date{2001}\publishers{Publisher}
+\maketitle\tableofcontents\listoffigures
+\mainmatter\part{First part}
+\chapter{Start}\filler\filler\section{One}\filler\filler
+\begin{figure}[ht]\centering\rule{2cm}{1cm}\caption{A figure}\label{f}\end{figure}
+\filler See~\ref{f}.\cite{key}
+\chapter{Next}\setchapterpreamble[u]{\dictum{Preamble dictum}}\filler\filler\filler
+\addchap{Not numbered}\filler
+\appendix\chapter{Appendix}\filler
+\backmatter\begin{thebibliography}{9}\bibitem{key}Author, \emph{Title}, 2001.\end{thebibliography}
+\end{document}

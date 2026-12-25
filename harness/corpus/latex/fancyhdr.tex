@@ -1,0 +1,22 @@
+\documentclass[twoside]{article}
+\usepackage{fancyhdr}
+\newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[LE,RO]{\thepage}\fancyhead[RE]{\itshape\leftmark}\fancyhead[LO]{\itshape\rightmark}
+\fancyfoot[C]{Corpus document}\fancyfoot[R]{\today}
+\renewcommand\headrulewidth{0.6pt}\renewcommand\footrulewidth{0.2pt}
+\setlength\headheight{14pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{--\,\thepage\,--}\renewcommand\headrulewidth{0pt}}
+\begin{document}
+\year=2001 \month=9 \day=9
+\section{First section}\filler\filler\filler\filler\filler\filler\filler\filler
+\subsection{A subsection}\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\section{Second section}\thispagestyle{plain}\filler\filler\filler\filler\filler\filler\filler
+\subsection{Another subsection}\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler\filler
+\section{Third section}\filler\filler
+\end{document}
