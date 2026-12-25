@@ -28,7 +28,7 @@
    #:eq-define #:geq-define #:eq-word-define #:geq-word-define #:assign #:assign-word
    #:resolve-global
    #:cat-code #:set-cat-code #:copy-cat-codes #:initex-cat-codes #:valid-cat-code-table-p
-   #:lc-code #:set-lc-code #:uc-code #:set-uc-code #:sf-code #:set-sf-code
+   #:lc-code #:set-lc-code #:map-changed-lc-codes #:uc-code #:set-uc-code #:sf-code #:set-sf-code
    #:hj-code #:set-hj-code #:hj-codes-from-lc-codes
    #:math-code #:math-code-number #:set-math-code #:del-code #:del-code-number #:set-del-code
    #:family-font #:set-family-font #:math-param #:set-math-param

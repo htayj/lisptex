@@ -1,7 +1,8 @@
 (defsystem "lisptex"
   :description "LuaLaTeX-parity TeX engine: umbrella system and command line."
   :version "0.0.1"
-  :depends-on ("lisptex-engine" "lisptex-texlib" "lisptex-pdfe" "cffi" (:require "sb-posix"))
+  :depends-on ("lisptex-engine" "lisptex-texlib" "lisptex-pdfe" "cffi" (:require "sb-posix")
+               (:require "sb-cltl2"))
   :pathname "src/main/"
   :serial t
   :components ((:file "package")
@@ -9,7 +10,8 @@
                (:file "recorder")
                (:file "libraries")
                (:file "engine")
-               (:file "cli"))
+               (:file "cli")
+               (:file "warm"))
   :in-order-to ((test-op (test-op "lisptex/tests"))))
 
 (defsystem "lisptex/tests"

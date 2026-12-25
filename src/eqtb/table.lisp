@@ -54,6 +54,7 @@
    :type simple-bit-vector)
   (cat-codes-max 0 :type fixnum)
   (lc-codes (make-tree 0) :type tree)
+  (changed-lc-codes (make-hash-table) :type hash-table)
   (uc-codes (make-tree 0) :type tree)
   (sf-codes (make-tree 1000) :type tree)
   (hj-codes (make-hash-table) :type hash-table)

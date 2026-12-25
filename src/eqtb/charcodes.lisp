@@ -68,9 +68,28 @@
                 (defun ,writer (eqtb code value globalp)
                   (declare (type eqtb eqtb) (type character-code code) (type word value))
                   (tree-set (,accessor eqtb) code value (assignment-level eqtb globalp))))))
-  (define-code lc-code set-lc-code %lc-codes)
+  (define-code lc-code store-lc-code %lc-codes)
   (define-code uc-code set-uc-code %uc-codes)
   (define-code sf-code set-sf-code %sf-codes))
+
+(defun note-changed-lc-code (eqtb code)
+  (declare (type eqtb eqtb))
+  (setf (gethash code (%changed-lc-codes eqtb)) t))
+
+(defun set-lc-code (eqtb code value globalp)
+  (note-changed-lc-code eqtb code)
+  (store-lc-code eqtb code value globalp))
+
+(defun map-changed-lc-codes (function eqtb)
+  "Call FUNCTION on the code and value of every \\lccode that may have changed since the last
+call."
+  (declare (type eqtb eqtb) (type function function))
+  (let ((changed (%changed-lc-codes eqtb)))
+    (when (plusp (hash-table-count changed))
+      (loop for code being the hash-keys of changed
+            do (funcall function code (lc-code eqtb code)))
+      (clrhash changed)))
+  (values))
 
 (defun hj-code (eqtb language code)
   "The hyphenation code of CODE, or its \\lccode while LANGUAGE has no codes of its own."
@@ -260,7 +279,10 @@ for the current value of that glue parameter."
     (loop for table from 0 to (%cat-codes-max eqtb)
           for tree = (svref (%cat-codes eqtb) table)
           when tree do (tree-restore tree level))
-    (tree-restore (%lc-codes eqtb) level)
+    (tree-restore (%lc-codes eqtb) level
+                  (lambda (code replaced)
+                    (declare (ignore replaced))
+                    (note-changed-lc-code eqtb code)))
     (tree-restore (%uc-codes eqtb) level)
     (tree-restore (%sf-codes eqtb) level)
     (tree-restore (%family-fonts eqtb) level (tracer #'trace-family-font))

@@ -123,8 +123,9 @@
 
 (defun file-level-depth ()
   "Index of the innermost file level, the key of the per-file nesting records."
-  (or (loop for i from (1- (tk:input-depth in)) downto 0
-            when (level-file-p (input-level i)) return i)
+  (or (loop with levels = (tk::input-levels in)
+            for i of-type fixnum from (1- (tk:input-depth in)) downto 0
+            when (level-file-p (svref levels i)) return i)
       0))
 
 (defun note-file-level ()
@@ -173,51 +174,84 @@
 
 ;;; get_next and friends.
 
+(defun resolve-outer-command (input from-list)
+  "What get_next does with a control sequence whose command is outer_call or above."
+  (cond ((= cur-cmd +dont-expand-cmd+)
+         (let ((token (loop for token = (tk:take-raw-token input)
+                            until token
+                            do (tk:end-token-list input)
+                            finally (return token))))
+           (declare (type fixnum token))
+           (setf cur-cs (- token +cs-token-flag+)
+                 cur-cmd (eq-type cur-cs))
+           (cond ((> cur-cmd +max-command-cmd+)
+                  (setf cur-cmd +relax-cmd+
+                        cur-chr +no-expand-flag+))
+                 (t (setf cur-chr (equiv cur-cs))))))
+        ((and (<= cur-cmd +end-template-cmd+)
+              (zerop (the fixnum (int-par +suppress-outer-error-code+))))
+         (check-outer-validity)
+         ;; get_next_tokenlist takes cur_chr from equiv(cur_cs) after the check, and
+         ;; the check has cleared cur_cs: the blank it leaves is character 0.
+         (when (and from-list (= cur-cs 0))
+           (setf cur-chr 0)))))
+
 (defun get-next ()
   (declare (optimize speed))
-  (let* ((input in)
-         (from-list
-           (loop
-             (setf (tk:input-cur-cs input) 0)
-             (let ((level (tk:current-level input)))
-               (cond ((null level)
-                      (fatal-error "*** (job aborted, no legal \\end found)"))
-                     ((/= (tk:level-state level) tk:+state-token-list+)
-                      (when (if (eq (tk:level-kind level) :lua)
-                                (lua-get-next-file input level)
-                                (tk::get-next-file input level))
-                        (return nil)))
-                     ((>= (the fixnum (tk:level-loc level)) (the fixnum (tk:level-tend level)))
-                      (tk:end-token-list input))
-                     ((tk::get-next-token-list input level) (return t)))))))
-    (let ((cs (tk:input-cur-cs input))
-          (cmd (tk:input-cur-cmd input)))
-      (declare (type fixnum cs cmd))
-      (setf cur-cs cs
-            cur-cmd cmd
-            cur-chr (tk:input-cur-chr input))
-      (when (and (/= cs 0) (>= cmd +call-cmd+))
-        (setf cur-chr (equiv cs))
-        (when (>= cmd +outer-call-cmd+)
-          (cond ((= cmd +dont-expand-cmd+)
-                 (let ((token (loop for token = (tk:take-raw-token input)
-                                    until token
-                                    do (tk:end-token-list input)
-                                    finally (return token))))
-                   (declare (type fixnum token))
-                   (setf cur-cs (- token +cs-token-flag+)
-                         cur-cmd (eq-type cur-cs))
-                   (cond ((> cur-cmd +max-command-cmd+)
-                          (setf cur-cmd +relax-cmd+
-                                cur-chr +no-expand-flag+))
-                         (t (setf cur-chr (equiv cur-cs))))))
-                ((and (<= cmd +end-template-cmd+)
-                      (zerop (the fixnum (int-par +suppress-outer-error-code+))))
-                 (check-outer-validity)
-                 ;; get_next_tokenlist takes cur_chr from equiv(cur_cs) after the check, and
-                 ;; the check has cleared cur_cs: the blank it leaves is character 0.
-                 (when (and from-list (= cur-cs 0))
-                   (setf cur-chr 0)))))))
+  (let ((input in)
+        (table eqtb)
+        (cs 0)
+        (cmd 0)
+        (chr 0)
+        (from-list nil))
+    (declare (type tk:input input) (type tb:eqtb table) (type fixnum cs cmd))
+    (loop
+      (let ((level (tk:current-level input)))
+        (cond ((null level)
+               (fatal-error "*** (job aborted, no legal \\end found)"))
+              ((/= (tk:level-state level) tk:+state-token-list+)
+               (setf (tk:input-cur-cs input) 0)
+               (when (if (eq (tk:level-kind level) :lua)
+                         (lua-get-next-file input level)
+                         (tk::get-next-file input level))
+                 (setf cs (tk:input-cur-cs input)
+                       cmd (tk:input-cur-cmd input)
+                       chr (tk:input-cur-chr input))
+                 (when (and (/= cs 0) (>= cmd +call-cmd+))
+                   (setf chr (tb:equiv table cs)))
+                 (return)))
+              ((>= (tk:level-loc level) (tk:level-tend level))
+               (tk:end-token-list input))
+              (t
+               (let* ((loc (tk:level-loc level))
+                      (token (aref (tk:level-tokens level) loc)))
+                 (setf (tk:level-loc level) (1+ loc))
+                 (cond ((>= token +cs-token-flag+)
+                        (setf cs (- token +cs-token-flag+)
+                              cmd (tb:eq-type table cs)
+                              chr (tb:equiv table cs)
+                              from-list t)
+                        (unless (or (typep chr 'fixnum) (>= cmd +call-cmd+))
+                          (setf chr 0))
+                        (return))
+                       (t
+                        (setf cmd (tk:token-cmd token)
+                              chr (tk:token-chr token))
+                        (case cmd
+                          (#.tk:+cat-left-brace+ (incf (tk:input-align-state input)))
+                          (#.tk:+cat-right-brace+ (decf (tk:input-align-state input))))
+                        (unless (= cmd tk:+out-param-cmd+)
+                          (return))
+                        (tk:push-token-list
+                         input
+                         (svref (tk::input-params input)
+                                (+ (tk::level-param-start level) (the fixnum chr) -1))
+                         +token-parameter+))))))))
+    (setf cur-cs cs
+          cur-cmd cmd
+          cur-chr chr)
+    (when (and (/= cs 0) (>= cmd +outer-call-cmd+))
+      (resolve-outer-command input from-list))
     (when (and (<= +tab-mark-cmd+ cur-cmd +car-ret-cmd+)
                (zerop (tk:input-align-state input)))
       (insert-vj-template)
@@ -232,6 +266,65 @@
     (setf cur-tok (if (zerop cur-cs)
                       (+ (ash cur-cmd 21) (the fixnum cur-chr))
                       (+ +cs-token-flag+ cur-cs)))))
+
+(defmacro do-listed-tokens ((token index level) &body body)
+  "Run BODY for the tokens left in LEVEL if it is a token list, up to a return, and leave the rest."
+  (let ((tokens (gensym "TOKENS")) (end (gensym "END")))
+    `(when (and ,level (= (tk:level-state ,level) tk:+state-token-list+))
+       (let ((,tokens (tk:level-tokens ,level))
+             (,index (tk:level-loc ,level))
+             (,end (tk:level-tend ,level)))
+         (declare (type tk:token-list ,tokens) (type (integer 0 #.(ash most-positive-fixnum -2))
+                                                     ,index ,end))
+         (loop while (< ,index ,end)
+               do (let ((,token (aref ,tokens ,index))) ,@body)
+                  (incf ,index))
+         (setf (tk:level-loc ,level) ,index)))))
+
+(defun move-plain-tokens (buffer &optional (delimiter -1))
+  "Move the tokens up to a brace, a parameter, \\par, DELIMITER or anything else get-next or its
+callers act on from the current token list to BUFFER, and return their number."
+  (declare (type token-buffer buffer) (type fixnum delimiter) (optimize speed))
+  (let* ((level (tk:current-level in))
+         (table eqtb)
+         (par par-token)
+         (start (if level (tk:level-loc level) 0))
+         (moved 0))
+    (declare (type tb:eqtb table) (type fixnum par start moved))
+    (do-listed-tokens (token index level)
+      (when (or (= token delimiter)
+                (if (>= token +cs-token-flag+)
+                    (let ((command (tb:eq-type table (- token +cs-token-flag+))))
+                      (or (= token par)
+                          (<= +tab-mark-cmd+ command +mac-param-cmd+)
+                          (>= command +outer-call-cmd+)))
+                    (<= (tk:token-cmd token) +mac-param-cmd+)))
+        (return)))
+    (when level
+      (setf moved (- (tk:level-loc level) start))
+      (when (plusp moved)
+        (store-tokens buffer (tk:level-tokens level) start (tk:level-loc level))))
+    moved))
+
+(defun skip-plain-tokens ()
+  "Skip tokens of the current token list that are nothing to pass-text."
+  (declare (optimize speed))
+  (let ((level (tk:current-level in))
+        (input in)
+        (table eqtb))
+    (declare (type tk:input input) (type tb:eqtb table))
+    (do-listed-tokens (token index level)
+      (if (>= token +cs-token-flag+)
+          (let ((command (tb:eq-type table (- token +cs-token-flag+))))
+            (when (or (= command +fi-or-else-cmd+)
+                      (= command +if-test-cmd+)
+                      (<= +tab-mark-cmd+ command +car-ret-cmd+)
+                      (>= command +outer-call-cmd+))
+              (return)))
+          (let ((command (tk:token-cmd token)))
+            (cond ((= command tk:+cat-left-brace+) (incf (tk:input-align-state input)))
+                  ((= command tk:+cat-right-brace+) (decf (tk:input-align-state input)))
+                  ((<= +tab-mark-cmd+ command +car-ret-cmd+) (return))))))))
 
 (defun back-input ()
   (tk:back-input in cur-tok))
