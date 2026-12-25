@@ -1,0 +1,12 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())
+  test, delimit = token.command_id('if_test'), token.command_id('fi_or_else')
+  function put(...) token.put_next(...) end
+  function chars(s) local t = {} for c in s:gmatch('.') do t[\string#t+1] = token.create(c:byte()) end return table.unpack(t) end}
+\def\show#1{\message{[#1]}}
+\setbox0\hbox{%
+\show{\expandafter\iffalse\directlua{put(chars('x'), token.new(3, delimit), chars('A'), token.new(2, delimit))}}
+\show{\expandafter\iffalse\directlua{put(chars('x'), token.new(2, delimit), chars('B'))}}
+\show{\ifcase1\directlua{put(chars('x'), token.new(4, delimit), chars('C'), token.new(2, delimit))}}
+\show{\expandafter\iffalse\directlua{put(chars('x'), token.new(14, test), chars('y'), token.new(3, delimit), chars('z'), token.new(2, delimit), token.new(3, delimit), chars('D'), token.new(2, delimit))}}}
+\end
