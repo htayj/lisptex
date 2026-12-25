@@ -7,6 +7,7 @@
                (:file "sfnt")
                (:file "tt-tables")
                (:file "tt-glyf")
+               (:file "tt-simple")
                (:file "cff")
                (:file "tounicode")
                (:file "pdf-embed"))

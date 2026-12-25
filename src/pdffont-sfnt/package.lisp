@@ -29,6 +29,8 @@
    #:make-octet-vector
    #:read-file-octets
 
+   #:read-simple-truetype #:subset-simple-truetype #:copy-simple-truetype #:read-simple-opentype
+   #:simple-file-metrics #:simple-file-name
    #:+sfnt-truetype+
    #:+sfnt-mac-true+
    #:+sfnt-postscript+

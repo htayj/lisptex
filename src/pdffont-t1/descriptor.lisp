@@ -186,9 +186,15 @@ the period, and the x-height and quad parameters, all in scaled points at SIZE."
           when set do (pdf:pdf-dict-set dict name (pdf:pdf-int value)))
     (when embedded
       (when (and (map-entry-subsetted-p entry)
+                 (eq (map-entry-format entry) :type1)
                  (not (map-entry-cid-keyed-p entry))
                  (not omit-charset)
                  (= major-version 1))
         (pdf:pdf-dict-set dict "CharSet" (charset-string descriptor)))
-      (when font-file (pdf:pdf-dict-set dict "FontFile" font-file)))
+      (when font-file (pdf:pdf-dict-set dict
+                                           (ecase (map-entry-format entry)
+                                             (:type1 "FontFile")
+                                             (:truetype "FontFile2")
+                                             (:opentype "FontFile3"))
+                                           font-file)))
     dict))
