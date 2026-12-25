@@ -59,47 +59,53 @@ an array or a hash table."
     (unwind-protect (funcall function)
       (mapc #'funcall restorers))))
 
+(defun run-warm-up-command (&rest arguments)
+  (let ((code (run-command-line arguments)))
+    (unless (eql 0 code)
+      (error "The warm-up job ~{~A~^ ~} ended with ~A" arguments code))))
+
 (defun warm-up-job (directory name format text &rest options)
   (let ((file (format nil "~A.tex" name)))
     (with-open-file (out (merge-pathnames file directory) :direction :output
                                                           :if-exists :supersede)
       (write-string text out))
-    (run-command-line (append (list "--interaction=batchmode" "--engine=luahbtex")
-                              format options (list file)))))
+    (apply #'run-warm-up-command "--interaction=batchmode" "--engine=luahbtex"
+           (append format options (list file)))))
 
 (defun run-warm-up-jobs (directory)
   (let ((formats (uiop:getenv "LISPTEX_FORMATS")))
     (sb-posix:setenv "LISPTEX_FORMATS" (uiop:native-namestring directory) 1)
     (unwind-protect
          (progn
-           (warm-up-job directory "plain" '("--ini")
-                        "\\input plain \\outputmode=0 Text $x^2$ \\vfill\\eject \\bye")
-           (when (eql 0 (run-command-line '("--ini" "--interaction=batchmode" "--engine=luahbtex"
-                                            "--progname=lualatex" "--jobname=lualatex"
-                                            "lualatex.ini")))
-             (dolist (output '("--output-format=pdf" "--output-format=pdf" "--output-format=dvi"))
-               (warm-up-job directory "latex" '("--progname=lualatex" "--fmt=lualatex")
-                            *warm-up-document* output))))
+           (warm-up-job directory "warm-plain" '("--ini")
+                        "\\input plain Text $x^2$ \\vfill\\eject \\bye")
+           (run-warm-up-command "--ini" "--interaction=batchmode" "--engine=luahbtex"
+                                "--progname=lualatex" "--jobname=lualatex" "lualatex.ini")
+           (dolist (output '("--output-format=pdf" "--output-format=pdf" "--output-format=dvi"))
+             (warm-up-job directory "latex" '("--progname=lualatex" "--fmt=lualatex")
+                          *warm-up-document* output)))
       (if formats
           (sb-posix:setenv "LISPTEX_FORMATS" formats 1)
           (sb-posix:unsetenv "LISPTEX_FORMATS")))))
 
+(defun tex-live-p ()
+  (lisptex.kpse:kpse-find-file (lisptex.kpse:make-kpse "luatex" "lualatex") "lualatex.ini" :tex t))
+
 (defun warm-up ()
-  "Run the warm-up jobs in a scratch directory. Without a TeX Live they fail, and the image is only
-slower to start."
-  (let ((directory (uiop:ensure-directory-pathname
-                    (sb-posix:mkdtemp
-                     (concatenate 'string
-                                  (string-right-trim "/" (uiop:native-namestring
-                                                          (uiop:temporary-directory)))
-                                  "/lisptex-warm-XXXXXX")))))
-    (unwind-protect
-         (handler-case
+  "Run the warm-up jobs in a scratch directory. Without a TeX Live there are none, and the image is
+only slower to start; with one, a job that fails is an error."
+  (if (tex-live-p)
+      (let ((directory (uiop:ensure-directory-pathname
+                        (sb-posix:mkdtemp
+                         (concatenate 'string
+                                      (string-right-trim "/" (uiop:native-namestring
+                                                              (uiop:temporary-directory)))
+                                      "/lisptex-warm-XXXXXX")))))
+        (unwind-protect
              (uiop:with-current-directory (directory)
                (call-restoring-variables (lambda () (run-warm-up-jobs directory))))
-           (error (condition)
-             (format *error-output* "~&warm-up: ~A~%" condition)))
-      (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore)))
+          (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore)))
+      (format *error-output* "~&No TeX Live found: the image is saved without a warm-up.~%"))
   ;; The collector does not move large arrays. After a full collection the new ones lie low in the
   ;; heap, and the image file, which reaches up to the highest object, stays short.
   (sb-ext:gc :full t)
