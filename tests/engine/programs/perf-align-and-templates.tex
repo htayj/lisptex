@@ -1,0 +1,73 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\%=14
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\def\say#1{\immediate\write16{#1}}
+\def\delim#1;{[#1]}
+\let\open={ \let\close=} \let\myamp=& \let\mycr=\cr
+
+\def\skipbrace{\iffalse a { & } b \fi}
+\def\skipbracecr{\iffalse a { \cr } b \fi}
+\def\skipamp{\iffalse a & b \fi}
+\def\skipcr{\iffalse a \cr b \fi}
+\def\skipcrcr{\iffalse a \crcr b \fi}
+\def\skipspan{\iffalse a \span b \fi}
+\def\skipmyamp{\iffalse a \myamp b \fi}
+\def\skipmycr{\iffalse a \mycr b \fi}
+\def\skipopenamp{\iffalse a \open & \close b \fi}
+\def\delimamp{\delim pq & rs;}
+\def\delimcr{\delim pq \cr rs;}
+\def\delimmyamp{\delim pq \myamp rs;}
+\def\delimspan{\delim pq \span rs;}
+\def\bodyamp{pq&rs}
+\def\nspan{\expandafter\relax\noexpand\span}
+
+\setbox0=\vbox{\halign{\say{u1}#\say{v1}&\say{u2}#\say{v2}\cr
+  \skipbrace \say{c1} & \skipbracecr \say{c2}\cr
+  \skipamp \say{d1} & \say{d2}\cr
+  \skipcr \say{e1}\cr
+  \skipcrcr \say{f1}\cr
+  \skipspan \say{g1} & \say{g2}\cr
+  \skipmyamp \say{h1} & \say{h2}\cr
+  \skipmycr \say{i1}\cr
+  \skipopenamp \say{j1} & \say{j2}\cr
+  \delimamp \say{k1} & \say{k2}\cr
+  \delimcr \say{l1}\cr
+  \delimmyamp \say{m1} & \say{m2}\cr
+  \delimspan \say{n1} & \say{n2}\cr
+  \noexpand\cr
+  x\nspan y\cr
+}}
+
+\setbox0=\vbox{\halign{%
+  \iffalse skipu1\else U1\fi\say{\delim p#q;}\iffalse skipv1\else V1\fi&%
+  \iffalse skipu2\else U2\fi#\say{\delim a b c;}\iffalse skipv2\else V2\fi\cr
+  X & Y\cr
+  \omit \say{OMIT1} & \omit \say{OMIT2}\cr
+}}
+
+\setbox0=\vbox{\halign{%
+  \iffalse { \fi # & \iffalse } \fi #\cr
+  A & B\cr
+}}
+
+\setbox0=\vbox{\halign{\say{\delim u1u2#}& \say{col2}# v1v2;\cr c1c2; & \say{\delim c3c4}\cr}}
+\setbox0=\vbox{\halign{\def\ftmp{ab#&#\cr \bodyamp} & ok\cr}}
+\say{ftmp=[\meaning\ftmp]}
+
+\def\startdef{\expandafter\def\expandafter\vt\directlua{
+  token.put_next(token.create(123, 1), token.create(97), token.create(98), token.create(99))
+}}
+\def\starttoks{\toks0=\expandafter\directlua{
+  token.put_next(token.create(123, 1), token.create(97), token.create(98), token.create(99))
+}}
+\setbox0=\vbox{\halign{#\delim abcdef & #\iffalse abcdef\cr X & Y\cr}}
+\setbox0=\vbox{\halign{#\startdef & #\starttoks\cr X & Y\cr}}
+
+\setbox0=\vbox{\halign{%
+  \say{P1}# & &\say{PL}#\cr
+  a & b & c & d\cr
+  \noalign{\say{NOALIGN \iffalse abc\else OK\fi}}
+  \span\say{SPANNED} & e\cr
+  \vbox{\halign{\say{IN}#&\say{IN2}#\cr \iffalse {&}\fi p & q\cr}} & r\cr
+}}
+\setbox0=\hbox{\valign{\say{V1}#\cr \iffalse {&}\fi \say{VC}\cr}}
+\end

@@ -1,0 +1,61 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\~=13
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\long\def\run#1{#1}
+\long\def\say#1{\immediate\write16{#1}}
+\def\showm#1{\immediate\write16{[\meaning#1]}}
+\def\delim#1;{[#1]}
+\def\undelim#1{[#1]}
+\def\delimtwo#1XY{[#1]}
+\long\def\ldelim#1;{[#1]}
+\long\def\lundelim#1{[#1]}
+
+\def\out{} \def\lout{}
+\def\tskip{\iffalse abc\out def\fi}
+\def\tcase{\ifcase 1 abc\lout \or ok\fi}
+\def\tdef{\def\a{abc\out def}}
+\def\tdefp{\def\b#1\out{x}}
+\def\tdelim{\delim abc\out def;}
+\def\tundelim{\undelim{abc\out def}}
+\def\tdelimtwo{\delimtwo abcX\out Y}
+\def\talignp{abc\out}
+\def\ttoks{\toks0={abc\out def}}
+\def\tunexp{\say{unexp=[\detokenize\expandafter{\unexpanded{abc\out def}}]}}
+\def\tactskip{\iffalse ab~cd\fi}
+\def\tactdef{\def\ax{ab~cd}}
+\outer\def\out{OUT}
+\long\outer\def\lout{LOUT}
+
+\tskip \tcase
+\tdef \showm\a \tdefp \showm\b
+\tdelim \tundelim \tdelimtwo
+\setbox0=\vbox{\halign{\talignp #\cr x\cr}}
+\ttoks \say{t0=[\the\toks0]} \tunexp
+{\outer\def~{OUT} \tactskip \tactdef \showm\ax}
+{\suppressoutererror=1
+ \def\tsup{\say{[\iffalse abc\out def\else OK1\fi]}\def\c{abc\out def}\showm\c\say{\delim abc\out def;}}
+ \tsup}
+
+\def\halfif{\iffalse abc}
+\def\halfarg{\delim abc}
+\immediate\write16{\halfif}
+\immediate\write16{\halfarg}
+
+\run{\delim abc\par def;}
+\run{\undelim{abc\par def}}
+\run{\say{\ldelim abc\par def;}}
+\run{\say{\lundelim{abc\par def}}}
+{\suppresslongerror=1 \run{\say{\delim abc\par def;}} \run{\say{\undelim{abc\par def}}}}
+\let\mypar=\par
+\run{\say{\delim abc\mypar def;}} \run{\say{\undelim{abc\mypar def}}}
+{\let\par=\relax \run{\delim abc\par def;} \run{\undelim{abc\par def}}}
+\def\delimpar#1\par!{[#1]}
+\run{\say{\delimpar abc\par def\par!}}
+\partokenname\mypar
+\run{\say{\delim abc\par def;}} \run{\say{\undelim{abc\par def}}}
+\run{\delim abc\mypar def;} \run{\undelim{abc\mypar def}}
+\def~{TILDE}
+\partokenname~
+\run{\say{\delim abc\mypar def;}}
+\run{\delim abc~def;} \run{\undelim{abc~def}}
+\partokenname\par
+\end

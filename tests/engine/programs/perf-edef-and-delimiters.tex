@@ -1,0 +1,74 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\%=14
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\long\def\run#1{#1}
+\long\def\say#1{\immediate\write16{#1}}
+\def\showm#1{\immediate\write16{[\meaning#1]}}
+\let\hash=# \let\sp= 
+\def\one{1} \def\two{2} \def\foo{FOO} \def\bar{BAR}
+\def\mkhash{\hash} \def\mksh{#}
+\protected\def\prot{1} \protected\long\def\plong{PL}
+\def\out{} \protected\def\po{PO}
+\def\testoutedef{\edef\eo{a\out b}}
+\def\testoutp{\edef\eop{a\po b}}
+\def\id#1{#1}
+\def\testnested{\edef\nested{AAA\unexpanded{BBB}\expanded{CCC}\csname foo\endcsname\id{DDD}EEE}}
+\def\testnestederr{\edef\nestederr{AAA\unexpanded{BBB}\expanded{CCC}\id{DDD}\out EEE}}
+
+\run{\edef\a#1{x#1y##z\hash1w\hash\hash u#\hash v\hash#s\hash\one t\hash\prot q}}\showm\a \say{\a{Q}}
+\run{\edef\b#1{x\hash\mkhash y\hash\mksh z}}\showm\b
+\run{\edef\c#1{x\hash\two y}}\showm\c
+\toks0={a#b##c#1d\hash1e{fg}h\prot i\foo j\par}
+\toks1={}
+\run{\edef\d#1{[\the\toks0][\the\toks1][\unexpanded{p#1q\hash1r\foo{st}\prot}][\detokenize{u#1v\hash1w\foo}][\expanded{m\foo\the\toks0\unexpanded{n\foo}}]}}\showm\d
+\run{\edef\e#1{\noexpand\foo \noexpand\the \noexpand\unexpanded \noexpand\hash1 \noexpand#1 \noexpand{ \noexpand}}}\showm\e
+\run{\edef\g{A\immediateassignment\edef\inner{B\foo C}\inner D}}\showm\inner \showm\g
+\run{\edef\hb#1#{\foo #1}}\showm\hb \say{\hb abc{def}}
+
+\outer\def\out{OUT}
+\protected\outer\def\po{PO}
+\testoutedef \showm\eo \testoutp \showm\eop
+{\suppressoutererror=1 \testoutedef \showm\eo \testoutp \showm\eop}
+\testnested \showm\nested \testnestederr \showm\nestederr
+
+\run{\say{[\expandafter\iffalse\noexpand\fi A\else B\fi]}}
+\run{\say{[\expandafter\iffalse\noexpand\else A\else B\fi]}}
+\run{\say{[\expandafter\iffalse\noexpand\out \else D\fi]}}
+
+\def\dsp#1 {[#1]} \run{\say{\dsp abc def }} \run{\say{\dsp  x }}
+\def\disp#1\sp{[#1]} \run{\say{\disp a b \sp}}
+\def\dpar#1\par{[#1]} \run{\say{\dpar abc\par}}
+\def\dcr#1\cr{[#1]} \run{\say{\dcr abc\cr}}
+\def\damp#1&{[#1]} \run{\say{\damp abc&}}
+\def\dfi#1\fi{[#1]} \run{\say{\dfi abc\fi}}
+\def\dsemi#1;{[#1]} \def\dfoo#1\foo{[#1]}
+\run{\say{\expandafter\dsemi\noexpand;;}}
+\run{\say{\expandafter\dfoo\noexpand\foo\foo}}
+\run{\say{\expandafter\dfoo\expandafter a\noexpand\foo\foo}}
+
+\def\daa#1aa{[#1]} \def\daba#1aba{[#1]} \def\dabac#1abac{[#1]} \def\dcs#1\foo\foo\bar{[#1]}
+\run{\say{\daa xaaa}} \run{\say{\daba xababa}} \run{\say{\dabac xababac}}
+\run{\say{\dcs x\foo\foo\foo\bar}} \run{\say{\dcs x\foo\bar\foo\foo\bar}}
+\def\pref PRE#1POST{[#1]}
+\run{\say{\pref PREabcPOST}} \run{\pref PRXabcPOST}
+\def\nine#1#2;#3 #4#5:#6#7#8!#9{(#1)(#2)(#3)(#4)(#5)(#6)(#7)(#8)(#9)}
+\run{\say{\nine A bc;de fg h:i{jk}lmn!{op}}}
+\run{\say{\nine {1}{2};{3} {4}{5}:{6}{7}{8}!{9}}}
+\say{\expandafter\dpar\directlua{
+  token.put_next(token.create(97), token.create(98), token.create(125, 2), token.create('par'))
+}}
+\def\strip#1;{[#1]}
+\run{\say{\strip {abc};}} \run{\say{\strip {};}} \run{\say{\strip {{abc}};}}
+\run{\say{\strip {a}{b};}} \run{\say{\strip x{abc};}} \run{\say{\strip {abc}x;}}
+\def\multi#1;#2:#3!{(#1)(#2)(#3)}
+\run{\say{\multi {abc};def:{ghi}!}} \run{\say{\multi abc;{def}:ghi!}}
+
+\def\src{Hello World}
+\run{\def\copya{Hello World}}
+\run{\toks0={Hello World}} \run{\toks1={Hello World}}
+\lccode`H=`h \lccode`W=`w \uccode`e=`E \uccode`o=`O
+\run{\lowercase{\def\lowered{Hello World}}}
+\run{\uppercase{\def\uppered{Hello World}}}
+\toksapp0{ EXTRA} \tokspre1{PRE }
+\showm\src \showm\copya \showm\lowered \showm\uppered
+\say{t0=[\the\toks0] t1=[\the\toks1]}
+\end
