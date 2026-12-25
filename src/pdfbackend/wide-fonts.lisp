@@ -143,7 +143,7 @@
 
 (defun write-wide-dictionaries (backend use names descriptor widths to-unicode format)
   (with-backend (document) backend
-    (let ((details (font-use-details use)) (descendant (create-object document :other)))
+    (let ((details (font-use-details use)) (descendant nil))
       (with-object (document (font-use-object use))
         (with-dictionary (document)
           (add-entries document "Type" :name "Font" "Subtype" :name "Type0"
@@ -152,6 +152,7 @@
                                                      "Identity-V"
                                                      "Identity-H")
                                 "BaseFont" :name (base-name names))
+          (setf descendant (create-object document :other))
           (add-name document "DescendantFonts")
           (with-array (document) (add-reference document descendant))
           (add-entry document "ToUnicode" :reference to-unicode)))
