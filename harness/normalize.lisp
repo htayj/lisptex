@@ -101,15 +101,31 @@ Return the end position and the number of newlines skipped, or NIL."
 (defun drop-block (lines prefix)
   (member-if-not (lambda (line) (uiop:string-prefix-p prefix line)) lines))
 
+(defun drop-wrapped-block (lines prefix)
+  "LINES without the leading ones that begin with PREFIX or continue one broken at the print width."
+  (loop with continued = nil
+        while (and lines (or continued (uiop:string-prefix-p prefix (first lines))))
+        do (setf continued (and (member (length (pop lines)) *print-line-widths*) t)))
+  lines)
+
+(defun drop-node-memory (lines)
+  "LINES without the rest of a node memory report: up to its line of free lists, and what follows
+that if the line was broken at the print width."
+  (let ((lists (position-if (lambda (line) (uiop:string-prefix-p "   avail lists:" line)) lines
+                            :end (min 8 (length lines)))))
+    (cond ((null lists) (drop-block lines "   "))
+          ((member (length (nth lists lines)) *print-line-widths*) (nthcdr (+ lists 2) lines))
+          (t (nthcdr (1+ lists) lines)))))
+
 (defun mask-statistics (lines)
   (loop while lines
         for line = (pop lines)
         for block = (assoc-if (lambda (prefix) (uiop:string-prefix-p prefix line)) *statistics-blocks*)
         collect (cond (block
-                       (setf lines (drop-block lines " "))
+                       (setf lines (drop-wrapped-block lines " "))
                        (cdr block))
                       ((node-memory-line-p line)
-                       (setf lines (drop-block lines "   "))
+                       (setf lines (drop-node-memory lines))
                        "<NODE MEMORY>")
                       (t line))))
 
