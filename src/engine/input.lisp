@@ -296,7 +296,7 @@ callers act on from the current token list to BUFFER, and return their number."
                 (if (>= token +cs-token-flag+)
                     (let ((command (tb:eq-type table (- token +cs-token-flag+))))
                       (or (= token par)
-                          (<= +tab-mark-cmd+ command +car-ret-cmd+)
+                          (<= +tab-mark-cmd+ command +mac-param-cmd+)
                           (>= command +outer-call-cmd+)))
                     (<= (tk:token-cmd token) +mac-param-cmd+)))
         (return)))

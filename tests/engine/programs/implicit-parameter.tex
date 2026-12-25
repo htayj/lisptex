@@ -1,0 +1,16 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\^=7
+\let\hash=#
+\let\tab=&
+\let\open={ \let\close=}
+\def\one#1{#1}
+\def\show#1{\immediate\write16{[\meaning#1]}}
+\one{\def\a\hash1{<\hash1>\relax\hash\hash}}\show\a \a{x}
+\one{\gdef\b#1\hash2{\hash2-#1}}\show\b
+\one{\def\c{\hash x}}\show\c
+\one{\toks0={a\hash1b\hash\hash}}\showthe\toks0
+\one{\edef\d\hash1{\hash1}}\show\d
+\one{\def\e#1\tab#2.{(#2)(#1)}}\show\e \message{\e p\tab q.}
+\def\f#1\hash#2;{#2}\show\f
+\def\g#1\relax{[#1]}\message{\g a{\hash}b\open c\close\relax}
+\one{\iffalse\hash\tab\open{\fi}\else\message{ok}\fi}
+\end
