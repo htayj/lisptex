@@ -310,12 +310,19 @@
 (defun lang-clean (lang buffer)
   (clean-hyphenation lang buffer))
 
+(defvar *exception-table-hook* nil
+  "NIL, or a function of a language and :CREATE or :CLEAR, called when the language gets its table
+of exceptions or loses it. LuaTeX keeps that table in Lua's registry, so a host that has to hand
+out the same registry references takes and releases one here.")
+
 (defun load-hyphenation (lang exceptions-string)
   (declare (type tex-language lang)
            (type string exceptions-string))
   (let ((ht (or (tex-language-exceptions lang)
-                (setf (tex-language-exceptions lang)
-                      (make-hash-table :test #'equal))))
+                (progn
+                  (when *exception-table-hook* (funcall *exception-table-hook* lang :create))
+                  (setf (tex-language-exceptions lang)
+                        (make-hash-table :test #'equal)))))
         (len (length exceptions-string))
         (i 0))
     (declare (type fixnum len i))
@@ -337,6 +344,8 @@
 
 (defun clear-hyphenation (lang)
   (declare (type tex-language lang))
+  (when (and (tex-language-exceptions lang) *exception-table-hook*)
+    (funcall *exception-table-hook* lang :clear))
   (setf (tex-language-exceptions lang) nil)
   nil)
 

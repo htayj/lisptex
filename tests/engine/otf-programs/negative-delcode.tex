@@ -1,0 +1,8 @@
+%% engine: luatex
+\deffont{f0}="file:lmroman10-regular.otf:mode=node"
+\delcode`\[=-1 \delcode`\(=-2 \delcode`\<=-1048577 \delcode`\>=-4097 \delcode`\|=-257
+\message{\the\delcode`\[,\the\delcode`\(,\the\delcode`\<,\the\delcode`\>,\the\delcode`\|,\the\delcode`\.,\the\delcode`a}
+\message{\the\Udelcodenum`\[,\the\Udelcodenum`\<}
+\tracingassigns=2 \delcode`\[=-70000
+\setbox3\hbox{\f0 AVA}
+\shipout\box3

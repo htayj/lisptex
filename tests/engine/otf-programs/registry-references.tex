@@ -1,0 +1,19 @@
+%% engine: luahbtex
+\deffont{f0}="file:lmroman10-bold.otf:mode=harf;color=FF0000"
+\deffont{f1}="file:lmroman10-italic.otf:mode=node"
+\deffont{f2}="file:texgyrepagella-regular.otf:mode=harf"
+\hyphenation{man-u-script}
+\setbox3\hbox{\f0 AVA \f1 fi \f2 office}
+\showbox3
+\language=7 \hyphenation{of-fice}
+\directlua{local n = node.new('whatsit', 'late_lua') n.data = function() end
+  local m = node.copy(n) tex.box[5] = node.hpack(n) node.insert_after(tex.box[5].head, n, m)
+  local u = node.new('whatsit', 'user_defined') u.type = 108 u.value = function() end u.user_id = 7
+  node.insert_after(tex.box[5].head, m, u)
+  tex.runtoks(function() tex.sprint('\string\\setbox7\string\\hbox{\string\\f2 AV}') end)}
+\showbox5
+\showbox7
+\setbox5\hbox{}
+\setbox3\hbox{\f2 manuscript \f0 Te}
+\showbox3
+\shipout\box3

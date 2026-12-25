@@ -156,6 +156,8 @@
    #:lua-raw-ref
    #:lua-raw-unref
    #:lua-push-raw-ref
+   #:lua-private-ref #:lua-private-unref #:lua-push-private-ref
+   #:lua-registry-state #:lua-pad-registry
 
    ;; Lisp <-> Lua conversion
    #:lua-push-lisp

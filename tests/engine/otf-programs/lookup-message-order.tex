@@ -1,0 +1,6 @@
+%% engine: luahbtex
+\edef\fontpath{\directlua{tex.sprint(kpse.find_file('lmroman10-italic.otf', 'opentype fonts'))}}
+\deffont{f1}="file:\fontpath" \deffont{f3}="path:\fontpath:mode=base"
+\message{[\fontname\f1][\fontname\f3]}
+\directlua{io.write('written by io.write') texio.write_nl('then by texio') io.write(' and io.write again')}
+\message{and by TeX}

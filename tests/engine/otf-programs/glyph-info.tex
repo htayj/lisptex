@@ -1,0 +1,8 @@
+%% engine: luahbtex
+\deffont{f0}="file:lmroman10-regular.otf:mode=harf"
+\deffont{f1}="file:lmroman10-regular.otf:mode=node"
+\setbox3\hbox to 20pt{\f0 AVA fi ffl \f1 AVA fi ffl}
+\showbox3
+\directlua{luatexbase.add_to_callback('glyph_info', function(n) return n.char > 100 and 'G'..n.char or nil end, 'info')}
+\showbox3
+\shipout\box3

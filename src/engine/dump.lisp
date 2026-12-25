@@ -630,6 +630,7 @@ the hash table with their octets, and the octets of the format."
           (pr:printer-format-ident printer) (getf data :ident))
     (unless (job-interaction job)
       (setf interaction (getf data :interaction)))
+    (note-format-exceptions)
     (set-date-and-time)))
 
 (defun load-format-file (path)

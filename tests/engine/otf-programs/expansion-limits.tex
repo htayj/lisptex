@@ -1,0 +1,9 @@
+%% engine: luatex
+\deffont{f0}="file:lmroman10-regular.otf:mode=node"
+\deffont{f1}="file:lmroman10-italic.otf:mode=node"
+\expandglyphsinfont\f0 30 20 5
+\expandglyphsinfont\f1 40 20 5
+\adjustspacing=2
+\setbox3\vbox{\hsize=100pt \f0 waffle office \f1 efficient waffle office\par}
+\showbox3
+\shipout\box3

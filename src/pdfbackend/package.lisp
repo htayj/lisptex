@@ -8,7 +8,7 @@
   (:export
    #:pdfbackend-error
 
-   #:pdf-parameter #:pdf-tokens #:pdf-table-string #:tokens-octets #:job-property
+   #:pdf-parameter #:pdf-tokens #:pdf-table-string #:tokens-octets #:marked-characters #:job-property
    #:read-data-file #:font-details-of #:page-list-of #:draw-user-rule #:packet-image #:notify
    #:process-image-content
    #:divert-printing #:call-with-diverted-printing #:take-diverted-printing

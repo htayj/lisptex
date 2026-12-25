@@ -54,7 +54,8 @@
                (:file "math")
                (:file "pdf")
                (:file "plain")
-               (:file "latex"))
+               (:file "latex")
+               (:file "otf"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

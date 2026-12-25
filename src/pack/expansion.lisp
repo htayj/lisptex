@@ -98,12 +98,17 @@ character of that side."
           (if (zerop code) 0 (arith:round-xn-over-d (font-quad fonts font) code 1000)))
         0)))
 
+(defvar *character-language-data* 0
+  "What LuaTeX's new_char gives a character made behind the scenes: make_lang_data of the current
+\\uchyph, language and hyphen minima. The host binds it around line breaking.")
+
 (defun new-margin-kern (width glyph side)
   (unless (glyph-p glyph)
     (pack-error "margin kerning: invalid pointer to marginal char node"))
   (let ((kern (new-node +margin-kern+ (if (eq side :left) 0 1))))
     (setf (margin-kern-width kern) width
-          (margin-kern-glyph kern) (new-glyph (glyph-font glyph) (glyph-char glyph)))
+          (margin-kern-glyph kern) (new-character (glyph-font glyph) (glyph-char glyph)
+                                                  *character-language-data*))
     kern))
 
 (defun margin-side (kern)

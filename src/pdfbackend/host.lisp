@@ -144,6 +144,12 @@ an error restores the selector.")
   (:documentation "Write TEXT, some lines with their ends, to the log but not to the terminal.")
   (:method (host text) (declare (ignore host text)) nil))
 
+(defgeneric marked-characters (host font)
+  (:documentation "The codes of the characters of FONT that carry the mark `used' in the font
+itself. In LuaTeX that mark is the one the backend sets, so a font table that comes with it, as
+through font.addcharacters, brings those characters into the PDF file.")
+  (:method (host font) (declare (ignore host font)) '()))
+
 (defgeneric next-descriptor-number (host font-name)
   (:documentation "The font_descriptor_objnum_provider callback, 0 or NIL to have one allocated.")
   (:method (host font-name) (declare (ignore host font-name)) nil))
