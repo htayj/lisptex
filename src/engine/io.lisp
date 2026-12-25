@@ -264,7 +264,9 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
           (get-x-token)
           (do-extension nil t))
          (:endlocalcontrol (end-local-control))
-         (t (unimplemented "this extension")))))
+         (t (cond ((do-backend-extension key immediate deferred))
+                  (immediate (back-input))
+                  (t (confusion "invalid extension")))))))
     (t (back-input))))
 
 (defun run-normal ()
