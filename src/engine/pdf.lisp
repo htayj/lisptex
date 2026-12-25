@@ -107,11 +107,13 @@ the first image is made, whichever comes first."
                   (- (get-universal-time) (encode-universal-time 0 0 0 1 1 1970 0)))))))
 
 (defun utc-offset ()
-  "The minutes local time is ahead of UTC at the start of the job."
-  (multiple-value-bind (second minute hour date month year day daylight zone)
-      (decode-universal-time (+ (start-time) (encode-universal-time 0 0 0 1 1 1970 0)))
-    (declare (ignore second minute hour date month year day))
-    (round (* -60 (- zone (if daylight 1 0))))))
+  "The minutes local time is ahead of UTC at the start of the job, none in a job that keeps to UTC."
+  (if (job-utc job)
+      0
+      (multiple-value-bind (second minute hour date month year day daylight zone)
+          (decode-universal-time (+ (start-time) (encode-universal-time 0 0 0 1 1 1970 0)))
+        (declare (ignore second minute hour date month year day))
+        (round (* -60 (- zone (if daylight 1 0)))))))
 
 (defun reference-banner ()
   "What LuaTeX writes as PTEX.FullBanner. A PDF file is compared with the reference by octets, so

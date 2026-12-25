@@ -147,12 +147,15 @@ file or a DOCUMENT-FORMAT."
 
 (defun run-environment (&optional extra)
   "The environment of an engine without the variables that the entries EXTRA set."
-  (flet ((name (entry) (subseq entry 0 (position #\= entry))))
-    (let ((pinned (list* "max_print_line" "error_line" "half_error_line" "TEXMFOUTPUT"
-                         "TEXMF_OUTPUT_DIRECTORY" (mapcar #'name (append extra *pinned-environment*)))))
-      (append *pinned-environment*
-              (remove-if (lambda (entry) (member (name entry) pinned :test #'string=))
-                         (sb-ext:posix-environ))))))
+  (labels ((name (entry) (subseq entry 0 (position #\= entry)))
+           (without (names entries)
+             (remove-if (lambda (entry) (member (name entry) names :test #'string=)) entries)))
+    (let ((given (mapcar #'name extra)))
+      (append (without given *pinned-environment*)
+              (without (list* "max_print_line" "error_line" "half_error_line" "TEXMFOUTPUT"
+                              "TEXMF_OUTPUT_DIRECTORY"
+                              (append given (mapcar #'name *pinned-environment*)))
+                       (sb-ext:posix-environ))))))
 
 (defun native (directory name)
   (uiop:parse-native-namestring (concatenate 'string directory "/" name)))

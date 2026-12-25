@@ -15,7 +15,7 @@
                (tprint-esc p "endcsname"))
         (let* ((name (cs-name host cs))
                (active (and name (lisptex.tokens:active-cs-name-char name))))
-          (cond ((null name) (tprint-esc p "NONEXISTENT."))
+          (cond ((null name) (print-escape-char p) (print-code p 0))
                 (active (print-code p active))
                 (t (print-esc p name)))))))
 

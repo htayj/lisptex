@@ -33,6 +33,7 @@
    :interaction (options-interaction options)
    :jobname (options-jobname options)
    :progname (effective-progname options)
+   :utc (options-utc options)
    :output-directory (options-output-directory options)
    :halt-on-error (options-halt-on-error options)
    :format (options-format options)
