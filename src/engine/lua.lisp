@@ -632,7 +632,13 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            :startup-file (job-lua-init job)
                            :arguments (job-arguments job)
                            :script-index (job-script-index job))))
-           (setf hy:*exception-table-hook* (exception-table-references))
+           (setf hy:*exception-table-hook* (exception-table-references)
+                 lisptex.texlib::*image-reference-hook*
+                 (lambda (event &optional number)
+                   (when (and lua-state (lua:lua-state-open-p lua-state))
+                     (ecase event
+                       (:take (lua:lua-push-boolean lua-state t) (lua:lua-raw-ref lua-state))
+                       (:release (lua:lua-raw-unref lua-state number))))))
            (setf lua-state state
                  lua-libraries libraries
                  lua-kpse (lk:install-kpse-library state libraries :instance (kpse-instance)))

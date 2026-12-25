@@ -142,7 +142,17 @@ has taken 780 references when it starts.")
       (setf (im:image-dict-state dictionary) :referred))
     result))
 
+(defvar *image-reference-hook* nil
+  "NIL, or a function of :TAKE, or of :RELEASE and a number. LuaTeX keeps a registry reference per
+image object of Lua (l_new_image, img.copy) until the object is collected; a host that has to hand
+out the same reference numbers takes and releases one here.")
+
 (define-primitives img-primitives
+  ("hold" () (if *image-reference-hook* (funcall *image-reference-hook* :take) 0))
+  ("release" (number)
+   (when (and *image-reference-hook* (integerp number) (plusp number))
+     (funcall *image-reference-hook* :release number))
+   (values))
   ("new" () (note-image (im:new-image (new-image-context))))
   ("prototype" () (im:new-image (im:make-image-context)))
   ("get" (image key) (image-field image (octets-string key)))
