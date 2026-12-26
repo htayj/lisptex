@@ -1,6 +1,8 @@
 \documentclass{article}
 \usepackage{booktabs}
 \usepackage{pgfplots}
+\usetikzlibrary{patterns,patterns.meta}
+\usepgfplotslibrary{fillbetween}
 \usepackage{pgfplotstable}
 \pgfplotsset{compat=1.18,lua backend=true}
 \directlua{
@@ -24,7 +26,7 @@ x y err\\
 6 -0.25 0.05\\
 }\measured
 \begin{document}
-\section{Analytic and Lua-Computed Curves}
+\section{Analytic Curves, Fill Between, and Patterns}
 \begin{tikzpicture}
 \begin{axis}[
   width=11cm, height=5.5cm,
@@ -32,8 +34,12 @@ x y err\\
   grid=both, legend pos=south west,
   title={Damped Oscillation and Measured Points}
 ]
-\addplot[blue,thick,domain=0:6,samples=60] {exp(-x/4)*sin(deg(x))};
+\addplot[name path=curve,blue,thick,domain=0:6,samples=60] {exp(-x/4)*sin(deg(x))};
 \addlegendentry{$e^{-x/4}\sin x$}
+\path[name path=axis] (axis cs:0,0) -- (axis cs:6,0);
+\addplot[blue!15] fill between[of=curve and axis, soft clip={domain=0:3.14159}];
+\addplot[pattern=north east lines,pattern color=blue!55]
+  fill between[of=curve and axis, soft clip={domain=3.14159:6}];
 \addplot[red,only marks,mark=*,error bars/.cd,y dir=both,y explicit]
   table[x=x,y=y,y error=err]{\measured};
 \addlegendentry{Measured}
@@ -42,13 +48,48 @@ x y err\\
 \end{axis}
 \end{tikzpicture}
 
-\section{Surface Plot and Derived Table}
+\section{Split Fill Between and Patterned Bars}
 \begin{tikzpicture}
-\begin{axis}[width=7cm,height=5.5cm,view={45}{35},colormap/viridis,colorbar,xlabel=$u$,ylabel=$v$]
+\begin{axis}[width=6cm,height=4.5cm,domain=0:6,samples=50,xlabel={$x$},ylabel={$y$}]
+\addplot[name path=f,red!70!black,thick] {sin(deg(x))};
+\addplot[name path=g,blue!70!black,thick] {0.4*cos(deg(x))};
+\addplot fill between[
+  of=f and g,
+  split,
+  every even segment/.style={pattern=crosshatch dots,pattern color=green!55!black},
+  every odd segment/.style={fill=orange!25}
+];
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=5.5cm, height=4.5cm, ybar, bar width=10pt,
+  ymin=0, ymax=10, symbolic x coords={A,B,C,D}, xtick=data,
+  legend pos=north west
+]
+\addplot[draw=blue!70!black,pattern=north west lines,pattern color=blue!60]
+  coordinates {(A,4) (B,7) (C,5) (D,8)};
+\addplot[draw=red!70!black,pattern={Lines[angle=45,distance=3.5pt]},pattern color=red!60]
+  coordinates {(A,6) (B,5) (C,9) (D,4)};
+\legend{Classic,Meta}
+\end{axis}
+\end{tikzpicture}
+
+\section{Surface Plots and Derived Table}
+\begin{tikzpicture}
+\begin{axis}[width=5.8cm,height=4.8cm,view={45}{35},colormap/viridis,colorbar,xlabel=$u$,ylabel=$v$]
 \addplot3[surf,samples=11,domain=-2:2] {exp(-(x^2+y^2)/2)};
 \end{axis}
 \end{tikzpicture}
 \hfill
+\begin{tikzpicture}
+\begin{axis}[width=5.8cm,height=4.8cm,view={35}{30},colormap/hot,xlabel=$u$,ylabel=$v$]
+\addplot3[surf,shader=interp,samples=9,domain=-2:2] {sin(deg(x))*cos(deg(y))};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
 \pgfplotstabletypeset[
   create on use/sq/.style={create col/expr={\thisrow{y}*\thisrow{y}}},
   columns={x,y,err,sq},

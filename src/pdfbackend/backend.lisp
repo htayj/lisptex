@@ -135,6 +135,12 @@ be reserved and outlines and fonts prepared; everything it writes stays in memor
     (add-data (pdf-backend-document backend)
               (as-octets (tokens-octets (backend-host backend) tokens)))))
 
+(defun add-literal-tokens (backend tokens)
+  "lua_pdf_literal with noline=1"
+  (when tokens
+    (add-raw (pdf-backend-document backend)
+             (as-octets (tokens-octets (backend-host backend) tokens)))))
+
 (defun table-text (backend name)
   (let ((string (pdf-table-string (backend-host backend) name)))
     (and string (plusp (length string)) (octets-string (tokens-octets (backend-host backend)

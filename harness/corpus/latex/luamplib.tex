@@ -58,4 +58,115 @@
   label.rt("$t$", (4.3u, 0));
   label.top("$e^{-0.35t}\cos(\omega t)$", (2.0u, 1.15v));
 \end{mplibcode}
+
+\section{Shading, Transparency, Clipping, Patterns, and Glyph Outlines}
+\begin{mppattern}{mpdots}[xstep=8,ystep=8]
+\begin{mplibcode}
+  fill fullcircle scaled 3bp shifted (4bp, 4bp) withcolor (0.15, 0.45, 0.75);
+\end{mplibcode}
+\end{mppattern}
+\begin{mplibgroup}{mpbadge}[asgroup="isolated"]
+\begin{mplibcode}
+  fill fullcircle scaled 1.4cm withcolor (0.85, 0.3, 0.2);
+  fill fullcircle scaled 0.9cm shifted (0.3cm, 0) withcolor (0.2, 0.5, 0.85) withtransparency (1, 0.6);
+\end{mplibcode}
+\end{mplibgroup}
+\usemplibgroup{mpbadge}\quad
+\begin{mplibcode}
+  u := 1cm;
+  fill fullcircle scaled 2.0u shifted (1.1u, 2.2u)
+    withshadingmethod "linear"
+    withshadingvector (0, 2)
+    withshadingcolors ((0.9, 0.2, 0.2), (0.2, 0.3, 0.9));
+  fill fullcircle scaled 2.0u shifted (2.2u, 2.2u)
+    withcolor (0.1, 0.7, 0.3) withtransparency (1, 0.55);
+  fill fullcircle scaled 1.6u shifted (1.65u, 1.4u)
+    withcolor (0.95, 0.75, 0.1) withtransparency (2, 0.7);
+  fill fullcircle scaled 2.0u shifted (4.6u, 2.2u)
+    withshadingmethod "circular"
+    withshadingcenter (-0.25, 0.25)
+    withshadingfraction 0.5
+    withshadingcolors ((1.0, 0.95, 0.4), (0.85, 0.25, 0.15))
+    withshadingstep (withshadingcolors ((0.85, 0.25, 0.15), (0.2, 0.1, 0.5)));
+
+  fill unitsquare scaled 1.5u shifted (4.0u, -0.4u) withmppattern "mpdots";
+  draw unitsquare scaled 1.5u shifted (4.0u, -0.4u)
+    withpen (pencircle xscaled 2pt yscaled 0.6pt rotated 30)
+    withcolor (0.1, 0.8, 0.2, 0.0);
+
+  picture cp;
+  cp := image(
+    for i = -5 upto 5:
+      draw (i*0.25u, -1.1u)--(i*0.25u, 1.1u) withpen pencircle scaled 1.2pt withcolor (0.15, 0.35, 0.75);
+    endfor
+    fill fullcircle scaled 1.1u withcolor (0.95, 0.8, 0.2) withtransparency (1, 0.75);
+  );
+  clip cp to (fullcircle scaled 1.9u);
+  draw cp shifted (7.2u, 2.2u);
+  draw fullcircle scaled 1.9u shifted (7.2u, 2.2u) withcolor (0.2, 0.2, 0.2);
+
+  picture ep;
+  ep := image(
+    fill unitsquare scaled 2.0u shifted (-1.0u, -1.0u) withcolor (0.65, 0.15, 0.45);
+  );
+  path star;
+  star := for k = 0 upto 4: 0.95u * dir(90 + 144 * k) -- endfor cycle;
+  clip ep to star;
+  draw ep shifted (9.6u, 2.2u);
+  fill star shifted (9.6u, 0.0u) withcolor (0.2, 0.5, 0.7) withpostscript "evenodd";
+
+  mplibdrawglyph ((mplibglyph "G" of "lmroman10-regular.otf") scaled 0.032 shifted (0.4u, -0.4u));
+  draw image(
+    pickup pencircle scaled 0.7pt;
+    mplibstrokeglyph ((mplibglyph "Q" of "lmroman10-regular.otf") scaled 0.032 shifted (2.6u, -0.4u));
+  ) withcolor (0.1, 0.3, 0.7);
+  draw image(
+    pickup pencircle scaled 0.6pt;
+    mplibfillandstrokeglyph ((mplibglyph "&" of "lmroman10-regular.otf") scaled 0.032 shifted (5.0u, -0.4u));
+  ) withmplibcolors ((0.95, 0.85, 0.35), (0.55, 0.1, 0.1));
+  label.bot(btex \emph{btex} label etex, (1.6u, -0.6u));
+  label.rt("Double-mode label: $\alpha+\beta$", (7.0u, 0.1u));
+\end{mplibcode}
+
+\section{Native \texttt{infont} Text Objects}
+\mplibtextextlabel{disable}
+\begin{mplibcode}
+  u := 1cm;
+  draw "cmr10 infont" infont "cmr10" scaled 1.15 shifted (0, 0.4u);
+  draw "cmbx10 rotated" infont "cmbx10" rotated 10 shifted (3.6u, 0.3u) withcolor (0.6, 0.1, 0.2);
+  defaultfont := "cmtt10";
+  label.rt("cmtt10 native label", (0, -0.2u));
+  label.rt(btex \emph{btex} beside \texttt{infont} etex, (4.8u, -0.2u));
+\end{mplibcode}
+
+\section{Decimal Number System with Textual Labels}
+\mplibnumbersystem{decimal}
+\mplibtextextlabel{enable}
+\begin{mplibcode}
+  u := 1cm;
+  numeric big, inv, root;
+  big := 1000000;
+  inv := 1 / 7;
+  root := sqrt(2);
+  path curve;
+  curve := for i = 0 upto 20:
+    (i * 0.25u, (1 + sind(i * 18)) * 0.8u)
+    if i < 20: .. fi
+  endfor;
+  picture dclip;
+  dclip := image(
+    fill (0, 0)--curve--(5u, 0)--cycle
+      withshadingmethod "linear"
+      withshadingvector (0, 2)
+      withshadingcolors ((0.2, 0.65, 0.55), (0.85, 0.95, 0.75));
+    draw curve withpen pencircle scaled 1pt withcolor (0.1, 0.35, 0.3);
+  );
+  clip dclip to (0.3u, 0)--(4.7u, 0)--(4.7u, 1.7u)--(0.3u, 1.7u)--cycle;
+  draw dclip;
+  draw (0, 0)--(5.2u, 0) withcolor (0.3, 0.3, 0.3);
+  dotlabel.top("$\sqrt{2} \approx " & substring (0, 9) of decimal(root) & "$", (2.5u, 1.6u));
+  label.rt("$10^6=" & decimal(big) & "$", (5.3u, 1.1u));
+  label.rt("$1/7 \approx " & substring (0, 9) of decimal(inv) & "$", (5.3u, 0.5u));
+  label.bot(btex Decimal \emph{btex} label etex, (2.5u, -0.15u));
+\end{mplibcode}
 \end{document}
