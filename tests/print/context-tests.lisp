@@ -75,5 +75,5 @@
       (is string= "\\IMPOSSIBLE." (printed cs)))
     (dolist (cs (list (1- lisptex.eqtb:+undefined-control-sequence+)
                       (1+ lisptex.eqtb:+eqtb-size+)))
-      (is string= "\\NONEXISTENT." (printed cs)))
+      (is string= (format nil "\\~C" (code-char 0)) (printed cs)))
     (is string= "\\csname\\endcsname " (printed lisptex.eqtb:+null-cs+))))
