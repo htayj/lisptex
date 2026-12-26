@@ -96,6 +96,10 @@
                                  (if (minusp ,n)
                                      (return-from write-block -1)
                                      (incf ,total ,n))))
+                             ((and (consp piece) (eq (car piece) :char))
+                              `(if (writer-put-byte ,writer (char-code ,(second piece)))
+                                   (incf ,total)
+                                   (return-from write-block -1)))
                              ((and (consp piece) (eq (car piece) :utf8))
                               `(let ((,n (writer-put-utf8 ,writer ,(second piece))))
                                  (if (minusp ,n)
@@ -443,8 +447,8 @@
          (ht (unit-div ctx (nd:box-height node)))
          (dp (unit-div ctx (nd:box-depth node)))
          (len (if (should-compress-v-p ctx)
-                  (emit-record ctx prefix tag #\, line #\: h ",=:" wd #\, ht #\, dp #\Newline)
-                  (prog1 (emit-record ctx prefix tag #\, line #\: h #\,
+                  (emit-record ctx (:char prefix) tag #\, line #\: h ",=:" wd #\, ht #\, dp #\Newline)
+                  (prog1 (emit-record ctx (:char prefix) tag #\, line #\: h #\,
                                       (unit-div ctx (ctx-curv ctx))
                                       #\: wd #\, ht #\, dp #\Newline)
                     (setf (ctx-lastv ctx) (ctx-curv ctx))))))
