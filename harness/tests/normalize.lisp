@@ -118,3 +118,23 @@
 (define-test written-files-keep-transcript-lookalikes
   :parent normalization
   (is equal '("This is X, Version 1") (normalize (format nil "This is X, Version 1~%"))))
+
+(define-test statistics-lines-that-end-at-the-print-width
+  :parent normalization
+  (let ((nodes (format nil "   1 hlist, ~A glyph nodes" (make-string 55 :initial-element #\1)))
+        (avail (format nil "   avail lists: 2:~A" (make-string 61 :initial-element #\1))))
+    (is = 79 (length nodes))
+    (is = 79 (length avail))
+    (flet ((text (&rest lines)
+             (lines-text (append '("a") lines '("b")))))
+      (dolist (nodes (list nodes "   1 hlist nodes"))
+        (dolist (avail (list avail "   avail lists: 2:1"))
+          (is equal '("a" "<MEMORY STATISTICS>" " 100 multiletter control sequences out of 65536+600000" "b")
+              (normalize (wrap-at (text "Here is how much of LuaTeX's memory you used:"
+                                        " 215 words of node memory still in use:" nodes avail
+                                        " 100 multiletter control sequences out of 65536+600000")
+                                  79)
+                         :transcript t))
+          (is equal '("a" "<NODE MEMORY>" " kept" "b")
+              (normalize (wrap-at (text " 215 words of node memory still in use:" nodes avail " kept") 79)
+                         :transcript t)))))))

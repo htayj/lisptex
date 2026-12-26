@@ -127,7 +127,12 @@ broken at the print width: of a statistics block only that line goes through the
                                    ((uiop:string-prefix-p "   " line)
                                     (and (wrapped-continuation-p line :nodes) :nodes))
                                    (t nil))))
-                 (t (return))))
+                 (t (return)))
+           (when (and (null mode) (>= (length line) 60) (equal "" (first lines)))
+             (pop lines))
+           (when (and (eq mode :avail) (equal "" (first lines)))
+             (pop lines)
+             (setf mode nil)))
   lines)
 
 (defun drop-node-memory (lines)
@@ -143,7 +148,9 @@ that if the line was broken at the print width."
                               rest
                               (avail-continuation-p (first rest)))
                    do (setf avail-line (pop rest)))
-             rest)))))
+             (if (and (<= 79 (length avail-line) 80) (equal "" (first rest)))
+                 (rest rest)
+                 rest))))))
 
 (defun mask-between (line start end)
   "LINE with what stands between the texts START and END masked."
