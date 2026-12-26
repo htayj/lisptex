@@ -42,7 +42,8 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
       (usage-error "no such file: ~A" name)))
 
 (defun parse-number (name value choices)
-  (let ((number (ignore-errors (parse-integer value))))
+  (let ((number (handler-case (parse-integer value)
+                  (parse-error () nil))))
     (if (and number (if choices (member number choices) (plusp number)))
         number
         (usage-error "bad value for --~A: ~A" name value))))

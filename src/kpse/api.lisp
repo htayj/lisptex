@@ -88,7 +88,7 @@
                 do (kpse-xputenv inst name value))
         (setf dbg (kpse-getenv-nonempty inst "KPATHSEA_DEBUG"))
         (when dbg
-          (let ((parsed (ignore-errors (parse-integer dbg :junk-allowed t))))
+          (let ((parsed (parse-integer dbg :junk-allowed t)))
             (when parsed
               (setf (%kpse-debug inst) parsed))))
         (dolist (line cnf-lines)
@@ -154,7 +154,7 @@
     (declare (type fixnum prev))
     (dolist (elt (split-path-elements expanded))
       (when (plusp (length elt))
-        (let ((s (ignore-errors (parse-integer elt :junk-allowed t))))
+        (let ((s (parse-integer elt :junk-allowed t)))
           (when (and s (>= s prev))
             (push s sizes)
             (setf prev s)))))

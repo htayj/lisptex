@@ -32,7 +32,8 @@
                   always (or (null start)
                              (let* ((value (+ start (length field)))
                                     (end (or (position #\Space line :start value) (length line))))
-                               (ignore-errors (parse-integer line :start value :end end)))))
+                               (handler-case (parse-integer line :start value :end end)
+                                 (parse-error () nil)))))
             "~A is in scaled points" field))))
 
 (define-test dimensions-are-exact

@@ -338,7 +338,8 @@
                             unless (or (string= name ".") (string= name ".."))
                               do (push name entries)
                                  (let* ((child-abs (format nil "~A/~A" abs-dir name))
-                                        (st (ignore-errors (sb-posix:stat child-abs))))
+                                        (st (handler-case (sb-posix:stat child-abs)
+                                             (sb-posix:syscall-error () nil))))
                                    (when (and st
                                               (sb-posix:s-isdir (sb-posix:stat-mode st))
                                               (char/= (char name 0) #\.))

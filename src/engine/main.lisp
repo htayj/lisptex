@@ -164,7 +164,8 @@
 
 (defun run-node ()
   (let ((n (if (integerp cur-chr)
-               (ignore-errors (nl:numbered-node node-library cur-chr))
+               (handler-case (nl:numbered-node node-library cur-chr)
+                 (lua:lua-raise-error () nil))
                cur-chr)))
     (when (and n (plusp (int-par +copy-lua-input-nodes-code+)))
       (setf n (nd:copy-node-list n)))

@@ -26,7 +26,7 @@
                                  :error-output :string
                                  :ignore-error-status t)
              (values (zerop exit-code) exit-code stdout stderr)))
-      (ignore-errors (delete-file tmp)))))
+      (uiop:delete-file-if-exists tmp))))
 
 (defun wrap-images-in-pdf (images &key (context (make-image-context))
                                        (major 1) (minor 7)
@@ -362,7 +362,7 @@
                               (eq (not (null exp-direct)) has-dp)
                               (not (parsed-pdf-recovered-p doc))
                               qpdf-ok))))))
-            (ignore-errors (delete-file tmp)))))))))
+            (uiop:delete-file-if-exists tmp))))))))
 
 ;;; 3. PNG Oracle Tests Against Reference LuaTeX
 
@@ -436,7 +436,7 @@
                                (rd (pdf-stream-dict (extract-first-xobject ref-doc :decode-stream nil))))
                            (true (opt-pdf-equal (pdf-dict-get od "Interpolate")
                                                 (pdf-dict-get rd "Interpolate")))))))))
-            (ignore-errors (delete-file tmp))))))))
+            (uiop:delete-file-if-exists tmp)))))))
 
 ;;; 4. JPEG Marker Scanning Properties & Oracle
 
@@ -481,7 +481,7 @@
                                                              (pdf-int 1) (pdf-int 0))))
                                   (null (pdf-dict-get xdict "Decode")))
                               (equalp (pdf-stream-data xobj) jpg-bytes)))))))
-            (ignore-errors (delete-file tmp))))))))
+            (uiop:delete-file-if-exists tmp)))))))
   ;; Oracle against reference luatex
   (let ((cases
           (list
@@ -521,7 +521,7 @@
                                                (image-dict-orientation d))
                                        info-str)
                                "JPEG oracle metadata mismatch on ~A: got ~A" name info-str))))))
-            (ignore-errors (delete-file tmp)))))))
+            (uiop:delete-file-if-exists tmp))))))
   ;; Error cases: progressive JPEG in PDF 1.2, lossless SOF3, asymmetric JFIF resolution & custom colorspace
   (let* ((prog-bytes (serialize-jpeg-spec (list :sof-marker #xC2 :width 16 :height 16 :components 3)))
          (lossless-bytes (serialize-jpeg-spec (list :sof-marker #xC3 :width 16 :height 16 :components 3)))
@@ -573,9 +573,9 @@
                    (false (parsed-pdf-recovered-p doc))
                    (true (pdf-equal (pdf-ref cs-num 0) (pdf-dict-get (pdf-stream-dict xobj) "ColorSpace")))
                    (is equalp asym-bytes (pdf-stream-data xobj)))))))
-      (ignore-errors (delete-file p1))
-      (ignore-errors (delete-file p2))
-      (ignore-errors (delete-file p3)))))
+      (uiop:delete-file-if-exists p1)
+      (uiop:delete-file-if-exists p2)
+      (uiop:delete-file-if-exists p3))))
 
 ;;; 5. JPEG 2000 Properties & Oracle
 
@@ -605,7 +605,7 @@
                               (= (image-dict-color-depth d) (getf spec :bpc))
                               (pdf-equal (pdf-dict-get xdict "Filter") (pdf-name "JPXDecode"))
                               (equalp (pdf-stream-data xobj) jp2-bytes)))))))
-            (ignore-errors (delete-file tmp))))))))
+            (uiop:delete-file-if-exists tmp)))))))
   ;; Oracle test against luatex
   (let* ((spec (list :width 120 :height 90 :nc 3 :bpc 8
                      :resc '(2835 1 2835 1 0 0)
@@ -628,7 +628,7 @@
                    (true (search (format nil "xres=~D yres=~D"
                                          (image-dict-xres d) (image-dict-yres d))
                                  info-str)))))))
-      (ignore-errors (delete-file tmp)))))
+      (uiop:delete-file-if-exists tmp))))
 
 ;;; 6. JBIG2 Properties & Oracle
 
@@ -683,7 +683,7 @@
                                                   ;; Transitively referenced g0 (#x00 #x01 #x02 #x03) MUST appear
                                                   (not (null (search #(#x00 #x01 #x02 #x03) (pdf-stream-data gstm))))))
                                            (null (pdf-dict-get xdict "DecodeParms"))))))))))))
-            (ignore-errors (delete-file tmp))))))))
+            (uiop:delete-file-if-exists tmp)))))))
   ;; Oracle test against luatex for sequential + random-access with direct page0 globals
   ;; (LuaTeX's writejbig2.c checkseghdr has an upstream fseek bug on chained page0->page0 refs)
   (dolist (seq '(t nil))
@@ -720,7 +720,7 @@
                           (ogstm (parsed-pdf-resolve ours-doc ogref :decode-stream nil))
                           (rgstm (parsed-pdf-resolve ref-doc rgref :decode-stream nil)))
                      (is equalp (pdf-stream-data rgstm) (pdf-stream-data ogstm)))))))
-        (ignore-errors (delete-file tmp))))))
+        (uiop:delete-file-if-exists tmp)))))
 
 ;;; 7. PDF Page Inclusion (EPDF) & Object Graph Renumbering + Oracle
 
@@ -922,7 +922,7 @@
                (true (run-qpdf-check out-bytes))
                (true (pdf-stream-p fm0))
                (is equalp (ascii-bytes "0 0 10 10 re f") (pdf-stream-data fm0)))))
-      (ignore-errors (delete-file tmp))))
+      (uiop:delete-file-if-exists tmp)))
   ;; Structured check-it property over random multi-page PDFs
   (let ((*num-trials* 25)
         (qpdf-checked 0))

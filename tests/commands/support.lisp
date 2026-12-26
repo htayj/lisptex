@@ -35,7 +35,8 @@
   (make-primitive-eqtb :host (make-instance 'test-host)))
 
 (defun luatex-available-p ()
-  (ignore-errors (uiop:run-program '("luatex" "--version")) t))
+  (handler-case (progn (uiop:run-program '("luatex" "--version")) t)
+    ((or uiop:subprocess-error file-error simple-error) () nil)))
 
 (defparameter *enable*
   "\\directlua{tex.enableprimitives('',tex.extraprimitives('etex','luatex'))}")

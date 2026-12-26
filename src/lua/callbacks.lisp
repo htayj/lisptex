@@ -95,10 +95,12 @@
               (setf completed t)
               (return-from callback-exit 2)))
         (unless completed
-          (ignore-errors
-            (%lua-checkstack l 2)
-            (%lua-pushboolean l 0)
-            (%lua-pushstring l "Non-local Lisp exit intercepted across Lua C boundary"))
+          (handler-case
+              (progn
+                (%lua-checkstack l 2)
+                (%lua-pushboolean l 0)
+                (%lua-pushstring l "Non-local Lisp exit intercepted across Lua C boundary"))
+            (serious-condition () nil))
           (return-from callback-exit 2))))))
 
 (cffi:defcallback %lisp-callback-dispatch :int ((l lua-state-ptr))

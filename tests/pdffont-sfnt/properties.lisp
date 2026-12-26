@@ -44,7 +44,7 @@
                                  :error-output :string
                                  :ignore-error-status t)
              (values (zerop exit-code) exit-code stdout stderr)))
-      (ignore-errors (delete-file tmp)))))
+      (uiop:delete-file-if-exists tmp))))
 
 (defun run-luatex-font-oracle (font-path format-str ps-name used-specs
                                &key (tounicode-p t) (subset-p t) (units-per-em 1000)
@@ -148,9 +148,10 @@ Returns a plist (:subset-tag :font-bytes :tounicode-bytes :cidset-bytes :widths-
                    :fd-dict fd-dict
                    :type0-dict type0-dict
                    :cidfont-dict cidfont-dict)))
-      (ignore-errors (uiop:delete-directory-tree (pathname (format nil "~A/" dir))
-                                                 :validate t
-                                                 :if-does-not-exist :ignore)))))
+      (handler-case (uiop:delete-directory-tree (pathname (format nil "~A/" dir))
+                                                :validate t
+                                                :if-does-not-exist :ignore)
+        (file-error () nil)))))
 
 (define-test (pdffont-sfnt-suite sfnt-directory-round-trip)
   (let ((*num-trials* 100))
@@ -601,7 +602,7 @@ Returns a plist (:subset-tag :font-bytes :tounicode-bytes :cidset-bytes :widths-
              (is octets-equal-p (getf oracle :cidset-bytes) (embedded-cid-font-cidset-bytes embedded))
              (let ((fd-oracle (getf oracle :fd-dict)))
                (is = 150 (pdf-int-value (pdf-dict-get fd-oracle "StemV"))))))
-      (ignore-errors (delete-file tmp-ttf)))))
+      (uiop:delete-file-if-exists tmp-ttf))))
 
 (define-test (pdffont-sfnt-suite embedded-pdf-qpdf-valid)
   (let ((path (kpsewhich "lmroman10-regular.otf")))

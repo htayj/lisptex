@@ -5,7 +5,8 @@
 (define-test oracle)
 
 (defun luatex-available-p ()
-  (ignore-errors (uiop:run-program '("luatex" "--version")) t))
+  (handler-case (progn (uiop:run-program '("luatex" "--version")) t)
+    ((or uiop:subprocess-error file-error simple-error) () nil)))
 
 (defun luatex-log (source)
   (let ((directory (uiop:ensure-directory-pathname

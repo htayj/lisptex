@@ -22,7 +22,7 @@
                                  :error-output :string
                                  :ignore-error-status t)
              (values (zerop exit-code) exit-code stdout stderr)))
-      (ignore-errors (delete-file tmp)))))
+      (uiop:delete-file-if-exists tmp))))
 
 (defun run-qpdf-reencode (pdf-octets extra-args)
   (let* ((seed (random 1000000000))
@@ -47,8 +47,8 @@
                (let ((buf (make-array (file-length in) :element-type '(unsigned-byte 8))))
                  (read-sequence buf in)
                  buf))))
-      (ignore-errors (delete-file in-path))
-      (ignore-errors (delete-file out-path)))))
+      (uiop:delete-file-if-exists in-path)
+      (uiop:delete-file-if-exists out-path))))
 
 (defun build-pdf-from-graph-spec (spec &key (include-page t))
   (destructuring-bind (compress-level obj-compress-level objstm-max specs) spec

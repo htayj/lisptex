@@ -257,7 +257,9 @@ reported with its paragraph."
   (loop for case = (apply #'random-case :tracing-lost-chars (pick 0 1 2 3 4 4 5 6 7 8) overrides)
         for lossy = (list :items (without-some-chars (case-items case)) :params (case-params case))
         when (or (<= (parameter (case-params case) :tracing-lost-chars) 4)
-                 (< (length (fourth (ignore-errors (break-case lossy)))) 90))
+                 (< (length (fourth (handler-case (break-case lossy)
+                                      ((or linebreak-error pack:pack-error) () nil))))
+                    90))
           return lossy))
 
 (p:define-test missing-characters-agree-with-luatex

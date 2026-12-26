@@ -198,12 +198,13 @@
         (cffi:mem-ref vptr 'lua-number))))
 
 (cffi:defcallback %lua-panic-handler :int ((l lua-state-ptr))
-  (ignore-errors
-    (let ((msg (if (= (%lua-type l -1) +lua-tstring+)
-                   (%report-text (%read-lua-bytes-raw l -1))
-                   "(non-string panic object)")))
-      (format *error-output* "~&lisptex.lua PANIC (unprotected Lua error): ~A~%" msg)
-      (finish-output *error-output*)))
+  (handler-case
+      (let ((msg (if (= (%lua-type l -1) +lua-tstring+)
+                     (%report-text (%read-lua-bytes-raw l -1))
+                     "(non-string panic object)")))
+        (format *error-output* "~&lisptex.lua PANIC (unprotected Lua error): ~A~%" msg)
+        (finish-output *error-output*))
+    (serious-condition () nil))
   0)
 
 (cffi:defcallback %lua-traceback-cb :int ((l lua-state-ptr))
@@ -224,7 +225,8 @@
               (setf completed t)
               (return-from tb-exit 1)))
         (unless completed
-          (ignore-errors (%lua-pushstring l "(traceback interrupted)"))
+          (handler-case (%lua-pushstring l "(traceback interrupted)")
+            (serious-condition () nil))
           (return-from tb-exit 1))))))
 
 (cffi:defcallback %lua-userdata-gc-cb :int ((l lua-state-ptr))
@@ -249,7 +251,8 @@
                                   (multiple-value-bind (obj fin freed-p)
                                       (%handle-free (state-core-handles core) handle-id generation)
                                     (when (and freed-p fin)
-                                      (ignore-errors (funcall fin obj)))))))))))))
+                                      (handler-case (funcall fin obj)
+                                        (serious-condition () nil)))))))))))))
                 (setf completed t)
                 (return-from gc-exit 0))
             (serious-condition ()

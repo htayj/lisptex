@@ -24,7 +24,8 @@
 
 (defun stack-node (state index)
   (and (lua:lua-userdata-p state index)
-       (ignore-errors (nl:node-argument node-library state index))))
+       (handler-case (nl:userdata-node node-library state index)
+         (lua:lua-raise-error () nil))))
 
 (defun call-list-callback (name tag push-arguments result-count reader)
   "Call the callback NAME. PUSH-ARGUMENTS pushes its arguments and returns their number; READER

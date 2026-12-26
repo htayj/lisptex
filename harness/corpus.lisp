@@ -245,8 +245,10 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
 
 (defun parse-shard (value)
   (let* ((slash (position #\/ value))
-         (index (and slash (ignore-errors (parse-integer value :end slash))))
-         (count (and slash (ignore-errors (parse-integer value :start (1+ slash))))))
+         (index (and slash (handler-case (parse-integer value :end slash)
+                             (parse-error () nil))))
+         (count (and slash (handler-case (parse-integer value :start (1+ slash))
+                             (parse-error () nil)))))
     (if (and index count (<= 1 index count))
         (cons index count)
         (usage-error "bad value for --shard: ~A" value))))

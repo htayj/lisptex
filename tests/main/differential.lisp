@@ -7,10 +7,12 @@
 (defparameter *trials* (parse-integer (or (uiop:getenvp "LISPTEX_MAIN_TRIALS") "30")))
 
 (defun engines-available-p ()
-  (ignore-errors
-   (harness::executable-path (harness:reference-engine))
-   (harness::executable-path (harness:subject-engine))
-   t))
+  (handler-case
+      (progn
+        (harness::executable-path (harness:reference-engine))
+        (harness::executable-path (harness:subject-engine))
+        t)
+    (harness:engine-not-found () nil)))
 
 (defmacro define-differential-test (name &body body)
   `(define-test ,name

@@ -163,7 +163,8 @@ node.dimensions(b.glue_set,b.glue_sign,b.glue_order,b.head)))}}}
                          collect (list tex line got)))))
 
 (defun luatex-available-p ()
-  (ignore-errors (uiop:run-program '("luatex" "--version")) t))
+  (handler-case (progn (uiop:run-program '("luatex" "--version")) t)
+    ((or uiop:subprocess-error file-error simple-error) () nil)))
 
 (defun batch (generator &rest arguments)
   (loop repeat *oracle-cases* collect (apply generator arguments)))
