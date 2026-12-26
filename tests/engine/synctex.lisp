@@ -188,7 +188,7 @@
 
 (define-test pinned-synctex-latex-and-cli
   (if (and (engines-available-p) (latex-format-ready-p "lualatex"))
-      (let* ((doc (format nil "\\documentclass{article}~%~
+      (let ((doc (format nil "\\documentclass{article}~%~
                                \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
                                \\begin{document}~%~
                                \\section{Introduction}~%~

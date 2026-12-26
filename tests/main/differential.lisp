@@ -474,9 +474,9 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
                  (list code (concatenate 'string output err)))))
            (read-gz (path)
              (harness::tool-text (list "gzip" "-dc" (uiop:native-namestring path)))))
-      (let* ((d0 (ensure-directories-exist (merge-pathnames "r0/" base)))
-             (d1 (ensure-directories-exist (merge-pathnames "r1/" base)))
-             (src (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
+      (let ((d0 (ensure-directories-exist (merge-pathnames "r0/" base)))
+            (d1 (ensure-directories-exist (merge-pathnames "r1/" base)))
+            (src (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
                                \\outputmode=1 \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
                                \\font\\f=cmr10 \\f \\shipout\\vbox{\\hbox{quoted name}}\\end~%"
                           *braces*)))
@@ -485,10 +485,10 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
           (destructuring-bind (label input-name args sync-name) case-spec
             (write-file (merge-pathnames input-name d0) src)
             (write-file (merge-pathnames input-name d1) src)
-            (let* ((ref (run-direct (harness:reference-engine) d0 args))
-                   (sub (run-direct (harness:subject-engine) d1 args))
-                   (ref-sync (merge-pathnames sync-name d0))
-                   (sub-sync (merge-pathnames sync-name d1)))
+            (let ((ref (run-direct (harness:reference-engine) d0 args))
+                  (sub (run-direct (harness:subject-engine) d1 args))
+                  (ref-sync (merge-pathnames sync-name d0))
+                  (sub-sync (merge-pathnames sync-name d1)))
               (is = 0 (first ref) "~A ref exit" label)
               (is = 0 (first sub) "~A sub exit" label)
               (true (uiop:file-exists-p ref-sync) "~A ref synctex exists" label)
