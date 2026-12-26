@@ -7,6 +7,7 @@
     (setf scanner-status +status-skipping+
           skip-line (current-line))
     (loop
+      (skip-plain-tokens)
       (get-next)
       (cond ((= cur-cmd +fi-or-else-cmd+)
              (when (= l 0) (return))
@@ -94,8 +95,18 @@ that the closing construct was opened outside of."
                  (setf (cond-limit (first cell)) limit)
                  (return)))))
 
+(defun note-name-in-buffer (name)
+  "LuaTeX's test_for_cs copies the name behind the current line. A character that starts beyond the
+largest use so far makes that four more than its position."
+  (declare (type simple-string name))
+  (loop with position of-type fixnum = (1+ (tk::input-first in))
+        for char across name
+        do (when (> position (tk::input-max-buffer in))
+             (setf (tk::input-max-buffer in) (+ position 3)))
+           (incf position (tk::utf8-size (char-code char)))))
+
 (defun test-for-cs ()
-  (let ((codes (collect-csname-codes)))
+  (let ((name (collect-csname)))
     (when (/= cur-cmd +end-cs-name-cmd+)
       (setf last-cs-tested +null-cs+)
       (cond ((/= 0 (int-par +suppress-ifcsname-error-code+))
@@ -103,8 +114,8 @@ that the closing construct was opened outside of."
              (decf is-in-csname)
              (return-from test-for-cs nil))
             (t (complain-missing-csname))))
-    (let* ((name (codes-to-name codes))
-           (location (tb:lookup-cs eqtb name nil)))
+    (note-name-in-buffer name)
+    (let ((location (tb:lookup-cs eqtb name nil)))
       (setf cur-cs location
             (tb:last-cs-name eqtb) location)
       (decf is-in-csname)

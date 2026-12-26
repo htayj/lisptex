@@ -8,7 +8,7 @@
 ;;; are written as numbered externals and replaced by those of the loading process.
 
 (defconstant +format-magic+ #x4C54584D)
-(defconstant +format-version+ 1)
+(defconstant +format-version+ 2)
 
 (define-condition format-error (error)
   ((text :initarg :text :reader format-error-text))
@@ -36,6 +36,11 @@
 (defconstant +tag-double+ 16)
 (defconstant +tag-single+ 17)
 (defconstant +tag-shared+ 18)
+(defconstant +tag-tokens+ 19)
+(defconstant +tag-macro+ 20)
+(defconstant +tag-ascii+ 21)
+(defconstant +tag-codes+ 22)
+(defconstant +tag-words+ 23)
 (defconstant +tag-small+ 32)
 
 (deftype dump-index () '(integer 0 #.(ash most-positive-fixnum -4)))
@@ -82,33 +87,43 @@
   (or (null object) (eq object t) (typep object '(or fixnum character symbol single-float))))
 
 (defun slot-plans (class)
-  "For each slot of the structure or standard class CLASS its name and, for a structure slot
-that is an ordinary boxed one, its index in the instance."
+  "For each slot of the structure or standard class CLASS its name and, for a structure slot that is
+an ordinary boxed one, its index in the instance and the function that sets it, which checks its type."
   (if (typep class 'structure-class)
       (loop for slot in (sb-kernel:dd-slots (sb-kernel:find-defstruct-description
                                              (class-name class)))
-            collect (cons (sb-kernel:dsd-name slot)
-                          (and (eq t (sb-kernel:dsd-raw-type slot)) (sb-kernel:dsd-index slot))))
+            for setter = `(setf ,(sb-kernel:dsd-accessor-name slot))
+            collect (list (sb-kernel:dsd-name slot)
+                          (and (eq t (sb-kernel:dsd-raw-type slot)) (sb-kernel:dsd-index slot))
+                          (and (fboundp setter) (fdefinition setter))))
       (loop for slot in (progn (unless (sb-mop:class-finalized-p class)
                                  (sb-mop:finalize-inheritance class))
                                (sb-mop:class-slots class))
             when (eq :instance (sb-mop:slot-definition-allocation slot))
-              collect (cons (sb-mop:slot-definition-name slot) nil))))
+              collect (list (sb-mop:slot-definition-name slot) nil nil))))
 
 (defvar *slot-plans* (make-hash-table :test 'eq))
 
 (defun class-slot-plans (class)
+  "The slot plans of CLASS. A link to the next object of a list comes last: the writer and the
+reader follow it in a loop, so that long lists do not take control stack."
   (or (gethash class *slot-plans*)
-      (setf (gethash class *slot-plans*) (slot-plans class))))
+      (setf (gethash class *slot-plans*)
+            (flet ((link-p (plan) (string= "NEXT" (car plan))))
+              (let ((plans (slot-plans class)))
+                (append (remove-if #'link-p plans) (remove-if-not #'link-p plans)))))))
+
+(declaim (inline planned-slot))
+(defun planned-slot (instance plan)
+  (cond ((second plan) (sb-kernel:%instance-ref instance (the fixnum (second plan))))
+        ((slot-boundp instance (car plan)) (slot-value instance (car plan)))
+        (t 'unbound-slot-marker)))
 
 (defmacro do-instance-slots ((value object) &body body)
   (let ((instance (gensym)) (plan (gensym)))
     `(let ((,instance ,object))
        (dolist (,plan (class-slot-plans (class-of ,instance)))
-         (let ((,value (cond ((cdr ,plan) (sb-kernel:%instance-ref ,instance (cdr ,plan)))
-                             ((slot-boundp ,instance (car ,plan))
-                              (slot-value ,instance (car ,plan)))
-                             (t 'unbound-slot-marker))))
+         (let ((,value (planned-slot ,instance ,plan)))
            ,@body)))))
 
 (defun count-references (writer root)
@@ -137,18 +152,86 @@ that is an ordinary boxed one, its index in the instance."
 (defun shared-p (writer object)
   (> (the fixnum (gethash object (dw-counts writer) 0)) 1))
 
+(defmacro with-specialized-vector ((vector) &body body)
+  "BODY compiled once for each of the array types that long tables have, and once for the rest."
+  `(typecase ,vector
+     ,@(loop for type in '(simple-vector
+                           (simple-array (unsigned-byte 8) (*))
+                           (simple-array (unsigned-byte 16) (*))
+                           (simple-array (signed-byte 32) (*))
+                           t)
+             collect `(,type ,@body))))
+
 (defun write-runs (writer vector write-element)
   "The elements of VECTOR as runs: a count and one element for a repeated one."
   (declare (type vector vector) (type function write-element))
-  (let ((length (length vector))
-        (start 0))
+  (let ((length (length vector)))
     (write-unsigned writer length)
-    (loop while (< start length)
-          do (let* ((element (aref vector start))
-                    (end (or (position element vector :start start :test-not #'eql) length)))
-               (write-unsigned writer (- end start))
-               (funcall write-element element)
-               (setf start end)))))
+    (with-specialized-vector (vector)
+      (let ((start 0))
+        (declare (type dump-index start))
+        (loop while (< start length)
+              do (let ((element (aref vector start))
+                       (end (1+ start)))
+                   (declare (type dump-index end))
+                   (loop while (and (< end length) (eql element (aref vector end)))
+                         do (incf end))
+                   (write-unsigned writer (- end start))
+                   (funcall write-element element)
+                   (setf start end)))))))
+
+(deftype words () '(simple-array (signed-byte 32) (*)))
+
+(defun codes-p (vector)
+  "Whether every element of the simple vector VECTOR is a small integer."
+  (declare (type simple-vector vector))
+  (and (> (length vector) 8)
+       (every (lambda (element) (typep element '(signed-byte 40))) vector)))
+
+(defmacro with-differences ((vector) &body body)
+  `(etypecase ,vector ,@(loop for type in '(simple-vector words) collect `(,type ,@body))))
+
+(defun write-differences (writer vector)
+  "The integers of VECTOR as runs of equal steps from one to the next. Tables of character codes
+are constant or count up over long stretches."
+  (let ((length (length vector)))
+    (write-unsigned writer length)
+    (with-differences (vector)
+      (let ((start 0) (last 0))
+        (declare (type dump-index start) (type fixnum last))
+        (loop while (< start length)
+              do (let* ((step (- (the fixnum (aref vector start)) last))
+                        (end start))
+                   (declare (type fixnum step) (type dump-index end))
+                   (loop while (and (< end length)
+                                    (= step (- (the fixnum (aref vector end)) last)))
+                         do (setf last (aref vector end))
+                            (incf end))
+                   (write-unsigned writer (- end start))
+                   (write-signed writer step)
+                   (setf start end)))))))
+
+(defun ensure-octet-room (writer count)
+  (declare (type dump-writer writer) (type dump-index count))
+  (let ((needed (+ (dw-fill writer) count))
+        (size (length (dw-octets writer))))
+    (when (> needed size)
+      (setf (dw-octets writer)
+            (replace (make-array (max needed (* 2 size)) :element-type 'octet)
+                     (dw-octets writer))))))
+
+(defun write-token-list (writer tokens)
+  (declare (type dump-writer writer) (type tk:token-list tokens) (optimize speed))
+  (write-unsigned writer (length tokens))
+  (ensure-octet-room writer (* 4 (length tokens)))
+  (let ((octets (dw-octets writer))
+        (fill (dw-fill writer)))
+    (declare (type octets octets) (type dump-index fill))
+    (loop for token across tokens
+          do (loop for shift from 0 above -32 by 8
+                   do (setf (aref octets fill) (logand 255 (ash token shift)))
+                      (incf fill)))
+    (setf (dw-fill writer) fill)))
 
 (defun write-class (writer class)
   (let ((id (gethash class (dw-classes writer))))
@@ -176,6 +259,24 @@ that is an ordinary boxed one, its index in the instance."
     (write-object writer tail)))
 
 (defun write-object (writer object)
+  "Write OBJECT and, in the loop, the objects its links to the next one lead to."
+  (loop
+    (multiple-value-bind (next linked-p) (write-one-object writer object)
+      (unless linked-p (return))
+      (setf object next))))
+
+(defun write-instance (writer object)
+  "Write the slots of OBJECT but for a link to the next object, which is returned with a second
+value of true."
+  (write-class writer (class-of object))
+  (loop for (plan . more) on (class-slot-plans (class-of object))
+        for value = (planned-slot object plan)
+        do (when (and (null more) (string= "NEXT" (car plan)))
+             (return (values value t)))
+           (write-object writer value)
+        finally (return (values nil nil))))
+
+(defun write-one-object (writer object)
   (declare (type dump-writer writer))
   (cond
     ((null object) (write-octet writer +tag-nil+))
@@ -199,60 +300,89 @@ that is an ordinary boxed one, its index in the instance."
        (incf (dw-next-id writer))
        (write-octet writer +tag-shared+))
      (push object (dw-path writer))
-     (typecase object
-       (symbol
-        (write-octet writer +tag-symbol+)
-        (let ((package (symbol-package object)))
-          (write-text writer (if package (package-name package) ""))
-          (write-text writer (symbol-name object))))
-       (cons (write-list writer object))
-       (string
-        (write-octet writer +tag-string+)
-        (write-text writer object))
-       (simple-vector
-        (write-octet writer +tag-vector+)
-        (write-runs writer object (lambda (element) (write-object writer element))))
-       (octets
-        (write-octet writer +tag-octets+)
-        (write-unsigned writer (length object))
-        (loop for octet across object do (write-octet writer octet)))
-       ((and vector (not simple-array))
-        (write-octet writer +tag-adjustable+)
-        (write-object writer (array-element-type object))
-        (write-unsigned writer (array-dimension object 0))
-        (write-object writer (and (array-has-fill-pointer-p object) (fill-pointer object)))
-        (write-runs writer object (lambda (element) (write-object writer element))))
-       ((simple-array * (*))
-        (write-octet writer +tag-array+)
-        (write-object writer (array-element-type object))
-        (write-runs writer object
-                    (if (subtypep (array-element-type object) 'integer)
-                        (lambda (element) (write-signed writer element))
-                        (lambda (element) (write-object writer element)))))
-       (hash-table
-        (write-octet writer +tag-hash-table+)
-        (write-object writer (hash-table-test object))
-        (write-unsigned writer (hash-table-count object))
-        (maphash (lambda (key value)
-                   (write-object writer key)
-                   (write-object writer value))
-                 object))
-       (double-float
-        (write-octet writer +tag-double+)
-        (write-signed writer (sb-kernel:double-float-bits object)))
-       (single-float
-        (write-octet writer +tag-single+)
-        (write-signed writer (sb-kernel:single-float-bits object)))
-       ((or structure-object standard-object)
-        (write-octet writer +tag-instance+)
-        (write-class writer (class-of object))
-        (do-instance-slots (value object) (write-object writer value)))
-       (t (format-failure "a ~S cannot be written to a format file; it was reached through ~{~A~^ < ~}"
-                          (type-of object)
-                          (loop for item in (dw-path writer)
-                                repeat 8
-                                collect (type-of item)))))
-     (pop (dw-path writer)))))
+     (multiple-value-prog1 (write-new-object writer object)
+       (pop (dw-path writer))))))
+
+(defun write-new-object (writer object)
+  (typecase object
+    (symbol
+     (write-octet writer +tag-symbol+)
+     (let ((package (symbol-package object)))
+       (write-text writer (if package (package-name package) ""))
+       (write-text writer (symbol-name object)))
+     (values nil nil))
+    (cons (write-list writer object) (values nil nil))
+    (macro
+     (write-octet writer +tag-macro+)
+     (write-unsigned writer (macro-body-start object))
+     (write-octet writer (if (macro-protected object) 1 0))
+     (write-object writer (macro-tokens object))
+     (values nil nil))
+    ((or structure-object standard-object)
+     (cond ((hash-table-p object)
+            (write-octet writer +tag-hash-table+)
+            (write-object writer (hash-table-test object))
+            (write-unsigned writer (hash-table-count object))
+            (maphash (lambda (key value)
+                       (write-object writer key)
+                       (write-object writer value))
+                     object)
+            (values nil nil))
+           (t (write-octet writer +tag-instance+)
+              (write-instance writer object))))
+    (t (write-plain-object writer object) (values nil nil))))
+
+(defun write-plain-object (writer object)
+  (typecase object
+    ((simple-array character (*))
+     (cond ((every (lambda (char) (< (char-code char) 128)) object)
+            (write-octet writer +tag-ascii+)
+            (write-text writer object))
+           (t (write-octet writer +tag-string+)
+              (write-text writer object))))
+    (string
+     (write-octet writer +tag-string+)
+     (write-text writer object))
+    ((and simple-vector (satisfies codes-p))
+     (write-octet writer +tag-codes+)
+     (write-differences writer object))
+    (words
+     (write-octet writer +tag-words+)
+     (write-differences writer object))
+    (simple-vector
+     (write-octet writer +tag-vector+)
+     (write-runs writer object (lambda (element) (write-object writer element))))
+    (tk:token-list
+     (write-octet writer +tag-tokens+)
+     (write-token-list writer object))
+    (octets
+     (write-octet writer +tag-octets+)
+     (write-unsigned writer (length object))
+     (loop for octet across object do (write-octet writer octet)))
+    ((and vector (not simple-array))
+     (write-octet writer +tag-adjustable+)
+     (write-object writer (array-element-type object))
+     (write-unsigned writer (array-dimension object 0))
+     (write-object writer (and (array-has-fill-pointer-p object) (fill-pointer object)))
+     (write-runs writer object (lambda (element) (write-object writer element))))
+    ((simple-array * (*))
+     (write-octet writer +tag-array+)
+     (write-object writer (array-element-type object))
+     (write-runs writer object
+                 (if (subtypep (array-element-type object) 'integer)
+                     (lambda (element) (write-signed writer element))
+                     (lambda (element) (write-object writer element)))))
+    (double-float
+     (write-octet writer +tag-double+)
+     (write-signed writer (sb-kernel:double-float-bits object)))
+    (single-float
+     (write-octet writer +tag-single+)
+     (write-signed writer (sb-kernel:single-float-bits object)))
+    (t (format-failure "a ~S cannot be written to a format file; it was reached through ~{~A~^ < ~}"
+                       (type-of object)
+                       (loop for item in (dw-path writer)
+                             repeat 8
+                             collect (type-of item))))))
 
 (defun serialize (root externals)
   "The octets for the object graph below ROOT. EXTERNALS are objects written by position."
@@ -282,30 +412,70 @@ that is an ordinary boxed one, its index in the instance."
 (declaim (ftype (function (dump-reader) (values unsigned-byte &optional)) read-unsigned))
 (defun read-unsigned (reader)
   (declare (type dump-reader reader) (optimize speed))
-  (let ((octet (read-octet reader)))
-    (if (< octet 128)
-        octet
-        (let ((value (logand octet 127))
-              (shift 7))
-          (declare (type unsigned-byte value) (type (integer 0 1024) shift))
-          (loop
-            (setf octet (read-octet reader))
-            (setf value (logior value (ash (logand octet 127) shift)))
-            (when (< octet 128) (return value))
-            (incf shift 7))))))
+  (let ((octets (dr-octets reader))
+        (position (dr-position reader))
+        (value 0)
+        (shift 0))
+    (declare (type (unsigned-byte 62) value) (type (integer 0 56) shift))
+    (loop
+      (let ((octet (aref octets position)))
+        (incf position)
+        (setf value (logior value (the (unsigned-byte 62)
+                                       (ash (logand octet 127) (the (integer 0 49) shift)))))
+        (incf shift 7)
+        (when (< octet 128)
+          (setf (dr-position reader) position)
+          (return value))
+        (when (= shift 56)
+          (setf (dr-position reader) position)
+          (return (logior value (ash (read-unsigned reader) 56))))))))
+
+(defun read-index (reader)
+  (the dump-index (read-unsigned reader)))
 
 (defun read-signed (reader)
   (declare (type dump-reader reader))
   (let ((value (read-unsigned reader)))
-    (if (oddp value)
-        (- (ash (1+ value) -1))
-        (ash value -1))))
+    (if (typep value '(unsigned-byte 60))
+        (if (logtest value 1) (- (ash (1+ value) -1)) (ash value -1))
+        (if (oddp value) (- (ash (1+ value) -1)) (ash value -1)))))
 
 (defun read-text (reader)
   (let* ((length (read-unsigned reader))
          (string (make-string length)))
     (dotimes (k length string)
       (setf (schar string k) (code-char (read-unsigned reader))))))
+
+(defun read-ascii (reader)
+  (declare (type dump-reader reader) (optimize speed))
+  (let* ((length (read-index reader))
+         (octets (dr-octets reader))
+         (start (dr-position reader))
+         (string (make-string length)))
+    (declare (type dump-index length))
+    (dotimes (k length)
+      (setf (schar string k) (code-char (aref octets (+ start k)))))
+    (setf (dr-position reader) (+ start length))
+    string))
+
+(defun read-token-list (reader)
+  (declare (type dump-reader reader) (optimize speed))
+  (let* ((length (read-index reader))
+         (tokens (make-array length :element-type '(unsigned-byte 32)))
+         (start (dr-position reader))
+         (size (* 4 length)))
+    (declare (type dump-index length))
+    (unless (<= (+ start size) (length (dr-octets reader)))
+      (format-failure "the format file is cut short"))
+    (loop with octets of-type octets = (dr-octets reader)
+          for k of-type dump-index below length
+          for position of-type dump-index from start by 4
+          do (setf (aref tokens k) (logior (aref octets position)
+                                           (ash (aref octets (+ position 1)) 8)
+                                           (ash (aref octets (+ position 2)) 16)
+                                           (ash (aref octets (+ position 3)) 24))))
+    (setf (dr-position reader) (+ start size))
+    tokens))
 
 (defun register-object (reader id object)
   (declare (type dump-reader reader))
@@ -324,16 +494,34 @@ that is an ordinary boxed one, its index in the instance."
 
 (defun read-runs (reader vector read-element)
   (declare (type vector vector) (type function read-element))
-  (let ((length (length vector))
-        (start 0))
-    (loop while (< start length)
-          do (let ((count (read-unsigned reader))
-                   (element (funcall read-element)))
-               (if (= count 1)
-                   (setf (aref vector start) element)
-                   (fill vector element :start start :end (+ start count)))
-               (incf start count)))
-    vector))
+  (let ((length (length vector)))
+    (with-specialized-vector (vector)
+      (let ((start 0))
+        (declare (type dump-index start))
+        (loop while (< start length)
+              do (let ((count (read-index reader))
+                       (element (funcall read-element)))
+                   (if (= count 1)
+                       (setf (aref vector start) element)
+                       (fill vector element :start start :end (+ start count)))
+                   (incf start count)))
+        vector))))
+
+(defun read-differences (reader vector)
+  (declare (type dump-reader reader))
+  (let ((length (length vector)))
+    (with-differences (vector)
+      (let ((start 0) (last 0))
+        (declare (type dump-index start) (type (signed-byte 60) last))
+        (loop while (< start length)
+              do (let ((end (min length (+ start (read-index reader))))
+                       (step (read-signed reader)))
+                   (declare (type dump-index end) (type (signed-byte 60) step))
+                   (loop for index of-type dump-index from start below end
+                         do (setf last (+ last step)
+                                  (aref vector index) last))
+                   (setf start end)))
+        vector))))
 
 (defun read-class (reader)
   "The class of the instance being read and the writers of its slots."
@@ -358,14 +546,45 @@ that is an ordinary boxed one, its index in the instance."
                   (replace (make-array (* 2 (1+ id)) :initial-element nil) (dr-classes reader))))
           (setf (svref (dr-classes reader) id) entry)))))
 
+(defun set-planned-slot (instance plan value)
+  (cond ((third plan) (funcall (the function (third plan)) value instance))
+        ((eq value 'unbound-slot-marker))
+        (t (setf (slot-value instance (car plan)) value))))
+
 (defun read-instance (reader id)
-  (destructuring-bind (class . plans) (read-class reader)
-    (let ((instance (register-object reader id (allocate-instance class))))
-      (dolist (plan plans instance)
-        (let ((value (read-object reader)))
-          (cond ((cdr plan) (setf (sb-kernel:%instance-ref instance (cdr plan)) value))
-                ((eq value 'unbound-slot-marker))
-                (t (setf (slot-value instance (car plan)) value))))))))
+  "Read an instance and the instances that its link to the next one leads to."
+  (let ((first nil) (owner nil) (link nil))
+    (loop
+      (destructuring-bind (class . plans) (read-class reader)
+        (let ((instance (register-object reader id (allocate-instance class))))
+          (if owner
+              (set-planned-slot owner link instance)
+              (setf first instance))
+          (setf owner nil)
+          (loop for (plan . more) on plans
+                do (cond ((and (null more) (string= "NEXT" (car plan)))
+                          (setf owner instance link plan))
+                         (t (set-planned-slot instance plan (read-object reader)))))
+          (unless owner (return first))
+          (multiple-value-bind (instance-follows-p next-id) (instance-next-p reader)
+            (cond (instance-follows-p (setf id next-id))
+                  (t (set-planned-slot owner link (read-object reader))
+                     (return first)))))))))
+
+(defun instance-next-p (reader)
+  "Whether the next object is an instance written here for the first time. If so its tags are read,
+and the second value is its number if it is shared."
+  (declare (type dump-reader reader))
+  (let* ((octets (dr-octets reader))
+         (position (dr-position reader))
+         (tag (aref octets position)))
+    (cond ((= tag +tag-instance+)
+           (setf (dr-position reader) (1+ position))
+           (values t nil))
+          ((and (= tag +tag-shared+) (= (aref octets (1+ position)) +tag-instance+))
+           (setf (dr-position reader) (+ position 2))
+           (values t (reserve-id reader)))
+          (t (values nil nil)))))
 
 (defun read-list (reader id)
   (let* ((count (read-unsigned reader))
@@ -404,8 +623,21 @@ that is an ordinary boxed one, its index in the instance."
                                                                   package)))))))
          (#.+tag-list+ (read-list reader id))
          (#.+tag-string+ (register-object reader id (read-text reader)))
+         (#.+tag-ascii+ (register-object reader id (read-ascii reader)))
+         (#.+tag-codes+
+          (read-differences reader (register-object reader id (make-array (read-index reader)))))
+         (#.+tag-words+
+          (read-differences reader
+                            (register-object reader id
+                                             (make-array (read-index reader)
+                                                         :element-type '(signed-byte 32)))))
+         (#.+tag-tokens+ (register-object reader id (read-token-list reader)))
+         (#.+tag-macro+
+          (let ((body-start (read-index reader))
+                (protected (= 1 (read-octet reader))))
+            (register-object reader id (make-macro (read-object reader) body-start protected))))
          (#.+tag-vector+
-          (let ((vector (register-object reader id (make-array (read-unsigned reader)))))
+          (let ((vector (register-object reader id (make-array (read-index reader)))))
             (read-runs reader vector (lambda () (read-object reader)))))
          (#.+tag-octets+
           (let* ((length (read-unsigned reader))
@@ -459,7 +691,7 @@ that is an ordinary boxed one, its index in the instance."
 ;;; whatever else holds on to them (the packer, the shaper, the tokenizer) sees the loaded state.
 
 (defun format-roots ()
-  (list eqtb catcodes languages touched-lc-codes
+  (list eqtb catcodes languages
         (ll:libraries-bytecodes lua-libraries) (ll:libraries-names lua-libraries)))
 
 (defun format-externals ()
@@ -486,9 +718,7 @@ that is an ordinary boxed one, its index in the instance."
          (format-failure "the format file was written with another ~S" (type-of object)))
        (loop for plan in plans
              for value in (cdr contents)
-             do (cond ((cdr plan) (setf (sb-kernel:%instance-ref object (cdr plan)) value))
-                      ((eq value 'unbound-slot-marker))
-                      (t (setf (slot-value object (car plan)) value))))))))
+             do (set-planned-slot object plan value))))))
 
 (defun format-octets (ident name)
   (serialize (list :banner banner
@@ -526,6 +756,7 @@ the hash table with their octets, and the octets of the format."
     (help "`{...\\dump}' is a no-no.")
     (pr:succumb printer))
   (run-callback "pre_dump" '() "")
+  (sync-lc-codes)
   (let* ((ident (format nil " (format=~A ~D.~D.~D)" job-name (int-par +year-code+)
                         (int-par +month-code+) (int-par +day-code+)))
          (name (concatenate 'string job-name ".fmt"))
@@ -624,7 +855,8 @@ the hash table with their octets, and the octets of the format."
     (loop for font in (getf data :fonts)
           for id from 0
           when font do (fl:install-font font-table font id))
-    (setf max-used-attr (getf data :max-used-attr)
+    (setf (tb::%max-save-stack eqtb) 0
+          max-used-attr (getf data :max-used-attr)
           biggest-used-mark (getf data :biggest-used-mark)
           format-name (getf data :name)
           (pr:printer-format-ident printer) (getf data :ident))

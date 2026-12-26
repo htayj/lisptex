@@ -1,0 +1,18 @@
+%% engine: luahbtex pdf
+\deffont{f0}={file:lmroman10-regular.otf:mode=harf} 
+\deffont{f1}={file:lmroman10-regular.otf:mode=harf} 
+\deffont{f2}={file:texgyretermes-regular.otf:mode=harf;language=ROM;+kern;-clig;script=latn} scaled 1550 
+\deffont{f3}={file:texgyretermes-regular.otf:mode=harf;-mark;+lnum} scaled\magstep1 
+\deffont{f4}={file:lmroman10-regular.otf:mode=harf} 
+\f0 
+\f1 A\kern-6.6pt V\/ f\/i {\f3 f}\/ T\kern0pt o
+\f0 banana typesetting typesetting\par\penalty-10000
+\par
+\def\sample{AVA To fi ffl Wo. -- ``xy'' 1234 Office}
+\setbox3\vbox{\hsize=180pt \f0 \sample\ \f1 \sample\ \f2 \sample\ \f3 \sample\ \f4 \sample\par}
+\showbox3
+\message{[\fontname\f0][\fontname\f1][\fontname\f2][\fontname\f3][\fontname\f4][\fontname\font]}
+\directlua{for i = 0, 4 do fontinfo(font.id('f'..i)) end}
+\directlua{for i, f in font.each() do texio.write_nl(i .. ' ' .. tostring(f.name) .. ' '
+ .. tostring(f.size) .. ' ' .. tostring(f.used)) end}
+\shipout\box3

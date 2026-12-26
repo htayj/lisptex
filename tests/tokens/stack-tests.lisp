@@ -16,7 +16,7 @@
     (push-macro in inner (list (letters "q")))
     (is equal (chars 11 "qzxybxy") (describe-tokens env (collect-tokens in)))
     (is = 0 (input-depth in))
-    (is = 0 (length (lisptex.tokens::input-params in)))))
+    (is = 0 (lisptex.tokens::input-param-count in))))
 
 (define-test every-eof-and-pseudo-files
   :parent tokens

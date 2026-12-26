@@ -49,6 +49,7 @@
                (:file "parity")
                (:file "builder")
                (:file "align")
+               (:file "token-runs")
                (:file "pages")
                (:file "fonts-families")
                (:file "math")

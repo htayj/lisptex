@@ -29,15 +29,7 @@
       (setf (parameter lisptex.eqtb:+output-mode-code+)
             (if (eq :pdf (options-output-format options)) 1 0)))
     (when (options-draft-mode options)
-      (setf (parameter lisptex.eqtb:+draft-mode-code+) 1))
-    (when (and (options-utc options) (null (uiop:getenvp "SOURCE_DATE_EPOCH")))
-      (multiple-value-bind (second minute hour day month year)
-          (decode-universal-time (get-universal-time) 0)
-        (declare (ignore second))
-        (setf (parameter lisptex.eqtb:+time-code+) (+ (* 60 hour) minute)
-              (parameter lisptex.eqtb:+day-code+) day
-              (parameter lisptex.eqtb:+month-code+) month
-              (parameter lisptex.eqtb:+year-code+) year)))))
+      (setf (parameter lisptex.eqtb:+draft-mode-code+) 1))))
 
 (defun script-finished-p (state)
   "Whether luatex-core.lua has run, which follows the --lua script. LuaTeX records nothing before."

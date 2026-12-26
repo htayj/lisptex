@@ -1,19 +1,47 @@
 (in-package #:lisptex.hyph)
 
+;;; Codes by character, 0 for none, in pages of 256.
+
+(defconstant +code-pages+ #x1100)
+(deftype code-table () '(simple-vector #.+code-pages+))
+(deftype code-page () '(simple-array (signed-byte 32) (256)))
+
+(defun make-code-table ()
+  (make-array +code-pages+ :initial-element nil))
+
+(declaim (inline code-ref))
+(defun code-ref (table cp)
+  (declare (type code-table table) (type fixnum cp))
+  (if (<= 0 cp #x10FFFF)
+      (let ((page (svref table (ash cp -8))))
+        (if page (aref (the code-page page) (logand cp 255)) 0))
+      0))
+
+(defun (setf code-ref) (value table cp)
+  (declare (type code-table table) (type (integer 0 #x10FFFF) cp value))
+  (let ((page (or (svref table (ash cp -8))
+                  (setf (svref table (ash cp -8))
+                        (make-array 256 :element-type '(signed-byte 32) :initial-element 0)))))
+    (setf (aref (the code-page page) (logand cp 255)) value)))
+
+(defun copy-code-table (table)
+  (declare (type code-table table))
+  (map 'simple-vector (lambda (page) (and page (copy-seq (the code-page page)))) table))
+
 (defstruct (language-table (:constructor %make-language-table))
   (languages (make-array +max-tex-languages+ :initial-element nil)
              :type simple-vector)
   (next-id 0 :type fixnum)
-  (lccodes (make-hash-table :test #'eql) :type hash-table))
+  (lccodes (make-code-table) :type code-table))
 
-(defun initialize-initex-lccodes (ht)
-  (declare (type hash-table ht))
-  (clrhash ht)
+(defun initialize-initex-lccodes (codes)
+  (declare (type code-table codes))
+  (fill codes nil)
   (loop for uc of-type fixnum from 65 to 90
         for lc of-type fixnum = (+ uc 32) do
-          (setf (gethash uc ht) lc
-                (gethash lc ht) lc))
-  ht)
+          (setf (code-ref codes uc) lc
+                (code-ref codes lc) lc))
+  codes)
 
 (defun make-language-table ()
   (let ((tbl (%make-language-table)))
@@ -38,24 +66,20 @@
            (type language-table table))
   (unless (and (<= 0 cp #x10FFFF) (<= 0 val #x10FFFF))
     (signal-hyph-error "lccode out of Unicode range: ~d -> ~d" cp val))
-  (let ((ht (language-table-lccodes table)))
-    (if (zerop val)
-        (remhash cp ht)
-        (setf (gethash cp ht) val)))
-  val)
+  (setf (code-ref (language-table-lccodes table) cp) val))
 
 (declaim (ftype (function (fixnum &optional language-table) fixnum) get-lc-code))
 (defun get-lc-code (cp &optional (table *language-table*))
   (declare (type fixnum cp)
            (type language-table table))
-  (the fixnum (values (gethash cp (language-table-lccodes table) 0))))
+  (code-ref (language-table-lccodes table) cp))
 
 (defstruct (tex-language (:constructor %make-tex-language))
   (id 0 :type fixnum :read-only t)
   (table *language-table* :type language-table :read-only t)
   (patterns nil :type (or null hyphen-dict))
   (exceptions nil :type (or null hash-table))
-  (hjcodes nil :type (or null hash-table))
+  (hjcodes nil :type (or null code-table))
   (pre-hyphen-char 45 :type fixnum)
   (post-hyphen-char 0 :type fixnum)
   (pre-exhyphen-char 0 :type fixnum)
@@ -113,11 +137,9 @@
 
 (defun hj-codes-from-lc-codes (lang)
   (declare (type tex-language lang))
-  (let ((copy (make-hash-table :test #'eql)))
-    (maphash (lambda (k v) (setf (gethash k copy) v))
-             (language-table-lccodes (tex-language-table lang)))
-    (setf (tex-language-hjcodes lang) copy)
-    lang))
+  (setf (tex-language-hjcodes lang)
+        (copy-code-table (language-table-lccodes (tex-language-table lang))))
+  lang)
 
 (defun new-language (n &optional (table *language-table*) saving-hyph-codes)
   (declare (type integer n)
@@ -177,22 +199,20 @@
     (declare (type fixnum actual))
     (unless (and (<= 0 cp #x10FFFF) (<= 0 actual #x10FFFF))
       (signal-hyph-error "hjcode out of Unicode range: ~d -> ~d" cp actual))
-    (let ((ht (or (tex-language-hjcodes lang)
-                  (setf (tex-language-hjcodes lang)
-                        (make-hash-table :test #'eql)))))
-      (if (zerop actual)
-          (remhash cp ht)
-          (setf (gethash cp ht) actual))
-      nil)))
+    (setf (code-ref (or (tex-language-hjcodes lang)
+                        (setf (tex-language-hjcodes lang) (make-code-table)))
+                    cp)
+          actual)
+    nil))
 
 (declaim (ftype (function (tex-language fixnum) fixnum) lang-get-hjcode))
 (defun lang-get-hjcode (lang cp)
   (declare (type tex-language lang)
            (type fixnum cp)
            (optimize (speed 3) (safety 1)))
-  (let ((ht (tex-language-hjcodes lang)))
-    (if ht
-        (the fixnum (values (gethash cp ht 0)))
+  (let ((codes (tex-language-hjcodes lang)))
+    (if codes
+        (code-ref codes cp)
         (get-lc-code cp (tex-language-table lang)))))
 
 (declaim (inline effective-hj-codepoint))

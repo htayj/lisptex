@@ -40,7 +40,8 @@
 
 (defun make-cid-subset-tag (glyph-id-width-pairs fontname &key used-tags)
   "Compute 6-letter subset tag identically to LuaTeX utils.c:make_subset_tag for CID fonts.
-GLYPH-ID-WIDTH-PAIRS is a list of (cid . wd) where wd = divide-scaled-n(char_width, font_size, 10000.0)."
+GLYPH-ID-WIDTH-PAIRS is a list of (cid . wd) where wd = divide-scaled-n(char_width, font_size, 10000.0).
+The second value is the round in which the tag was found; LuaTeX warns from round 3 on."
   (declare (type string fontname))
   (let ((sorted (sort (copy-list glyph-id-width-pairs) #'< :key #'car)))
     (loop for j fixnum from 0 below 100
@@ -58,7 +59,7 @@ GLYPH-ID-WIDTH-PAIRS is a list of (cid . wd) where wd = divide-scaled-n(char_wid
                (let ((tag (digest-to-subset-tag (md5-octets (buf-to-octets buf)))))
                  (unless (and used-tags (gethash tag used-tags))
                    (when used-tags (setf (gethash tag used-tags) t))
-                   (return tag))))
+                   (return (values tag (1+ j))))))
           finally (error 'sfnt-error :message "Subset tag collision limit exceeded"))))
 
 (defun make-simple-subset-tag (glyph-names fontname &key used-tags)

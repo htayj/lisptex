@@ -26,6 +26,37 @@
                 (setf saw-any t)
                 (vector-push-extend ch buf))))))
 
+(defun stream-text (stream)
+  "The rest of the characters of STREAM."
+  (let ((text (make-string 65536)) (fill 0))
+    (declare (type (simple-array character (*)) text) (type fixnum fill))
+    (loop
+      (let ((end (read-sequence text stream :start fill)))
+        (when (= end fill) (return (subseq text 0 fill)))
+        (setf fill end)
+        (when (= fill (length text))
+          (setf text (replace (make-string (* 2 fill)) text)))))))
+
+(defun map-kpse-lines (function stream)
+  "Call FUNCTION on each line of STREAM, split as read-kpse-line splits them."
+  (declare (type function function) (optimize speed))
+  (let* ((text (the (simple-array character (*)) (stream-text stream)))
+         (length (length text))
+         (start 0))
+    (declare (type fixnum start))
+    (loop while (< start length)
+          do (let* ((end (or (position-if (lambda (ch) (or (char= ch #\Newline) (char= ch #\Return)))
+                                          text :start start)
+                             length))
+                    (line (subseq text start end)))
+               (declare (type fixnum end))
+               (funcall function (if (find (code-char 0) line) (remove (code-char 0) line) line))
+               (setf start (if (and (< (1+ end) length)
+                                    (char= (schar text end) #\Return)
+                                    (char= (schar text (1+ end)) #\Newline))
+                               (+ end 2)
+                               (1+ end)))))))
+
 (defun trim-trailing-kpse-space (str &optional (end (length str)))
   (declare (type string str)
            (type fixnum end))

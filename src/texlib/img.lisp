@@ -143,6 +143,17 @@ has taken 780 references when it starts.")
     result))
 
 (define-primitives img-primitives
+  ;; LuaTeX keeps a registry reference per image object of Lua (l_new_image, img.copy) until the
+  ;; object is collected; the reference numbers it hands out later depend on that.
+  ("hold" ()
+   (let ((state lua-state))
+     (lua:lua-push-boolean state t)
+     (lua:lua-raw-ref state)))
+  ("release" (number)
+   (let ((state lua-state))
+     (when (and state (lua:lua-state-open-p state) (integerp number) (plusp number))
+       (lua:lua-raw-unref state number)))
+   (values))
   ("new" () (note-image (im:new-image (new-image-context))))
   ("prototype" () (im:new-image (im:make-image-context)))
   ("get" (image key) (image-field image (octets-string key)))

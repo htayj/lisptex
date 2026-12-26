@@ -738,13 +738,14 @@
   (let ((save-status scanner-status)
         (save-warning warning-index)
         (save-def-ref def-ref)
-        (buffer (make-token-buffer))
+        (buffer (take-token-buffer))
         (unbalance 1))
     (setf scanner-status +status-absorbing+
           warning-index cur-cs
           def-ref buffer)
     (scan-left-brace)
     (loop
+      (move-plain-tokens buffer)
       (get-token)
       (when (< cur-tok +right-brace-limit+)
         (cond ((< cur-cmd +right-brace-cmd+) (incf unbalance))
@@ -752,6 +753,7 @@
                  (when (= unbalance 0) (return)))))
       (store-token buffer cur-tok))
     (setf cur-val (buffer-tokens buffer)
+          spare-buffer buffer
           scanner-status save-status
           warning-index save-warning
           def-ref save-def-ref)
@@ -805,7 +807,7 @@
 
 (defun scan-toks (macro-def xpand)
   "Returns the token list and, for a macro, the index where its body starts."
-  (let ((buffer (make-token-buffer))
+  (let ((buffer (take-token-buffer))
         (hash-brace 0)
         (body-start 0)
         (unbalance 1)
@@ -827,7 +829,7 @@
                    (setf hash-brace cur-tok)
                    (store-token buffer cur-tok)
                    (store-token buffer +end-match-token+)
-                   (setf body-start (length buffer))
+                   (setf body-start (token-buffer-count buffer))
                    (return-from parameter-part))
                  (cond ((= parameters (tok +other-char-cmd+ #\9))
                         (print-err "You already have nine parameters")
@@ -843,7 +845,7 @@
                           (setf cur-tok s)))))
              (store-token buffer cur-tok))
            (store-token buffer +end-match-token+)
-           (setf body-start (length buffer))
+           (setf body-start (token-buffer-count buffer))
            (when (= cur-cmd +right-brace-cmd+)
              (print-err "Missing { inserted")
              (incf (tk:input-align-state in))
@@ -861,11 +863,10 @@
                          cur-chr +no-expand-flag+))
                  (when (<= cur-cmd +max-command-cmd+) (return))
                  (cond ((/= cur-cmd +the-cmd+) (expand))
-                       (t (let ((tokens (the-toks)))
-                            (loop for token across tokens
-                                  do (store-token buffer token))))))
+                       (t (store-tokens buffer (the-toks)))))
                (x-token))
-              (t (get-token)))
+              (t (move-plain-tokens buffer)
+                 (get-token)))
         (cond ((< cur-tok +right-brace-limit+)
                (cond ((< cur-cmd +right-brace-cmd+) (incf unbalance))
                      (t (decf unbalance)
@@ -887,6 +888,7 @@
     (setf scanner-status +status-normal+)
     (when (/= hash-brace 0)
       (store-token buffer hash-brace))
+    (setf spare-buffer buffer)
     (values (buffer-tokens buffer) body-start)))
 
 ;;; e-TeX expressions.

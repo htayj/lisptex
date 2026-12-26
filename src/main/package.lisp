@@ -12,5 +12,5 @@
            #:options-mktex #:options-lua-debug #:options-hash-chars #:options-socket
            #:options-action #:effective-progname #:find-option
            #:effective-jobname
-           #:run-engine #:run-command-line #:toplevel
+           #:run-engine #:run-command-line #:toplevel #:warm-up
            #:+version+))

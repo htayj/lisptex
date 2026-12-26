@@ -37,9 +37,14 @@
   (env nil)
   (buffer (make-array 256 :element-type 'octet :initial-element 0) :type octets)
   (first 0 :type fixnum)
-  (levels (make-array 0 :adjustable t :fill-pointer 0) :type vector)
-  (depth 0 :type fixnum)
-  (params (make-array 0 :adjustable t :fill-pointer 0) :type vector)
+  (levels (make-array 64 :initial-element nil) :type simple-vector)
+  (depth 0 :type index)
+  (params (make-array 64 :initial-element nil) :type simple-vector)
+  (param-count 0 :type index)
+  ;; The largest use so far, for the statistics at the end of a run.
+  (max-depth 0 :type index)
+  (max-params 0 :type index)
+  (max-buffer 0 :type index)
   (cur-cmd 0 :type fixnum)
   (cur-chr 0 :type fixnum)
   (cur-cs 0 :type fixnum)
@@ -55,7 +60,7 @@
 (defun current-level (in)
   (declare (type input in))
   (let ((depth (input-depth in)))
-    (and (plusp depth) (the level (aref (input-levels in) (1- depth))))))
+    (and (plusp depth) (the level (svref (input-levels in) (1- depth))))))
 
 (defun input-state (in)
   (let ((level (current-level in)))
@@ -67,11 +72,17 @@
   (declare (type input in))
   (when (> (input-depth in) +stack-size+)
     (tokenizer-error (input-env in) :input-stack-full +stack-size+))
-  (let ((levels (input-levels in)))
-    (when (= (input-depth in) (length levels))
-      (vector-push-extend (%make-level) levels))
-    (incf (input-depth in))
-    (let ((level (aref levels (1- (input-depth in)))))
+  (let ((levels (input-levels in))
+        (depth (input-depth in)))
+    (when (= depth (length levels))
+      (setf levels (replace (make-array (* 2 depth) :initial-element nil) levels)
+            (input-levels in) levels))
+    (setf (input-depth in) (1+ depth))
+    (when (> depth (input-max-depth in))
+      (setf (input-max-depth in) depth))
+    (let ((level (or (svref levels depth)
+                     (setf (svref levels depth) (%make-level)))))
+      (declare (type level level))
       (setf (level-source level) nil
             (level-name level) nil
             (level-catcode-table level) nil
@@ -83,6 +94,12 @@
   (declare (type input in))
   (decf (input-depth in))
   nil)
+
+(declaim (inline note-buffer-use))
+(defun note-buffer-use (in last)
+  (declare (type input in) (type index last))
+  (when (> last (input-max-buffer in))
+    (setf (input-max-buffer in) last)))
 
 ;; One buffer is shared by all file levels and never cleared, as in LuaTeX:
 ;; the tokenizer's lookahead past the end of a line sees whatever earlier,
@@ -100,6 +117,7 @@
             (input-buffer in) buffer))
     (when octets
       (replace buffer (the octets octets) :start1 start :end2 length))
+    (note-buffer-use in last)
     (when sentinel
       (setf (aref buffer last) 32))
     (loop while (and (> last start) (= 32 (aref buffer (1- last))))
@@ -146,14 +164,29 @@ With EAGER, as for \\input, the first line is read at once under the current \\e
           (level-loc level) start
           (level-tend level) end
           (level-token-type level) token-type
-          (level-param-start level) (fill-pointer (input-params in)))
+          (level-param-start level) (input-param-count in))
     level))
+
+(defun push-parameter (in tokens)
+  (declare (type input in))
+  (let ((params (input-params in))
+        (count (input-param-count in)))
+    (when (= count (length params))
+      (setf params (replace (make-array (* 2 count) :initial-element nil) params)
+            (input-params in) params))
+    (setf (svref params count) tokens
+          (input-param-count in) (1+ count))))
 
 (defun push-macro (in tokens parameters &key (start 0) (end (length tokens)) name)
   "Begin a macro body whose out_param tokens select from PARAMETERS, a sequence of token lists.
 NAME, the control sequence being expanded, becomes the name of the level."
-  (let ((param-start (fill-pointer (input-params in))))
-    (map nil (lambda (p) (vector-push-extend p (input-params in))) parameters)
+  (declare (type input in))
+  (let ((param-start (input-param-count in)))
+    (if (listp parameters)
+        (dolist (tokens parameters) (push-parameter in tokens))
+        (map nil (lambda (tokens) (push-parameter in tokens)) parameters))
+    (when (> (input-param-count in) (input-max-params in))
+      (setf (input-max-params in) (input-param-count in)))
     (let ((level (push-token-list in tokens +token-type-macro+ :start start :end end)))
       (setf (level-param-start level) param-start
             (level-name level) name)
@@ -162,13 +195,13 @@ NAME, the control sequence being expanded, becomes the name of the level."
 (defun input-level (in index)
   "The input level at INDEX, counted from the outermost level 0."
   (declare (type input in))
-  (the level (aref (input-levels in) index)))
+  (the level (svref (input-levels in) index)))
 
 (defun map-input-levels (function in)
   "Call FUNCTION on every open input level, innermost first."
   (declare (type input in))
   (loop for index from (1- (input-depth in)) downto 0
-        do (funcall function (aref (input-levels in) index)))
+        do (funcall function (svref (input-levels in) index)))
   (values))
 
 (defun end-token-list (in)
@@ -176,7 +209,7 @@ NAME, the control sequence being expanded, becomes the name of the level."
   (let* ((level (current-level in))
          (type (level-token-type level)))
     (cond ((= type +token-type-macro+)
-           (setf (fill-pointer (input-params in)) (level-param-start level)))
+           (setf (input-param-count in) (level-param-start level)))
           ((= type +token-type-u-template+)
            (if (> (input-align-state in) 500000)
                (setf (input-align-state in) 0)
@@ -533,7 +566,7 @@ NAME, the control sequence being expanded, becomes the name of the level."
                (#.+cat-left-brace+ (incf (input-align-state in)) t)
                (#.+cat-right-brace+ (decf (input-align-state in)) t)
                (#.+out-param-cmd+
-                (let ((parameter (aref (input-params in)
+                (let ((parameter (svref (input-params in)
                                        (+ (level-param-start level) chr -1))))
                   (push-token-list in parameter +token-type-parameter+))
                 nil)

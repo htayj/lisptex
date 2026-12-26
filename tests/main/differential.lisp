@@ -346,3 +346,18 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
         (let ((reference (records (harness:reference-engine))))
           (true (> (length reference) 6))
           (is equal reference (records (harness:subject-engine)) "~A" interaction))))))
+
+;;; The start of the job is shown in local time, and in UTC with --utc. The harness pins TZ=UTC.
+
+(define-differential-test dates-are-in-local-time-unless-utc-is-asked-for
+  (let ((source (format nil "~A\\immediate\\write16{\\number\\year/\\number\\month/\\number\\day/\\number\\time ~
+                             \\directlua{tex.print(pdf.getcreationdate())}}\\shipout\\hbox{}\\end"
+                        *braces*)))
+    (dolist (zone '("UTC" "XYZ5" "ABC-5:30" "WST11WDT,M3.2.0,M11.1.0"))
+      (dolist (epoch '("1000000000" "1700000000"))
+        (dolist (arguments '(() ("--utc")))
+          (let ((environment (list (format nil "TZ=~A" zone)
+                                   (format nil "SOURCE_DATE_EPOCH=~A" epoch))))
+            (true (agree-p source :level 3 :accept :identical :output :dvi
+                                  :environment environment :arguments arguments)
+                  "~A ~A ~A" zone epoch arguments)))))))

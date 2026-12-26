@@ -1,0 +1,27 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\directlua{
+  local left, right = token.create(123, 1), token.create(125, 2)
+  local nobody, active = token.create('nobody'), token.create('nobodyelse')
+  token.put_next({token.create('toks'), token.create(48, 12), left,
+    token.create(97, 11), nobody, token.create(98, 11), active, right})
+}
+\showthe\toks0
+\message{[\the\toks0]}
+\message{[\detokenize\expandafter{\the\toks0}]}
+\immediate\write16{[\the\toks0]}
+\immediate\openout3=names.txt
+\immediate\write3{[\the\toks0]}
+\immediate\closeout3
+\edef\saved{\the\toks0}
+\show\saved
+\message{\meaning\saved}
+\directlua{texio.write_nl(tex.toks[0]) texio.write_nl(token.get_meaning('saved'))}
+\tracingonline=1 \tracingmacros=2 \tracingcommands=2 \tracingassigns=1 \tracingrestores=1
+\def\take#1{\relax}
+\expandafter\take\expandafter{\the\toks0}
+{\let\saved=\relax}
+\the\toks0
+\escapechar=-1
+\message{[\the\toks0]}
+\csname end\endcsname

@@ -1,0 +1,14 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\%=14
+\directlua{tex.enableprimitives('',tex.extraprimitives())
+  function put(...) local t = {} for i, s in ipairs{...} do t[i] = token.create(s) end token.put_next(table.unpack(t)) end}
+\def\try#1{\immediate\write16{#1[\expandafter\string\directlua{put('nobody#1')}]}%
+  \immediate\write16{[\expandafter\meaning\directlua{put('nobody#1')}]}%
+  \directlua{put('show', 'nobody#1')}}
+\try{A}
+\newlinechar=-1 \try{B}
+\newlinechar=10 \try{C}
+\escapechar=-1 \try{D}
+\escapechar=`\! \try{E}
+\directlua{put('nobodyF')}
+\toks0\expandafter{\directlua{put('nobodyG')}}\showthe\toks0
+\end
