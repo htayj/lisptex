@@ -46,7 +46,8 @@
          (is string= "some.module" (text-eval state "return require('some.module').name"))
          (is equal '(("some/module" . "lua")) asked)
          (setf asked '())
-         (true (search (format nil "~%	[kpse lua searcher] file not found: 'no.such'~%	[kpse C searcher] file not found: 'no.such'")
+         (true (search (format nil "~%~C[kpse lua searcher] file not found: 'no.such'~%~C[kpse C searcher] file not found: 'no.such'"
+                               #\Tab #\Tab)
                        (nth-value 1 (text-eval state "return pcall(require, 'no.such')"))))
          (is equal '(("no/such" . "lua") ("no.such" . "lua") ("no/such" . "clua") ("no.such" . "clua"))
              (subseq (reverse asked) 0 4))
