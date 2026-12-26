@@ -35,6 +35,10 @@
 (defmethod tk:escape-char ((env environment)) (int-par +escape-char-code+))
 (defmethod tk:every-eof ((env environment)) (equiv +every-eof-loc+))
 
+(defmethod tk:every-eof-started ((env environment) tokens)
+  (when (> (int-par +tracing-macros-code+) 1)
+    (trace-token-list tokens +token-every-eof-text+)))
+
 (defmethod tk:file-ended ((env environment) kind)
   (declare (ignore kind))
   (when (zerop (int-par +suppress-outer-error-code+))
@@ -60,6 +64,7 @@
     (:four-hex-digits (error-with "^^^^ needs four hex digits"))
     (:four-hex-digits-end-of-input (error-with "^^^^ needs four hex digits, end of input"))
     (:input-stack-full (overflow "input stack size" (first arguments)))
+    (:param-stack-full (overflow "parameter stack size" (first arguments)))
     (:interwoven-alignment-preambles
      (fatal-error "(interwoven alignment preambles are not allowed)"))))
 
@@ -359,12 +364,10 @@ callers act on from the current token list to BUFFER, and return their number."
       (trace-token-list tokens type))))
 
 (defun back-list (tokens)
-  (when (plusp (length tokens))
-    (tk:push-token-list in tokens +token-backed-up+)))
+  (tk:push-token-list in tokens +token-backed-up+))
 
 (defun ins-list (tokens)
-  (when (plusp (length tokens))
-    (tk:push-token-list in tokens +token-inserted+)))
+  (tk:push-token-list in tokens +token-inserted+))
 
 (defun token-vector (&rest tokens)
   (make-array (length tokens) :element-type '(unsigned-byte 32) :initial-contents tokens))

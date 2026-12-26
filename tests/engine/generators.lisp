@@ -323,7 +323,8 @@ and the right operand of a product or quotient is an integer subexpression."
 
 (defun render-group (statement)
   (append (loop for tree in statement append (render-group-tree tree 0))
-          (list "\\message{\\v:\\the\\count1:\\the\\catcode`\\!}")))
+          (list "\\message{\\v:\\the\\count1:\\the\\catcode`\\!}"
+                "\\directlua{texio.write_nl('stk='..status.max_in_stack)}")))
 
 ;;; Token list operations.
 

@@ -381,6 +381,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
 
 (defun lua-string-start ()
   "lua_string_start: a new input level that reads what Lua has printed so far."
+  (check-file-levels)
   (let* ((source (make-lua-source (nreverse write-spindle)))
          (level (tk:push-file in source :kind :lua :name 21 :eager nil)))
     (setf write-spindle '()

@@ -94,7 +94,7 @@ is the first line of the terminal, which LuaTeX still has as its current input."
                    (pr:make-token-context :type (tk:level-token-type level)
                                           :cs (if (integerp name) name 0)
                                           :tokens (tk:level-tokens level)
-                                          :start 0
+                                          :start (tk:level-start level)
                                           :loc (tk:level-loc level)
                                           :end (tk:level-tend level))))
              levels))
@@ -162,8 +162,8 @@ print_node_mem_stats does, so it reaches the terminal and leaves both at the sta
     (write-sequence
      (string-octets
       (format nil " ~Di,~Dn,~Dp,~Db,~Ds stack positions out of 10000i,1000n,20000p,200000b,200000s~%"
-              (1- (tk::input-max-depth in)) max-nest (tk::input-max-params in)
-              (1+ (tk::input-max-buffer in)) (+ 6 (tb:max-save-stack eqtb))))
+              (max 0 (1- (tk:input-max-depth in))) max-nest (tk:input-max-params in)
+              (1+ (tk:input-max-buffer in)) (+ 6 (tb:max-save-stack eqtb))))
      log)))
 
 (defun back-error ()

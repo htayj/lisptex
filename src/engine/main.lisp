@@ -60,8 +60,7 @@
   (tb:eq-word-define eqtb (+ +int-base+ +no-local-dirs-code+) 0))
 
 (defmethod host-reinsert-token ((host environment) token more-p)
-  (declare (ignore more-p))
-  (tk:back-input in token))
+  (tk:reinsert-token in token more-p))
 
 (defun align-error ()
   (cond ((> (abs (tk:input-align-state in)) 2)
