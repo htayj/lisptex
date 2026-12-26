@@ -42,3 +42,64 @@
     (true (search "> 0." terminal))
     (true (search "**main.tex" log))
     (true (search "l.3 \\showthe\\count1" log))))
+
+(define-test node-warnings-print-direct-numbers
+  :parent in-process
+  (multiple-value-bind (code terminal log)
+      (run-source
+       (program
+        '("\\directlua{"
+          "  local n = node.new('glyph')"
+          "  local dn = node.direct.todirect(n)"
+          "  node.set_attribute(n, 1, 10)"
+          "  local u = node.new('whatsit', 'user_defined')"
+          "  u.type = string.byte('a')"
+          "  u.value = n.attr"
+          "  node.flush_node(u)"
+          "  local r = node.unset_attribute(n, 1)"
+          "  node.set_attribute(n, 2, 20)"
+          "  local g = node.new('glyph')"
+          "  g.char = 97"
+          "  local dg = node.direct.todirect(g)"
+          "  node.set_attribute(g, 1, 5)"
+          "  node.flush_node(g)"
+          "  node.set_attribute(g, 2, 9)"
+          "  local rg = node.unset_attribute(g, 1)"
+          "  local cg = node.copy(g)"
+          "  local k = node.new('kern')"
+          "  local dk = node.direct.todirect(k)"
+          "  node.flush_node(k)"
+          "  local ck = node.copy(k)"
+          "  node.flush_node(cg)"
+          "  node.flush_node(ck)"
+          "  texio.write_nl('IDS ' .. dn .. ' ' .. dg .. ' ' .. dk .. ' ' .. tostring(r) .. ' ' .. tostring(rg) .. ' END')"
+          "}")))
+    (is = 0 code)
+    (false (search "#<" terminal))
+    (false (search "#<" log))
+    (let* ((start (search "IDS " terminal))
+           (end (and start (position #\Newline terminal :start start)))
+           (parts (and start (uiop:split-string (subseq terminal start end) :separator '(#\Space)))))
+      (true (>= (length parts) 7))
+      (destructuring-bind (tag dn dg dk r rg &rest rest) parts
+        (declare (ignore tag rest))
+        (is equal "nil" r)
+        (is equal "nil" rg)
+        (dolist (expected (list (format nil "warning  (nodes): node ~A has an attribute list that is free already, case 2" dn)
+                                (format nil "warning  (nodes): node ~A has an attribute list that is free already, case 1" dn)
+                                (format nil "warning  (nodes): attempt to copy free glyph (a) node ~A, ignored" dg)
+                                (format nil "warning  (nodes): attempt to copy free kern node ~A, ignored" dk)))
+          (true (search expected terminal) expected)
+          (true (search expected log) expected))))))
+
+(define-test status-node-mem-usage-resets-between-runs
+  :parent in-process
+  (dotimes (i 2)
+    (multiple-value-bind (code terminal)
+        (run-source
+         (program
+          '("\\directlua{texio.write_nl('USAGE=' .. status.node_mem_usage)}"
+            "\\directlua{local k = node.new('kern') texio.write_nl('AFTER=' .. status.node_mem_usage)}")))
+      (is = 0 code)
+      (true (search "USAGE=1 dir" terminal))
+      (true (search "AFTER=1 dir, 1 kern" terminal)))))
