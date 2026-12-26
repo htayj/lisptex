@@ -57,8 +57,8 @@
 
 (defun render-plain (sections atoms &key (tracing 6) (params 3))
   "One atom in PARAMS sets a parameter first; one program in TRACING shows the pages it ships."
-  (let* ((count (min (floor (length atoms) params) (1- (length atoms))))
-         (first (first atoms)))
+  (let ((count (min (floor (length atoms) params) (1- (length atoms))))
+        (first (first atoms)))
     (plain-program
      (append (list (plain-geometry first))
              (and (zerop (mod (second first) tracing))

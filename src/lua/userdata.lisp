@@ -19,9 +19,9 @@
 
 (defun lua-register-metatable (state type-name &key methods metamethods finalizer)
   (declare (type lua-state state))
-  (let* ((l (%state-ptr state))
-         (core (lua-state-core state))
-         (mt-name (%normalize-mt-name type-name)))
+  (let ((l (%state-ptr state))
+        (core (lua-state-core state))
+        (mt-name (%normalize-mt-name type-name)))
     (with-lua-stack-guard (state 0)
       (%lual-newmetatable l mt-name)
       ;; Always install the safe handle-releasing __gc callback.

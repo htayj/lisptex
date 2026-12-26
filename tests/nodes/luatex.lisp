@@ -21,7 +21,7 @@
 
 (defun read-octet-text (path)
   (with-open-file (s path :external-format :latin-1)
-    (let* ((text (make-string (file-length s))))
+    (let ((text (make-string (file-length s))))
       (subseq text 0 (read-sequence text s)))))
 
 (defparameter *preamble* "\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6 \\newlinechar=-1

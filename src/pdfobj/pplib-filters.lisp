@@ -28,8 +28,8 @@ code of zlib's error."
                    (setf next-in source avail-in (length data))
                    (loop
                      (setf next-out target avail-out room)
-                     (let* ((code (%inflate stream +z-no-flush+))
-                            (count (- room avail-out)))
+                     (let ((code (%inflate stream +z-no-flush+))
+                           (count (- room avail-out)))
                        (declare (type fixnum count))
                        (buf-ensure out count)
                        (loop with octets = (byte-buffer-data out)
@@ -180,9 +180,9 @@ code of zlib's error."
           for kind = (aref data start)
           do (when (> kind 4) (return (values (buf-to-octets out) (filter-error "predictor"))))
              (dotimes (i count)
-               (let* ((left (if (>= i pixel-size) (aref row (- i pixel-size)) 0))
-                      (above (aref up i))
-                      (corner (if (>= i pixel-size) (aref up (- i pixel-size)) 0)))
+               (let ((left (if (>= i pixel-size) (aref row (- i pixel-size)) 0))
+                     (above (aref up i))
+                     (corner (if (>= i pixel-size) (aref up (- i pixel-size)) 0)))
                  (setf (aref row i)
                        (logand 255 (+ (aref data (+ start 1 i))
                                       (case kind

@@ -70,8 +70,8 @@
 
 (defun ttc-read-offset (sfont ttc-idx)
   (declare (type sfnt-font sfont) (type fixnum ttc-idx))
-  (let* ((buf (sfnt-font-buffer sfont))
-         (num-dirs (ttc-count sfont)))
+  (let ((buf (sfnt-font-buffer sfont))
+        (num-dirs (ttc-count sfont)))
     (when (or (< ttc-idx 0) (>= ttc-idx num-dirs))
       (error 'sfnt-parse-error
              :message (format nil "Invalid TTC index ~D (num_dirs=~D)" ttc-idx num-dirs)))
@@ -128,9 +128,9 @@
       (error 'sfnt-missing-table :message (format nil "~A table not found" tag)))
     (if (sfnt-table-data tab)
         (sfnt-table-data tab)
-        (let* ((off (sfnt-table-offset tab))
-               (len (sfnt-table-length tab))
-               (buf (sfnt-font-buffer sfont)))
+        (let ((off (sfnt-table-offset tab))
+              (len (sfnt-table-length tab))
+              (buf (sfnt-font-buffer sfont)))
           (when (> (+ off len) (length buf))
             (error 'sfnt-parse-error
                    :message (format nil "SFNT table '~A' extends beyond EOF" tag)))
@@ -140,9 +140,9 @@
 
 (defun sfnt-set-table (sfont tag data)
   (declare (type sfnt-font sfont) (type string tag) (type octet-vector data))
-  (let* ((checksum (sfnt-calc-checksum data))
-         (len (length data))
-         (tab (sfnt-find-table sfont tag)))
+  (let ((checksum (sfnt-calc-checksum data))
+        (len (length data))
+        (tab (sfnt-find-table sfont tag)))
     (if tab
         (setf (sfnt-table-checksum tab) checksum
               (sfnt-table-offset tab) 0
@@ -222,13 +222,13 @@
 
 (defun sfnt-calc-head-checksum-adjustment (font-bytes)
   (declare (type octet-vector font-bytes))
-  (let* ((sfont (sfnt-open font-bytes)))
+  (let ((sfont (sfnt-open font-bytes)))
     (sfnt-read-table-directory sfont 0)
-    (let* ((head (sfnt-find-table sfont "head")))
+    (let ((head (sfnt-find-table sfont "head")))
       (unless head
         (error 'sfnt-parse-error :message "No 'head' table in SFNT"))
-      (let* ((copy (copy-seq font-bytes))
-             (adj-off (+ (sfnt-table-offset head) 8)))
+      (let ((copy (copy-seq font-bytes))
+            (adj-off (+ (sfnt-table-offset head) 8)))
         (put-be-u32 copy adj-off 0)
         (logand (- #xB1B0AFBA (sfnt-calc-checksum copy)) #xFFFFFFFF)))))
 

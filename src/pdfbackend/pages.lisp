@@ -39,14 +39,14 @@
 (defun write-page (backend shipper)
   "The page dictionary and the arrays of annotations and beads it refers to."
   (with-backend (document resources last-page last-stream page-group) backend
-    (let* ((parent (append-page document (page-lists backend) last-page
-                                (page-list-of (backend-host backend)
-                                              (shipper-total-pages shipper))))
-           (annotations (append (resource-list resources :annotation)
-                                (resource-list resources :link)))
-           (beads (resource-list resources :bead))
-           (annotations-number 0)
-           (beads-number 0))
+    (let ((parent (append-page document (page-lists backend) last-page
+                               (page-list-of (backend-host backend)
+                                             (shipper-total-pages shipper))))
+          (annotations (append (resource-list resources :annotation)
+                               (resource-list resources :link)))
+          (beads (resource-list resources :bead))
+          (annotations-number 0)
+          (beads-number 0))
       (with-object (document last-page)
         (with-dictionary (document)
           (add-entries document "Type" :name "Page" "Contents" :reference last-stream

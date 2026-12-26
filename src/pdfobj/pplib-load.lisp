@@ -150,8 +150,8 @@ not files."
                        repeat count
                        do (when (> (+ at size) (length data))
                             (return-from load-stream-sections nil))
-                          (let* ((kind (if (zerop (first widths)) 1 (field (first widths))))
-                                 (offset (field (second widths))) (version (field (third widths))))
+                          (let ((kind (if (zerop (first widths)) 1 (field (first widths))))
+                                (offset (field (second widths))) (version (field (third widths))))
                             (setf section
                                   (case kind
                                     (0 nil)

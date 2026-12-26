@@ -623,9 +623,9 @@ different programs."
 
 (defun otf-math-fonts (atom)
   (destructuring-bind (i a b) atom
-    (let* ((file (first (pick *math-fonts* i)))
-           (size (pick #(10 10 12 9 11 14.4 8) a))
-           (text (pick *latin-fonts* b)))
+    (let ((file (first (pick *math-fonts* i)))
+          (size (pick #(10 10 12 9 11 14.4 8) a))
+          (text (pick *latin-fonts* b)))
       (list (format nil "\\font\\mt=\"[~A]:mode=base;script=math\" at ~Apt " file size)
             (format nil "\\font\\ms=\"[~A]:mode=base;script=math;ssty=1\" at ~,2Fpt " file (* 0.7 size))
             (format nil "\\font\\mss=\"[~A]:mode=base;script=math;ssty=2\" at ~,2Fpt " file (* 0.5 size))

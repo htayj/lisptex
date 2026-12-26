@@ -93,7 +93,7 @@ out:close()
           (display box))))
 
 (p:define-test parameter-glue-and-leaders-from-tex
-  (let* ((rule (new-rule)) (leaders (new-glue (spec 0 65536 2 0 0) 101)))
+  (let ((rule (new-rule)) (leaders (new-glue (spec 0 65536 2 0 0) 101)))
     (setf (glue-leader leaders) rule (rule-width rule) 65536)
     (let ((box (new-null-box 1)))
       (setf (box-width box) 655360 (box-glue-set box) 10f0 (box-glue-sign box) 1
@@ -261,7 +261,7 @@ out:close()
     (p:is string= before (node-usage-string))))
 
 (p:define-test list-links-and-discretionary-tails
-  (let* ((nodes (loop repeat 4 collect (new-kern 1))) (disc (new-disc 0)))
+  (let ((nodes (loop repeat 4 collect (new-kern 1))) (disc (new-disc 0)))
     (loop for (a b) on nodes when b do (setf (node-next a) b))
     (p:is eq (fourth nodes) (tail-of-list (first nodes)))
     (p:is eq (fourth nodes) (fix-node-list (first nodes)))

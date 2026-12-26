@@ -59,8 +59,8 @@
                            :size (trials "LISPTEX_SHIPOUT_TRIALS" "400")))))
 
 (p:define-test shipping-flushes-the-box
-  (let* ((packer (pack:make-packer :fonts (metrics)))
-         (before (node-usage-string)))
+  (let ((packer (pack:make-packer :fonts (metrics)))
+        (before (node-usage-string)))
     (loop repeat 100
           do (ship-one (first (realize packer (random-box 3))) 0 0))
     (p:is string= before (node-usage-string))))

@@ -106,8 +106,8 @@
                (set-var "max_print_line" mpl)
                (set-var "error_line" err)
                (set-var "half_error_line" half)))
-           (let* ((ascii (make-string (+ 65 (mod (* p4 13) 140)) :initial-element #\a))
-                  (utf8 (apply #'concatenate 'string (make-list (+ 20 (mod p1 25)) :initial-element "é∀x"))))
+           (let ((ascii (make-string (+ 65 (mod (* p4 13) 140)) :initial-element #\a))
+                 (utf8 (apply #'concatenate 'string (make-list (+ 20 (mod p1 25)) :initial-element "é∀x"))))
              (setf source
                    (program
                     (list
@@ -125,10 +125,10 @@
                (set-var "max_print_line" mpl)
                (set-var "error_line" err)
                (set-var "half_error_line" half)))
-           (let* ((left (make-string (+ 25 (mod (* p4 11) 120)) :initial-element #\L))
-                  (right (make-string (+ 25 (mod (* p1 17) 120)) :initial-element #\R))
-                  (mid (if (evenp p2) "é∀" "xy"))
-                  (runaway (make-string (+ 60 (mod (* p3 19) 240)) :initial-element #\q)))
+           (let ((left (make-string (+ 25 (mod (* p4 11) 120)) :initial-element #\L))
+                 (right (make-string (+ 25 (mod (* p1 17) 120)) :initial-element #\R))
+                 (mid (if (evenp p2) "é∀" "xy"))
+                 (runaway (make-string (+ 60 (mod (* p3 19) 240)) :initial-element #\q)))
              (setf source
                    (program
                     (list

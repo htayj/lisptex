@@ -84,10 +84,10 @@
   (is equal '("<PROGRAM>: Bad value (-5) in environment or texmf.cnf for max_print_line, keeping 79.")
       (normalize (lines-text '("/nix/store/abc/bin/luatex: Bad value (-5) in environment or texmf.cnf for max_print_line, keeping 79."))
                  :transcript t))
-  (let* ((nodes-line (concatenate 'string "   2 hlist, 1 vlist, 3 rule, 4 glue, 5 kern, 6 penalty, "
-                                  "10 glyph, 5 attribute, 12 glue_spec, 5 attribute_list nodes"))
-         (avail-line (concatenate 'string "   avail lists: 2:5,3:1,4:2,5:1,7:3,9:2,10:1,"
-                                  "11:4,12:8,13:2,14:1,15:9,16:3,17:2,18:1,19:4,20:2")))
+  (let ((nodes-line (concatenate 'string "   2 hlist, 1 vlist, 3 rule, 4 glue, 5 kern, 6 penalty, "
+                                 "10 glyph, 5 attribute, 12 glue_spec, 5 attribute_list nodes"))
+        (avail-line (concatenate 'string "   avail lists: 2:5,3:1,4:2,5:1,7:3,9:2,10:1,"
+                                 "11:4,12:8,13:2,14:1,15:9,16:3,17:2,18:1,19:4,20:2")))
     (dolist (width '(60 79 200))
       (let ((wrapped-stats
               (concatenate 'string

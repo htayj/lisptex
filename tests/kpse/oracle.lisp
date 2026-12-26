@@ -236,11 +236,11 @@
                                    root
                                    (if (vfs-scenario-recursive-p sc) "//" ""))
                            path-elts))
-            (let* ((texinputs (format nil "~{~A~^:~}" (nreverse path-elts)))
-                   (texmfdbs (if db-elts
-                                 (format nil "~{~A~^:~}" (nreverse db-elts))
-                                 "/nonesuch"))
-                   (casefold-val (if (vfs-scenario-casefold-p sc) "1" "0")))
+            (let ((texinputs (format nil "~{~A~^:~}" (nreverse path-elts)))
+                  (texmfdbs (if db-elts
+                                (format nil "~{~A~^:~}" (nreverse db-elts))
+                                "/nonesuch"))
+                  (casefold-val (if (vfs-scenario-casefold-p sc) "1" "0")))
               (write-string-to-file
                (format nil "~A/texmf.cnf" cnf-dir)
                (format nil "TEXINPUTS = ~A~%TEXMFDBS = ~A~%texmf_casefold_search = ~A~%try_std_extension_first = t~%"

@@ -184,9 +184,9 @@ With EAGER, as for \\input, the first line is read at once under the current \\e
   "Begin a macro body whose out_param tokens select from PARAMETERS, a sequence of token lists.
 NAME, the control sequence being expanded, becomes the name of the level."
   (declare (type input in))
-  (let* ((param-start (input-param-count in))
-         (level (push-token-list in tokens +token-type-macro+ :start start :end end))
-         (count (length parameters)))
+  (let ((param-start (input-param-count in))
+        (level (push-token-list in tokens +token-type-macro+ :start start :end end))
+        (count (length parameters)))
     (setf (level-param-start level) param-start
           (level-name level) name)
     (when (plusp count)

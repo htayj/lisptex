@@ -351,8 +351,8 @@
                (type octet-vector out prev curr))
       (loop for in-pos of-type fixnum from 0 below total by stride
             while (< in-pos total)
-            do (let* ((filter (aref data in-pos))
-                      (avail (min row-bytes (- total in-pos 1))))
+            do (let ((filter (aref data in-pos))
+                     (avail (min row-bytes (- total in-pos 1))))
                  (declare (type octet filter)
                           (type fixnum avail))
                  (dotimes (i avail)
@@ -419,16 +419,16 @@
          (data (pdf-stream-data stream)))
     (unless filter-obj
       (return-from decode-pdf-stream data))
-    (let* ((filters (cond
-                      ((pdf-name-p filter-obj) (list (pdf-name-value filter-obj)))
-                      ((pdf-array-p filter-obj)
-                       (loop for el across (pdf-array-elements filter-obj)
-                             when (pdf-name-p el) collect (pdf-name-value el)))
-                      (t nil)))
-           (parms-list (cond
-                         ((pdf-dict-p parms-obj) (list parms-obj))
-                         ((pdf-array-p parms-obj) (coerce (pdf-array-elements parms-obj) 'list))
-                         (t nil))))
+    (let ((filters (cond
+                     ((pdf-name-p filter-obj) (list (pdf-name-value filter-obj)))
+                     ((pdf-array-p filter-obj)
+                      (loop for el across (pdf-array-elements filter-obj)
+                            when (pdf-name-p el) collect (pdf-name-value el)))
+                     (t nil)))
+          (parms-list (cond
+                        ((pdf-dict-p parms-obj) (list parms-obj))
+                        ((pdf-array-p parms-obj) (coerce (pdf-array-elements parms-obj) 'list))
+                        (t nil))))
       (loop for fname in filters
             for i from 0
             for p = (nth i parms-list)
@@ -591,7 +591,7 @@
                 val)))))))
 
 (defun parse-xref-stream-at (doc offset visited)
-  (let* ((stm (parse-indirect-object-at doc offset :decode-stream t)))
+  (let ((stm (parse-indirect-object-at doc offset :decode-stream t)))
     (unless (pdf-stream-p stm)
       (error 'pdf-parse-error :position offset :message "Expected XRef stream object"))
     (let* ((dict (pdf-stream-dict stm))
@@ -622,10 +622,10 @@
             (dotimes (i count)
               (when (> (+ pos entry-size) dlen)
                 (return))
-              (let* ((objnum (+ first-num i))
-                     (type (if (zerop w1) 1 (read-be-uint data pos w1)))
-                     (f2 (read-be-uint data (+ pos w1) w2))
-                     (f3 (read-be-uint data (+ pos w1 w2) w3)))
+              (let ((objnum (+ first-num i))
+                    (type (if (zerop w1) 1 (read-be-uint data pos w1)))
+                    (f2 (read-be-uint data (+ pos w1) w2))
+                    (f3 (read-be-uint data (+ pos w1 w2) w3)))
                 (incf pos entry-size)
                 (unless (gethash objnum xref)
                   (setf (gethash objnum xref)
@@ -827,10 +827,10 @@
                  (string (string-to-octets octets)))))
     (multiple-value-bind (maj min header-pos) (find-pdf-header bytes)
       (declare (ignore header-pos))
-      (let* ((doc (%make-parsed-pdf :bytes bytes
-                                    :major-version maj
-                                    :minor-version min))
-             (startxref (find-startxref-offset bytes)))
+      (let ((doc (%make-parsed-pdf :bytes bytes
+                                   :major-version maj
+                                   :minor-version min))
+            (startxref (find-startxref-offset bytes)))
         (if startxref
             (handler-case
                 (let ((trailer (parse-xref-at doc startxref nil)))

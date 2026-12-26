@@ -36,7 +36,7 @@
 (defun install-image (backend image)
   "Give IMAGE, an image of lisptex-pdfimage, an object and return its number."
   (with-backend (document images) backend
-    (let* ((context (images-context backend)) (dictionary (image:image-dict-of image)))
+    (let ((context (images-context backend)) (dictionary (image:image-dict-of image)))
       (image:scan-image context image)
       (when (zerop (image:image-dict-objnum dictionary))
         (let ((index (incf (image:image-context-ximage-count context))))

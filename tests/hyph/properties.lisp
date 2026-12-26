@@ -118,9 +118,9 @@ into the automaton of that load. MATCHED is what has been read of a pattern, bac
 
 (defun naive-hyphenate (levels batches effective-cps lhmin rhmin hmin &key (uc-hyph t) first-is-uc)
   "Break positions from what the function LEVELS makes of BATCHES and a word between full stops."
-  (let* ((lh (normalize-hyphen-min lhmin))
-         (rh (normalize-hyphen-min rhmin))
-         (n (length effective-cps)))
+  (let ((lh (normalize-hyphen-min lhmin))
+        (rh (normalize-hyphen-min rhmin))
+        (n (length effective-cps)))
     (if (or (and (not uc-hyph) first-is-uc)
             (< n (+ lh rh))
             (and (> hmin 0) (< n hmin)))

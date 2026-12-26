@@ -26,8 +26,8 @@
 
 (defun tree-file-names (limit)
   "Names of files below the tex directories of the main TeX Live tree, a fixed sample of LIMIT."
-  (let* ((root (first (program-lines "kpsewhich" "-var-value" "TEXMFDIST")))
-         (names '()))
+  (let ((root (first (program-lines "kpsewhich" "-var-value" "TEXMFDIST")))
+        (names '()))
     (when root
       (dolist (directory '("tex/plain/base/" "tex/generic/iftex/" "tex/latex/base/"
                            "tex/plain/etex/" "tex/generic/babel/" "tex/latex/tools/"))

@@ -21,9 +21,9 @@
   (loop with i = 0
         for kind = (aref octets (1+ i))
         until (= kind 3)
-        collect (let* ((length (loop for k below 4
-                                     sum (ash (aref octets (+ i 2 k)) (* 8 k))))
-                       (start (+ i 6)))
+        collect (let ((length (loop for k below 4
+                                    sum (ash (aref octets (+ i 2 k)) (* 8 k))))
+                      (start (+ i 6)))
                   (setf i (+ start length))
                   (cons kind (subseq octets start i)))))
 

@@ -73,9 +73,9 @@
           (dotimes (idx num-fields)
             (when (> (+ p 12) end)
               (return))
-            (let* ((tag (read-exif-int bytes p 2 big-endian-p))
-                   (ftype (read-exif-int bytes (+ p 2) 2 big-endian-p))
-                   (val-off (+ p 8)))
+            (let ((tag (read-exif-int bytes p 2 big-endian-p))
+                  (ftype (read-exif-int bytes (+ p 2) 2 big-endian-p))
+                  (val-off (+ p 8)))
               (case ftype
                 ((1 7) (setf val (aref bytes val-off)))
                 ((3 8) (setf val (read-exif-int bytes val-off 2 big-endian-p)))

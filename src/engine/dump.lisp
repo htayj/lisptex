@@ -200,8 +200,8 @@ are constant or count up over long stretches."
       (let ((start 0) (last 0))
         (declare (type dump-index start) (type fixnum last))
         (loop while (< start length)
-              do (let* ((step (- (the fixnum (aref vector start)) last))
-                        (end start))
+              do (let ((step (- (the fixnum (aref vector start)) last))
+                       (end start))
                    (declare (type fixnum step) (type dump-index end))
                    (loop while (and (< end length)
                                     (= step (- (the fixnum (aref vector end)) last)))
@@ -613,8 +613,8 @@ and the second value is its number if it is shared."
          (#.+tag-external+ (svref (dr-externals reader) (read-unsigned reader)))
          (#.+tag-shared+ (read-object reader (reserve-id reader)))
          (#.+tag-symbol+
-          (let* ((package (read-text reader))
-                 (name (read-text reader)))
+          (let ((package (read-text reader))
+                (name (read-text reader)))
             (register-object reader id
                              (if (string= package "")
                                  (make-symbol name)
@@ -757,10 +757,10 @@ the hash table with their octets, and the octets of the format."
     (pr:succumb printer))
   (run-callback "pre_dump" '() "")
   (sync-lc-codes)
-  (let* ((ident (format nil " (format=~A ~D.~D.~D)" job-name (int-par +year-code+)
-                        (int-par +month-code+) (int-par +day-code+)))
-         (name (concatenate 'string job-name ".fmt"))
-         (stream nil))
+  (let ((ident (format nil " (format=~A ~D.~D.~D)" job-name (int-par +year-code+)
+                       (int-par +month-code+) (int-par +day-code+)))
+        (name (concatenate 'string job-name ".fmt"))
+        (stream nil))
     (setf selector (if (= interaction +batch-mode+) +log-only+ +term-and-log+))
     (loop until (setf stream (open-output-stream name))
           do (setf name (pr:prompt-file-name printer "format file name" ".fmt"
@@ -896,8 +896,8 @@ line named the format; the run ends here if no format can be loaded."
     (cond
       ((and ini (not named)) 0)
       (t
-       (let* ((default (format-file-name (or (job-format job) "lisptex")))
-              (path (and named (find-format-file (format-file-name named)))))
+       (let ((default (format-file-name (or (job-format job) "lisptex")))
+             (path (and named (find-format-file (format-file-name named)))))
          (when (and named (not path))
            (pr:tprint printer
                       (format nil "Sorry, I can't find the format `~A'; will try `~A'.~%"

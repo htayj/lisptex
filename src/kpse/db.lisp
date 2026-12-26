@@ -45,12 +45,12 @@
 (defun parse-ls-r-into-qtable (stream top-dir qtable)
   (declare (type string top-dir)
            (type hash-table qtable))
-  (let* ((clean-top (if (and (plusp (length top-dir))
-                             (dir-sep-p (char top-dir (1- (length top-dir)))))
-                        top-dir
-                        (concatenate 'string top-dir "/")))
-         (cur-dir nil)
-         (file-count 0))
+  (let ((clean-top (if (and (plusp (length top-dir))
+                            (dir-sep-p (char top-dir (1- (length top-dir)))))
+                       top-dir
+                       (concatenate 'string top-dir "/")))
+        (cur-dir nil)
+        (file-count 0))
     (declare (type fixnum file-count))
     (map-kpse-lines
      (lambda (line)
@@ -175,8 +175,8 @@
          (db-dirs nil)
          (any-db-p nil))
     (dolist (db-file db-files)
-      (let* ((os-file (os-path-for-kpse kpse db-file))
-             (top-dir (subseq db-file 0 (- (length db-file) 4))))
+      (let ((os-file (os-path-for-kpse kpse db-file))
+            (top-dir (subseq db-file 0 (- (length db-file) 4))))
         (handler-case
             (with-open-file (in os-file
                                 :direction :input

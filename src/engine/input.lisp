@@ -491,10 +491,10 @@ callers act on from the current token list to BUFFER, and return their number."
 
 (defun find-input-file (name)
   "The name LuaTeX would report for the input file NAME, or NIL when there is none."
-  (let* ((candidates (if (and (>= (length name) 4)
-                              (string= ".tex" name :start2 (- (length name) 4)))
-                         (list name (concatenate 'string name ".tex"))
-                         (list (concatenate 'string name ".tex") name))))
+  (let ((candidates (if (and (>= (length name) 4)
+                             (string= ".tex" name :start2 (- (length name) 4)))
+                        (list name (concatenate 'string name ".tex"))
+                        (list (concatenate 'string name ".tex") name))))
     (dolist (candidate candidates)
       (let ((path (native-path candidate)))
         (when (and (plusp (length candidate))

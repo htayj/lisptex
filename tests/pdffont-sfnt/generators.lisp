@@ -92,7 +92,7 @@
 
 (defun build-simple-glyf-record (llx lly urx ury)
   "Build a minimal valid 1-contour, 4-point TrueType simple glyph."
-  (let* ((buf (make-octet-vector 34)))
+  (let ((buf (make-octet-vector 34)))
     (setf (aref buf 0) 0 (aref buf 1) 1)
     (labels ((put16 (pos val)
                (let ((v (logand val #xFFFF)))
@@ -182,55 +182,55 @@
                          (h (ash off -1)))
                      (setf (aref loca lp) (ldb (byte 8 8) h)
                            (aref loca (+ lp 1)) (ldb (byte 8 0) h)))))
-      (let* ((head (tt-pack-head
-                    (make-tt-head :version #x00010000
-                                  :font-revision #x00010000
-                                  :checksum-adjustment 0
-                                  :magic-number #x5F0F3CF5
-                                  :flags 0
-                                  :units-per-em upem
-                                  :x-min -100 :y-min -200 :x-max 1000 :y-max 800
-                                  :lowest-rec-ppem 8
-                                  :font-direction-hint 2
-                                  :index-to-loc-format (if long-loca-p 1 0)
-                                  :glyph-data-format 0)))
-             (hhea (tt-pack-hhea
-                    (make-tt-hhea :version #x00010000
-                                  :ascender 800 :descender -200 :line-gap 0
-                                  :advance-width-max 1000
-                                  :caret-slope-rise 1
-                                  :number-of-hmetrics num-glyphs)))
-             (maxp (tt-pack-maxp
-                    (make-tt-maxp :version #x00010000
-                                  :num-glyphs num-glyphs
-                                  :max-points 16 :max-contours 4
-                                  :max-component-points 32 :max-component-contours 8
-                                  :max-zones 2 :max-component-elements 4 :max-component-depth 4)))
-             (os2 (let ((b (make-octet-vector 86)))
-                    (setf (aref b 0) 0 (aref b 1) 1
-                          (aref b 4) (ldb (byte 8 8) weight-class)
-                          (aref b 5) (ldb (byte 8 0) weight-class)
-                          (aref b 68) (ldb (byte 8 8) 800) (aref b 69) (ldb (byte 8 0) 800)
-                          (aref b 70) (ldb (byte 8 8) (logand -200 #xFFFF))
-                          (aref b 71) (ldb (byte 8 0) (logand -200 #xFFFF)))
+      (let ((head (tt-pack-head
+                   (make-tt-head :version #x00010000
+                                 :font-revision #x00010000
+                                 :checksum-adjustment 0
+                                 :magic-number #x5F0F3CF5
+                                 :flags 0
+                                 :units-per-em upem
+                                 :x-min -100 :y-min -200 :x-max 1000 :y-max 800
+                                 :lowest-rec-ppem 8
+                                 :font-direction-hint 2
+                                 :index-to-loc-format (if long-loca-p 1 0)
+                                 :glyph-data-format 0)))
+            (hhea (tt-pack-hhea
+                   (make-tt-hhea :version #x00010000
+                                 :ascender 800 :descender -200 :line-gap 0
+                                 :advance-width-max 1000
+                                 :caret-slope-rise 1
+                                 :number-of-hmetrics num-glyphs)))
+            (maxp (tt-pack-maxp
+                   (make-tt-maxp :version #x00010000
+                                 :num-glyphs num-glyphs
+                                 :max-points 16 :max-contours 4
+                                 :max-component-points 32 :max-component-contours 8
+                                 :max-zones 2 :max-component-elements 4 :max-component-depth 4)))
+            (os2 (let ((b (make-octet-vector 86)))
+                   (setf (aref b 0) 0 (aref b 1) 1
+                         (aref b 4) (ldb (byte 8 8) weight-class)
+                         (aref b 5) (ldb (byte 8 0) weight-class)
+                         (aref b 68) (ldb (byte 8 8) 800) (aref b 69) (ldb (byte 8 0) 800)
+                         (aref b 70) (ldb (byte 8 8) (logand -200 #xFFFF))
+                         (aref b 71) (ldb (byte 8 0) (logand -200 #xFFFF)))
+                   b))
+            (name (let* ((nlen (length ps-name))
+                         (b (make-octet-vector (+ 6 12 nlen))))
+                    (setf (aref b 0) 0 (aref b 1) 0
+                          (aref b 2) 0 (aref b 3) 1
+                          (aref b 4) 0 (aref b 5) 18
+                          (aref b 6) 0 (aref b 7) 1
+                          (aref b 8) 0 (aref b 9) 0
+                          (aref b 10) 0 (aref b 11) 0
+                          (aref b 12) 0 (aref b 13) 6
+                          (aref b 14) (ldb (byte 8 8) nlen) (aref b 15) (ldb (byte 8 0) nlen)
+                          (aref b 16) 0 (aref b 17) 0)
+                    (loop for i from 0 below nlen
+                          do (setf (aref b (+ 18 i)) (char-code (char ps-name i))))
                     b))
-             (name (let* ((nlen (length ps-name))
-                          (b (make-octet-vector (+ 6 12 nlen))))
-                     (setf (aref b 0) 0 (aref b 1) 0
-                           (aref b 2) 0 (aref b 3) 1
-                           (aref b 4) 0 (aref b 5) 18
-                           (aref b 6) 0 (aref b 7) 1
-                           (aref b 8) 0 (aref b 9) 0
-                           (aref b 10) 0 (aref b 11) 0
-                           (aref b 12) 0 (aref b 13) 6
-                           (aref b 14) (ldb (byte 8 8) nlen) (aref b 15) (ldb (byte 8 0) nlen)
-                           (aref b 16) 0 (aref b 17) 0)
-                     (loop for i from 0 below nlen
-                           do (setf (aref b (+ 18 i)) (char-code (char ps-name i))))
-                     b))
-             (post (let ((b (make-octet-vector 32)))
-                     (setf (aref b 0) 0 (aref b 1) 3 (aref b 2) 0 (aref b 3) 0)
-                     b)))
+            (post (let ((b (make-octet-vector 32)))
+                    (setf (aref b 0) 0 (aref b 1) 3 (aref b 2) 0 (aref b 3) 0)
+                    b)))
         (sfnt-build-from-tables
          (list (cons "OS/2" os2)
                (cons "glyf" glyf)

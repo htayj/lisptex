@@ -99,10 +99,10 @@ records up to that place."
 (defun new-page-insert (builder class previous index)
   "Start the record of insertion class CLASS after PREVIOUS: note the size of its box and take
 the space of \\skip CLASS from the page."
-  (let* ((host (builder-host builder))
-         (register (let ((hook (builder-build-page-insert builder)))
-                     (if hook (funcall hook class index) class)))
-         (record (new-node +page-insert+ class)))
+  (let ((host (builder-host builder))
+        (register (let ((hook (builder-build-page-insert builder)))
+                    (if hook (funcall hook class index) class)))
+        (record (new-node +page-insert+ class)))
     (setf (node-next record) (node-next previous)
           (node-next previous) record)
     (ensure-vbox builder class)
@@ -185,8 +185,8 @@ the part that stays."
   "Account for the insertion node INSERTION, which is about to join the current page."
   (when (= (builder-contents builder) +empty+)
     (freeze-page-specs builder +inserts-only+))
-  (let* ((host (builder-host builder))
-         (class (node-subtype insertion)))
+  (let ((host (builder-host builder))
+        (class (node-subtype insertion)))
     (multiple-value-bind (previous record index) (find-page-insert builder class)
       (unless record
         (setf record (new-page-insert builder class previous index)))

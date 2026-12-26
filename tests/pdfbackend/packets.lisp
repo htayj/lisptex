@@ -373,9 +373,9 @@ end
       (or (loop for used = (read s nil :end) until (eq used :end) collect used) terminal)))))
 
 (p:define-test fonts-are-used-from-their-first-character-on
-  (let* ((fonts (list (virtual-font-lua "cmr10" 655360 '(2 3)
-                                        '(("{'char', 65}") ("{'slot', 2, 66}") ("{'slot', 0, 67}")
-                                          ("{'rule', 9000, 9000}") ("{'font', 1}"))))))
+  (let ((fonts (list (virtual-font-lua "cmr10" 655360 '(2 3)
+                                       '(("{'char', 65}") ("{'slot', 2, 66}") ("{'slot', 0, 67}")
+                                         ("{'rule', 9000, 9000}") ("{'font', 1}"))))))
     ;; Font 5 is virtual, its characters are those of font 6. The third character of font 7 is itself.
     (let ((steps '((:show 7 68) (:show 7 69) (:show 7 65) (:show 7 65) (:attributes 4 "/X 1")
                    (:show 7 66) (:show 5 65) (:number 1) (:show 1 65) (:show 7 67)

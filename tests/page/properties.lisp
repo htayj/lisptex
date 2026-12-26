@@ -82,9 +82,9 @@
 (defun conservation-failure (case)
   "NIL if every node made for CASE ends up in exactly one place: a page, an insertion box, the
 lists the builder keeps, or freed."
-  (let* ((made (make-hash-table :test 'eq))
-         (kept '())
-         (driver nil))
+  (let ((made (make-hash-table :test 'eq))
+        (kept '())
+        (driver nil))
     (labels ((keep (head) (setf kept (append (deep-nodes head) kept)))
              (take-register (number)
                (let ((box (box-register (driver-host driver) number)))

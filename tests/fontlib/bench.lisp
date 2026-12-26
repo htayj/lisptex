@@ -221,8 +221,8 @@ characters in the order of a hash table with a random seed."
     (restart-bench *bench*))
   (incf (bench-cases *bench*))
   (incf (bench-total *bench*))
-  (let* ((reference (reference-transcript source)) (dead (bench-dead *bench*))
-         (subject (subject-transcript source)))
+  (let ((reference (reference-transcript source)) (dead (bench-dead *bench*))
+        (subject (subject-transcript source)))
     (setf (bench-dead *bench*) (or dead (bench-dead *bench*)))
     (values (in-any-order reference) (in-any-order subject))))
 

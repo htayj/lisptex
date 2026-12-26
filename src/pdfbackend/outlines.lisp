@@ -52,7 +52,7 @@ USE-OBJECT the number of an object to take in its place. A nonzero COUNT announc
 (defun count-open-entries (document number)
   "open_subentries: make the count of the outline NUMBER, and of those below it, the number of
 visible entries under it."
-  (let* ((outline (outline-of document number)) (total 0))
+  (let ((outline (outline-of document number)) (total 0))
     (loop for child = (outline-first outline) then (outline-next (outline-of document child))
           until (zerop child)
           do (let ((below (count-open-entries document child)) (kid (outline-of document child)))

@@ -39,8 +39,8 @@ the diversion number N modulo DIVERSIONS."
                                 (backend::append-page document lists page (mod n diversions))
                                 page))))
     (backend::merge-page-lists lists 0 0)
-    (let* ((root (backend::write-page-tree document (reverse (gethash 0 lists)) (lambda ())))
-           (text (map 'string #'code-char (backend:document-octets document))))
+    (let ((root (backend::write-page-tree document (reverse (gethash 0 lists)) (lambda ())))
+          (text (map 'string #'code-char (backend:document-octets document))))
       (labels ((node (number)
                  (let ((start (search (format nil "~%~d 0 obj~%" number)
                                       (concatenate 'string (string #\Newline) text))))
@@ -80,8 +80,8 @@ the diversion number N modulo DIVERSIONS."
                  (values (backend::name-key name)) "~s" name)))
 
 (p:define-test large-name-trees-are-balanced
-  (let* ((document (backend:make-document))
-         (names (loop for n below 1100 collect (cons (format nil "n~4,'0d" n) (+ n 5000)))))
+  (let ((document (backend:make-document))
+        (names (loop for n below 1100 collect (cons (format nil "n~4,'0d" n) (+ n 5000)))))
     (backend::write-name-tree document names)
     (let ((text (map 'string #'code-char (backend:document-octets document))))
       (flet ((occurrences (part)

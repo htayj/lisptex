@@ -67,9 +67,9 @@
 
 (defun assign-target (eqtb target n flag stream)
   "Perform one assignment on EQTB and write the equivalent TeX."
-  (let* ((globalp (resolve-global eqtb flag))
-         (location (target-location target))
-         (scaled (* 3 n 32768)))
+  (let ((globalp (resolve-global eqtb flag))
+        (location (target-location target))
+        (scaled (* 3 n 32768)))
     (when flag (write-string "\\global" stream))
     (when (eq (target-kind target) :macro)
       (write-string "\\def" stream))

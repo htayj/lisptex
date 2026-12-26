@@ -253,8 +253,8 @@
 (defun lua-late-call (data name node referenced)
   "luacall: the text of a \\latelua node, or the function or string it refers to."
   (with-lua-call ()
-    (let* ((state lua-state)
-           (octets nil))
+    (let ((state lua-state)
+          (octets nil))
       (cond
         (referenced
          (lua:lua-push-raw-ref state data)

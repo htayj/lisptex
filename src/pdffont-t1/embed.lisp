@@ -246,8 +246,8 @@ visited too when they sort after the current name, as in LuaTeX's tree traversal
     (put-tail t1 (t1-subrs-end t1))))
 
 (defun put-glyphs (t1 wide)
-  (let* ((glyphs (t1-glyphs t1))
-         (notdef (and wide (gethash +notdef+ (t1-glyphs-by-name t1)))))
+  (let ((glyphs (t1-glyphs t1))
+        (notdef (and wide (gethash +notdef+ (t1-glyphs-by-name t1)))))
     (put-counted-line t1 (t1-glyphs-start t1) (t1-glyphs-size-position t1)
                       (if wide (1+ (length glyphs)) (count-if #'cs-used-p glyphs)))
     (loop for entry across glyphs

@@ -202,9 +202,9 @@ the new \\prevdepth or NIL."
 
 (defun pack-filter-hook (name tag vertical)
   (lambda (list group size pack-mode &rest more)
-    (let* ((max-depth (and vertical (first more)))
-           (direction (if vertical (second more) (first more)))
-           (attributes (if vertical (third more) (second more))))
+    (let ((max-depth (and vertical (first more)))
+          (direction (if vertical (second more) (first more)))
+          (attributes (if vertical (third more) (second more))))
       (multiple-value-bind (ok result)
           (call-list-callback
            name tag
@@ -371,8 +371,8 @@ the new \\prevdepth or NIL."
     (push-nest)
     (unless (and (= (lua:lua-get-top state) 2) (lua:lua-table-p state 2))
       (lua:lua-new-table state))
-    (let* ((table (lua:lua-get-top state))
-           (par (line-break-parameters nil direction)))
+    (let ((table (lua:lua-get-top state))
+          (par (line-break-parameters nil direction)))
       (macrolet ((with-field ((name) &body body)
                    `(progn (lua:lua-get-field state table ,name)
                            (prog1 (progn ,@body) (lua:lua-pop state 1))))
@@ -550,10 +550,10 @@ the new \\prevdepth or NIL."
     (:dp (setf (nd:box-depth box) value))))
 
 (defun hyphenation-text ()
-  (let* ((save-status scanner-status)
-         (save-warning warning-index)
-         (save-def-ref def-ref)
-         (tokens (scan-toks nil t)))
+  (let ((save-status scanner-status)
+        (save-warning warning-index)
+        (save-def-ref def-ref)
+        (tokens (scan-toks nil t)))
     (setf scanner-status save-status
           warning-index save-warning
           def-ref save-def-ref)

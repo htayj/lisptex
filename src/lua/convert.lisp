@@ -126,8 +126,8 @@
                (let ((top-before-next (1- (%lua-gettop l))))
                  (unwind-protect
                      (loop while (lua-next state abs-idx)
-                           do (let* ((k (%lua-to-lisp-inner state -2 vis wrap-opaque strings))
-                                     (v (%lua-to-lisp-inner state -1 vis wrap-opaque strings)))
+                           do (let ((k (%lua-to-lisp-inner state -2 vis wrap-opaque strings))
+                                    (v (%lua-to-lisp-inner state -1 vis wrap-opaque strings)))
                                 (setf (gethash k ht) v)
                                 (%lua-pop l 1)))
                    (%lua-settop l top-before-next)))

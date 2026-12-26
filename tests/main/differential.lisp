@@ -365,9 +365,9 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
                   "~A ~A ~A" zone epoch arguments)))))))
 
 (define-differential-test limits-read-texmf-cnf-with-progname-and-texconfig
-  (let* ((cnf (format nil "max_print_line = 92~%max_print_line.luatex = 68~%stack_size.luatex = 444~%hash_extra = 12345~%"))
-         (source (format nil "~A\\tracingstats=1\\message{~A}\\directlua{texio.write_nl('STAT '..status.stack_size..' '..status.hash_extra)}\\end"
-                         *braces* (make-string 120 :initial-element #\a))))
+  (let ((cnf (format nil "max_print_line = 92~%max_print_line.luatex = 68~%stack_size.luatex = 444~%hash_extra = 12345~%"))
+        (source (format nil "~A\\tracingstats=1\\message{~A}\\directlua{texio.write_nl('STAT '..status.stack_size..' '..status.hash_extra)}\\end"
+                        *braces* (make-string 120 :initial-element #\a))))
     (true (agree-p source
                    :inputs (list (cons "texmf.cnf" cnf))
                    :environment (list (format nil "TEXMFCNF=.:~A"

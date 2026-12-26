@@ -212,8 +212,8 @@ old value. As in LuaTeX the entry stays in the list, holding +UNUSED-ATTRIBUTE+.
                  (t
                   (multiple-value-bind (position entry) (position-before list number)
                     (if (and entry (= (attribute-number entry) number))
-                        (let* ((old (attribute-value entry))
-                               (list (own-attributes node)))
+                        (let ((old (attribute-value entry))
+                              (list (own-attributes node)))
                           (when (or (= value +unused-attribute+) (= value old))
                             (store-in-list list position number +unused-attribute+))
                           old)

@@ -273,8 +273,8 @@ standing for the compound object on the stack is not an integer, so R cannot rea
   (let ((size (length stack)))
     (when (and (>= size 2) (integerp (aref stack (- size 1))) (integerp (aref stack (- size 2))))
       (next cursor)
-      (let* ((version (wrap-unsigned (vector-pop stack)))
-             (number (wrap-unsigned (vector-pop stack))))
+      (let ((version (wrap-unsigned (vector-pop stack)))
+            (number (wrap-unsigned (vector-pop stack))))
         (push-object (or (and find-ref (funcall find-ref number)) (make-pp-ref number version))
                      stack)))))
 

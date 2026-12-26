@@ -65,11 +65,11 @@
           (box-width box) (box-width numerator))
     (reset-attributes box (node-attr noad))
     (cond ((and (/= thickness 0) (not (fraction-option-p noad +option-no-rule+)))
-           (let* ((rule (fraction-rule state thickness (node-attr noad) +math-fraction-rule+
-                                       size family))
-                  (below (math-kern (i- (i- (math-axis-size state size) half-thickness)
-                                        (i- (box-height denominator) shift-down))
-                                    (node-attr noad))))
+           (let ((rule (fraction-rule state thickness (node-attr noad) +math-fraction-rule+
+                                      size family))
+                 (below (math-kern (i- (i- (math-axis-size state size) half-thickness)
+                                       (i- (box-height denominator) shift-down))
+                                   (node-attr noad))))
              (couple-nodes rule below)
              (couple-nodes below denominator)
              (setf kern (new-kern (i- (i- shift-up (box-depth numerator))
@@ -96,12 +96,12 @@
                 family used-family))))
     (when (= (fraction-thickness noad) +default-thickness+)
       (setf (fraction-thickness noad) (required state :fraction-rule style)))
-    (let* ((thickness (fraction-thickness noad))
-           (x (clean-box state (fraction-numerator noad) (num-style style) style
-                         +math-numerator-list+))
-           (z (clean-box state (fraction-denominator noad) (denom-style style) style
-                         +math-denominator-list+))
-           (slash nil) (shift-up 0) (shift-down 0) (half-thickness 0))
+    (let ((thickness (fraction-thickness noad))
+          (x (clean-box state (fraction-numerator noad) (num-style style) style
+                        +math-numerator-list+))
+          (z (clean-box state (fraction-denominator noad) (denom-style style) style
+                        +math-denominator-list+))
+          (slash nil) (shift-up 0) (shift-down 0) (half-thickness 0))
       (cond ((fraction-middle noad)
              (setf slash (do-delimiter state (fraction-middle noad) size 0 nil style t)
                    (fraction-middle noad) nil))
@@ -129,10 +129,10 @@
                    (setf above (ext-xn-over-d above thickness rule)
                          below (ext-xn-over-d below thickness (required state :fraction-rule
                                                                         style)))))
-               (let* ((delta1 (i- above (i- (i- shift-up (box-depth x))
-                                            (i+ (math-axis-size state size) half-thickness))))
-                      (delta2 (i- below (i+ (i- shift-down (box-height z))
-                                            (i- (math-axis-size state size) half-thickness)))))
+               (let ((delta1 (i- above (i- (i- shift-up (box-depth x))
+                                           (i+ (math-axis-size state size) half-thickness))))
+                     (delta2 (i- below (i+ (i- shift-down (box-height z))
+                                           (i- (math-axis-size state size) half-thickness)))))
                  (when (plusp delta1)
                    (setf shift-up (i+ shift-up delta1)))
                  (when (plusp delta2)

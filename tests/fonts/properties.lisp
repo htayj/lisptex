@@ -7,10 +7,10 @@
            (typep (load-tfm (write-tfm file)) 'font)))))
 
 (defun exact-scaled (word size)
-  (let* ((fix (/ (if (logbitp 31 word) (- word (ash 1 32)) word) (ash 1 20)))
-         (step (loop for step = 1 then (* 2 step)
-                     while (>= (floor size step) (ash 1 23))
-                     finally (return step))))
+  (let ((fix (/ (if (logbitp 31 word) (- word (ash 1 32)) word) (ash 1 20)))
+        (step (loop for step = 1 then (* 2 step)
+                    while (>= (floor size step) (ash 1 23))
+                    finally (return step))))
     (floor (* fix (* step (floor size step))))))
 
 (p:define-test store-scaled-matches-rational-model
@@ -130,10 +130,10 @@
           when (and right (not (minusp left)))
             append (let ((step (reference-step file font left right t)))
                      (if step
-                         (let* ((scaled (exact-scaled
-                                         (svref (tfm-file-kerns file)
-                                                (+ (* 256 (- (lk-op step) 128)) (lk-rem step)))
-                                         (font-size font))))
+                         (let ((scaled (exact-scaled
+                                        (svref (tfm-file-kerns file)
+                                               (+ (* 256 (- (lk-op step) 128)) (lk-rem step)))
+                                        (font-size font))))
                            (if (zerop scaled) '() (list (list :kern scaled))))
                          '())))))
 

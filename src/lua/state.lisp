@@ -350,8 +350,8 @@ return wrap_fn, msgh, safe_get, safe_set, safe_len, safe_eq, safe_lt, safe_next,
 ")
 
 (defun %install-internal-helpers (state open-libs)
-  (let* ((l (lua-state-ptr state))
-         (core (lua-state-core state)))
+  (let ((l (lua-state-ptr state))
+        (core (lua-state-core state)))
     ;; Register internal callback-handle metatable with __gc.
     (%lual-newmetatable l *callback-handle-mt-name*)
     (%lua-pushstring l "__gc")

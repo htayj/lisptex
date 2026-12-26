@@ -78,9 +78,9 @@
 (defun generate-cid-tounicode-cmap (entries &key (font-name "unknown") subset-tag)
   "Generate ToUnicode CMap stream bytes identically to LuaTeX tounicode.c:write_cid_tounicode.
 ENTRIES is a list of (cid . value) where VALUE is an integer codepoint or a UTF-16BE hex string."
-  (let* ((ordering (format nil "~A-~A" (or subset-tag "UCS") font-name))
-         (gtab (make-array 65537 :initial-element nil))
-         (range-size (make-array 65537 :element-type 'fixnum :initial-element 0)))
+  (let ((ordering (format nil "~A-~A" (or subset-tag "UCS") font-name))
+        (gtab (make-array 65537 :initial-element nil))
+        (range-size (make-array 65537 :element-type 'fixnum :initial-element 0)))
     (dolist (pair entries)
       (let ((cid (car pair))
             (val (cdr pair)))
@@ -191,12 +191,12 @@ ENTRIES is a list of (cid . value) where VALUE is an integer codepoint or a UTF-
 
 (defun generate-simple-tounicode-cmap (entries &key (name "no-name"))
   "Generate 8-bit ToUnicode CMap stream bytes identically to LuaTeX tounicode.c:do_write_tounicode."
-  (let* ((enc-name (let ((len (length name)))
-                     (if (and (>= len 4) (string= name ".enc" :start1 (- len 4)))
-                         (subseq name 0 (- len 4))
-                         (concatenate 'string name "-builtin"))))
-         (gtab (make-array 257 :initial-element nil))
-         (range-size (make-array 257 :element-type 'fixnum :initial-element 0)))
+  (let ((enc-name (let ((len (length name)))
+                    (if (and (>= len 4) (string= name ".enc" :start1 (- len 4)))
+                        (subseq name 0 (- len 4))
+                        (concatenate 'string name "-builtin"))))
+        (gtab (make-array 257 :initial-element nil))
+        (range-size (make-array 257 :element-type 'fixnum :initial-element 0)))
     (dolist (pair entries)
       (let ((code (car pair))
             (val (cdr pair)))

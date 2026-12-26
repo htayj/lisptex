@@ -57,8 +57,8 @@
       (setf max-nest ptr)
       (when (= ptr nest-size)
         (overflow "semantic nest size" nest-size))))
-  (let* ((old cur-list)
-         (head (nd:new-node nd:+temp+)))
+  (let ((old cur-list)
+        (head (nd:new-node nd:+temp+)))
     (setf cur-list (make-list-state :mode (ls-mode old) :head head :tail head
                                     :mode-line (current-line)
                                     :prev-depth (ls-prev-depth old)

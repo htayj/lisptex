@@ -64,21 +64,21 @@
             (setf (gethash "engine" env-table) "luahbtex")))))
       (when output-directory
         (setf (gethash "TEXMF_OUTPUT_DIRECTORY" env-table) output-directory))
-      (let* ((inst (make-kpse-instance
-                    :invocation-name exe-name
-                    :invocation-short-name short-exe
-                    :program-name effective-prog
-                    :env env-table
-                    :isolated-env-p (not (null isolated-env-p))
-                    :format-states (make-fresh-format-states)
-                    :cwd cwd
-                    :output-directory (or output-directory
-                                          (and (not isolated-env-p)
-                                               (sb-ext:posix-getenv
-                                                "TEXMF_OUTPUT_DIRECTORY")))
-                    :record-input record-input
-                    :record-output record-output))
-             (dbg nil))
+      (let ((inst (make-kpse-instance
+                   :invocation-name exe-name
+                   :invocation-short-name short-exe
+                   :program-name effective-prog
+                   :env env-table
+                   :isolated-env-p (not (null isolated-env-p))
+                   :format-states (make-fresh-format-states)
+                   :cwd cwd
+                   :output-directory (or output-directory
+                                         (and (not isolated-env-p)
+                                              (sb-ext:posix-getenv
+                                               "TEXMF_OUTPUT_DIRECTORY")))
+                   :record-input record-input
+                   :record-output record-output))
+            (dbg nil))
         (loop for (name value) in `(("SELFAUTOLOC" ,selfloc)
                                     ("SELFAUTODIR" ,selfdir)
                                     ("SELFAUTOPARENT" ,selfparent)
@@ -437,8 +437,8 @@
 
 (defun parse-command-token (cmdline)
   (declare (type string cmdline))
-  (let* ((len (length cmdline))
-         (i 0))
+  (let ((len (length cmdline))
+        (i 0))
     (declare (type fixnum len i))
     (loop while (and (< i len) (kpse-space-p (char cmdline i)))
           do (incf i))

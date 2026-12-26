@@ -38,10 +38,10 @@ A copy overlaps what precedes it by no more than the end overlap of that."
 
 (defun make-extensible (state font char size min-overlap horizontal attributes)
   "A box of the parts of extensible CHAR, at least SIZE long if the recipe can repeat parts."
-  (let* ((box (null-box state))
-         (parts (variants-of state font char horizontal))
-         (extenders 0) (fixed 0) (with-extenders -1)
-         (min-overlap (max min-overlap 0)))
+  (let ((box (null-box state))
+        (parts (variants-of state font char horizontal))
+        (extenders 0) (fixed 0) (with-extenders -1)
+        (min-overlap (max min-overlap 0)))
     (retype-node box (if horizontal +hlist+ +vlist+))
     (when attributes
       (reset-attributes box attributes))

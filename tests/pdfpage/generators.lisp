@@ -77,9 +77,9 @@
     (declare (ignore dx dy))
     (ecase kind
       ((0 1 2 3 4 5 6 7)
-       (let* ((font (pick fonts a))
-              (code (pick *codes* b))
-              (expansion (if (zerop (mod b 3)) (pick *expansions* (floor b 30)) 0)))
+       (let ((font (pick fonts a))
+             (code (pick *codes* b))
+             (expansion (if (zerop (mod b 3)) (pick *expansions* (floor b 30)) 0)))
          (values (make-glyph :font font :code code :x x :y y :expansion expansion)
                  (round (* (funcall (page-font-char-width font) code) (+ 1000 expansion)) 1000))))
       ((8 9)

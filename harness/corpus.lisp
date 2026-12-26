@@ -200,10 +200,10 @@ reports an error; an .lvt file may do so."
 
 (defun map-in-threads (function items jobs)
   "Apply FUNCTION to ITEMS in JOBS threads and return the values in order."
-  (let* ((results (make-array (length items)))
-         (queue (loop for item in items for index from 0 collect (cons index item)))
-         (lock (sb-thread:make-mutex))
-         (failure nil))
+  (let ((results (make-array (length items)))
+        (queue (loop for item in items for index from 0 collect (cons index item)))
+        (lock (sb-thread:make-mutex))
+        (failure nil))
     (flet ((work ()
              (loop for next = (sb-thread:with-mutex (lock) (and (not failure) (pop queue)))
                    while next

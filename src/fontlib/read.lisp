@@ -32,7 +32,7 @@
 first such thing are valid."
   (let ((codes '()) (valid nil) (scanning t))
     (loop for i from 1 to (%raw-length *p* -1)
-          do (let* ((type (%raw-get-i *p* -1 i)) (code (integer-at -1)))
+          do (let ((type (%raw-get-i *p* -1 i)) (code (integer-at -1)))
                (drop *p* 1)
                (push code codes)
                (when scanning
@@ -346,7 +346,7 @@ to LAST made to hold them. FIRST is negative if there is none yet."
 
 (defun font-from-lua (table state id)
   "font_from_lua: set up font ID from the table on the top of the stack of STATE, which is popped."
-  (let* ((top (1- (lua:lua-get-top state))) (font (existing-font table id)))
+  (let ((top (1- (lua:lua-get-top state))) (font (existing-font table id)))
     (with-access (table state)
       (let ((cache (loose-text-field state "cache"))
             (local-fonts nil) (math-p nil))

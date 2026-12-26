@@ -59,11 +59,11 @@
                (lua-call-after (lambda () (lua-bytecode-call slot)))))
          (return-from conv-toks))
         (:directlua
-         (let* ((save-status scanner-status)
-                (save-warning warning-index)
-                (save-def-ref def-ref)
-                (name (scan-lua-state))
-                (tokens (scan-toks nil t)))
+         (let ((save-status scanner-status)
+               (save-warning warning-index)
+               (save-def-ref def-ref)
+               (name (scan-lua-state))
+               (tokens (scan-toks nil t)))
            (setf warning-index save-warning
                  def-ref save-def-ref
                  scanner-status save-status)

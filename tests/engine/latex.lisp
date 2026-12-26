@@ -100,8 +100,8 @@ cannot be used."
                      &allow-other-keys)
   "One atom in PARAMS gives a preamble line; one program in TRACING shows the pages it ships.
 With PDF the streams of the file are left uncompressed."
-  (let* ((count (min (floor (length atoms) params) (1- (length atoms))))
-         (first (first atoms)))
+  (let ((count (min (floor (length atoms) params) (1- (length atoms))))
+        (first (first atoms)))
     (format nil "~{~A~%~}"
             (append (list (latex-class-line first classes) (latex-geometry first))
                     (and pdf '("\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 "))

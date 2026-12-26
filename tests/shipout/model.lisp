@@ -122,7 +122,7 @@
                      (glue (when (glue-leader node) (leaders node start end))))))))
 
 (defun model-vlist (box x y page metrics)
-  (let* ((forward (left-to-right-p box)) (top (- y (box-height box))))
+  (let ((forward (left-to-right-p box)) (top (- y (box-height box))))
     (labels ((rule (rule bottom total)
                (let ((width (running (rule-width rule) (box-width box))))
                  (model-rule (if forward x (- x width)) bottom width total)))

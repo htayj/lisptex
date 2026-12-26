@@ -49,8 +49,8 @@ whose objects are still to be written, with their new numbers."
   (declare (type image-context context)
            (type octet-vector bytes)
            (type string file-id))
-  (let* ((uri (format nil "~A~A~A" *pdf-memstream-prefix* file-id (djb2-hex bytes)))
-         (table (image-context-epdf-docs context)))
+  (let ((uri (format nil "~A~A~A" *pdf-memstream-prefix* file-id (djb2-hex bytes)))
+        (table (image-context-epdf-docs context)))
     (unless (gethash uri table)
       (setf (gethash uri table)
             (make-epdf-document :filepath uri
@@ -198,7 +198,7 @@ whose objects are still to be written, with their new numbers."
 
 (defun map-epdf-ref (writer state ref)
   "The number the object of REF has in the file of WRITER."
-  (let* ((number (pp-ref-number ref)) (obj-map (epdf-writer-state-obj-map state)))
+  (let ((number (pp-ref-number ref)) (obj-map (epdf-writer-state-obj-map state)))
     (when (zerop number)
       (error 'image-write-error :message "pdf inclusion: reference to invalid object (broken pdf)"))
     (or (gethash number obj-map)

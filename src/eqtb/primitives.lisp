@@ -21,9 +21,9 @@
   "Register a primitive. Only :TEX and :CORE ones get a control sequence straight away;
 the rest wait for ENABLE-PRIMITIVE. CHR minus OFFSET indexes the names of COMMAND."
   (declare (type eqtb eqtb) (type command command))
-  (let* ((name (coerce name '(simple-array character (*))))
-         (index (- chr offset))
-         (names (or (svref (%primitive-names eqtb) command) #())))
+  (let ((name (coerce name '(simple-array character (*))))
+        (index (- chr offset))
+        (names (or (svref (%primitive-names eqtb) command) #())))
     (setf (gethash name (%primitives eqtb)) (make-primitive name command chr origin))
     (when (>= index (length names))
       (setf names (replace (make-array (1+ index) :initial-element nil) names)))

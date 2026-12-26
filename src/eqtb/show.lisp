@@ -135,8 +135,8 @@ so from family 128 upwards the class it prints can be one more than the class de
                         (tprint-text ")]" stream)))))
     (cond
       ((<= +call-cmd+ command +long-outer-call-cmd+)
-       (let* ((bits (- command +call-cmd+))
-              (protected (host-protected-macro-p (eqtb-host eqtb) chr)))
+       (let ((bits (- command +call-cmd+))
+             (protected (host-protected-macro-p (eqtb-host eqtb) chr)))
          (when protected (tprint-esc eqtb "protected" stream))
          (when (logbitp 0 bits) (tprint-esc eqtb "long" stream))
          (when (logbitp 1 bits) (tprint-esc eqtb "outer" stream))

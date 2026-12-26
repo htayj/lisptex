@@ -75,9 +75,9 @@ True if the node, or the rest of a split one, has to wait for the next page."
          (record (insert-record builder class)))
     (if (null (page-insert-best-insert record))
         t
-        (let* ((box (box-register (builder-host builder) class))
-               (place (page-insert-last-insert record))
-               (wait nil))
+        (let ((box (box-register (builder-host builder) class))
+              (place (page-insert-last-insert record))
+              (wait nil))
           (setf (queue-next box place) (ins-list insertion))
           (cond ((eq (page-insert-best-insert record) insertion)
                  (when (and (split-insert-p record)

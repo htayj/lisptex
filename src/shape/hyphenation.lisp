@@ -25,8 +25,8 @@
 
 (defun insert-discretionary (after pre post replace penalty)
   "Put a discretionary after the node AFTER, or in its place if AFTER is REPLACE itself."
-  (let* ((attributes (node-attr after))
-         (disc (new-node +disc+ +syllable-disc+)))
+  (let ((attributes (node-attr after))
+        (disc (new-node +disc+ +syllable-disc+)))
     (setf (disc-penalty disc) penalty)
     (cond ((eq after replace)
            (try-couple disc (vlink after))
@@ -251,8 +251,8 @@ LEFT to the glyph before RIGHT."
                            (incf math-level (if (zerop (node-subtype node)) 1 -1)))))
                (glyph
                 (when (simple-character-p node)
-                  (let* ((char (glyph-char node))
-                         (number (glyph-language node)))
+                  (let ((char (glyph-char node))
+                        (number (glyph-language node)))
                     (cond
                       ((= char (shaper-ex-hyphen-char shaper))
                        (let ((next (vlink node)))

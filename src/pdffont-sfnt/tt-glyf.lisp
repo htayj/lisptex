@@ -168,8 +168,8 @@ Returns (values sfont stem-v-or-nil)."
                               (when (>= p len)
                                 (error 'sfnt-parse-error
                                        :message (format nil "Truncated composite glyph ~D" gid)))
-                              (let* ((flags (be-u16 gdata p))
-                                     (cgid (be-u16 gdata (+ p 2))))
+                              (let ((flags (be-u16 gdata p))
+                                    (cgid (be-u16 gdata (+ p 2))))
                                 (incf p 2)
                                 (when (>= cgid num-orig)
                                   (error 'sfnt-parse-error
@@ -304,7 +304,7 @@ Returns (values sfnt-bytes cidset-bytes stem-v glyphs) or :cff-in-ttc if TTC con
           (cidset-bytes nil))
       (when subset-p
         (setf glyphs (tt-build-init))
-        (let* ((sorted (sort (remove-duplicates (remove-if-not #'plusp used-cids)) #'<)))
+        (let ((sorted (sort (remove-duplicates (remove-if-not #'plusp used-cids)) #'<)))
           (when (null sorted)
             (error 'sfnt-error :message "there are no glyphs in the subset"))
           (dolist (cid sorted)

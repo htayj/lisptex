@@ -210,8 +210,8 @@ host learns that the font is used."
 
 (defun truetype-program (backend descriptor encoding codes octets warn)
   "writettf"
-  (let* ((entry (t1:descriptor-map-entry descriptor))
-         (file (sfnt:read-simple-truetype octets warn)))
+  (let ((entry (t1:descriptor-map-entry descriptor))
+        (file (sfnt:read-simple-truetype octets warn)))
     (take-sfnt-metrics descriptor (sfnt:simple-file-metrics file))
     (when (sfnt:simple-file-name file)
       (setf (t1:descriptor-font-name descriptor) (sfnt:simple-file-name file)))

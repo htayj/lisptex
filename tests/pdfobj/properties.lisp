@@ -7,9 +7,9 @@
   (format nil "~A~?" (uiop:native-namestring (uiop:temporary-directory)) control arguments))
 
 (defun run-qpdf-check (pdf-octets)
-  (let* ((tmp (scratch-path "lisptex-pdfobj-test-~D-~D.pdf"
-                            (get-universal-time)
-                            (random 1000000000))))
+  (let ((tmp (scratch-path "lisptex-pdfobj-test-~D-~D.pdf"
+                           (get-universal-time)
+                           (random 1000000000))))
     (unwind-protect
          (progn
            (with-open-file (out tmp :direction :output
@@ -73,13 +73,13 @@
                   (setf (gethash num expected) (second entry)))
                  (:unused
                   (setf (gethash num expected) :unused))))
-      (let* ((pages-num (pdf-new-objnum writer))
-             (page-num (when include-page (pdf-new-objnum writer)))
-             (catalog-num (pdf-new-objnum writer))
-             (info-num (pdf-new-objnum writer))
-             (user-refs (loop for (num . entry) in allocated
-                              unless (eq (first entry) :unused)
-                              collect (pdf-ref num 0))))
+      (let ((pages-num (pdf-new-objnum writer))
+            (page-num (when include-page (pdf-new-objnum writer)))
+            (catalog-num (pdf-new-objnum writer))
+            (info-num (pdf-new-objnum writer))
+            (user-refs (loop for (num . entry) in allocated
+                             unless (eq (first entry) :unused)
+                             collect (pdf-ref num 0))))
         (when include-page
           (pdf-write-indirect-object
            writer
@@ -132,7 +132,7 @@
                           (compressed (zlib-compress raw :level level))
                           (decompressed (zlib-decompress compressed)))
                      (equalp raw decompressed)))))))
-  (let* ((big (make-array 50000 :element-type '(unsigned-byte 8))))
+  (let ((big (make-array 50000 :element-type '(unsigned-byte 8))))
     (dotimes (i (length big))
       (setf (aref big i) (mod (+ (* i 7) (ash i -4)) 256)))
     (is equalp big (zlib-decompress (zlib-compress big :level 9))))

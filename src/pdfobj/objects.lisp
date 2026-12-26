@@ -155,20 +155,20 @@
   (compress :auto :type (member :auto :never :force)))
 
 (defun pdf-stream (dict data &key (compress :auto))
-  (let* ((d (etypecase dict
-              (pdf-dict dict)
-              (list (make-pdf-dict dict))))
-         (bytes (etypecase data
-                  (octet-vector
-                   (let ((copy (make-array (length data) :element-type 'octet)))
-                     (replace copy data)
-                     copy))
-                  (string (string-to-octets data))
-                  (vector
-                   (let ((out (make-array (length data) :element-type 'octet)))
-                     (dotimes (i (length data))
-                       (setf (aref out i) (the octet (aref data i))))
-                     out)))))
+  (let ((d (etypecase dict
+             (pdf-dict dict)
+             (list (make-pdf-dict dict))))
+        (bytes (etypecase data
+                 (octet-vector
+                  (let ((copy (make-array (length data) :element-type 'octet)))
+                    (replace copy data)
+                    copy))
+                 (string (string-to-octets data))
+                 (vector
+                  (let ((out (make-array (length data) :element-type 'octet)))
+                    (dotimes (i (length data))
+                      (setf (aref out i) (the octet (aref data i))))
+                    out)))))
     (%make-pdf-stream d bytes compress)))
 
 (defstruct (pdf-ref (:include pdf-object)

@@ -8,7 +8,7 @@
 
 (defun used-glyphs (use)
   "Lists (index width code) by index; the first code of a glyph counts."
-  (let* ((details (font-use-details use)) (seen (make-hash-table)) (glyphs '()))
+  (let ((details (font-use-details use)) (seen (make-hash-table)) (glyphs '()))
     (dolist (code (used-chars use) (sort glyphs #'< :key #'first))
       (let ((index (funcall (font-details-char-index details) code)))
         (unless (gethash index seen)
@@ -130,10 +130,10 @@ tounicode strings."
 (defun write-wide-descriptor (backend details glyphs names)
   "The number of the descriptor and the format of the font file."
   (with-backend (document) backend
-    (let* ((number (descriptor-number backend (wide-names-name names)))
-           (metrics (wide-font-metrics details))
-           (format (font-details-format details))
-           (cid-set nil) (file nil))
+    (let ((number (descriptor-number backend (wide-names-name names)))
+          (metrics (wide-font-metrics details))
+          (format (font-details-format details))
+          (cid-set nil) (file nil))
       (unless (eq (font-details-embedding details) :none)
         (multiple-value-bind (program cids found)
             (call-with-wide-font
@@ -200,19 +200,19 @@ tounicode strings."
       (unless (member (font-details-format details) '(:opentype :truetype))
         (fail "font" "file format '~(~a~)' for '~a' is incompatible with wide characters"
               (font-details-format details) (font-details-name details)))
-      (let* ((names (make-wide-names
-                     name
-                     (unless (member (font-details-embedding details) '(:none :full))
-                       (multiple-value-bind (tag round)
-                           (sfnt:make-cid-subset-tag
-                            (loop for (index width) in glyphs collect (cons index width))
-                            name :used-tags subset-tags)
-                         (when (> round 2)
-                           (report-warning (backend-host backend) "subsets"
-                                           (format nil "subset-tag collision, resolved in round ~d"
-                                                   round)))
-                         tag))))
-             (widths (write-wide-widths document details glyphs)))
+      (let ((names (make-wide-names
+                    name
+                    (unless (member (font-details-embedding details) '(:none :full))
+                      (multiple-value-bind (tag round)
+                          (sfnt:make-cid-subset-tag
+                           (loop for (index width) in glyphs collect (cons index width))
+                           name :used-tags subset-tags)
+                        (when (> round 2)
+                          (report-warning (backend-host backend) "subsets"
+                                          (format nil "subset-tag collision, resolved in round ~d"
+                                                  round)))
+                        tag))))
+            (widths (write-wide-widths document details glyphs)))
         (multiple-value-bind (descriptor format)
             (write-wide-descriptor backend details glyphs names)
           (write-wide-dictionaries

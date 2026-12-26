@@ -14,9 +14,9 @@
   path)
 
 (defun run-qpdf-check (pdf-octets)
-  (let* ((tmp (scratch-path "lisptex-pdfimage-qpdf-~D-~D.pdf"
-                            (get-universal-time)
-                            (random 1000000000))))
+  (let ((tmp (scratch-path "lisptex-pdfimage-qpdf-~D-~D.pdf"
+                           (get-universal-time)
+                           (random 1000000000))))
     (unwind-protect
          (progn
            (write-octets-to-file tmp pdf-octets)
@@ -32,26 +32,26 @@
                                        (major 1) (minor 7)
                                        (compress-level 6)
                                        (obj-compress-level 0))
-  (let* ((writer (make-pdf-writer :major-version major
-                                  :minor-version minor
-                                  :compress-level compress-level
-                                  :obj-compress-level obj-compress-level
-                                  :id-seed "lisptex-pdfimage-test"))
-         (xobj-entries nil)
-         (objnums nil))
+  (let ((writer (make-pdf-writer :major-version major
+                                 :minor-version minor
+                                 :compress-level compress-level
+                                 :obj-compress-level obj-compress-level
+                                 :id-seed "lisptex-pdfimage-test"))
+        (xobj-entries nil)
+        (objnums nil))
     (loop for img in images
           for idx from 1
           do (let ((objnum (write-image context writer img)))
                (push objnum objnums)
                (push (cons (format nil "Im~D" idx) (pdf-ref objnum 0)) xobj-entries)))
     (flush-pending-images context writer)
-    (let* ((pages-num (pdf-new-objnum writer))
-           (page-num (pdf-new-objnum writer))
-           (contents-num (pdf-new-objnum writer))
-           (cat-num (pdf-new-objnum writer))
-           (content-str (with-output-to-string (s)
-                          (loop for idx from 1 to (length images)
-                                do (format s "q 100 0 0 100 0 0 cm /Im~D Do Q~%" idx)))))
+    (let ((pages-num (pdf-new-objnum writer))
+          (page-num (pdf-new-objnum writer))
+          (contents-num (pdf-new-objnum writer))
+          (cat-num (pdf-new-objnum writer))
+          (content-str (with-output-to-string (s)
+                         (loop for idx from 1 to (length images)
+                               do (format s "q 100 0 0 100 0 0 cm /Im~D Do Q~%" idx)))))
       (pdf-write-stream-object writer
                                (pdf-stream (make-pdf-dict nil) (ascii-bytes content-str))
                                :objnum contents-num)
@@ -296,7 +296,7 @@
     (image-set-field im :height 327680)
     (is = 327680 (image-get-field im :height)))
   ;; Placement CTM check for bitmap and PDF across transforms
-  (let* ((d (new-image-dict)))
+  (let ((d (new-image-dict)))
     (setf (image-dict-image-type d) :png
           (image-dict-xsize d) 100
           (image-dict-ysize d) 50
@@ -316,8 +316,8 @@
      (check-it
       (generator (png-spec-gen))
       (lambda (spec)
-        (let* ((png-bytes (serialize-png-spec spec))
-               (tmp (scratch-path "lisptex-png-prop-~D.png" (random 1000000000))))
+        (let ((png-bytes (serialize-png-spec spec))
+              (tmp (scratch-path "lisptex-png-prop-~D.png" (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp png-bytes)
@@ -403,8 +403,8 @@
     (dolist (c cases)
       (destructuring-bind (&key name spec (hicolor 0) (apply-gamma 0) (minor 7) (direct nil) (tolerance 0) (attr nil))
           c
-        (let* ((png-bytes (serialize-png-spec spec))
-               (tmp (scratch-path "lisptex-png-oracle-~A-~D.png" name (random 1000000000))))
+        (let ((png-bytes (serialize-png-spec spec))
+              (tmp (scratch-path "lisptex-png-oracle-~A-~D.png" name (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp png-bytes)
@@ -446,8 +446,8 @@
      (check-it
       (generator (jpeg-spec-gen))
       (lambda (spec)
-        (let* ((jpg-bytes (serialize-jpeg-spec spec))
-               (tmp (scratch-path "lisptex-jpg-prop-~D.jpg" (random 1000000000))))
+        (let ((jpg-bytes (serialize-jpeg-spec spec))
+              (tmp (scratch-path "lisptex-jpg-prop-~D.jpg" (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jpg-bytes)
@@ -499,8 +499,8 @@
                                                                :xnum 11811 :ynum 5906 :unit 1))))))
     (dolist (c cases)
       (destructuring-bind (&key name spec) c
-        (let* ((jpg-bytes (serialize-jpeg-spec spec))
-               (tmp (scratch-path "lisptex-jpg-oracle-~A-~D.jpg" name (random 1000000000))))
+        (let ((jpg-bytes (serialize-jpeg-spec spec))
+              (tmp (scratch-path "lisptex-jpg-oracle-~A-~D.jpg" name (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jpg-bytes)
@@ -523,12 +523,12 @@
                                "JPEG oracle metadata mismatch on ~A: got ~A" name info-str))))))
             (uiop:delete-file-if-exists tmp))))))
   ;; Error cases: progressive JPEG in PDF 1.2, lossless SOF3, asymmetric JFIF resolution & custom colorspace
-  (let* ((prog-bytes (serialize-jpeg-spec (list :sof-marker #xC2 :width 16 :height 16 :components 3)))
-         (lossless-bytes (serialize-jpeg-spec (list :sof-marker #xC3 :width 16 :height 16 :components 3)))
-         (asym-bytes (serialize-jpeg-spec (list :sof-marker #xC0 :width 100 :height 50 :components 3 :jfif '(1 0 300))))
-         (p1 (scratch-path "lisptex-jpg-prog-~D.jpg" (random 1000000000)))
-         (p2 (scratch-path "lisptex-jpg-lossless-~D.jpg" (random 1000000000)))
-         (p3 (scratch-path "lisptex-jpg-asym-~D.jpg" (random 1000000000))))
+  (let ((prog-bytes (serialize-jpeg-spec (list :sof-marker #xC2 :width 16 :height 16 :components 3)))
+        (lossless-bytes (serialize-jpeg-spec (list :sof-marker #xC3 :width 16 :height 16 :components 3)))
+        (asym-bytes (serialize-jpeg-spec (list :sof-marker #xC0 :width 100 :height 50 :components 3 :jfif '(1 0 300))))
+        (p1 (scratch-path "lisptex-jpg-prog-~D.jpg" (random 1000000000)))
+        (p2 (scratch-path "lisptex-jpg-lossless-~D.jpg" (random 1000000000)))
+        (p3 (scratch-path "lisptex-jpg-asym-~D.jpg" (random 1000000000))))
     (unwind-protect
          (progn
            (write-octets-to-file p1 prog-bytes)
@@ -585,8 +585,8 @@
      (check-it
       (generator (jp2-spec-gen))
       (lambda (spec)
-        (let* ((jp2-bytes (serialize-jp2-spec spec))
-               (tmp (scratch-path "lisptex-jp2-prop-~D.jp2" (random 1000000000))))
+        (let ((jp2-bytes (serialize-jp2-spec spec))
+              (tmp (scratch-path "lisptex-jp2-prop-~D.jp2" (random 1000000000))))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jp2-bytes)
@@ -638,9 +638,9 @@
      (check-it
       (generator (jbig2-spec-gen))
       (lambda (spec)
-        (let* ((jb2-bytes (serialize-jbig2-spec spec))
-               (tmp (scratch-path "lisptex-jb2-prop-~D.jb2" (random 1000000000)))
-               (pages (getf spec :pages)))
+        (let ((jb2-bytes (serialize-jbig2-spec spec))
+              (tmp (scratch-path "lisptex-jb2-prop-~D.jb2" (random 1000000000)))
+              (pages (getf spec :pages)))
           (unwind-protect
                (progn
                  (write-octets-to-file tmp jb2-bytes)

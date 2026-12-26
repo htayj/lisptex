@@ -126,10 +126,10 @@
 
 (defun write-information (backend)
   (with-backend (document document-tokens) backend
-    (let* ((host (backend-host backend))
-           (suppressed (parameter-of backend :suppress-optional-info))
-           (given (concatenate 'string (getf document-tokens :info "")
-                               (string #\Newline) (or (table-text backend :info) ""))))
+    (let ((host (backend-host backend))
+          (suppressed (parameter-of backend :suppress-optional-info))
+          (given (concatenate 'string (getf document-tokens :info "")
+                              (string #\Newline) (or (table-text backend :info) ""))))
       (flet ((wanted-p (bit key)
                (not (or (logtest bit suppressed) (and key (search key given))))))
         (with-new-object (document 3)

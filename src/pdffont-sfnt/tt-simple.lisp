@@ -145,7 +145,7 @@
 
 (defun read-simple-loca (file)
   "Returns the offset at the end, which belongs to no glyph."
-  (let* ((read (table-reader file "loca")) (long (simple-file-long-loca-p file)))
+  (let ((read (table-reader file "loca")) (long (simple-file-long-loca-p file)))
     (flet ((next () (if long (funcall read 4) (* 2 (funcall read 2)))))
       (loop for glyph across (simple-file-glyphs file)
             do (setf (simple-glyph-offset glyph) (next)))
@@ -248,13 +248,13 @@
     (when offset
       (let ((read (table-reader file "cmap" offset)) (map (make-hash-table)))
         (when (= (funcall read 2) 4)
-          (let* ((length (funcall read 2))
-                 (count (progn (funcall read 2) (floor (funcall read 2) 2))))
+          (let ((length (funcall read 2))
+                (count (progn (funcall read 2) (floor (funcall read 2) 2))))
             (funcall read 6)
             (flet ((words (n) (coerce (loop repeat n collect (funcall read 2)) 'simple-vector)))
-              (let* ((ends (words count)) (starts (progn (funcall read 2) (words count)))
-                     (deltas (words count)) (ranges (words count))
-                     (glyphs (words (max 0 (floor (- length 16 (* 8 count)) 2)))))
+              (let ((ends (words count)) (starts (progn (funcall read 2) (words count)))
+                    (deltas (words count)) (ranges (words count))
+                    (glyphs (words (max 0 (floor (- length 16 (* 8 count)) 2)))))
                 (dotimes (segment count map)
                   (let ((delta (svref deltas segment)) (range (svref ranges segment))
                         (start (svref starts segment)))
@@ -559,8 +559,8 @@
 
 (defun write-simple-cmap (output)
   "A Macintosh subtable, of format 0 if the glyphs fit in octets and else 6, and a symbol one."
-  (let* ((small (< (length (simple-output-kept output)) 256))
-         (encoding (simple-output-encoding output)))
+  (let ((small (< (length (simple-output-kept output)) 256))
+        (encoding (simple-output-encoding output)))
     (with-output-table (buffer output "cmap")
       (flet ((words (&rest values) (dolist (value values) (buf-push-u16 buffer value))))
         (words 0 2)

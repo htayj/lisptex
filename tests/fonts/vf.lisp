@@ -181,9 +181,9 @@
       (p:is eq :unexpected-eof (vf-reason (coerce #(247 202 5) 'octets) font)))))
 
 (p:define-test run-packet-positions
-  (let* ((base (plain-font '(65 66)))
-         (virtual (plain-font '(65 66)))
-         (quarter 262144))
+  (let ((base (plain-font '(65 66)))
+        (virtual (plain-font '(65 66)))
+        (quarter 262144))
     (parse-vf (vf-octets virtual
                          (list (list 65 524288 (list '(:char 66 1)
                                                      '(:push 0 1)

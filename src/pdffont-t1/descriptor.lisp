@@ -172,15 +172,15 @@ the period, and the x-height and quad parameters, all in scaled points at SIZE."
 (defun descriptor-dict (descriptor &key font-file omit-charset (major-version 1))
   "The /FontDescriptor dictionary; FONT-FILE is the reference to the embedded program."
   (fix-metrics descriptor)
-  (let* ((entry (descriptor-map-entry descriptor))
-         (embedded (descriptor-embedded-p descriptor))
-         (dict (pdf:pdf-dict
-                "Type" (pdf:pdf-name "FontDescriptor")
-                "FontName" (pdf:pdf-name (descriptor-base-font descriptor))
-                "Flags" (pdf:pdf-int (descriptor-flags descriptor))
-                "FontBBox" (pdf:make-pdf-array
-                            (loop for key in '(:left :bottom :right :top)
-                                  collect (pdf:pdf-int (descriptor-metric descriptor key)))))))
+  (let ((entry (descriptor-map-entry descriptor))
+        (embedded (descriptor-embedded-p descriptor))
+        (dict (pdf:pdf-dict
+               "Type" (pdf:pdf-name "FontDescriptor")
+               "FontName" (pdf:pdf-name (descriptor-base-font descriptor))
+               "Flags" (pdf:pdf-int (descriptor-flags descriptor))
+               "FontBBox" (pdf:make-pdf-array
+                           (loop for key in '(:left :bottom :right :top)
+                                 collect (pdf:pdf-int (descriptor-metric descriptor key)))))))
     (loop for (key name) in +metric-keys+
           for (value set) = (multiple-value-list (gethash key (descriptor-metrics descriptor)))
           when set do (pdf:pdf-dict-set dict name (pdf:pdf-int value)))

@@ -482,10 +482,10 @@
 
 (defun tt-read-long-metrics (sfont num-glyphs num-long-metrics &optional (tag "hmtx"))
   (declare (type sfnt-font sfont) (type fixnum num-glyphs num-long-metrics))
-  (let* ((b (sfnt-table-bytes sfont tag))
-         (m (make-array num-glyphs))
-         (pos 0)
-         (last-adv 0))
+  (let ((b (sfnt-table-bytes sfont tag))
+        (m (make-array num-glyphs))
+        (pos 0)
+        (last-adv 0))
     (declare (type fixnum pos) (type u16 last-adv))
     (dotimes (gid num-glyphs m)
       (when (< gid num-long-metrics)
@@ -497,8 +497,8 @@
 
 (defun tt-read-loca (sfont num-glyphs index-to-loc-format)
   (declare (type sfnt-font sfont) (type fixnum num-glyphs index-to-loc-format))
-  (let* ((b (sfnt-table-bytes sfont "loca"))
-         (locs (make-array (1+ num-glyphs) :element-type 'u32 :initial-element 0)))
+  (let ((b (sfnt-table-bytes sfont "loca"))
+        (locs (make-array (1+ num-glyphs) :element-type 'u32 :initial-element 0)))
     (ecase index-to-loc-format
       (0
        (when (< (length b) (* (1+ num-glyphs) 2))
@@ -518,8 +518,8 @@
   (let ((b (sfnt-table-bytes sfont "name")))
     (when (< (length b) 6)
       (return-from tt-get-name nil))
-    (let* ((num-names (be-u16 b 2))
-           (str-offset (be-u16 b 4)))
+    (let ((num-names (be-u16 b 2))
+          (str-offset (be-u16 b 4)))
       (dotimes (i num-names nil)
         (let* ((rec (+ 6 (* i 12)))
                (p-id (be-u16 b rec))

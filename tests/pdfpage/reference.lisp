@@ -286,9 +286,9 @@ out:close()}
 
 (defun document-outcomes (octets)
   "The page outcomes and the form outcomes of a PDF, each in document order."
-  (let* ((document (o:parse-pdf octets))
-         (forms '())
-         (pages '()))
+  (let ((document (o:parse-pdf octets))
+        (forms '())
+        (pages '()))
     (labels ((resolve (object) (o:parsed-pdf-resolve document object))
              (walk (node)
                (if (type-name-p node "Type" "Pages")
@@ -328,10 +328,10 @@ out:close()}
 
 (defun plan-outcomes (plan &key (silent-p t))
   "What this module makes of PLAN: page outcomes, form outcomes and events."
-  (let* ((events '())
-         (writer nil)
-         (pages '())
-         (forms '()))
+  (let ((events '())
+        (writer nil)
+        (pages '())
+        (forms '()))
     (setf writer (make-page-writer
                   :decimal-digits (plan-digits plan)
                   :on-warning (lambda (tag message)

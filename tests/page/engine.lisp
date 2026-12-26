@@ -74,8 +74,8 @@
 
 (defun insert-node (driver item)
   (destructuring-bind (class cost split-top-skip split-max-depth items) (rest item)
-    (let* ((measure (pack:vpack (driver-packer driver) (simple-list items)))
-           (insertion (new-node +ins+ class)))
+    (let ((measure (pack:vpack (driver-packer driver) (simple-list items)))
+          (insertion (new-node +ins+ class)))
       (setf (ins-height insertion) (+ (box-height measure) (box-depth measure))
             (ins-list insertion) (box-list measure)
             (ins-split-top insertion) (make-spec split-top-skip)
@@ -250,9 +250,9 @@
 
 (defun traced-output (driver)
   "The output routine of an oracle case: show the boxes and the state, then end as the case says."
-  (let* ((case (driver-case driver))
-         (builder (driver-builder driver))
-         (host (driver-host driver)))
+  (let ((case (driver-case driver))
+        (builder (driver-builder driver))
+        (host (driver-host driver)))
     (show-register driver 255)
     (dolist (class (case-classes case)) (show-register driver class))
     (when (plusp (getf case :saving-vdiscards))

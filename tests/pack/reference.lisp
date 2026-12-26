@@ -299,8 +299,8 @@ DIRECTIONS = { [0] = 'TLT', 'TRT', 'LTL', 'RTT' }
 
 (defun run-hbox (packer case)
   "What \\hbox adds to a vertical list."
-  (let* ((head (under-construction (build-list case)))
-         (after (new-node +temp+)) (before (new-node +temp+)))
+  (let ((head (under-construction (build-list case)))
+        (after (new-node +temp+)) (before (new-node +temp+)))
     (setf (packer-adjust-tail packer) after
           (packer-pre-adjust-tail packer) before)
     (let ((box (package-hbox packer head (tail-of-list head)

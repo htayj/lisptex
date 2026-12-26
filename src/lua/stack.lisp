@@ -187,8 +187,8 @@
 
 (defun lua-push-bytes (state bytes)
   (declare (type lua-state state))
-  (let* ((l (%state-ptr state))
-         (vec (if (typep bytes 'octets) bytes (coerce bytes 'octets))))
+  (let ((l (%state-ptr state))
+        (vec (if (typep bytes 'octets) bytes (coerce bytes 'octets))))
     (declare (type octets vec))
     (if (zerop (length vec))
         (%lua-pushstring l "")

@@ -142,8 +142,8 @@ that if the line was broken at the print width."
                             :end (min 16 (length lines)))))
     (cond ((null lists) (drop-block lines "   "))
           (t
-           (let* ((avail-line (nth lists lines))
-                  (rest (nthcdr (1+ lists) lines)))
+           (let ((avail-line (nth lists lines))
+                 (rest (nthcdr (1+ lists) lines)))
              (loop while (and (>= (length avail-line) 60)
                               rest
                               (avail-continuation-p (first rest)))

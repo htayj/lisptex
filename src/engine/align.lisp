@@ -396,9 +396,9 @@
 
 (defun merge-span-widths (column)
   "Move the span widths of COLUMN to the next column, less what COLUMN itself takes up."
-  (let* ((next (col-next column))
-         (taken (i32 (+ (nd:box-width (col-node column))
-                        (nd:spacing-width (col-glue column))))))
+  (let ((next (col-next column))
+        (taken (i32 (+ (nd:box-width (col-node column))
+                       (nd:spacing-width (col-glue column))))))
     (dolist (span (col-spans column))
       (let ((count (1- (car span)))
             (width (i32 (- (cdr span) taken))))

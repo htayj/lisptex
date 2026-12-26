@@ -69,8 +69,8 @@
     (setf (slot-value env 'par-cs) (cs-intern env par 0 3 t))))
 
 (defmethod cs-intern ((env standalone-env) octets start end create)
-  (let* ((name (subseq octets start end))
-         (names (standalone-names env)))
+  (let ((name (subseq octets start end))
+        (names (standalone-names env)))
     (or (gethash name names)
         (if create
             (setf (gethash name names) (standalone-new-cs env name))

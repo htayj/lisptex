@@ -384,8 +384,8 @@
                       ("texmfscripts" nil))))
         (dolist (ls-r ls-r-paths)
           (when (and ls-r (probe-file ls-r))
-            (let* ((top (subseq ls-r 0 (- (length ls-r) 4)))
-                   (entries (parse-ls-r-file ls-r)))
+            (let ((top (subseq ls-r 0 (- (length ls-r) 4)))
+                  (entries (parse-ls-r-file ls-r)))
               (declare (ignore top))
               (maphash
                (lambda (basename dirs)

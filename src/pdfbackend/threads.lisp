@@ -19,9 +19,9 @@
 (defun append-bead (backend shipper mark attributes)
   (forbid-in-form shipper "threads")
   (with-backend (document resources last-page) backend
-    (let* ((thread (entry document (thread-object backend (mark-node mark))))
-           (bead (make-bead last-page mark (and attributes (text-of backend attributes))))
-           (number (create-object document :other)))
+    (let ((thread (entry document (thread-object backend (mark-node mark))))
+          (bead (make-bead last-page mark (and attributes (text-of backend attributes))))
+          (number (create-object document :other)))
       (setf (entry-data (entry document number)) bead)
       (if (null (entry-data thread))
           (setf (entry-data thread) number

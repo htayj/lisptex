@@ -33,8 +33,8 @@
 (defun add-to-widths (b list widths sign)
   "Add the widths of a discretionary's LIST to WIDTHS, or subtract them when SIGN is -1."
   (declare (type widths widths) (type (integer -1 1) sign))
-  (let* ((packer (b-packer b))
-         (adjust-spacing (parameters-adjust-spacing (b-par b))))
+  (let ((packer (b-packer b))
+        (adjust-spacing (parameters-adjust-spacing (b-par b))))
     (do-nodes (s list)
       (cond ((glyph-p s)
              (pack:check-char packer s)
@@ -137,9 +137,9 @@ good enough. Returns the last node inserted before R."
 
 (defun protruded-margins (b r cur-p)
   "What the first and last characters of a line from R to CUR-P would put into the margins."
-  (let* ((packer (b-packer b))
-         (left (if (entry-passive r) (passive-cur-break (entry-passive r)) (b-first-p b)))
-         (right (and cur-p (node-prev cur-p))))
+  (let ((packer (b-packer b))
+        (left (if (entry-passive r) (passive-cur-break (entry-passive r)) (b-first-p b)))
+        (right (and cur-p (node-prev cur-p))))
     (setf right (if (and cur-p (disc-p cur-p) (disc-pre cur-p))
                     (tail-of-list (disc-pre cur-p))
                     (find-protchar-right left right)))
@@ -510,10 +510,10 @@ good enough. Returns the last node inserted before R."
 
 (defun pass-over (b cur-p)
   "Account for the node CUR-P, which is not a glyph, trying a break where one is legal."
-  (let* ((par (b-par b))
-         (packer (b-packer b))
-         (active-width (b-active-width b))
-         (id (node-id cur-p)))
+  (let ((par (b-par b))
+        (packer (b-packer b))
+        (active-width (b-active-width b))
+        (id (node-id cur-p)))
     (cond
       ((or (= id +hlist+) (= id +vlist+))
        (incf (aref active-width 1) (pack-width packer (b-direction b) cur-p)))

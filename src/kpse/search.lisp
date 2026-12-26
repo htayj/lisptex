@@ -101,8 +101,8 @@ kpathsea has one path element iterator. When this lookup of texmf_casefold_searc
 first reads texmf.cnf, reading it runs that iterator to its end, so the search in progress
 looks at no further element."
   (declare (type kpse-instance kpse))
-  (let* ((unread (null (%kpse-cnf-hash kpse)))
-         (casefold (casefold-enabled-p kpse)))
+  (let ((unread (null (%kpse-cnf-hash kpse)))
+        (casefold (casefold-enabled-p kpse)))
     (values casefold (and unread (%kpse-cnf-hash kpse) t))))
 
 (defun finish-search (kpse)
@@ -490,12 +490,12 @@ looks at no further element."
            (type fixnum dpi))
   (let ((res-vec (coerce (%kpse-fallback-resolutions kpse) 'vector)))
     (when (plusp (length res-vec))
-      (let* ((ordered
-               (sort (loop for r across res-vec
-                           unless (= r dpi)
-                             collect r)
-                     #'<
-                     :key (lambda (r) (abs (- r dpi))))))
+      (let ((ordered
+              (sort (loop for r across res-vec
+                          unless (= r dpi)
+                            collect r)
+                    #'<
+                    :key (lambda (r) (abs (- r dpi))))))
         (loop for r in ordered
               for hit = (try-glyph-resolution kpse fontname r fmt-id)
               when hit return hit)))))

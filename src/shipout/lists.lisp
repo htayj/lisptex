@@ -10,7 +10,7 @@
   "Where the origin of BOX goes in a horizontal list running in DIRECTION, relative to the point
 where the box starts, and how far the list moves on."
   (declare (type box box) (type halfword direction))
-  (let* ((own (box-direction box)) (width (box-width box)))
+  (let ((own (box-direction box)) (width (box-width box)))
     (if (parallel-p own direction)
         (values (if (opposite-p own direction) width 0) (box-shift box) width)
         (let ((along (lines-run-along-p direction own)))
@@ -25,7 +25,7 @@ where the box starts, and how far the list moves on."
 (defun origin-in-vlist (box direction)
   "The same for a vertical list."
   (declare (type box box) (type halfword direction))
-  (let* ((own (box-direction box)) (width (box-width box)))
+  (let ((own (box-direction box)) (width (box-width box)))
     (if (parallel-p own direction)
         (values (int+ (if (opposite-p own direction) width 0) (box-shift box))
                 (box-height box)

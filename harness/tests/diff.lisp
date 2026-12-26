@@ -29,8 +29,8 @@
 
 (define-test large-inputs-fall-back-to-a-replacement
   :parent diffing
-  (let* ((left (decode-lines (loop for i below 5000 collect i)))
-         (right (decode-lines (loop for i below 5000 collect (- i)))))
+  (let ((left (decode-lines (loop for i below 5000 collect i)))
+        (right (decode-lines (loop for i below 5000 collect (- i)))))
     (is equal right (apply-script (diff-lines left right) :right))))
 
 (define-test unified-output

@@ -327,7 +327,7 @@ function report() out:write(items(tex.box[0].head), '\\n') out:flush() end
                               :languages (hyph:make-language-table))))
     (flet ((ours (attached)
              (loop for case in cases collect (shaped-discretionary shaper case attached))))
-      (let* ((attached (ours t)) (filled (ours nil)))
+      (let ((attached (ours t)) (filled (ours nil)))
         (p:is string/= (first attached) (first filled))
         (p:is equal nil (loop for case in (append cases cases)
                               for mine in (append attached filled)

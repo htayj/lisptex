@@ -177,9 +177,9 @@ stand for octets."
 
 (defun define-key (name)
   "The keyword for NAME, which TO-KEY will recognize."
-  (let* ((octets (map '(simple-array (unsigned-byte 8) (*)) #'char-code name))
-         (hash 2166136261)
-         (key (intern (string-upcase (substitute #\- #\_ name)) :keyword)))
+  (let ((octets (map '(simple-array (unsigned-byte 8) (*)) #'char-code name))
+        (hash 2166136261)
+        (key (intern (string-upcase (substitute #\- #\_ name)) :keyword)))
     (loop for octet across octets do (setf hash (mix-key hash octet)))
     (pushnew (make-key-entry octets key) (svref *keys* (mod hash +key-buckets+))
              :test #'equalp :key #'key-entry-octets)
@@ -193,9 +193,9 @@ stand for octets."
   (if (not (string-p state index))
       nil
       (cffi:with-foreign-object (length :size)
-        (let* ((pointer (%to-string (lua:lua-state-ptr state) index length))
-               (size (cffi:mem-ref length :size))
-               (hash 2166136261))
+        (let ((pointer (%to-string (lua:lua-state-ptr state) index length))
+              (size (cffi:mem-ref length :size))
+              (hash 2166136261))
           (declare (type (unsigned-byte 32) hash) (type (unsigned-byte 62) size))
           (if (> size 32)
               :unknown

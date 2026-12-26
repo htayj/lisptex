@@ -18,7 +18,7 @@
 
 (defun sink-room (sink n)
   (declare (type sink sink) (type (and fixnum unsigned-byte) n))
-  (let* ((data (sink-data sink)) (needed (+ (sink-fill sink) n)))
+  (let ((data (sink-data sink)) (needed (+ (sink-fill sink) n)))
     (when (> needed (length data))
       (setf (sink-data sink)
             (replace (make-array (max needed (* 2 (length data))) :element-type 'octet) data
@@ -122,8 +122,8 @@ object stream holding it."
 
 (defun create-object (document type &optional key)
   "Allocate an object. KEY, a positive number or a string, is what FIND-OBJECT finds it by."
-  (let* ((number (1+ (object-count document)))
-         (linked (member type *linked-types*)))
+  (let ((number (1+ (object-count document)))
+        (linked (member type *linked-types*)))
     (vector-push-extend (make-entry type key (if linked (head document type) 0))
                         (document-entries document))
     (when key (setf (gethash (cons type key) (document-keys document)) number))

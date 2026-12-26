@@ -30,10 +30,10 @@ first is looked at here."
 (defun make-limits (state noad style delta)
   "A vlist of the operator with its scripts above and below. Return the offset between the
 scripts that is left for the caller."
-  (let* ((x (clean-box state (noad-sup noad) (sup-style style) style +math-sup-list+))
-         (y (clean-box state (noad-nucleus noad) style style +math-nucleus-list+))
-         (z (clean-box state (noad-sub noad) (sub-style style) style +math-sub-list+))
-         (box (null-box state)))
+  (let ((x (clean-box state (noad-sup noad) (sup-style style) style +math-sup-list+))
+        (y (clean-box state (noad-nucleus noad) style style +math-nucleus-list+))
+        (z (clean-box state (noad-sub noad) (sub-style style) style +math-sub-list+))
+        (box (null-box state)))
     (reset-attributes box (node-attr noad))
     (retype-node box +vlist+)
     (setf (node-subtype box) +math-limits-list+)
