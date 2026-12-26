@@ -54,7 +54,9 @@
    :script-index (options-script-index options)
    :banner (format nil "This is lisptex, Version ~A " +version+)
    :terminal (unless (process-output-p terminal)
-               (make-instance 'octet-relay :target terminal))))
+               (make-instance 'octet-relay :target terminal))
+   :stdin (when (process-output-p terminal)
+            (lisptex.engine::make-stdin-stream))))
 
 (defun run-jobname ()
   "The name of the job that ran, or NIL if it did not get as far as opening its log."

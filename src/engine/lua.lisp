@@ -626,7 +626,9 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
 
 (defun quit-startup (control &rest arguments)
   "What luainit.c prints on the terminal before it gives up."
-  (let ((out (or (job-terminal job) *standard-output*))
+  (let ((out (or (and printer (pr:printer-term-out printer))
+                 (job-terminal job)
+                 *standard-output*))
         (text (apply #'format nil control arguments)))
     (if (subtypep (stream-element-type out) 'integer)
         (write-sequence (string-octets text) out)
@@ -643,13 +645,17 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
                   (not (uiop:directory-pathname-p probed))
                   (handler-case
                       (with-open-file (stream probed :direction :input :element-type 'octet)
-                        (declare (ignore stream))
-                        path)
+                        (and stream (if work-directory path name)))
                     (file-error () nil))))))
     (or (file given)
         (let ((directory (uiop:getenvp "LUATEXDIR")))
           (and directory
-               (file (concatenate 'string (string-right-trim "/" directory) "/" given)))))))
+               (plusp (length directory))
+               (file (concatenate 'string
+                                  (if (char= (char directory (1- (length directory))) #\/)
+                                      (subseq directory 0 (1- (length directory)))
+                                      directory)
+                                  "/" given)))))))
 
 (defun lua-round-number (state index)
   (let ((x (lua:lua-to-number state index)))
@@ -779,10 +785,9 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
         (ll:libraries-debug-library-p libraries) (and (job-lua-debug job) t)
         (ll:libraries-kpse-used-p libraries) (and kpse t)
         (pr:printer-shell-status printer)
-        (ecase (shell-escape-setting)
-          (:disabled nil)
-          (:unrestricted :enabled)
-          (:restricted :restricted))))
+        (cond ((= (job-shell-enabled job) 0) nil)
+              ((job-shell-restricted job) :restricted)
+              (t :enabled))))
 
 (defun check-texconfig-init ()
   (when (and lua-state (lua:lua-state-open-p lua-state))

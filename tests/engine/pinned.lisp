@@ -163,10 +163,11 @@
                        (merge-pathnames "lisptex-kpse-time-XXXXXX" (uiop:temporary-directory)))))))
           (unwind-protect
                (let ((init "texconfig.kpse_init = false
+callback.register('find_write_file', function(n, name) return name end)
 callback.register('find_read_file', function(n, name) return name end)
 callback.register('open_read_file', function(name)
   local sent = false
-  return { reader = function() if sent then return nil end sent = true return '\\\\catcode123=1\\\\catcode125=2\\\\directlua{texio.write_nl(\"YEAR=\"..tex.year)}\\\\end' end }
+  return { reader = function() if sent then return nil end sent = true return '\\\\catcode123=1 \\\\catcode125=2 \\\\directlua{texio.write_nl(\"YEAR=\"..tex.year)}\\\\end' end }
 end)"))
                  (multiple-value-bind (rc rout)
                      (run-direct-engine (harness:reference-engine) (merge-pathnames "r/" base)
@@ -180,6 +181,8 @@ end)"))
                                           :environment '("TZ=UTC" "SOURCE_DATE_EPOCH=1000000000"))
                      (is = 0 rc)
                      (is = 0 sc)
+                     (true (search "YEAR=" rout))
+                     (true (search "YEAR=" sout))
                      (false (search "YEAR=2001" rout))
                      (false (search "YEAR=2001" sout)))))
             (uiop:delete-directory-tree base :validate t)))
@@ -228,7 +231,18 @@ texio.write_nl('SHELL='..status.shell_escape..' DEBUG='..status.luadebug_option.
                            "texconfig.shell_escape = 't' texconfig.shell_escape_commands = 'echo,true'")
                           ("shell_escape_commands empty denies all"
                            ("--lua=init.lua")
-                           "texconfig.shell_escape_commands = ''")))
+                           "texconfig.shell_escape_commands = ''")
+                          ("no-shell-escape with kpse_init=false leaves -1 status"
+                           ("--no-shell-escape" "--lua=init.lua")
+                           "texconfig.kpse_init = false
+texconfig.start_time = 1000000000
+callback.register('find_write_file', function(n, name) return name end)
+callback.register('find_read_file', function(n, name) return name end)
+callback.register('open_read_file', function(name)
+  local f = io.open(name, 'rb')
+  if not f then return nil end
+  return { reader = function() return f:read('*l') end, close = function() f:close() end }
+end)")))
             (destructuring-bind (label args init) spec
               (true (compare-pinned label shell-doc :arguments args :inputs `(("init.lua" . ,init)))
                     label))))
@@ -241,6 +255,7 @@ texio.write_nl('SHELL='..status.shell_escape..' DEBUG='..status.luadebug_option.
                               '("--ini" "--interaction=nonstopmode" "--lua=init.lua" "main.tex")
                               :inputs '(("init.lua" . "texconfig.kpse_init = false
 texconfig.start_time = 1000000000
+callback.register('find_write_file', function(n, name) return name end)
 callback.register('find_read_file', function(n, name) return name end)
 callback.register('open_read_file', function(name)
   local sent = false
@@ -284,6 +299,8 @@ callback.register('open_read_file', function(name)
 end)
 callback.register('find_font_file', function(name) return name == 'cmr10' and 'cmr10.tfm' or nil end)
 callback.register('read_font_file', function(name) return true, tfm, #tfm end)
+callback.register('find_vf_file', function(name) return nil end)
+callback.register('find_write_file', function(n, name) return name end)
 callback.register('find_output_file', function(name) return name end)
 texconfig.init = function() texio.write_nl('INIT_RAN:'..tex.outputmode) end"))
           (true tfm-path "cmr10.tfm found in TeX Live")
@@ -359,22 +376,33 @@ texconfig.init = function() texio.write_nl('ARG:' .. table.concat(out, '|')) end
                               :arguments '("--lua=init.lua")
                               :inputs '(("init.lua" . "texconfig.halt_on_error = true texconfig.init = function() error('boom-init') end"))))
 
-        (let ((pages-doc (format nil "~A\\directlua{
+        (let ((pages-doc (format nil "~A\\setbox0=\\hbox{}\\directlua{
 callback.register('start_page_number', function() end)
 callback.register('stop_page_number', function() end)
+local tpl = node.copy(tex.box[0])
 for i = 1, 65536 do
-  tex.box[0] = node.new('hlist')
+  tex.box[0] = node.copy(tpl)
   tex.shipout(0)
 end
+node.free(tpl)
 }\\end" braces)))
           (true (compare-pinned "check_dvi_total_pages=false allows 65536 DVI pages"
                                 pages-doc :level 1 :output :dvi
                                 :arguments '("--lua=init.lua")
                                 :inputs '(("init.lua" . "texconfig.check_dvi_total_pages = false"))))
-          (true (compare-pinned "check_dvi_total_pages=true overrides --no-check-dvi-total-pages"
-                                pages-doc :level 1 :output :dvi
-                                :arguments '("--no-check-dvi-total-pages" "--lua=init.lua")
-                                :inputs '(("init.lua" . "texconfig.check_dvi_total_pages = true"))))))
+          (let ((comparison
+                  (harness:compare pages-doc :level 1 :output :dvi :timeout 30
+                                             :arguments '("--no-check-dvi-total-pages" "--lua=init.lua")
+                                             :inputs '(("init.lua" . "texconfig.check_dvi_total_pages = true")))))
+            (unless (harness:clean-p comparison)
+              (format t "~&--- check_dvi_total_pages=true overrides --no-check-dvi-total-pages~%")
+              (harness:report-comparison comparison))
+            (true (harness:clean-p comparison)
+                  "check_dvi_total_pages=true overrides --no-check-dvi-total-pages")
+            (true (search "total_pages>=65536"
+                          (harness:run-terminal (harness:comparison-reference comparison))))
+            (true (search "total_pages>=65536"
+                          (harness:run-terminal (harness:comparison-subject comparison)))))))
       (skip "luatex or build/lisptex is not available")))
 
 (define-test pinned-texconfig-formats
@@ -442,6 +470,7 @@ texconfig.stack_size = 555
 texconfig.init = function() texio.write_nl('FMT_INIT:'..tex.outputmode..':'..tex.draftmode) end
 local fmtpath = assert(os.getenv('TEST_FMT_PATH'))
 callback.register('find_format_file', function(name) return name == 'myfmt.fmt' and fmtpath or nil end)
+callback.register('find_write_file', function(n, name) return name end)
 callback.register('find_read_file', function(n, name) return name end)
 callback.register('open_read_file', function(name)
   local sent = false

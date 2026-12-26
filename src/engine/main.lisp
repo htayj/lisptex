@@ -528,7 +528,8 @@ inside, as LuaTeX leaves them."
   (make-instance 'stdio-terminal))
 
 (defun make-stdin-stream ()
-  (sb-sys:make-fd-stream 0 :input t :element-type '(unsigned-byte 8) :buffering :full))
+  (sb-sys:make-fd-stream 0 :input t :element-type '(unsigned-byte 8)
+                           :buffering :none :auto-close nil))
 
 ;;; The table of equivalents of INITEX takes some 10 ms to build. An image can hold one, which the
 ;;; first job of the process uses up.

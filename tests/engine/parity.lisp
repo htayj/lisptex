@@ -464,13 +464,14 @@
                            (main-lines
                              (list
                               "\\catcode123=1 \\catcode125=2 \\catcode35=6"
-                              "\\tracingstats=1 \\tracingonline=1"
+                              "\\directlua{tex.enableprimitives('',tex.extraprimitives())}"
                               "\\input sub.tex"
                               (format nil "\\message{~A}" (make-string 95 :initial-element #\a))
-                              "\\tracingmacros=2\\def\\ta#1{\\tb{#1}}\\def\\tb#1{ok:#1}\\ta{z}\\tracingmacros=0"
+                              "\\tracingonline=1\\tracingmacros=2\\def\\ta#1{\\tb{#1}}\\def\\tb#1{ok:#1}\\ta{z}\\tracingmacros=0\\tracingonline=0"
                               "\\immediate\\write16{DATE=\\number\\year/\\number\\month/\\number\\day/\\number\\time INT=\\the\\interactionmode}"
-                              "\\directlua{local p1,m1=kpse.check_permission('echo hi') local p2,m2=kpse.check_permission('kpsewhich plain.tex') local kok,kpn=pcall(kpse.var_value,'progname') local r={'KU='..status.kpse_used,'SE='..status.shell_escape,'LD='..status.luadebug_option,'SF='..status.safer_option,'OM='..tex.outputmode,'DM='..tex.draftmode,'CD='..pdf.getcreationdate(),'DI='..type(debug and debug.getinfo),'FFI='..type(ffi),'SOC='..type(socket),'OE='..tostring(os.execute()),'P1='..tostring(p1)..':'..tostring(m1),'P2='..tostring(p2)..':'..tostring(m2),'KP='..tostring(kok)..':'..tostring(kpn),'MS='..status.max_strings,'HE='..status.hash_extra,'ST='..status.stack_size,'NS='..status.nest_size,'PS='..status.param_size,'BS='..status.buf_size,'SS='..status.save_size} texio.write_nl('PROBE '..table.concat(r,' '))}"
+                              "\\directlua{local p1,m1=kpse.check_permission('echo hi') local p2,m2=kpse.check_permission('kpsewhich plain.tex') local kok,kpn=pcall(kpse.var_value,'progname') local r={'KU='..status.kpse_used,'SE='..status.shell_escape,'LD='..status.luadebug_option,'SF='..status.safer_option,'OM='..tex.outputmode,'DM='..tex.draftmode,'CD='..pdf.getcreationdate(),'DI='..type(debug and debug.getinfo),'FFI='..type(ffi),'SOC='..type(socket),'OE='..tostring((os.execute())),'P1='..tostring(p1)..':'..tostring(m1),'P2='..tostring(p2)..':'..tostring(m2),'KP='..tostring(kok)..':'..tostring(kpn),'MS='..status.max_strings,'HE='..status.hash_extra,'ST='..status.stack_size,'NS='..status.nest_size,'PS='..status.param_size,'BS='..status.buf_size,'SS='..status.save_size} texio.write_nl('PROBE '..table.concat(r,' '))}"
                               (if trigger-err "\\undefinedcs\\message{AFTER}" "\\relax")
+                              "\\tracingstats=1"
                               "\\end"))
                            (main-text (format nil "~{~A~%~}" main-lines)))
                       (when kpse-off-p
@@ -484,11 +485,76 @@
                         (emit "  for line in (data .. '\\n'):gmatch('([^\\n]*)\\n') do list[#list+1] = line end")
                         (emit "  local i = 0")
                         (emit "  return { reader = function() i = i + 1 return list[i] end }")
-                        (emit "end)"))
+                        (emit "end)")
+                        (when (< kpse-mode 7)
+                          (emit "callback.register('find_write_file', function(n, name) return name end)")
+                          (emit "callback.register('find_output_file', function(name) return name end)")
+                          (emit "callback.register('read_pk_file', function() return false, '', 0 end)")))
                       (let ((init-text (format nil "~{~A~%~}" (nreverse lines))))
                         (values main-text env (append args '("--lua=init.lua"))
                                 (list (cons "init.lua" init-text)
-                                      (cons "sub.tex" sub-text))))))))))))))
+                                      (cons "sub.tex" sub-text)))))))))))))))
+
+(defun pdf-creation-utc-iso (octets)
+  (let* ((text (map 'string #'code-char octets))
+         (marker "/CreationDate (D:")
+         (pos (search marker text)))
+    (when (and pos (<= (+ pos (length marker) 15) (length text)))
+      (let* ((start (+ pos (length marker)))
+             (year (parse-integer text :start start :end (+ start 4) :junk-allowed t))
+             (month (parse-integer text :start (+ start 4) :end (+ start 6) :junk-allowed t))
+             (day (parse-integer text :start (+ start 6) :end (+ start 8) :junk-allowed t))
+             (hour (parse-integer text :start (+ start 8) :end (+ start 10) :junk-allowed t))
+             (minute (parse-integer text :start (+ start 10) :end (+ start 12) :junk-allowed t))
+             (second (parse-integer text :start (+ start 12) :end (+ start 14) :junk-allowed t))
+             (tz-char (char text (+ start 14)))
+             (offset-minutes
+               (cond ((char= tz-char #\Z) 0)
+                     ((and (or (char= tz-char #\+) (char= tz-char #\-))
+                           (<= (+ start 21) (length text)))
+                      (let ((oh (parse-integer text :start (+ start 15) :end (+ start 17) :junk-allowed t))
+                            (om (parse-integer text :start (+ start 18) :end (+ start 20) :junk-allowed t)))
+                        (and oh om
+                             (* (if (char= tz-char #\-) -1 1) (+ (* 60 oh) om)))))
+                     (t nil))))
+        (when (and year month day hour minute second offset-minutes)
+          (let ((utc (- (encode-universal-time second minute hour day month year 0)
+                        (* 60 offset-minutes))))
+            (multiple-value-bind (s mi h d mo y) (decode-universal-time utc 0)
+              (format nil "~4,'0D~2,'0D~2,'0DT~2,'0D~2,'0D~2,'0DZ" y mo d h mi s))))))))
+
+(defun mask-texconfig-pdf-id (octets run name)
+  (let* ((vec (if (stringp octets)
+                  (map '(simple-array (unsigned-byte 8) (*)) #'char-code octets)
+                  (copy-seq octets)))
+         (utc-iso (pdf-creation-utc-iso vec)))
+    (if utc-iso
+        (let* ((hex (format nil "~{~2,'0X~}"
+                            (coerce (sb-md5:md5sum-string
+                                     (format nil "~A~A/~A" utc-iso (harness:run-directory run) name)
+                                     :external-format :utf-8)
+                                    'list)))
+               (id (sb-ext:string-to-octets hex :external-format :latin-1)))
+          (loop for index = (harness::find-octets id vec 0)
+                  then (harness::find-octets id vec index)
+                while index
+                do (fill vec (char-code #\0) :start index :end (+ index (length id))))
+          vec)
+        (harness::mask-trailer-id vec (harness:run-directory run) name))))
+
+(defun same-texconfig-opaque-files-p (comparison)
+  (let ((reference (harness:comparison-reference comparison))
+        (subject (harness:comparison-subject comparison)))
+    (loop for (name . octets) in (harness:run-files reference)
+          always (or (not (or (uiop:string-suffix-p name ".dvi")
+                              (uiop:string-suffix-p name ".pdf")))
+                     (let ((other (cdr (assoc name (harness:run-files subject)
+                                              :test #'string=))))
+                       (and other
+                            (if (uiop:string-suffix-p name ".pdf")
+                                (equalp (mask-texconfig-pdf-id octets reference name)
+                                        (mask-texconfig-pdf-id other subject name))
+                                (equalp octets other))))))))
 
 (defun texconfig-verdict (spec)
   (multiple-value-bind (source env args inputs) (render-texconfig-case spec)
@@ -503,7 +569,7 @@
                               (and (eq :exited (harness:run-status subject))
                                    (not (eql 0 (harness:run-code subject))))))
                      :crashed)
-                    ((and (harness:clean-p comparison) (same-opaque-files-p comparison))
+                    ((and (harness:clean-p comparison) (same-texconfig-opaque-files-p comparison))
                      :agreed)
                     (t :diverged))
               comparison source env args inputs))))
@@ -521,7 +587,14 @@
         (multiple-value-bind (verdict comparison source env args inputs) (texconfig-verdict spec)
           (ecase verdict
             (:agreed (incf (tally-agreed tally)))
-            (:crashed (incf (tally-crashed tally)))
+            (:crashed
+             (incf (tally-crashed tally))
+             (format stream "~&--- TEXCONFIG-TABLES crashed ref=~(~A~) ~D sub=~(~A~) ~D env=~S args=~S~%init.lua:~%~A~%"
+                     (harness:run-status (harness:comparison-reference comparison))
+                     (harness:run-code (harness:comparison-reference comparison))
+                     (harness:run-status (harness:comparison-subject comparison))
+                     (harness:run-code (harness:comparison-subject comparison))
+                     env args (cdr (assoc "init.lua" inputs :test #'string=))))
             (:timed-out (incf (tally-timed-out tally)))
             (:diverged
              (cond
@@ -529,7 +602,10 @@
                 (incf (tally-diverged tally))
                 (format stream "~&--- TEXCONFIG-TABLES env=~S args=~S~%init.lua:~%~A~%"
                         env args (cdr (assoc "init.lua" inputs :test #'string=)))
-                (report-counterexample 'texconfig-tables "counterexample" source comparison stream))
+                (format stream "--- TEXCONFIG-TABLES counterexample:~%~A~&" source)
+                (harness:report-comparison comparison :stream stream)
+                (unless (same-texconfig-opaque-files-p comparison)
+                  (format stream "== the DVI or PDF files differ~%")))
                (t (incf (tally-transient tally)))))))))
     (format stream "~&GATE TEXCONFIG-TABLES: programs=~D agreed=~D transient=~D diverged=~D timed-out=~D crashed=~D~%"
             (tally-programs tally) (tally-agreed tally)
