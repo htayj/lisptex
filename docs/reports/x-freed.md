@@ -2,7 +2,16 @@
 
 Verdict: **case (c)** — both LuaTeX and lisptex free the `math_char` node and its `attribute_list`. LuaTeX stays quiet on `varlim-commands.pvt` only because its per-size LIFO freelist (`free_chain[3]`) immediately hands the freed `math_char` slot (`100071`) back out to the next `math_char` (`l`), which carries a live attribute list.
 
-Commit `99f5d3a` (`tb:host-destroy` for `+box-ref-cmd+` in `src/engine/build.lisp`) is right and matches LuaTeX's `eq_destroy`. Per the brief ("If it is (c), prove it with the memory indices, explain it in the report, and propose the behaviour before changing any"), no engine, node, or test code has been changed on this branch.
+Commit `99f5d3a` (`tb:host-destroy` for `+box-ref-cmd+` in `src/engine/build.lisp`) is right and matches LuaTeX's `eq_destroy`.
+
+## What was changed
+
+- **Attributes of freed nodes.** `node.set_attribute` and `node.unset_attribute` do nothing on a node that is freed. This is a deliberate difference: LuaTeX changes whatever node has the memory by then, or prints `node N has an attribute list that is free already` when nothing has reused it. lisptex is silent in both cases. The warnings stay for live nodes whose attribute list was freed.
+- **Node numbers in messages.** Warnings and errors about nodes print the number that Lua sees, never a Lisp object.
+- **`status.node_mem_usage`** returned an empty string. It returns LuaTeX's usage text now, and the counts at the start, after math and after insertions agree.
+- **`node.usedlist`** is checked against LuaTeX by changes in the counts (`node-usedlist.tex`). It still lists the nodes that have a number for Lua, not all live nodes of the engine: listing all would need a registry of every allocation.
+
+Tests: `freed-node-attributes.tex`, `node-usedlist.tex`, `status-node-mem-usage.tex`, the generated family `node-mem-usage` (20 of 20 agree), and unit tests in tests/nodes, tests/nodelib and tests/engine.
 
 ## Root cause (upstream bug in `latex-lab-unicode-math` + `luamml`)
 
@@ -115,11 +124,8 @@ When the freed slot is not reused (Case A), LuaTeX emits the exact same `case 1`
 
 All freeing and attribute-refcount paths listed in the brief were compared against LuaTeX C sources:
 - `box_end`, `begin_box` (`\box`, `\copy`, `\lastbox`, `\vsplit`), `eq_destroy`, `eq_define`/`geq_define`/`unsave` (including `invalidate-attribute-cache` in `host-group-ending`), `tex.box`/`tex.setbox`/`node.direct.setbox`, `\vcenter`/`\Udelimiterunder`/`\mathop`, `mlist_to_hlist` (`assign_new_hlist` / `free-noad`), `flush_node`, `delete_attribute_ref`, and `set_attribute` all match LuaTeX's lifetime and refcounting rules.
-- Two unrelated gaps noted during probing (outside our fix):
-  1. `src/nodes/attributes.lisp:193,206` formats `set-attribute`/`unset-attribute` warnings with `~a` on the Lisp struct (`#<KERNEL math_char/0 freed {12041A2883}>`, including a non-deterministic heap address) instead of LuaTeX's `node %d` (`tex/texnodes.c:3292,3347`).
-  2. `src/texlib/status.lisp:67` returns `""` for `status.node_mem_usage` (not wired to `nd:node-usage-string`), and `src/nodelib/lists.lisp:499` implements `node.usedlist` over `live-numbered-nodes` (Lua-visible nodes only) rather than all live engine nodes.
 
-## Proposed behaviour (for lead decision before changing code)
+## Options considered (option 1 was taken)
 
 1. **Option 1 (Recommended): Make `set-attribute` / `unset-attribute` a silent no-op when `(node-freed node)` is true** (keeping the `references == 0` warning when `(not (node-freed node))`).
    - **Why:** In lisptex a freed node is known-freed (`node-freed = t`), whereas LuaTeX's `set_attribute` cannot distinguish a freed-and-unreused node from a live node with a corrupt attribute list and only checks `attr_list_ref(p) == 0`. Ignoring `set-attribute` / `unset-attribute` on freed nodes:
