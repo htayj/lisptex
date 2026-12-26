@@ -5,7 +5,7 @@
                 #:shorter-lists #:simpler-elements
                 #:pick #:chance #:between
                 #:with-scratch #:write-octet-text #:read-octet-text #:luatex-path #:lua-string)
-  (:local-nicknames (:p :parachute) (:c :check-it) (:fonts :lisptex.fonts) (:hyph :lisptex.hyph)))
+  (:local-nicknames (:p :parachute) (:fonts :lisptex.fonts) (:hyph :lisptex.hyph)))
 (in-package :lisptex.shape.tests)
 
 (defun trials ()

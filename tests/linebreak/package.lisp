@@ -1,7 +1,6 @@
 (defpackage :lisptex.linebreak.tests
   (:use :common-lisp :lisptex.nodes :lisptex.linebreak)
-  (:local-nicknames (:p :parachute) (:c :check-it) (:fonts :lisptex.fonts) (:pack :lisptex.pack)
-                    (:arith :lisptex.arith)))
+  (:local-nicknames (:p :parachute) (:c :check-it) (:fonts :lisptex.fonts) (:pack :lisptex.pack)))
 (in-package :lisptex.linebreak.tests)
 
 (defun program-path (name)
