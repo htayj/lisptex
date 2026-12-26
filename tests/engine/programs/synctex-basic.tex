@@ -29,5 +29,15 @@
   \setbox0=\hbox{copied \kern 4pt $a$}
   \copy0
   \box0
+  \directlua{
+    local k1 = node.new("kern", 1) k1.kern = 65536 * 3
+    local k2 = node.new("kern", 1) k2.kern = 65536 * 5
+    local d = node.direct
+    d.set_synctex_fields(d.todirect(k1), 1, 30)
+    d.set_synctex_fields(d.todirect(k2), 1, 31)
+    k1.next = k2
+    local h = node.hpack(k1)
+    tex.setbox(1, h)
+  }\box1
 }
 \end

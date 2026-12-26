@@ -407,8 +407,9 @@ of an insertion stay shared, as in LuaTeX."
   (new-glue spec (1+ parameter)))
 
 (defun new-kern (width &optional (subtype 0))
-  (let ((kern (new-node +kern+ subtype)))
-    (setf (kern-width kern) width)
+  (let ((kern (new-node +kern+ 0)))
+    (setf (node-subtype kern) (ldb (byte 16 0) subtype)
+          (kern-width kern) width)
     kern))
 
 (defun new-penalty (amount &optional (subtype 0))

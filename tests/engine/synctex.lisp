@@ -43,7 +43,7 @@
                (1+ (mod a 10)) (1+ (mod b 8))))
     (2 (format nil "\\hbox{\\raise ~Dpt\\hbox{up}\\lower ~Dpt\\vbox{\\hbox{dn}}}"
                (1+ (mod a 4)) (1+ (mod b 4))))
-    (3 (format nil "\\hbox{r \\vrule width ~Dpt height ~Dpt depth ~Dpt \\kern ~Dpt\\kern ~Dpt}"
+    (3 (format nil "\\hbox{r \\vrule width ~Dpt height ~Dpt depth ~Dpt \\kern ~Dpt~%\\kern ~Dpt}"
                (1+ (mod a 5)) (1+ (mod b 6)) (mod (+ a b) 3) (1+ (mod a 4)) (1+ (mod b 4))))
     (4 (format nil "\\hbox{ld \\leaders\\hrule height 1pt\\hskip ~Dpt \\cleaders\\hbox{x}\\hskip ~Dpt}"
                (+ 8 (mod a 15)) (+ 8 (mod b 15))))
@@ -116,8 +116,11 @@
          (format nil "\\directlua{local d=node.direct local r=node.new('rule') r.width=65536*4 r.height=65536*5 ~
                       d.set_synctex_fields(d.todirect(r), ~D, ~D) ~
                       local t,l=d.get_synctex_fields(d.todirect(r)) texio.write_nl('nf='..t..','..l) ~
+                      local k1=node.new('kern',1) k1.kern=65536*2 d.set_synctex_fields(d.todirect(k1), ~D, ~D) ~
+                      local k2=node.new('kern',1) k2.kern=65536*3 d.set_synctex_fields(d.todirect(k2), ~D, ~D) ~
+                      r.next=k1 k1.next=k2 ~
                       local h=node.hpack(r) d.set_synctex_fields(d.todirect(h), ~D, ~D) tex.setbox(6, h)}\\box6"
-                 tag line tag line)))
+                 tag line tag line tag (1+ line) tag line)))
     (t (format nil "{\\synctex=0 \\hbox{paused ~D}}\\hbox{resumed ~D}" a b))))
 
 (defun synctex-item (atom pdf-p)
