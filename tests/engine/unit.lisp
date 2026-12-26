@@ -42,3 +42,17 @@
     (true (search "> 0." terminal))
     (true (search "**main.tex" log))
     (true (search "l.3 \\showthe\\count1" log))))
+
+(define-test bound-variable-atoi-matches-c
+  :parent in-process
+  (flet ((parse (s) (lisptex.engine::c-atoi s)))
+    (is = 0 (parse ""))
+    (is = 0 (parse "abc"))
+    (is = 0 (parse "0x80"))
+    (is = 120 (parse "120xyz"))
+    (is = 80 (parse "  +80"))
+    (is = -5 (parse "-5"))
+    (is = 2147483647 (parse "2147483647"))
+    (is = -2147483648 (parse "2147483648"))
+    (is = 1215752191 (parse "99999999999"))
+    (is = -1 (parse "99999999999999999999"))))

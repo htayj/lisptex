@@ -53,7 +53,12 @@
   (flet ((zone (&rest environment)
            (run-terminal (run-engine (shell-engine "echo zone $TZ") "" :environment environment))))
     (true (search "zone UTC" (zone)))
-    (true (search "zone XYZ5" (zone "TZ=XYZ5")))))
+    (true (search "zone XYZ5" (zone "TZ=XYZ5"))))
+  (let ((default (run-terminal (run-engine (shell-engine "echo mpl=${max_print_line:-unset} el=${error_line:-unset} hel=${half_error_line:-unset}") "")))
+        (overridden (run-terminal (run-engine (shell-engine "echo mpl=${max_print_line:-unset} el=${error_line:-unset} hel=${half_error_line:-unset}") ""
+                                              :environment '("max_print_line=1000" "error_line=120" "half_error_line=60")))))
+    (true (search "mpl=unset el=unset hel=unset" default))
+    (true (search "mpl=1000 el=120 hel=60" overridden))))
 
 (define-test inputs-and-stdin-reach-the-engine
   :parent engines
