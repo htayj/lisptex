@@ -26,12 +26,15 @@
   (cnf-lines '() :type list)
   (mktex '() :type list)
   (first-line "" :type string)
+  (input-name nil :type (or null string))
   (lua-init nil :type (or null string))
   (lua-only nil :type boolean)
   (lua-debug nil :type boolean)
   (hash-chars nil :type boolean)
   (safer nil :type boolean)
   (shell-escape nil :type (member nil :disabled :unrestricted :restricted))
+  (shell-flag 0 :type (member -1 0 1))
+  (shell-restricted nil :type boolean)
   (socket nil :type boolean)
   (arguments '() :type list)
   (script-index 0 :type fixnum)
@@ -210,7 +213,9 @@
 (defun apply-switches (options switches)
   "What init_shell_escape, UPDATE_SOCKET_STATUS and lua_initialize make of the options."
   (let ((unrestricted (and (= 1 (switches-shell switches)) (not (switches-restricted switches)))))
-    (setf (options-shell-escape options)
+    (setf (options-shell-flag options) (switches-shell switches)
+          (options-shell-restricted options) (switches-restricted switches)
+          (options-shell-escape options)
           (ecase (switches-shell switches)
             (-1 :disabled)
             (0 nil)
@@ -220,7 +225,7 @@
               (and (not (options-safer options))
                    (not (switches-no-socket switches))
                    (or unrestricted (switches-socket switches)))))
-    (when (or (options-lua-only options) unrestricted)
+    (when (options-lua-only options)
       (setf (options-lua-debug options) t))))
 
 (defun lua-file-name-p (name)
@@ -231,15 +236,6 @@
   "A file name on the first line: in quotes if it has a space."
   (let ((bare (remove #\" name)))
     (if (find #\Space bare) (format nil "\"~A\"" bare) bare)))
-
-(defun first-line-operands (options operands)
-  "OPERANDS as TeX gets to see them. The first names the file, unless it starts with & or \\."
-  (destructuring-bind (&optional first &rest rest) operands
-    (cond ((or (null first) (string= first "") (find (char first 0) "\\&")
-               (and (options-lua-init options) (lua-file-name-p first)))
-           operands)
-          ((char= #\* (char first 0)) (cons (normalize-quotes (subseq first 1)) rest))
-          (t (cons (normalize-quotes first) rest)))))
 
 (defun parse-options (options arguments)
   "Read the options at the start of ARGUMENTS. Returns the operands and the number of options read."
@@ -275,6 +271,11 @@
 (defun texlua-name-p (program)
   (and (or (search "texlua" program) (search "luatexlua" program)) t))
 
+(defun set-argument-at (arguments index value)
+  (let ((copy (copy-list arguments)))
+    (setf (nth index copy) value)
+    copy))
+
 (defun parse-arguments (arguments &key (program "lisptex"))
   "Parse luatex's command line. As in getopt_long_only with +, the first operand ends the options;
 a Lua script there, or any file with --luaonly, runs without TeX and gets the rest in `arg'.
@@ -294,8 +295,21 @@ A PROGRAM named like texlua behaves as with --luaonly."
                          (options-socket options) t
                          (options-lua-init options) first
                          (options-script-index options) (1+ count)))
-                  (t (setf (options-first-line options)
-                           (format nil "~{~A~^ ~}" (first-line-operands options operands))))))))
+                  ((and (plusp (length first)) (char= #\& (char first 0)))
+                   (setf (options-format options) (subseq first 1)
+                         (options-first-line options) (format nil "~{~A~^ ~}" operands)))
+                  ((or (string= first "")
+                       (char= #\\ (char first 0))
+                       (and (options-lua-init options) (lua-file-name-p first)))
+                   (setf (options-first-line options) (format nil "~{~A~^ ~}" operands)))
+                  (t
+                   (let* ((raw (if (char= #\* (char first 0)) (subseq first 1) first))
+                          (normalized (normalize-quotes raw)))
+                     (setf (options-input-name options) raw
+                           (options-arguments options)
+                           (set-argument-at (options-arguments options) (1+ count) normalized)
+                           (options-first-line options)
+                           (format nil "~{~A~^ ~}" (cons normalized (rest operands))))))))))
     (setf (options-warnings options) (nreverse (options-warnings options)))
     options))
 

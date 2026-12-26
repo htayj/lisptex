@@ -9,6 +9,8 @@
 (loop for (name . fn)
         in `(("luatex_engine" . ,(lambda () lisptex.lualibs:*engine*))
              ("kpse_used" . ,(lambda () (if lisptex.engine::kpse 1 0)))
+             ("luadebug_option" . ,(lambda () (if (lisptex.engine::job-lua-debug lisptex.engine::job) 1 0)))
+             ("output_directory" . ,(lambda () (lisptex.engine::job-output-directory lisptex.engine::job)))
              ("max_strings" . ,(lambda () lisptex.engine::max-strings))
              ("hash_extra" . ,(lambda () (lisptex.eqtb:hash-extra lisptex.engine::eqtb)))
              ("stack_size" . ,(lambda () (lisptex.tokens:input-stack-size lisptex.engine::in)))
@@ -18,19 +20,9 @@
              ("save_size" . ,(lambda () (lisptex.eqtb:save-size lisptex.engine::eqtb))))
       do (setf (cdr (assoc name lisptex.texlib::*status-fields* :test #'string=)) fn))
 
-;;; The options of the command line that the engine's job does not carry. They are applied when the
-;;; run's Lua state is made: before the banner, the --lua script and luatex-core.lua, as in LuaTeX.
-
 (defvar *run-options* nil "The OPTIONS of the current run, or NIL for a run without a command line.")
 (defvar *recorder* nil)
 (defvar *run-engine* nil "The engine of the current run, for what is left to do after it.")
-
-(defun apply-kpathsea-options (options)
-  (let ((kpse lisptex.engine::kpse))
-    (dolist (line (options-cnf-lines options))
-      (lisptex.kpse:kpse-apply-cnf-line kpse line))
-    (setf (lisptex.kpse::%kpse-debug kpse)
-          (logior (lisptex.kpse::%kpse-debug kpse) (options-kpathsea-debug options)))))
 
 (defun apply-parameter-options (options)
   (macrolet ((parameter (code) `(lisptex.engine::int-par ,code)))
@@ -52,13 +44,15 @@
     (let ((recorder *recorder*))
       (flet ((recording (kind)
                (lambda (name)
-                 (when (or (null (options-lua-init *run-options*)) (script-finished-p state))
+                 (when (and lisptex.engine::kpse
+                            (or (null (options-lua-init *run-options*)) (script-finished-p state)))
                    (record recorder kind name))
                  (values))))
         (values (recording "INPUT") (recording "OUTPUT"))))))
 
 (defun install-host (state libraries)
   "Connect the C libraries, the kpse library and the recorder with the running engine."
+  (declare (ignore libraries))
   (let ((lua-only (lisptex.engine:job-lua-only lisptex.engine::job)))
     (unless lua-only
       (multiple-value-bind (record-input record-output) (recording-functions state)
@@ -70,25 +64,14 @@
                             (lisptex.print:printer-interaction lisptex.engine::printer)))
          :prompt (lambda () (lisptex.engine::tprint-nl "lua> ") (values))
          :record-input record-input)
-        (let ((binding lisptex.engine::lua-kpse)
-              (kpse lisptex.engine::kpse))
+        (let ((binding lisptex.engine::lua-kpse))
           (setf (lisptex.luakpse::kpse-binding-record-input binding) record-input
                 (lisptex.luakpse::kpse-binding-record-output binding) record-output
-                (lisptex.kpse::%kpse-record-input kpse) record-input
-                (lisptex.kpse::%kpse-record-output kpse) record-output))))
+                (lisptex.engine::job-record-input lisptex.engine::job) record-input
+                (lisptex.engine::job-record-output lisptex.engine::job) record-output))))
     (when *run-options*
-      (setf *run-engine* lisptex.engine::*e*
-            (lisptex.lualibs:libraries-debug-library-p libraries)
-            (options-lua-debug *run-options*))
+      (setf *run-engine* lisptex.engine::*e*)
       (unless lua-only
-        (apply-kpathsea-options *run-options*)
-        (apply-parameter-options *run-options*)
-        (setf (lisptex.print:printer-shell-status lisptex.engine::printer)
-              (ecase (options-shell-escape *run-options*)
-                (:disabled nil)
-                (:unrestricted :enabled)
-                ((nil :restricted) :restricted)))
-        (when (options-file-line-error *run-options*)
-          (setf (lisptex.print:printer-file-line-error lisptex.engine::printer) t))))))
+        (apply-parameter-options *run-options*)))))
 
 (lisptex.engine:register-lua-library "host" 'install-host)
