@@ -58,6 +58,7 @@
                (:file "pdf")
                (:file "plain")
                (:file "latex")
+               (:file "synctex")
                (:file "otf"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call

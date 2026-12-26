@@ -1,0 +1,22 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\synctex=1
+\pagewidth=300pt \pageheight=200pt
+\font\tenrm=cmr10 \tenrm
+\setbox0=\hbox{immediate form \kern 3pt \vrule width 2pt height 5pt}
+\immediate\saveboxresource 0
+\edef\imma{\the\lastsavedboxresourceindex}
+\setbox1=\hbox{inner deferred form}
+\saveboxresource 1
+\edef\innerf{\the\lastsavedboxresourceindex}
+\setbox2=\hbox{outer \useboxresource\innerf\ end}
+\saveboxresource 2
+\edef\outerf{\the\lastsavedboxresourceindex}
+\shipout\vbox{
+  \hbox{Page one \useboxresource\imma\ and \useboxresource\outerf}
+}
+\shipout\vbox{
+  \hbox{Page two \useboxresource\outerf}
+}
+\end

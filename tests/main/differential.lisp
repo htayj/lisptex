@@ -417,3 +417,155 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
                   "\\directlua{tex.lists.contrib_head = io.stdout}"
                   "\\directlua{tex.sprint(io.stdout) tex.sprint('ok')}"))
     (true (agree-p (format nil "~A~A\\end" *braces* body)) "~A" body)))
+
+;;; SyncTeX CLI options, output-directory, quoted jobnames, LaTeX, and synctex CLI view/edit
+
+(define-differential-test synctex-cli-options-and-modes
+  (let ((body (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
+                           \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
+                           \\font\\f=cmr10 \\f \\message{VAL=\\the\\synctex}~%~
+                           \\shipout\\vbox{\\hbox{hello \\kern 3pt world}\\hbox{line two}}\\shipout\\vbox{\\hbox{page two}}\\end"
+                      *braces*)))
+    (dolist (arguments '(("--synctex=1")
+                         ("--synctex=-1")
+                         ("--synctex=2")
+                         ("--synctex=-2")
+                         ("--synctex=8")
+                         ("--synctex=9")
+                         ("--synctex=-8")))
+      (true (agree-p body :output :pdf :arguments arguments :level 3 :accept :identical)
+            "pdf ~A" arguments))
+    (dolist (arguments '(("--synctex=1") ("--synctex=-1") ("--synctex=8")))
+      (true (agree-p body :output :dvi :arguments arguments :level 3 :accept :identical)
+            "dvi ~A" arguments))
+    (let ((with-tex-enable (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
+                                        \\synctex=1 \\font\\f=cmr10 \\f~%~
+                                        \\shipout\\vbox{\\hbox{one}}\\shipout\\vbox{\\hbox{two}}\\end"
+                                   *braces*)))
+      (true (agree-p with-tex-enable :output :pdf :arguments '("--synctex=0")) "--synctex=0 warning"))
+    (let ((no-pages (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
+                                 \\font\\f=cmr10 \\end" *braces*)))
+      (true (agree-p no-pages :output :pdf :arguments '("--synctex=1")) "no pages busy cleanup"))
+    (let ((with-cb (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives()) ~
+                                tex.set_synctex_mode(1) ~
+                                callback.register('finish_synctex', function() texio.write_nl('FINISH_STX') end)}~%~
+                                \\font\\f=cmr10 \\f \\shipout\\vbox{\\hbox{cb}}\\end" *braces*)))
+      (true (agree-p with-cb :output :pdf :arguments '("--synctex=1")) "finish_synctex callback"))))
+
+(define-differential-test synctex-output-directory-and-quoted-names
+  (let ((body (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives()) ~
+                           texio.write_nl('OUTDIR='..tostring(status.output_directory))}~%~
+                           \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
+                           \\font\\f=cmr10 \\f \\shipout\\vbox{\\hbox{outdir test}}\\end"
+                      *braces*)))
+    (dolist (arguments '(("--output-directory=sub" "--synctex=1")
+                         ("--output-directory=sub" "--synctex=-1")))
+      (true (agree-p body :output :pdf :arguments arguments
+                          :inputs '(("sub/.keep" . "")) :level 3 :accept :identical)
+            "output-directory ~A" arguments)))
+  (with-scratch-directory (base)
+    (flet ((run-direct (engine dir args)
+             (let* ((prog (harness::executable-path engine))
+                    (cmd (append (list prog) (rest (harness:engine-command engine)) args)))
+               (multiple-value-bind (output err code)
+                   (uiop:run-program cmd :directory dir
+                                         :output :string :error-output :string
+                                         :ignore-error-status t :external-format :latin-1)
+                 (list code (concatenate 'string output err)))))
+           (read-gz (path)
+             (harness::tool-text (list "gzip" "-dc" (uiop:native-namestring path)))))
+      (let* ((d0 (ensure-directories-exist (merge-pathnames "r0/" base)))
+             (d1 (ensure-directories-exist (merge-pathnames "r1/" base)))
+             (src (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
+                               \\outputmode=1 \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
+                               \\font\\f=cmr10 \\f \\shipout\\vbox{\\hbox{quoted name}}\\end~%"
+                          *braces*)))
+        (dolist (case-spec '(("quoted jobname" "main.tex" ("--ini" "--interaction=nonstopmode" "--synctex=1" "--jobname=\"my doc\"" "main.tex") "my doc.synctex.gz")
+                             ("spaced input" "my file.tex" ("--ini" "--interaction=nonstopmode" "--synctex=1" "my file.tex") "my file.synctex.gz")))
+          (destructuring-bind (label input-name args sync-name) case-spec
+            (write-file (merge-pathnames input-name d0) src)
+            (write-file (merge-pathnames input-name d1) src)
+            (let* ((ref (run-direct (harness:reference-engine) d0 args))
+                   (sub (run-direct (harness:subject-engine) d1 args))
+                   (ref-sync (merge-pathnames sync-name d0))
+                   (sub-sync (merge-pathnames sync-name d1)))
+              (is = 0 (first ref) "~A ref exit" label)
+              (is = 0 (first sub) "~A sub exit" label)
+              (true (uiop:file-exists-p ref-sync) "~A ref synctex exists" label)
+              (true (uiop:file-exists-p sub-sync) "~A sub synctex exists" label)
+              (is equal (harness::mask-literal-directory (read-gz ref-sync)
+                                                         (uiop:native-namestring d0))
+                  (harness::mask-literal-directory (read-gz sub-sync)
+                                                   (uiop:native-namestring d1))
+                  "~A synctex octets" label)
+              (is equal (harness:normalize (second ref) :directory (uiop:native-namestring d0) :transcript t)
+                  (harness:normalize (second sub) :directory (uiop:native-namestring d1) :transcript t)
+                  "~A terminal" label))))))))
+
+(defun find-synctex-cli ()
+  (or (harness::search-path-for "synctex")
+      (let ((matches (directory "/nix/store/*-texlive-bin-*-synctex/bin/synctex")))
+        (and matches (uiop:native-namestring (first matches))))))
+
+(define-differential-test synctex-cli-view-and-edit-match
+  (let ((synctex-bin (find-synctex-cli))
+        (doc (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
+                          \\outputmode=1 \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
+                          \\pagewidth=300pt \\pageheight=200pt \\font\\f=cmr10 \\f~%~
+                          \\shipout\\vbox{\\hbox{First line text}\\hbox{Second line text}\\input part.tex}~%~
+                          \\shipout\\vbox{\\hbox{Page two text}}\\end~%"
+                     *braces*))
+        (part (format nil "\\hbox{Included part text}~%")))
+    (if synctex-bin
+        (dolist (flag '("--synctex=1" "--synctex=-1"))
+          (harness:call-with-runs
+           (lambda (runs)
+             (let* ((ref (first runs))
+                    (sub (second runs))
+                    (cmp (harness::compare-runs ref sub :level 3 :accept :identical)))
+               (unless (harness:clean-p cmp)
+                 (harness:report-comparison cmp))
+               (true (harness:clean-p cmp) "cli ~A" flag)
+               (flet ((query (run &rest args)
+                        (multiple-value-bind (out err code)
+                            (uiop:run-program (cons synctex-bin args)
+                                              :output :string :error-output :string
+                                              :ignore-error-status t :external-format :latin-1)
+                          (values code
+                                  (harness::mask-literal-directory (concatenate 'string out err)
+                                                                   (harness:run-directory run))))))
+                 (let ((ref-pdf (uiop:native-namestring (harness:run-file-path ref "main.pdf")))
+                       (sub-pdf (uiop:native-namestring (harness:run-file-path sub "main.pdf")))
+                       (ref-tex (uiop:native-namestring (harness:run-file-path ref "main.tex")))
+                       (sub-tex (uiop:native-namestring (harness:run-file-path sub "main.tex")))
+                       (ref-part (uiop:native-namestring (harness:run-file-path ref "part.tex")))
+                       (sub-part (uiop:native-namestring (harness:run-file-path sub "part.tex"))))
+                   (dolist (line '(4 5))
+                     (multiple-value-bind (rc rv)
+                         (query ref "view" "-i" (format nil "~D:1:~A" line ref-tex) "-o" ref-pdf)
+                       (multiple-value-bind (sc sv)
+                           (query sub "view" "-i" (format nil "~D:1:~A" line sub-tex) "-o" sub-pdf)
+                         (is = 0 rc)
+                         (is = 0 sc)
+                         (true (search "Page:" rv))
+                         (is equal rv sv "view main.tex:~D (~A)" line flag))))
+                   (multiple-value-bind (rc rv)
+                       (query ref "view" "-i" (format nil "1:1:~A" ref-part) "-o" ref-pdf)
+                     (multiple-value-bind (sc sv)
+                         (query sub "view" "-i" (format nil "1:1:~A" sub-part) "-o" sub-pdf)
+                       (is = 0 rc)
+                       (is = 0 sc)
+                       (true (search "Page:" rv))
+                       (is equal rv sv "view part.tex:1 (~A)" flag)))
+                   (dolist (point '("1:80:80" "2:80:80"))
+                     (multiple-value-bind (rc re)
+                         (query ref "edit" "-o" (format nil "~A:~A" point ref-pdf))
+                       (multiple-value-bind (sc se)
+                           (query sub "edit" "-o" (format nil "~A:~A" point sub-pdf))
+                         (is = 0 rc)
+                         (is = 0 sc)
+                         (true (search "Input:" re))
+                         (is equal re se "edit ~A (~A)" point flag))))))))
+           (list (harness:reference-engine) (harness:subject-engine))
+           doc :inputs (list (cons "part.tex" part)) :arguments (list flag) :cache nil))
+        (skip "synctex CLI not found"))))

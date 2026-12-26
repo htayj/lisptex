@@ -1,0 +1,22 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\$=3
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\outputmode=0
+\mag=1200
+\synctex=1
+\hoffset=10pt \voffset=15pt
+\pagewidth=300pt \pageheight=250pt
+\font\tenrm=cmr10 \font\teni=cmmi10 \font\tensy=cmsy10 \font\tenex=cmex10 \tenrm
+\textfont0=\tenrm \scriptfont0=\tenrm \scriptscriptfont0=\tenrm
+\textfont1=\teni \scriptfont1=\teni \scriptscriptfont1=\teni
+\textfont2=\tensy \scriptfont2=\tensy \scriptscriptfont2=\tensy
+\textfont3=\tenex \scriptfont3=\tenex \scriptscriptfont3=\tenex
+\shipout\vbox{
+  \hbox{DVI page one \kern 6pt \vrule width 4pt height 8pt depth 1pt}
+  \hbox{inline $a$ and \hbox{} void}
+  \hrule
+  \vbox{}
+}
+\shipout\vbox{
+  \hbox{DVI page two}
+}
+\end
