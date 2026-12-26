@@ -381,6 +381,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
 
 (defun lua-string-start ()
   "lua_string_start: a new input level that reads what Lua has printed so far."
+  (check-file-levels)
   (let* ((source (make-lua-source (nreverse write-spindle)))
          (level (tk:push-file in source :kind :lua :name 21 :eager nil)))
     (setf write-spindle '()
@@ -427,6 +428,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
               (partial (rope-partial rope))
               (end-line-char (int-par +end-line-char-code+)))
          (declare (type fixnum start last))
+         (check-buffer-overflow (1+ last))
          (when (< (length buffer) (+ last 32))
            (setf buffer (replace (make-array (* 2 (+ last 32)) :element-type 'octet
                                                                :initial-element 0)
@@ -592,6 +594,8 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
     (setf kpse nil))
   (setf (pr:printer-trace-file-names printer)
         (texconfig-boolean state "trace_file_names" (pr:printer-trace-file-names printer))
+        trace-extra-newline
+        (texconfig-boolean state "trace_extra_newline" trace-extra-newline)
         (pr:printer-file-line-error printer)
         (texconfig-boolean state "file_line_error" (pr:printer-file-line-error printer))
         (pr:printer-halt-on-error printer)

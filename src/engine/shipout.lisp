@@ -24,7 +24,7 @@
     (:month (int-par +month-code+))
     (:day (int-par +day-code+))
     (:time (int-par +time-code+))
-    (:dvi-buffer-size 16384)))
+    (:dvi-buffer-size dvi-buf-size)))
 
 (defmethod so:count-register ((host engine-ship-host) number)
   (tb:count-register eqtb number))
@@ -40,7 +40,7 @@
   (values term-offset file-offset))
 
 (defmethod so:line-length ((host engine-ship-host))
-  +max-print-line+)
+  max-print-line)
 
 (defmethod so:update-terminal ((host engine-ship-host))
   (update-terminal))

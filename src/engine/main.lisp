@@ -60,8 +60,7 @@
   (tb:eq-word-define eqtb (+ +int-base+ +no-local-dirs-code+) 0))
 
 (defmethod host-reinsert-token ((host environment) token more-p)
-  (declare (ignore more-p))
-  (tk:back-input in token))
+  (tk:reinsert-token in token more-p))
 
 (defun align-error ()
   (cond ((> (abs (tk:input-align-state in)) 2)
@@ -591,6 +590,134 @@ inside, as LuaTeX leaves them."
                (/= (cat-code-of (aref buffer loc)) +escape-cmd+))
       (start-input))))
 
+(defun c-atoi (string)
+  (declare (type string string))
+  (let ((length (length string))
+        (index 0)
+        (sign 1)
+        (value 0))
+    (loop while (and (< index length)
+                     (member (char-code (char string index)) '(9 10 11 12 13 32)))
+          do (incf index))
+    (when (< index length)
+      (case (char string index)
+        (#\- (setf sign -1) (incf index))
+        (#\+ (incf index))))
+    (loop while (< index length)
+          for digit = (digit-char-p (char string index) 10)
+          while digit
+          do (setf value (+ (* value 10) digit))
+             (when (> value #x8000000000000000)
+               (setf value #x8000000000000000))
+             (incf index))
+    (let ((signed (max (- #x8000000000000000) (min #x7FFFFFFFFFFFFFFF (* sign value)))))
+      (i32 signed))))
+
+(defun clamp-bound (value low high)
+  (declare (type fixnum value low high))
+  (cond ((< value low) low)
+        ((> value high) high)
+        (t value)))
+
+(defun texconfig-bound (name default)
+  (multiple-value-bind (value present) (texconfig-value lua-state name)
+    (let ((n (if (and present (numberp value)) (i32 (round value)) 0)))
+      (if (= n 0) default n))))
+
+(defun setup-bound-variable (name default)
+  (cond ((null kpse)
+         (texconfig-bound name default))
+        (t
+         (let ((raw (kp:kpse-var-value kpse name)))
+           (if (null raw)
+               default
+               (let ((val (c-atoi raw)))
+                 (cond ((or (< val 0) (and (= val 0) (> default 0)))
+                        (format *error-output*
+                                "~A: Bad value (~D) in environment or texmf.cnf for ~A, keeping ~D.~%"
+                                (or (first (job-arguments job)) "lisptex")
+                                val name default)
+                        (finish-output *error-output*)
+                        default)
+                       (t val))))))))
+
+(defun configure-limits ()
+  (setf max-strings (setup-bound-variable "max_strings" 15000)
+        strings-free (setup-bound-variable "strings_free" 100)
+        buf-size (setup-bound-variable "buf_size" 3000)
+        nest-size (setup-bound-variable "nest_size" 50)
+        max-in-open (setup-bound-variable "max_in_open" 15)
+        param-size (setup-bound-variable "param_size" 60)
+        save-size (setup-bound-variable "save_size" 4000)
+        stack-size (setup-bound-variable "stack_size" 300)
+        dvi-buf-size (setup-bound-variable "dvi_buf_size" 16384)
+        error-line (setup-bound-variable "error_line" 79)
+        half-error-line (setup-bound-variable "half_error_line" 50)
+        max-print-line (setup-bound-variable "max_print_line" 79)
+        hash-extra (setup-bound-variable "hash_extra" 0)
+        pk-dpi (setup-bound-variable "pk_dpi" 72)
+        expand-depth (setup-bound-variable "expand_depth" 10000)
+        level-max (setup-bound-variable "level_max" 0)
+        level-chr (setup-bound-variable "level_chr" 46))
+  (setf buf-size (clamp-bound buf-size 500 100000000)
+        nest-size (clamp-bound nest-size 40 4000)
+        max-in-open (clamp-bound max-in-open 6 600)
+        param-size (clamp-bound param-size 60 32767)
+        save-size (clamp-bound save-size 600 500000)
+        stack-size (clamp-bound stack-size 200 50000)
+        dvi-buf-size (clamp-bound dvi-buf-size 800 65536)
+        max-strings (clamp-bound max-strings 100000 2097151)
+        strings-free (clamp-bound strings-free 100 2097151)
+        hash-extra (clamp-bound hash-extra 0 2097151)
+        pk-dpi (clamp-bound pk-dpi 72 8000))
+  (when (> error-line 255)
+    (setf error-line 255))
+  (let ((bad 0))
+    (when (or (< half-error-line 30) (> half-error-line (- error-line 15)))
+      (setf bad 1))
+    (when (< max-print-line 60)
+      (setf bad 2))
+    (when (/= (mod dvi-buf-size 8) 0)
+      (setf bad 3))
+    (when (>= max-in-open 601)
+      (setf bad 6))
+    (when (or (> save-size #x3FFFFFFF) (> max-strings #x3FFFFFFF))
+      (setf bad 17))
+    (when (> buf-size #x3FFFFFFF)
+      (setf bad 18))
+    (when (> (+ +cs-token-flag+ +eqtb-size+ hash-extra) #x3FFFFFFF)
+      (setf bad 21))
+    (when (> bad 0)
+      (let ((out (pr:printer-term-out printer)))
+        (when out
+          (write-sequence
+           (string-octets
+            (format nil "~%Ouch---my internal constants have been clobbered! ---case ~D" bad))
+           out)))
+      (update-terminal)
+      (pr:exit-run printer 1)))
+  (pr:configure-printer-limits printer
+                               :max-print-line max-print-line
+                               :error-line error-line
+                               :half-error-line half-error-line)
+  (setf (tk:input-stack-size in) stack-size
+        (tk:input-param-size in) param-size
+        (tk:input-buf-size in) buf-size)
+  (cond ((and ini (< hash-extra (tb:hash-high eqtb)))
+         (let ((output-mode (int-par +output-mode-code+))
+               (draft-mode (int-par +draft-mode-code+)))
+           (setf eqtb (cm:make-primitive-eqtb :host env :zero-glue *zero-glue*
+                                              :hash-extra hash-extra :save-size save-size)
+                 par-loc (tb:lookup-cs eqtb "par" nil)
+                 par-token (+ +cs-token-flag+ par-loc)
+                 (int-par +output-mode-code+) output-mode
+                 (int-par +draft-mode-code+) draft-mode
+                 (eq-word (+ +backend-int-base+ 5)) 1)
+           (set-date-and-time)))
+        (t
+         (setf (tb:hash-extra eqtb) hash-extra
+               (tb:save-size eqtb) save-size))))
+
 (defun run-job (job)
   "Run one TeX job and return its exit code."
   (let* ((nd:*attribute-source* #'attribute-source)
@@ -600,6 +727,7 @@ inside, as LuaTeX leaves them."
     (unwind-protect
          (or (pr:with-engine-exit (printer)
                (start-lua)
+               (configure-limits)
                (pr:print-banner printer)
                (when (string= (string-left-trim " " terminal-line) "")
                  (pr:tprint printer (format nil "**~%! End of file on the terminal... why?~%"))
@@ -613,7 +741,7 @@ inside, as LuaTeX leaves them."
                     (sb-kernel::control-stack-exhausted
                       (lambda (condition)
                         (declare (ignore condition))
-                        (overflow "expansion depth" +expand-depth+))))
+                        (overflow "expansion depth" expand-depth))))
                  (start-terminal-line (open-format))
                  (when (job-after-format job) (funcall (job-after-format job)))
                  (setf history +spotless+)

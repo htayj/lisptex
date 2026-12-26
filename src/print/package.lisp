@@ -14,7 +14,7 @@
    #:drop-finished-insertions #:delete-tokens #:insert-line #:edit-file #:finish-output-file #:print-statistics
    #:callback-defined-p #:run-callback
    ;; printer
-   #:printer #:make-printer #:printer-host #:printer-selector #:printer-tally
+   #:printer #:make-printer #:printer-host #:printer-term-out #:printer-selector #:printer-tally
    #:printer-term-offset #:printer-file-offset #:printer-interaction #:printer-history
    #:printer-error-count #:printer-deletions-allowed #:printer-ok-to-interrupt
    #:printer-interrupt #:printer-help #:printer-use-error-help #:printer-long-help-seen
@@ -24,6 +24,7 @@
    #:printer-file-line-error #:printer-default-exit-code #:printer-trace-file-names
    #:printer-current-file-name #:printer-inhibit-par-tokens
    #:printer-max-print-line #:printer-error-line #:printer-half-error-line
+   #:configure-printer-limits
    #:printer-last-error #:printer-last-error-context
    #:printer-last-warning-tag #:printer-last-warning
    #:+last-file-selector+ #:+no-print+ #:+term-only+ #:+log-only+ #:+term-and-log+

@@ -91,8 +91,8 @@
         (radix-backup radix)
         (co-backup cur-order))
     (incf expand-depth-count)
-    (when (>= expand-depth-count +expand-depth+)
-      (overflow "expansion depth" +expand-depth+))
+    (when (>= expand-depth-count expand-depth)
+      (overflow "expansion depth" expand-depth))
     (loop
       (block reswitch
         (cond
@@ -267,7 +267,8 @@
     (setf warning-index cur-cs)
     (when (plusp (int-par +tracing-macros-code+))
       (begin-diagnostic)
-      (print-ln)
+      (unless trace-extra-newline
+        (print-ln))
       (print-input-level)
       (print-cs warning-index)
       (token-show macro)

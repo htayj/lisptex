@@ -109,24 +109,18 @@
                 (aref read-open n) :just-open))))))
 
 (defun read-source-line (m)
-  (multiple-value-bind (octets length) (tk:source-read-line (aref read-file m))
-    (if octets (process-input-line octets length) (values nil 0))))
-
-(defun read-file-line (m)
-  "The next line of \\read stream M as fresh octets with trailing spaces removed, or NIL.
-While Lua may run, the stream is an input level with nothing on its line, as in read_toks."
-  (multiple-value-bind (octets length)
-      (cond ((or (lua-reader-p (aref read-file m)) (callback-function-p "process_input_buffer"))
-             (let ((level (tk:push-file in (tk:make-pseudo-file nil) :kind :read :name (1+ m)
-                                                                     :eager nil)))
-               (setf (tk:level-limit level) (1- (tk:level-start level)))
-               (multiple-value-prog1 (read-source-line m)
-                 (tk::pop-level in))))
-            (t (read-source-line m)))
-    (and octets
-         (let ((end length))
-           (loop while (and (> end 0) (= (aref octets (1- end)) 32)) do (decf end))
-           (subseq octets 0 end)))))
+  (let ((source (aref read-file m)))
+    (multiple-value-bind (octets length) (tk:source-read-line source)
+      (cond (octets
+             (let ((level (tk:current-level in)))
+               (unless (lua-reader-p source)
+                 (when (and level (>= (1+ (+ (tk:level-start level) length)) (tk:input-buf-size in)))
+                   (buf-size-overflow)))
+               (multiple-value-bind (res len) (process-input-line octets length)
+                 (when level
+                   (check-buffer-overflow (1+ (+ (tk:level-start level) len))))
+                 (values res len))))
+            (t (values nil 0))))))
 
 (defun read-toks (n r j)
   (let ((buffer (make-token-buffer))
@@ -138,49 +132,63 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
     (store-token buffer +end-match-token+)
     (setf (tk:input-align-state in) 1000000)
     (loop
-      (let ((line nil))
+      (check-file-levels)
+      (let ((level (tk:push-file in (tk:make-pseudo-file nil) :kind :read :name (1+ m) :eager nil))
+            (line nil)
+            (line-length 0))
+        (setf (tk:level-limit level) (1- (tk:level-start level)))
         (cond
           ((eq (aref read-open m) :closed)
            (cond ((> interaction +nonstop-mode+)
-                  (tk:push-file in (tk:make-pseudo-file (list (make-array 0 :element-type 'octet)))
-                                :kind :read :name (1+ m) :eager t)
                   (cond ((< n 0) (setf line (prompt-input "")))
                         (t (print-ln)
                            (sprint-cs r)
                            (setf line (prompt-input " ="))
                            (setf n -1)))
-                  (tk:end-file-reading in))
-                 (t (tk:push-file in (tk:make-pseudo-file (list (make-array 0 :element-type 'octet)))
-                                  :kind :read :name (1+ m) :eager t)
-                    (fatal-error "*** (cannot \\read from terminal in nonstop modes)"))))
+                  (setf line-length (length line)))
+                 (t
+                  (setf (tk:level-limit level) 0)
+                  (fatal-error "*** (cannot \\read from terminal in nonstop modes)"))))
           ((eq (aref read-open m) :just-open)
-           (setf line (read-file-line m))
-           (cond (line (setf (aref read-open m) :normal))
-                 (t (close-read-file m)
-                    (setf (aref read-open m) :closed))))
+           (multiple-value-bind (octets length) (read-source-line m)
+             (cond (octets
+                    (setf line octets line-length length
+                          (aref read-open m) :normal))
+                   (t (close-read-file m)
+                      (setf (aref read-open m) :closed)))))
           (t
-           (setf line (read-file-line m))
-           (unless line
-             (close-read-file m)
-             (setf (aref read-open m) :closed)
-             (when (/= (tk:input-align-state in) 1000000)
-               (runaway)
-               (print-err "File ended within \\read")
-               (help "This \\read has unbalanced braces.")
-               (setf (tk:input-align-state in) 1000000)
-               (tex-error)))))
-        (let ((line (or line (make-array 0 :element-type 'octet))))
+           (multiple-value-bind (octets length) (read-source-line m)
+             (cond (octets
+                    (setf line octets line-length length))
+                   (t
+                    (close-read-file m)
+                    (setf (aref read-open m) :closed)
+                    (when (/= (tk:input-align-state in) 1000000)
+                      (runaway)
+                      (print-err "File ended within \\read")
+                      (help "This \\read has unbalanced braces.")
+                      (setf (tk:input-align-state in) 1000000)
+                      (tex-error)))))))
+        (let ((octets (or line (make-array 0 :element-type 'octet))))
+          (tk::firm-up-line in level octets (if line line-length 0)
+                            (int-par +end-line-char-code+) nil nil)
+          (setf (tk:level-source level) nil
+                (tk:level-state level) tk:+state-new-line+)
           (cond
             ((eql j 1)
-             (let ((codes (tk:octets-to-codes line))
-                   (end-line (int-par +end-line-char-code+)))
-               (when (<= 0 end-line 127)
-                 (setf codes (append codes (list end-line))))
-               (dolist (code codes)
-                 (store-token buffer (if (= code 32) +space-token+ (+ code +other-token+))))))
+             (let ((buf (tk:input-buffer in))
+                   (limit (tk:level-limit level)))
+               (loop while (<= (tk:level-loc level) limit)
+                     do (let ((loc (tk:level-loc level)))
+                          (multiple-value-bind (code invalid) (tk:decode-utf8 buf loc)
+                            (when invalid
+                              (tk:tokenizer-error env :invalid-utf8))
+                            (setf (tk:level-loc level) (+ loc (tk:utf8-size code)))
+                            (store-token buffer
+                                         (if (= code 32)
+                                             +space-token+
+                                             (+ code +other-token+))))))))
             (t
-             (check-file-levels)
-             (tk:push-file in (tk:make-pseudo-file (list line)) :kind :read :name (1+ m))
              (loop
                (get-token)
                (when (= cur-tok 0) (return))
@@ -188,8 +196,8 @@ While Lua may run, the stream is an input level with nothing on its line, as in 
                  (loop do (get-token) until (= cur-tok 0))
                  (setf (tk:input-align-state in) 1000000)
                  (return))
-               (store-token buffer cur-tok))
-             (tk:end-file-reading in)))))
+               (store-token buffer cur-tok)))))
+        (tk:end-file-reading in))
       (when (= (tk:input-align-state in) 1000000) (return)))
     (setf cur-val (make-macro (buffer-tokens buffer) 1 nil)
           scanner-status +status-normal+

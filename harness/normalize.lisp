@@ -1,8 +1,5 @@
 (in-package :lisptex.harness)
 
-(defparameter *print-line-widths* '(79 80)
-  "Where LuaTeX breaks lines on the terminal and, by an off-by-one of its own, strings in the log.")
-
 (defun split-lines (text)
   (loop with start = 0
         for end = (position #\Newline text :start start)
@@ -56,7 +53,7 @@ Return the end position and the number of newlines skipped, or NIL."
                (cond ((digit-char-p character 16)
                       (incf digits))
                      ((and (char= character #\Newline)
-                           (member (- position line-start) *print-line-widths*)
+                           (>= (- position line-start) 60)
                            (< (1+ position) (length text))
                            (digit-char-p (char text (1+ position)) 16)))
                      (t (return)))
@@ -101,25 +98,52 @@ Return the end position and the number of newlines skipped, or NIL."
 (defun drop-block (lines prefix)
   (member-if-not (lambda (line) (uiop:string-prefix-p prefix line)) lines))
 
+(defun avail-continuation-p (line)
+  (and (plusp (length line))
+       (every (lambda (c) (or (digit-char-p c) (char= c #\:) (char= c #\,))) line)))
+
+(defun wrapped-continuation-p (line kind)
+  (and (>= (length line) 60)
+       (ecase kind
+         (:nodes (not (uiop:string-suffix-p line " nodes")))
+         (:avail t))))
+
 (defun drop-wrapped-block (lines prefix)
   "LINES without the leading ones that begin with PREFIX, or that continue a line of node counts
 broken at the print width: of a statistics block only that line goes through the printer."
-  (loop with continued = nil
-        while (and lines (or continued (uiop:string-prefix-p prefix (first lines))))
-        do (let ((line (pop lines)))
-             (setf continued (and (or continued (uiop:string-prefix-p "   " line))
-                                  (member (length line) *print-line-widths*)
-                                  t))))
+  (loop with mode = nil
+        while lines
+        for line = (first lines)
+        do (cond ((eq mode :nodes)
+                  (pop lines)
+                  (setf mode (and (wrapped-continuation-p line :nodes) :nodes)))
+                 ((and (eq mode :avail) (avail-continuation-p line))
+                  (pop lines)
+                  (setf mode (and (wrapped-continuation-p line :avail) :avail)))
+                 ((uiop:string-prefix-p prefix line)
+                  (pop lines)
+                  (setf mode (cond ((uiop:string-prefix-p "   avail lists:" line)
+                                    (and (wrapped-continuation-p line :avail) :avail))
+                                   ((uiop:string-prefix-p "   " line)
+                                    (and (wrapped-continuation-p line :nodes) :nodes))
+                                   (t nil))))
+                 (t (return))))
   lines)
 
 (defun drop-node-memory (lines)
   "LINES without the rest of a node memory report: up to its line of free lists, and what follows
 that if the line was broken at the print width."
   (let ((lists (position-if (lambda (line) (uiop:string-prefix-p "   avail lists:" line)) lines
-                            :end (min 8 (length lines)))))
+                            :end (min 16 (length lines)))))
     (cond ((null lists) (drop-block lines "   "))
-          ((member (length (nth lists lines)) *print-line-widths*) (nthcdr (+ lists 2) lines))
-          (t (nthcdr (1+ lists) lines)))))
+          (t
+           (let* ((avail-line (nth lists lines))
+                  (rest (nthcdr (1+ lists) lines)))
+             (loop while (and (>= (length avail-line) 60)
+                              rest
+                              (avail-continuation-p (first rest)))
+                   do (setf avail-line (pop rest)))
+             rest)))))
 
 (defun mask-between (line start end)
   "LINE with what stands between the texts START and END masked."
@@ -161,11 +185,18 @@ control sequences, the number of fonts, and the largest use of every stack but t
         (concatenate 'string (subseq line 0 comma) ", <SIZE> bytes).")
         line)))
 
+(defun mask-bad-value (line)
+  (let ((marker (search ": Bad value (" line)))
+    (if (and marker (search ") in environment or texmf.cnf for " line :start2 marker))
+        (concatenate 'string "<PROGRAM>" (subseq line marker))
+        line)))
+
 (defun normalize (text &key directory transcript)
   "Return the lines of TEXT with volatile content masked. TRANSCRIPT enables the rules that only
 apply to terminal and log output."
   (let* ((masked (mask-addresses (if directory (mask-directory text directory) text)))
          (lines (split-lines masked)))
     (if transcript
-        (mapcar #'mask-pdf-size (mask-statistics (mask-banner lines)))
+        (mapcar (lambda (line) (mask-bad-value (mask-pdf-size line)))
+                (mask-statistics (mask-banner lines)))
         lines)))

@@ -6,8 +6,17 @@
 
 (lisptex.engine:register-lua-library "pdfe" 'install-pdfe-libraries)
 
-(setf (cdr (assoc "luatex_engine" lisptex.texlib::*status-fields* :test #'string=))
-      (lambda () lisptex.lualibs:*engine*))
+(loop for (name . fn)
+        in `(("luatex_engine" . ,(lambda () lisptex.lualibs:*engine*))
+             ("kpse_used" . ,(lambda () (if lisptex.engine::kpse 1 0)))
+             ("max_strings" . ,(lambda () lisptex.engine::max-strings))
+             ("hash_extra" . ,(lambda () (lisptex.eqtb:hash-extra lisptex.engine::eqtb)))
+             ("stack_size" . ,(lambda () (lisptex.tokens:input-stack-size lisptex.engine::in)))
+             ("nest_size" . ,(lambda () lisptex.engine::nest-size))
+             ("param_size" . ,(lambda () (lisptex.tokens:input-param-size lisptex.engine::in)))
+             ("buf_size" . ,(lambda () (lisptex.tokens:input-buf-size lisptex.engine::in)))
+             ("save_size" . ,(lambda () (lisptex.eqtb:save-size lisptex.engine::eqtb))))
+      do (setf (cdr (assoc name lisptex.texlib::*status-fields* :test #'string=)) fn))
 
 ;;; The options of the command line that the engine's job does not carry. They are applied when the
 ;;; run's Lua state is made: before the banner, the --lua script and luatex-core.lua, as in LuaTeX.

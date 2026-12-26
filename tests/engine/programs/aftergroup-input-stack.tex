@@ -1,0 +1,37 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\%=14
+\directlua{tex.enableprimitives("",tex.extraprimitives())}
+\tracingstats=1
+\def\mark#1{\directlua{texio.write_nl("log","MARK #1="..status.max_in_stack)}}
+\def\A{\message{A}}
+\def\B{\message{B}}
+\def\C{\message{C}}
+\def\D{\message{D}}
+\def\E{\undefinedcs}
+{\aftergroup\A\aftergroup\B\aftergroup\C\aftergroup\D}
+\mark{aftergroup4}
+{\aftergroup\E\aftergroup\B\aftergroup\C}
+\mark{aftergroup-err}
+{\aftergroup{\aftergroup\A\aftergroup}}
+\mark{aftergroup-braces}
+\def\deep#1#2{\ifnum#1>0 \deep{\the\numexpr#1-1\relax}{#2}\relax\else#2\fi}
+\deep{8}{\expanded{}\mark{empty-expanded}}
+\deep{9}{\unexpanded{}\mark{empty-unexpanded}}
+\deep{10}{\detokenize{}\mark{empty-detokenize}}
+\deep{11}{\the\toks0 \mark{empty-the}}
+\deep{12}{\uppercase{}\mark{empty-upper}}
+\deep{13}{\lowercase{}\mark{empty-lower}}
+\deep{14}{\romannumeral0 \mark{empty-roman}}
+\deep{15}{\csstring\csname\endcsname\mark{empty-csstring}}
+\deep{16}{\luaescapestring{}\mark{empty-luaesc}}
+\immediate\openout1=rl.tmp
+\immediate\write1{hello}
+\immediate\closeout1
+\openin1=rl.tmp
+\deep{18}{\readline1 to\r \mark{readline}}
+\closein1
+\tracingmacros=2
+\everyeof{\A\undefinedeof}
+\scantokens{x}
+\everyeof{}
+\tracingmacros=0
+\end

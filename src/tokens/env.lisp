@@ -15,6 +15,7 @@
 (defgeneric escape-char (env))
 (defgeneric every-eof (env)
   (:documentation "Token list for \\everyeof, or NIL."))
+(defgeneric every-eof-started (env tokens))
 (defgeneric file-ended (env kind)
   (:documentation "Called after a file level is closed; the place for check_outer_validity."))
 (defgeneric tokenizer-error (env kind &rest arguments))
@@ -35,6 +36,7 @@
     (cs-intern env name 0 (length name) create)))
 
 (defmethod every-eof (env) (declare (ignore env)) nil)
+(defmethod every-eof-started (env tokens) (declare (ignore env tokens)) nil)
 (defmethod file-ended (env kind) (declare (ignore env kind)) nil)
 
 (defconstant +standalone-cs-cmd+ 255)

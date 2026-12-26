@@ -361,3 +361,22 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
             (true (agree-p source :level 3 :accept :identical :output :dvi
                                   :environment environment :arguments arguments)
                   "~A ~A ~A" zone epoch arguments)))))))
+
+(define-differential-test limits-read-texmf-cnf-with-progname-and-texconfig
+  (let* ((cnf (format nil "max_print_line = 92~%max_print_line.luatex = 68~%stack_size.luatex = 444~%hash_extra = 12345~%"))
+         (source (format nil "~A\\tracingstats=1\\message{~A}\\directlua{texio.write_nl('STAT '..status.stack_size..' '..status.hash_extra)}\\end"
+                         *braces* (make-string 120 :initial-element #\a))))
+    (true (agree-p source
+                   :inputs (list (cons "texmf.cnf" cnf))
+                   :environment (list (format nil "TEXMFCNF=.:~A"
+                                              (or (uiop:getenvp "TEXMFCNF") "")))))
+    (true (agree-p source
+                   :inputs (list (cons "texmf.cnf" cnf))
+                   :environment (list (format nil "TEXMFCNF=.:~A"
+                                              (or (uiop:getenvp "TEXMFCNF") ""))
+                                      "max_print_line=110")
+                   :arguments '("--cnf-line=max_print_line=72" "--cnf-line=stack_size=333")))
+    (true (agree-p (format nil "~A\\tracingonline=1\\tracingmacros=2\\def\\a{\\b}\\def\\b{ok}\\a\\tracingmacros=0\\end" *braces*)
+                   :inputs '(("init.lua" . "texconfig.trace_extra_newline = true"))
+                   :arguments '("--lua=init.lua")
+                   :environment '("level_max=2" "level_chr=43")))))
