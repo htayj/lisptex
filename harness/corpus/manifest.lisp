@@ -108,6 +108,7 @@
 ("latex/titlesec.tex" :passes 2 :grade 3 :tags (:latex :packages))
 ("latex/mhchem.tex" :passes 2 :grade 3 :tags (:latex :packages :math))
 ("latex/tikz-cd.tex" :passes 2 :grade 4 :tags (:latex :packages :tikz :math))
+("latex/tikz-fadings.tex" :passes 2 :grade 5 :tags (:latex :packages :tikz))
 ("latex/forest.tex" :passes 2 :grade 4 :tags (:latex :packages :tikz))
 ("latex/cjk-fandol.tex" :passes 2 :grade 4 :tags (:latex :packages :languages :opentype))
 ("latex/biblatex-bibtex.tex" :format "dvilualatex" :output :dvi :passes 3 :grade 4 :tags (:latex :packages :dvi)

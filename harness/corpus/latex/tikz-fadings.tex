@@ -1,0 +1,74 @@
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{fadings,shadings,patterns,patterns.meta,shadows}
+
+\pgfdeclareverticalshading{triband}{100bp}{
+  color(0bp)=(red!80!black);
+  color(45bp)=(yellow!90!orange);
+  color(100bp)=(blue!80!black)
+}
+
+\tikzfading[name=fade diagonal,
+  left color=transparent!0,
+  right color=transparent!100,
+  shading angle=45]
+
+\begin{tikzfadingfrompicture}[name=textmask]
+  \node[font=\bfseries\Huge,text=transparent!0] {Ti\textit{k}Z};
+\end{tikzfadingfrompicture}
+
+\begin{document}
+\section{Axial, Radial, and Functional Shadings}
+\begin{tikzpicture}
+  \shade[left color=red!80,middle color=yellow!80,right color=blue!80,shading angle=30]
+    (0,0) rectangle (2.2,1.6);
+  \shade[shading=triband] (2.6,0) rectangle (4.8,1.6);
+  \shade[inner color=yellow!80,outer color=purple!80!black] (6.0,0.8) circle (0.8);
+  \shade[ball color=teal] (8.0,0.8) circle (0.8);
+
+  \shade[lower left=red,lower right=yellow,upper left=blue,upper right=green]
+    (0,-2.2) rectangle (2.2,-0.6);
+  \shade[shading=color wheel] (3.7,-1.4) circle (0.8);
+  \shade[shading=color wheel white center] (5.7,-1.4) circle (0.8);
+  \shade[shading=Mandelbrot set] (7.7,-1.4) circle (0.8);
+\end{tikzpicture}
+
+\section{Path Fadings, Scope Fadings, and Shadows}
+\begin{tikzpicture}
+  \fill[pattern=checkerboard,pattern color=gray!25] (-0.2,-0.2) rectangle (10.2,4.4);
+
+  \fill[blue!85!black,path fading=east] (0.2,2.4) rectangle (2.4,4.0);
+  \fill[red!80!black,path fading=south] (2.8,2.4) rectangle (5.0,4.0);
+  \fill[green!60!black,path fading=circle with fuzzy edge 20 percent] (6.2,3.2) circle (0.85);
+  \fill[orange!90!black,path fading=fuzzy ring 15 percent] (8.4,3.2) circle (0.85);
+
+  \shade[left color=magenta,right color=cyan,path fading=fade diagonal]
+    (0.2,0.2) rectangle (2.6,1.8);
+
+  \begin{scope}[scope fading=east]
+    \fill[blue!70] (3.2,0.4) rectangle (5.2,1.6);
+    \fill[yellow!80,fill opacity=0.75] (4.0,0.2) circle (0.65);
+    \node[white,font=\bfseries] at (4.2,1.0) {Scope};
+  \end{scope}
+
+  \shade[left color=red!85,right color=blue!85,path fading=textmask,fit fading=false]
+    (6.0,0.2) rectangle (9.8,1.8);
+\end{tikzpicture}
+
+\section{Shadows, Transparency Groups, and Blend Modes}
+\begin{tikzpicture}
+  \node[draw=blue!70!black,fill=blue!12,rounded corners,drop shadow={shadow xshift=2pt,shadow yshift=-2pt,opacity=0.6}]
+    at (1.5,1.0) {Drop shadow};
+  \node[circle,draw=green!60!black,fill=green!15,circular drop shadow]
+    at (4.2,1.0) {Circle};
+  \begin{scope}[transparency group,opacity=0.55]
+    \fill[red!85] (6.4,1.0) circle (0.6);
+    \fill[blue!85] (7.0,1.0) circle (0.6);
+  \end{scope}
+  \begin{scope}[blend group=multiply]
+    \fill[cyan!80] (8.6,1.0) circle (0.6);
+    \fill[yellow!90!orange] (9.2,1.0) circle (0.6);
+    \fill[magenta!80] (8.9,1.45) circle (0.6);
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,11 +1,22 @@
 \documentclass{article}
 \usepackage{xcolor}
+\usepackage{tikz}
 \usepackage{piton}
-\PitonOptions{line-numbers,background-color=gray!8,left-margin=1em,comment-latex=##}
+\PitonOptions{
+  line-numbers,
+  background-color=gray!8,
+  left-margin=1em,
+  comment-latex=##,
+  begin-escape=<<,
+  end-escape=>>,
+  detected-commands={textbf},
+  break-lines,
+  indent-broken-lines
+}
 \begin{document}
 \section{Python with Piton}
 Inline code \piton{def square(x): return x * x} inside a paragraph.
-\begin{Piton}[language=Python]
+\begin{Piton}[language=Python,rounded-corners=4pt]
 def sieve(limit: int) -> list[int]:
     """Return primes up to limit."""
     flags = [True] * (limit + 1)
@@ -13,21 +24,71 @@ def sieve(limit: int) -> list[int]:
         if flags[p]:
             for m in range(p * p, limit + 1, p):
                 flags[m] = False
+    # A deliberately long comment line to exercise automatic line breaking and indentation in Piton output <<\textbf{(wrapped)}>>
     return [i for i in range(2, limit + 1) if flags[i]]
 \end{Piton}
 
-\section{C and OCaml}
-\begin{Piton}[language=C,line-numbers=false]
+\section{Striped C, Compact OCaml, and Escapes}
+\begin{Piton}[language=C,line-numbers=false,background-color={gray!6,blue!5},rounded-corners=3pt]
 #include <stdint.h>
 uint32_t gcd(uint32_t a, uint32_t b) {
-    while (b != 0) { uint32_t t = a % b; a = b; b = t; }
-    return a;
+    while (b != 0) {
+        uint32_t t = a % b;
+        a = b;
+        b = t;
+    }
+    return a; /* <<$\gcd(a,b)$>> */
 }
 \end{Piton}
 
-\begin{Piton}[language=OCaml]
-let rec fold_left f acc = function
-  | [] -> acc
-  | x :: xs -> fold_left f (f acc x) xs
+\begin{Piton}[language=OCaml,width=min,auto-gobble]
+    let rec fold_left f acc = function
+      | [] -> acc
+      | x :: xs -> fold_left f (f acc x) xs
+\end{Piton}
+
+\section{SQL and Splittable Multi-Page Listing}
+\begin{Piton}[language=SQL,all-line-numbers,show-spaces]
+SELECT name, count(*) AS total
+FROM packages
+WHERE verdict = 'identical'
+GROUP BY name;
+\end{Piton}
+
+\begin{Piton}[language=Python,splittable,all-line-numbers]
+# Multi-page splittable Piton listing
+def fib_table(n: int) -> list[int]:
+    a, b = 0, 1
+    out = []
+    for k in range(n):
+        out.append(a)
+        a, b = b, a + b
+    return out
+
+values = fib_table(20)
+for idx, val in enumerate(values):
+    # ## $F_{\text{idx}} = \text{val}$
+    print(f"{idx:2d}: {val}")
+
+def checksum(seq: list[int]) -> int:
+    acc = 0
+    for item in seq:
+        acc = (acc * 31 + item) % 1000003
+    return acc
+
+def report(limit: int) -> dict[str, int]:
+    data = fib_table(limit)
+    return {
+        "count": len(data),
+        "head": data[0],
+        "tail": data[-1],
+        "sum": sum(data),
+        "hash": checksum(data),
+    }
+
+summary = report(16)
+assert summary["count"] == 16
+assert summary["tail"] == 610
+print(summary)
 \end{Piton}
 \end{document}

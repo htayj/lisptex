@@ -8,11 +8,46 @@
 }{th}
 \newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
 \begin{document}
-\section{Styled and Theorem Boxes}
+\section{Styled, Shadowed, and Skinned Boxes}
 \begin{tcolorbox}[enhanced,colback=yellow!10,colframe=orange!70!black,
   title=Attached Title,attach boxed title to top left={yshift=-2mm,xshift=4mm},
-  boxed title style={colback=orange!70!black}]
-An enhanced box with an attached title and inline \tcbox[on line,colback=red!10,colframe=red!60!black]{highlight}.
+  boxed title style={colback=orange!70!black},
+  drop fuzzy shadow]
+An enhanced box with an attached title, fuzzy shadow, and inline \tcbox[on line,colback=red!10,colframe=red!60!black]{highlight}.
+\end{tcolorbox}
+
+\begin{tcolorbox}[bicolor,colback=teal!8,colbacklower=yellow!12,colframe=teal!60!black,
+  title=Bicolor Skin with Lifted Shadow,drop lifted shadow,
+  watermark text=BICOLOR,watermark opacity=0.25]
+Upper part of a bicolor box with watermark and lifted shadow.
+\tcblower
+Lower part rendered in a distinct background colour.
+\end{tcolorbox}
+
+\begin{tcolorbox}[widget,colframe=blue!55!black,colback=blue!4,
+  title=Widget Skin with Gradient Interior,
+  interior style={left color=blue!6,right color=cyan!12},
+  borderline={0.4mm}{1mm}{blue!40!black,dashed}]
+A widget-skinned box with shaded interior and dashed inner borderline.
+\end{tcolorbox}
+
+\begin{tcolorbox}[tile,colback=orange!8,colframe=orange!60!black,
+  title=Tile Skin and Overlay,
+  overlay={\draw[orange!70!black,thick] ([xshift=3mm]frame.north west) -- ([xshift=3mm]frame.south west);}]
+A flat tile skin with a custom TikZ overlay rule along the left margin.
+\end{tcolorbox}
+
+\begin{tcolorbox}[beamer,colback=red!5,colframe=red!60!black,
+  title=Beamer Skin with Fuzzy Halo,fuzzy halo=1.2mm with red!35]
+Beamer skin combining rounded title shading and a fuzzy halo.
+\end{tcolorbox}
+
+\begin{tcolorbox}[freelance,title=Freelance Skin,
+  frame code={\fill[gray!15,rounded corners=3pt] (frame.south west) rectangle (frame.north east);
+    \draw[gray!70!black,thick,rounded corners=3pt] (frame.south west) rectangle (frame.north east);},
+  interior titled code={\fill[white,rounded corners=2pt] (interior.south west) rectangle (interior.north east);},
+  title code={\fill[gray!65!black,rounded corners=2pt] (title.south west) rectangle (title.north east);}]
+Custom drawing code via the freelance skin.
 \end{tcolorbox}
 
 \begin{mythm}{Euler's Identity}{euler}
@@ -24,13 +59,14 @@ See Theorem~\ref{th:euler}.
 $\sum_{k=1}^n k = \frac{n(n+1)}{2}$
 \end{tcblisting}
 
-\begin{tcbitemize}[raster columns=2,raster equal height,colback=purple!5,colframe=purple!50!black]
+\begin{tcbitemize}[raster columns=2,raster equal height,colback=purple!5,colframe=purple!50!black,enhanced,drop small lifted shadow]
 \tcbitem First raster box with a couple of words.
 \tcbitem Second raster box with more text so that equal-height measurement is exercised across columns.
 \end{tcbitemize}
 
 \section{Breakable Box Across Pages}
-\begin{tcolorbox}[enhanced,breakable,colback=green!5,colframe=green!50!black,title=Multi-page Box]
+\begin{tcolorbox}[enhanced,breakable,colback=green!5,colframe=green!50!black,
+  title=Multi-page Box,drop fuzzy shadow]
 \filler\filler\filler\par\filler\filler\filler\par
 \filler\filler\filler\par\filler\filler\filler\par
 \filler\filler\filler\par\filler\filler\filler\par
