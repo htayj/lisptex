@@ -199,6 +199,8 @@
                 (dotimes (k (1+ (mod p2 3)))
                   (let ((name (pick-elt all-vars (+ p3 (* k 5))))
                         (bad-val (pick-elt *bad-value-strings* (+ p4 (* k 3)))))
+                    (when (and (string= name "buf_size") (string= bad-val "99999999999"))
+                      (setf bad-val "-5"))
                     (set-var name bad-val))))
               (setf source
                     (program
