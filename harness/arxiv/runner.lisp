@@ -99,8 +99,12 @@
                        (format nil "--jobname=~A" file)
                        ini))
          :search t :directory work :input nil :output nil :error nil
-         :environment (let ((trees (lisptex.harness::format-dump-environment file)))
-                        (append trees (lisptex.harness::run-environment trees))))
+         :environment (let* ((trees (lisptex.harness::format-dump-environment file))
+                             (base (remove-if (lambda (entry)
+                                                (some (lambda (prefix) (uiop:string-prefix-p prefix entry))
+                                                      '("TEXMF=" "TEXMFDBS=" "TEXFONTMAPS=")))
+                                              (lisptex.harness::run-environment trees))))
+                        (append trees base)))
         (cond ((uiop:file-exists-p made)
                (rename-file made (merge-pathnames (format nil "~A.fmt" file) directory))
                (format *error-output* "~&~A.fmt: ~,1F s~%" file
