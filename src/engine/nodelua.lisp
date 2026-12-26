@@ -559,12 +559,12 @@ the new \\prevdepth or NIL."
     (setf scanner-status save-status
           warning-index save-warning
           def-ref save-def-ref)
-    (octets-string (tokenlist-to-cstring tokens t))))
+    (octets-string (c-string-octets (tokenlist-to-cstring tokens t)))))
 
 (defmacro skipping-bad-exceptions (&body body)
   `(handler-bind ((hy:hyph-error
                     (lambda (condition)
-                      (declare (ignore condition))
+                      (error-with (princ-to-string condition))
                       (let ((restart (find-restart 'hy:skip-exception)))
                         (when restart (invoke-restart restart))))))
      ,@body))
@@ -575,11 +575,13 @@ the new \\prevdepth or NIL."
       (0 (let ((text (hyphenation-text))
                (object (language-object language)))
            (when (and object (plusp (length text)))
-             (ignore-errors (skipping-bad-exceptions (hy:load-hyphenation object text))))))
+             (skipping-bad-exceptions (hy:load-hyphenation object text)))))
       (1 (let ((text (hyphenation-text))
                (object (language-object language)))
            (when (and object (plusp (length text)))
-             (ignore-errors (hy:load-patterns object text)))))
+             (handler-case (hy:load-patterns object text)
+               (hy:hyph-error (condition)
+                 (normal-error "hyphenation" (princ-to-string condition)))))))
       (7 (scan-int)
        (let ((code cur-val))
          (scan-optional-equals)

@@ -380,3 +380,17 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
                    :inputs '(("init.lua" . "texconfig.trace_extra_newline = true"))
                    :arguments '("--lua=init.lua")
                    :environment '("level_max=2" "level_chr=43")))))
+
+(define-differential-test hyphenation-and-patterns-report-errors-and-stop-at-nul
+  (let ((bad-syntax (format nil "~A\\hyphenation{foo{bar} man-u-script}~
+                                 \\directlua{texio.write_nl('EXC=' .. tostring(lang.hyphenation(lang.new(0))))}\\end"
+                            *braces*))
+        (too-long (format nil "~A\\hyphenation{~A a-b}~
+                               \\directlua{texio.write_nl('EXC=' .. tostring(lang.hyphenation(lang.new(0))))}\\end"
+                          *braces* (make-string 65537 :initial-element #\a)))
+        (nul-pattern (format nil "~A\\catcode`\\^=7 \\catcode0=12 \\patterns{x1y a1b^^@c2d}~
+                                  \\directlua{texio.write_nl('PATS=' .. tostring(lang.patterns(lang.new(0))))}\\end"
+                             *braces*)))
+    (true (agree-p bad-syntax) "bad exception syntax")
+    (true (agree-p too-long) "exception too long")
+    (true (agree-p nul-pattern) "NUL in patterns")))
