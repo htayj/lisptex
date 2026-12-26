@@ -1,68 +1,12 @@
 (defpackage #:lisptex.pdfimage
   (:use #:cl)
   (:import-from #:lisptex.pdfobj
-                #:pdf-error
-                #:zlib-compress
                 #:zlib-decompress
-                #:format-pdf-real
-                #:format-pdf-real-scaled
-                #:pdf-object
-                #:pdf-object-p
-                #:pdf-null
-                #:+pdf-null+
-                #:pdf-null-p
-                #:pdf-bool
-                #:+pdf-true+
-                #:+pdf-false+
-                #:pdf-bool-p
-                #:pdf-bool-value
-                #:pdf-int
-                #:pdf-int-p
-                #:pdf-int-value
-                #:pdf-real
-                #:pdf-real-p
-                #:pdf-real-value
-                #:pdf-real-digits
-                #:pdf-name
-                #:pdf-name-p
-                #:pdf-name-value
-                #:pdf-string
-                #:pdf-string-p
-                #:pdf-string-bytes
-                #:pdf-string-hex-p
-                #:pdf-string-text
-                #:pdf-array
-                #:pdf-array-p
-                #:pdf-array-elements
-                #:make-pdf-array
-                #:pdf-dict
-                #:pdf-dict-p
-                #:pdf-dict-entries
-                #:make-pdf-dict
-                #:pdf-dict-get
-                #:pdf-dict-set
-                #:pdf-dict-remove
-                #:pdf-dict-keys
-                #:pdf-dict-count
-                #:pdf-stream
-                #:pdf-stream-p
-                #:pdf-stream-dict
-                #:pdf-stream-data
-                #:pdf-stream-compress
-                #:pdf-ref
-                #:pdf-ref-p
-                #:pdf-ref-num
-                #:pdf-ref-gen
                 #:pdf-writer
                 #:pdf-writer-major-version
                 #:pdf-writer-minor-version
                 #:pdf-writer-compress-level
-                #:pdf-writer-obj-compress-level
-                #:pdf-writer-decimal-digits
                 #:pdf-new-objnum
-                #:pdf-reserve-objnum
-                #:pdf-write-indirect-object
-                #:pdf-write-stream-object
                 #:pdf-writer-sink
                 #:write-tokens-object
                 #:add-name-token
@@ -96,7 +40,6 @@
                 #:pp-ref
                 #:pp-ref-number
                 #:pp-ref-object
-                #:pp-resolve
                 #:pp-document
                 #:pp-document-version
                 #:pp-document-status

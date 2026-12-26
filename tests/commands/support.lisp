@@ -4,7 +4,7 @@
    #:host #:host-print-token-list #:host-print-font-selector #:host-protected-macro-p
    #:lookup-cs #:eq-type #:equiv #:find-primitive #:primitive-command
    #:primitive-chr
-   #:+eqtb-size+ #:+undefined-cs-cmd+ #:+relax-cmd+ #:+left-brace-cmd+ #:+right-brace-cmd+
+   #:+undefined-cs-cmd+ #:+relax-cmd+ #:+left-brace-cmd+ #:+right-brace-cmd+
    #:+math-shift-cmd+ #:+tab-mark-cmd+ #:+mac-param-cmd+ #:+sup-mark-cmd+ #:+sub-mark-cmd+
    #:+spacer-cmd+ #:+letter-cmd+ #:+other-char-cmd+ #:+char-given-cmd+ #:+math-given-cmd+
    #:+xmath-given-cmd+ #:+assign-int-cmd+ #:+assign-dimen-cmd+ #:+assign-glue-cmd+

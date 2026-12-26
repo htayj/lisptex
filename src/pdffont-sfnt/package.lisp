@@ -8,9 +8,7 @@
                 #:pdf-string
                 #:pdf-array
                 #:make-pdf-array
-                #:pdf-dict
                 #:make-pdf-dict
-                #:pdf-dict-set
                 #:pdf-stream
                 #:pdf-ref
                 #:pdf-ref-num

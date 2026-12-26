@@ -1,8 +1,8 @@
 (defpackage :lisptex.shape.tests
   (:use :common-lisp :lisptex.nodes :lisptex.shape)
   (:import-from :lisptex.nodes.tests
-                #:batch-generator #:agrees #:every-case-right-p #:holds-p #:*difference*
-                #:shorter-lists #:simpler-elements #:simpler-integers
+                #:batch-generator #:agrees #:every-case-right-p #:*difference*
+                #:shorter-lists #:simpler-elements
                 #:pick #:chance #:between
                 #:with-scratch #:write-octet-text #:read-octet-text #:luatex-path #:lua-string)
   (:local-nicknames (:p :parachute) (:c :check-it) (:fonts :lisptex.fonts) (:hyph :lisptex.hyph)))
