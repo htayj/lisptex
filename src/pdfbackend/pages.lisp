@@ -101,9 +101,10 @@
       (with-object (document (resources-number resources))
         (with-dictionary (document)
           (cond ((on-page-p shipper) (add-parameter-tokens backend :page-resources))
-                (t (add-parameter-tokens backend :form-resources)
-                   (add-tokens backend
-                               (form-resources (form-of document (current-form backend))))))
+                (t (let ((form (form-of document (current-form backend))))
+                     (add-parameter-tokens backend :form-resources)
+                     (add-tokens backend (form-resources form))
+                     (add-literal-tokens backend (form-resources-string form)))))
           (flet ((name-with (prefix)
                    (lambda (number)
                      (format nil "~a~d" prefix (entry-key (entry document number))))))

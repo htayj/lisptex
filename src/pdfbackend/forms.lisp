@@ -1,26 +1,30 @@
 (in-package :lisptex.pdfbackend)
 
-(defstruct (form (:constructor make-form (box type attributes resources margin
+(defstruct (form (:constructor make-form (box type attributes attributes-string
+                                          resources resources-string margin
                                           &aux (width (nodes:box-width box))
                                                (height (nodes:box-height box))
                                                (depth (nodes:box-depth box)))))
   (box nil)
   (type 0 :type fixnum)
   (attributes nil)
+  (attributes-string nil)
   (resources nil)
+  (resources-string nil)
   (margin 0 :type fixnum)
   (width 0 :type fixnum)
   (height 0 :type fixnum)
   (depth 0 :type fixnum))
 
-(defun define-form (backend box &key (type 0) attributes resources margin)
+(defun define-form (backend box &key (type 0) attributes attributes-string
+                                     resources resources-string margin)
   "\\pdfextension xform (\\saveboxresource): the number of a form showing BOX, which now belongs to
 the form."
   (unless box (fail "pdf backend" "xforms cannot be used with a void box"))
   (with-backend (document) backend
     (let ((number (create-object document :form (incf (form-count backend)))))
       (setf (entry-data (entry document number))
-            (make-form box type attributes resources
+            (make-form box type attributes attributes-string resources resources-string
                        (or margin (parameter-of backend :form-margin))))
       number)))
 
@@ -102,6 +106,7 @@ the form."
                               "FormType" :integer 1))
       (add-parameter-tokens backend :form-attributes)
       (add-tokens backend (form-attributes form))
+      (add-literal-tokens backend (form-attributes-string form))
       (when (member type '(0 1 3))
         (add-name document "BBox")
         (with-array (document)

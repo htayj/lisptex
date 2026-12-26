@@ -227,8 +227,10 @@ cannot write it: begun, with the stream open."
        (unless list
          (normal-error "pdf backend"
                        "xforms cannot be used with a void box or empty [h|v]list"))
-       (let ((number (pb:define-form (backend) list :type type :attributes attributes
-                                                    :resources resources :margin margin)))
+       (let ((number (pb:define-form (backend) list :type type
+                                                    :attributes-string attributes
+                                                    :resources-string resources
+                                                    :margin margin)))
          (when register (setf (box-reg register) nil))
          (setf (pdf-last-form pdf-state) number)
          (when (truth immediate) (pb:write-form-now (backend) shipper number))
