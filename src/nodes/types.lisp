@@ -8,6 +8,12 @@
   ((message :initarg :message))
   (:report (lambda (c s) (write-string (slot-value c 'message) s))))
 
+(defvar *node-number* nil
+  "Called with a node to return its direct number for warnings and errors.")
+
+(defun node-number-for-message (node)
+  (if *node-number* (funcall (the function *node-number*) node) 0))
+
 (defun node-error (control &rest arguments)
   (error 'node-error :message (apply #'format nil control arguments)))
 

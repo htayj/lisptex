@@ -64,7 +64,7 @@
     ("init_pool_ptr" . ,(lambda () 0))
     ("pool_size" . ,(lambda () 0))
     ("var_mem_max" . ,(lambda () 0))
-    ("node_mem_usage" . ,(lambda () ""))
+    ("node_mem_usage" . ,(lambda () (nd:node-usage-string)))
     ("fix_mem_max" . ,(lambda () 0))
     ("fix_mem_min" . ,(lambda () 0))
     ("fix_mem_end" . ,(lambda () 0))

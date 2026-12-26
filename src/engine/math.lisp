@@ -37,7 +37,8 @@
 
 (defun math-spec-node (glue)
   (or (gethash glue *math-glue-specs*)
-      (setf (gethash glue *math-glue-specs*) (glue-spec-node glue))))
+      (setf (gethash glue *math-glue-specs*)
+            (fill-spacing (nd:make-static-node nd:+glue-spec+) glue))))
 
 (defun math-error-hook (message help)
   (apply #'error-with message help))

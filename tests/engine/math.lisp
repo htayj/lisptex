@@ -287,6 +287,68 @@
 
 (define-page-family math-pages render-math-pages)
 
+(defparameter *usage-setup*
+  '("\\catcode`\\^=7 \\catcode`\\_=8 \\catcode`\\$=3 "
+    "\\font\\tenrm=cmr10 \\font\\sevenrm=cmr7 \\font\\fiverm=cmr5 "
+    "\\font\\teni=cmmi10 \\font\\seveni=cmmi7 \\font\\fivei=cmmi5 "
+    "\\font\\tensy=cmsy10 \\font\\sevensy=cmsy7 \\font\\fivesy=cmsy5 \\font\\tenex=cmex10 "
+    "\\tenrm "
+    "\\textfont0=\\tenrm \\scriptfont0=\\sevenrm \\scriptscriptfont0=\\fiverm "
+    "\\textfont1=\\teni \\scriptfont1=\\seveni \\scriptscriptfont1=\\fivei "
+    "\\textfont2=\\tensy \\scriptfont2=\\sevensy \\scriptscriptfont2=\\fivesy "
+    "\\textfont3=\\tenex \\scriptfont3=\\tenex \\scriptscriptfont3=\\tenex "
+    "\\mathcode`\\+=\"202B \\mathcode`\\-=\"2200 \\mathcode`\\==\"303D "
+    "\\mathcode`\\<=\"313C \\mathcode`\\>=\"313E "
+    "\\mathcode`\\(=\"4028 \\mathcode`\\)=\"5029 \\mathcode`\\[=\"405B \\mathcode`\\]=\"505D "
+    "\\mathcode`\\,=\"613B \\mathcode`\\;=\"603B \\mathcode`\\.=\"013A \\mathcode`\\/=\"013D "
+    "\\mathcode`\\|=\"026A \\mathcode`\\!=\"5021 "
+    "\\delcode`\\(=\"028300 \\delcode`\\)=\"029301 \\delcode`\\[=\"05B302 \\delcode`\\]=\"05D303 "
+    "\\delcode`\\|=\"26A30C \\delcode`\\/=\"02F30E \\delcode`\\<=\"26830A \\delcode`\\>=\"26930B "
+    "\\delimiterfactor=901 \\delimitershortfall=5pt \\nulldelimiterspace=1.2pt \\scriptspace=0.5pt "
+    "\\relpenalty=500 \\binoppenalty=700 "
+    "\\mathchardef\\alpha=\"010B \\mathchardef\\sum=\"1350 \\mathchardef\\int=\"1352 "
+    "\\mathchardef\\times=\"2202 \\mathchardef\\in=\"3232 \\mathchardef\\infty=\"0231 "
+    "\\def\\sqrt{\\radical\"270370 }"
+    "\\directlua{function say_usage(k) texio.write_nl('U' .. k .. ': ' .. status.node_mem_usage) end live = {}}"))
+
+(defun usage-step (atom k)
+  (destructuring-bind (i a b) atom
+    (let ((reg (mod a 4))
+          (reg2 (mod b 4))
+          (val (1+ (mod a 9))))
+      (case (mod i 18)
+        (0 (format nil "\\setbox~D\\hbox{a~D\\kern~Dpt}" reg val (1+ (mod b 5))))
+        (1 (format nil "\\setbox~D\\vbox{\\hbox{u}\\kern~Dpt\\hbox{v}}" reg (mod b 5)))
+        (2 (format nil "\\setbox~D\\vtop{\\hbox{t}\\hrule width ~Dpt height 2pt}" reg (1+ (mod b 4))))
+        (3 (format nil "\\setbox~D\\hbox{}" reg))
+        (4 (format nil "\\setbox~D\\copy~D " reg reg2))
+        (5 (format nil "\\setbox~D\\box~D " reg reg2))
+        (6 (format nil "{\\setbox~D\\hbox{g~D}\\directlua{say_usage('~Dg')}}" reg val k))
+        (7 (format nil "{\\global\\setbox~D\\hbox{G~D}\\directlua{say_usage('~DG')}}" reg val k))
+        (8 (format nil "\\localleftbox{L~D}" val))
+        (9 "\\localleftbox{}")
+        (10 (format nil "\\localrightbox{R~D}" val))
+        (11 "\\localrightbox{}")
+        (12 (format nil "\\attribute~D=~D " (1+ (mod b 3)) val))
+        (13 (format nil "\\attribute~D=-\"7FFFFFFF " (1+ (mod b 3))))
+        (14 (format nil "\\setbox~D\\hbox{$~A$}" reg (math-formula (list atom))))
+        (15 (format nil "\\setbox~D\\hbox{$\\vcenter{\\hbox{vc~D}}+a_~D$}" reg val (mod b 3)))
+        (16 (format nil "\\directlua{local n = node.new('~A') live[rawlen(live)+1] = n}"
+                    (pick #("kern" "glyph" "penalty" "rule" "glue" "hlist" "vlist") b)))
+        (t (format nil "\\directlua{local m = rawlen(live) if m > 0 then local n = live[m] live[m] = nil if ~D == 0 then node.set_attribute(n, 1, ~D) live[m] = n elseif ~D == 1 then local c = node.copy(n) live[m] = c node.flush_node(n) elseif ~D == 2 then tex.box[~D] = node.hpack(n) else node.flush_node(n) end end}"
+                   (mod b 4) val (mod b 4) (mod b 4) reg))))))
+
+(defun render-node-mem-usage (atoms)
+  (program
+   (append *usage-setup*
+           (list "\\directlua{say_usage(0)}")
+           (loop for atom in atoms
+                 for k from 1
+                 collect (usage-step atom k)
+                 collect (format nil "\\directlua{say_usage(~D)}" k))
+           (list "\\directlua{for i = 1, rawlen(live) do node.flush_node(live[i]) end live = {} for r = 0, 3 do tex.box[r] = nil end say_usage('end')}"))))
+
+(define-family-test node-mem-usage (generator (builder-atoms)) #'render-node-mem-usage)
 (define-family-test math-inline (generator (builder-atoms)) #'render-math-inline)
 (define-family-test math-parameters (generator (builder-atoms)) #'render-math-parameters)
 (define-family-test math-displays (generator (builder-atoms)) #'render-math-displays)

@@ -53,7 +53,7 @@ which Lua code can catch.")
   (properties-enabled-p nil :type boolean)
   (properties-use-metatable-p nil :type boolean)
   (numbers nil)
-  (null-node (new-node +glue-spec+) :type node)
+  (null-node (make-static-node +glue-spec+) :type node)
   (extras (make-hash-table :test 'eq :weakness :key) :type hash-table)
   (token-references (make-hash-table :test 'eq :weakness :key) :type hash-table)
   ;; Registry references.
