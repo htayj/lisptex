@@ -241,13 +241,88 @@ this is the banner of the pinned TeX Live binary and not our own."
     (and dot at (string= name (subseq file 0 dot))
          (<= (abs (- at dpi)) (1+ (truncate dpi 500))))))
 
+(defun mktexpk-enabled-p (instance)
+  (let ((value (kp:kpse-var-value instance "MKTEXPK")))
+    (if (callback-function-p "read_pk_file")
+        (equal value "1")
+        (or (null value) (string= value "") (string= value "1")
+            (let ((prog (kp:kpse-var-value instance "LUATEXMAKEPK")))
+              (and prog (plusp (length prog))))))))
+
+(defun record-missing-pk (instance command)
+  (let ((log (or (kp:kpse-var-value instance "MISSFONT_LOG") "missfont.log")))
+    (when (and (plusp (length log)) (not (string-equal log "none")))
+      (let ((path (merge-pathnames (sb-ext:parse-native-namestring log)
+                                   (or work-directory *default-pathname-defaults*))))
+        (ignore-errors
+          (with-open-file (out path :direction :output :if-exists :append
+                                    :if-does-not-exist :create :external-format :latin-1)
+            (write-line command out))
+          (unless (pdf-missfont-logged pdf-state)
+            (setf (pdf-missfont-logged pdf-state) t)
+            (format sb-sys:*stderr* "kpathsea: Appending font creation commands to ~A.~%" log)
+            (finish-output sb-sys:*stderr*)))))))
+
+(defun make-pk-font (instance name dpi bdpi mode)
+  (let* ((prog (let ((override (and (not (callback-function-p "read_pk_file"))
+                                    (kp:kpse-var-value instance "LUATEXMAKEPK"))))
+                 (if (and override (plusp (length override))) override "mktexpk")))
+         (mfmode (if (and mode (plusp (length mode))) mode "/"))
+         (mag (multiple-value-bind (whole rem) (truncate dpi bdpi)
+                (format nil "~D+~D/~D" whole rem bdpi)))
+         (args (list "--mfmode" mfmode "--bdpi" (princ-to-string bdpi)
+                     "--mag" mag "--dpi" (princ-to-string dpi) name))
+         (command (format nil "~A~{ ~A~}" prog args)))
+    (update-terminal)
+    (finish-output sb-sys:*stdout*)
+    (format sb-sys:*stderr* "~%kpathsea: Running ~A~%" command)
+    (finish-output sb-sys:*stderr*)
+    (let ((process (ignore-errors
+                     (sb-ext:run-program prog args
+                                         :search t :input nil :output :stream :error t :wait nil
+                                         :external-format :latin-1
+                                         :directory (and work-directory
+                                                         (sb-ext:native-namestring work-directory))))))
+      (unless process
+        (record-missing-pk instance command)
+        (return-from make-pk-font nil))
+      (let* ((code nil)
+             (output (unwind-protect
+                          (with-output-to-string (out)
+                            (loop for char = (read-char (sb-ext:process-output process) nil)
+                                  while char do (write-char char out)))
+                       (sb-ext:process-wait process)
+                       (setf code (sb-ext:process-exit-code process))
+                       (sb-ext:process-close process))))
+        (let ((path (string-trim '(#\Newline #\Return #\Space #\Tab) output)))
+          (if (and (eql code 0)
+                   (plusp (length path))
+                   (probe-file (native-path path)))
+              (progn
+                (kp:kpse-db-insert instance path)
+                path)
+              (progn
+                (record-missing-pk instance command)
+                nil)))))))
+
 (defun find-pk-font (name dpi)
-  "kpse_find_pk. A font that is not there is not made with mktexpk."
-  (let ((mode (pb:pdf-tokens ship-host :pk-mode)))
-    (kp:kpse-init-prog (kpse-instance) "LUATEX" (max 72 (min 8000 (backend-integer :pk-resolution)))
-                       (and mode (octets-string (pb:tokens-octets ship-host mode)))))
-  (let ((path (kp:kpse-find-file kpse name :pk dpi)))
-    (and path (pk-path-matches-p path name dpi) path)))
+  "kpse_find_pk, invoking mktexpk when enabled and no matching PK file exists."
+  (let* ((instance (kpse-instance))
+         (bdpi (max 72 (min 8000 (backend-integer :pk-resolution))))
+         (mode-tokens (pb:pdf-tokens ship-host :pk-mode))
+         (mode (and mode-tokens (octets-string (pb:tokens-octets ship-host mode-tokens)))))
+    (unless (callback-function-p "read_pk_file")
+      (kp:kpse-init-prog instance "LUATEX" bdpi mode))
+    (let* ((found (kp:kpse-find-file instance name :pk dpi))
+           (path (or (and found (pk-path-matches-p found name dpi) found)
+                     (let ((cached (gethash (cons name dpi) (pdf-generated-pk pdf-state))))
+                       (and cached (probe-file (native-path cached)) cached))
+                     (and (mktexpk-enabled-p instance)
+                          (let ((made (make-pk-font instance name dpi bdpi mode)))
+                            (when made
+                              (setf (gethash (cons name dpi) (pdf-generated-pk pdf-state)) made))
+                            made)))))
+      (and path (pk-path-matches-p path name dpi) path))))
 
 (defmethod pb:finds-pk-fonts-p ((host engine-ship-host)) (callback-function-p "find_pk_file"))
 
@@ -264,7 +339,9 @@ this is the banner of the pinned TeX Live binary and not our own."
                         (multiple-value-bind (ok results)
                             (run-callback "read_pk_file" (list (string-octets path)) "bSd")
                           (and ok (first results) (plusp (third results)) (second results))))
-                       (t (file-octets path)))))
+                       (t (let ((data (file-octets path)))
+                            (when data (record-input path))
+                            data)))))
     (if octets (values octets path) (values nil nil (and found :skip)))))
 
 (defmethod pb:character-procedures ((host engine-ship-host))

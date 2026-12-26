@@ -305,7 +305,21 @@
   (setf (tb:cs-text eqtb (+ +font-id-base+ f)) text))
 
 (defun scaled-text (s)
-  (ar:format-scaled s))
+  "scaled_to_string of texdeffont.c, which rounds with octal 050000 instead of 50000."
+  (with-output-to-string (out)
+    (when (minusp s)
+      (write-char #\- out)
+      (setf s (- s)))
+    (format out "~D." (truncate s 65536))
+    (let ((rem (+ (* 10 (rem s 65536)) 5))
+          (delta 10))
+      (loop
+        (when (> delta 65536)
+          (incf rem (- #o100000 #o050000)))
+        (write-char (code-char (+ #.(char-code #\0) (truncate rem 65536))) out)
+        (setf rem (* 10 (rem rem 65536))
+              delta (* delta 10))
+        (when (<= rem delta) (return))))))
 
 (defun define-font (globalp)
   "tex_def_font"

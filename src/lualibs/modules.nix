@@ -16,6 +16,8 @@ stdenv.mkDerivation {
       '*/texk/web2c/luatexdir/lua/mplibstuff.c' \
       '*/texk/web2c/luatexdir/lua/texluac.c' \
       '*/texk/web2c/luatexdir/luaffi' \
+      '*/texk/web2c/luatexdir/luafontloader' \
+      '*/texk/web2c/luatexdir/unilib' \
       '*/texk/web2c/luatexdir/luaharfbuzz/src/luaharfbuzz' \
       '*/texk/web2c/luatexdir/luafilesystem/src' \
       '*/texk/web2c/luatexdir/luamd5' \
@@ -64,6 +66,23 @@ stdenv.mkDerivation {
       '#define FATAL1(text, x) (fprintf(stderr, "luatex: fatal: " text ".\n", x), exit(1))' \
       'static inline char *xstrdup(const char *s) { return strdup(s); }' > mplib/w2c/config.h
     printf '%s\n' '#define PNG_LIBPNG_VER_STRING ""' 'extern char png_libpng_ver[];' > mplib/png.h
+    mkdir -p ff/w2c ff/lib ff/lua ff_objs
+    printf '%s\n' '#ifndef FF_CONFIG_H' '#define FF_CONFIG_H' '#define _NO_FFSCRIPT 1' \
+      '#define HAVE_INTTYPES_H 1' '#define HAVE_LONG_DOUBLE 1' '#define HAVE_LONG_LONG_INT 1' \
+      '#define HAVE_MEMORY_H 1' '#define HAVE_STDINT_H 1' '#define HAVE_STDLIB_H 1' \
+      '#define HAVE_STRINGS_H 1' '#define HAVE_STRING_H 1' '#define HAVE_SYS_STAT_H 1' \
+      '#define HAVE_SYS_TYPES_H 1' '#define HAVE_UNISTD_H 1' '#define STDC_HEADERS 1' \
+      '#define _HAS_LONGLONG 1' '#endif' > ff/ff-config.h
+    printf '%s\n' '#include <assert.h>' '#include <stddef.h>' '#include <stdint.h>' \
+      '#include <stdlib.h>' '#include <string.h>' '#include <unistd.h>' '#define HAVE_STDINT_H 1' \
+      '#ifndef true' '#define true 1' '#define false 0' '#endif' \
+      'extern void *xmalloc(size_t);' 'extern void *xcalloc(size_t, size_t);' \
+      'extern void *xrealloc(void *, size_t);' 'extern char *xstrdup(const char *);' \
+      > ff/w2c/config.h
+    cp ff/w2c/config.h ff/config.h
+    printf '%s\n' 'extern void recorder_record_input(const char *name);' > ff/lib/lib.h
+    printf '%s\n' '#include <lua.h>' '#include <lauxlib.h>' \
+      'extern int luaopen_ff(lua_State *L);' > ff/lua/luatex-api.h
   '';
 
   # LuaTeX's own Lua defines (m4/kpse-lua53-flags.m4). -Bsymbolic keeps every reference to the
@@ -75,6 +94,20 @@ stdenv.mkDerivation {
     lua=libs/lua53/lua53-src/src
     lt=texk/web2c/luatexdir
     util=libs/pplib/pplib-src/src/util
+    $CC -c -std=gnu11 -fPIC -O2 -w \
+      -DLUA_COMPAT_MODULE -DLUA_COMPAT_5_2 -DLUAI_HASHLIMIT=6 \
+      -DLUA_USE_POSIX -DLUA_USE_DLOPEN -DHAVE_UNISTD_H \
+      -DLUA_FF_LIB=1 -D_NO_PYTHON=1 -DX_DISPLAY_MISSING=1 -DUSE_OUR_MEMORY=1 \
+      -DHAVE_CONFIG_H=1 -DHAVE_STDINT_H=1 \
+      -Iff -I$lua -I$lt/unilib \
+      -I$lt/luafontloader/fontforge/inc -I$lt/luafontloader/fontforge/fontforge \
+      -I$lt/luafontloader/src \
+      $lt/unilib/*.c \
+      $lt/luafontloader/fontforge/fontforge/*.c \
+      $lt/luafontloader/fontforge/gutils/fsys.c \
+      $lt/luafontloader/src/ffdummies.c \
+      $lt/luafontloader/src/luafflib.c
+    mv *.o ff_objs/
     $CC -shared -fPIC -O2 -w ${lib.optionalString (!stdenv.hostPlatform.isDarwin) "-Wl,-Bsymbolic,-z,defs"} -o lualibs.so \
       -DLUA_COMPAT_MODULE -DLUA_COMPAT_5_2 -DLUAI_HASHLIMIT=6 \
       -DLUA_USE_POSIX -DLUA_USE_DLOPEN -DHAVE_UNISTD_H \
@@ -92,6 +125,7 @@ stdenv.mkDerivation {
       $mp/{lmplib,avl,decContext,decNumber}.c $lt/lua/mplibstuff.c ${./texhost.c} \
       mplib/{mp,mpmath,mpmathdecimal,mpmathdouble,mpstrings,psout,tfmin}.c \
       $lt/luaharfbuzz/src/luaharfbuzz/*.c \
+      ff_objs/*.o \
       -llua -lz -lharfbuzz -ldl -lm
     # texluac needs the inner functions of Lua, so it gets a Lua of its own.
     mkdir -p luac/lua

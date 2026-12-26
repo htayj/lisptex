@@ -178,6 +178,7 @@ openers.zlib()
 openers.gzip()
 symbol('lisptex_set_host')(nil)
 open('mplib')()
+open('ff')()
 require_f('package', openers.package)")
 
 (defvar *engine* "luatex"

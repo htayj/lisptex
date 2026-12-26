@@ -500,7 +500,9 @@ callers act on from the current token list to BUFFER, and return their number."
         (when (and (plusp (length candidate))
                    (probe-file path)
                    (not (uiop:directory-pathname-p (probe-file path))))
-          (return (if (or (find #\/ candidate))
+          (return (if (or (uiop:string-prefix-p "/" candidate)
+                          (uiop:string-prefix-p "./" candidate)
+                          (uiop:string-prefix-p "../" candidate))
                       candidate
                       (concatenate 'string "./" candidate))))))))
 

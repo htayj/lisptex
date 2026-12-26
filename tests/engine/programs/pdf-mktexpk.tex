@@ -1,0 +1,21 @@
+\catcode`\{=1 \catcode`\}=2
+\directlua{tex.enableprimitives('',tex.extraprimitives())}\outputmode=1
+\pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\pdfvariable pkresolution=600
+\pagewidth=300pt \pageheight=200pt
+\directlua{
+  local h, nl, q = string.char(35), string.char(10), string.char(34)
+  local f = assert(io.open("tinytestpk.mf", "w"))
+  f:write("mode_setup;"..nl.."beginchar("..q.."A"..q..", 7pt"..h..", 7pt"..h..", 0);"..nl.."  fill unitsquare scaled 5pt;"..nl.."endchar;"..nl.."end."..nl)
+  f:close()
+  local function defpk(cs, size)
+    local t = font.read_tfm("cmr10", size)
+    t.name = "tinytestpk"
+    tex.definefont(cs, font.define(t))
+  end
+  defpk("pka", 655360)
+  defpk("pkb", 717619)
+  defpk("pkc", 655360)
+}
+\shipout\hbox{\pka A \pkb A \pkc A}
+\end

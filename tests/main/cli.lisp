@@ -101,13 +101,13 @@ callback.register('stop_run', function() texio.write_nl('custom stop') end)
       (is = 1 (run-captured "--ini" "--lua=/nonexistent/init.lua" "\\end")))))
 
 (defparameter *known-differences*
-  ;; pdf, img, vf and most of font are the engine's; fontloader has no module yet. The registry
+  ;; pdf, img, vf and most of font are the engine's. The registry
   ;; holds metatables of theirs, and our handles need __gc where LuaTeX has none.
-  '("_G.font" "_G.fontloader" "_G.img" "_G.vf" "package.loaded.fontloader"
+  '("_G.font" "_G.img" "_G.vf"
     "package.loaded.img" "package.loaded.node" "package.loaded.pdf"
     "package.loaded.vf" "registry[lua.functions]"
     "registry[lua.bytecodes.indirect]" "registry[pdfscanner]" "registry[image.meta]"
-    "registry[image.dict]" "registry[tex." "registry[pdf." "registry[fontloader."
+    "registry[image.dict]" "registry[tex." "registry[pdf."
     "registry[luatex."))
 
 (defun census (path)

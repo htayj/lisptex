@@ -31,7 +31,9 @@
   (after-stream nil)
   (major-version nil)
   (minor-version nil)
-  (start-time nil))
+  (start-time nil)
+  (missfont-logged nil)
+  (generated-pk (make-hash-table :test #'equal) :type hash-table))
 
 (defmacro with-backend-errors (&body body)
   "The errors of the back end and of the image readers are normal_error in LuaTeX."

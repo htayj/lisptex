@@ -1,0 +1,15 @@
+\catcode`\{=1 \catcode`\}=2
+\directlua{
+  local fname = assert(kpse.find_file("lmroman10-regular.otf", "opentype fonts"))
+  local info = assert(fontloader.info(fname))
+  texio.write_nl("info " .. tostring(info.fontname) .. "|" .. tostring(info.familyname) .. "|" .. tostring(info.fullname) .. "|" .. tostring(info.version) .. "|" .. tostring(info.units_per_em))
+  local f, err = fontloader.open(fname)
+  assert(f, err)
+  local fields = fontloader.fields(f)
+  table.sort(fields)
+  texio.write_nl("fields " .. tostring(#fields) .. " " .. tostring(f.fontname) .. " " .. tostring(f.glyphcnt))
+  fontloader.close(f)
+  local bad, msg = fontloader.info("no-such-font-file.otf")
+  texio.write_nl("missing " .. tostring(bad) .. " " .. tostring(type(msg)))
+}
+\end
