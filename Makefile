@@ -2,7 +2,7 @@ SHELL := bash
 JOBS ?= 4
 RUN := $(if $(IN_NIX_SHELL),,agent-job -- nix develop path:$(CURDIR) -c)
 
-.PHONY: all build test gate diff
+.PHONY: all build test gate diff lint
 
 all: build
 
@@ -17,3 +17,6 @@ gate:
 
 diff: build
 	$(RUN) scripts/test/diff.sh $(ARGS)
+
+lint:
+	$(RUN) scripts/test/lint.sh $(PATHS)

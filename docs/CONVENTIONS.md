@@ -30,3 +30,9 @@
 - Runs of the reference are cached in `~/.cache/lisptex-ref` (`LISPTEX_REF_CACHE`, `LISPTEX_REF_CACHE_MIB`). Use `--refresh` or `--no-cache` if a cached run is in doubt. The cache does not see changes to files that a document reads from outside its own inputs.
 - A new corpus document gets a line in `harness/corpus/manifest.lisp`. It must bring its inputs along, must not depend on the clock, `\randomseed`, the order of Lua's `pairs` or the run directory, and `corpus.sh --self NAME` must call it `identical`. If a package draws random numbers, give the document a `:seed`.
 - `scripts/test/import-lvt.sh` adds the l3build tests of LaTeX and L3 to the corpus under the tag `lvt`.
+
+## Linting
+
+- `make lint` (or `scripts/test/lint.sh [PATH]...`) runs Mallet 0.10.1 from the dev shell with `.mallet.lisp` and fails on any warning or version mismatch.
+- Keep `.mallet.lisp` clean without adding blanket suppressions; narrow `handler-case` conditions rather than using `ignore-errors`, and use `let` instead of `let*` when bindings do not depend on earlier ones.
+- `unused-imported-symbols` and `unused-local-nicknames` are disabled in `.mallet.lisp` because Mallet checks one file at a time and misses uses in sibling files of multi-file packages. Check package-wide usage before removing imports or nicknames.

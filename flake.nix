@@ -35,7 +35,20 @@
           multiexpand = pkgs.texlive.pkgs.multiexpand.texdoc;
           fontscripts = pkgs.texlive.pkgs.fontscripts.tex;
         };
+      } // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+        mallet = pkgs.callPackage ./nix/mallet.nix { };
       });
+
+      checks = forAllSystems (pkgs:
+        pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+          lint = pkgs.runCommand "lisptex-lint" {
+            nativeBuildInputs = [ self.packages.${pkgs.stdenv.hostPlatform.system}.mallet ];
+          } ''
+            export HOME="$TMPDIR"
+            bash ${self}/scripts/test/lint.sh
+            touch "$out"
+          '';
+        });
 
       devShells = forAllSystems (pkgs:
         let
@@ -183,6 +196,8 @@
               pkgs.pkg-config
               pkgs.qpdf
               pkgs.poppler-utils
+            ] ++ pkgs.lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
+              self.packages.${pkgs.stdenv.hostPlatform.system}.mallet
             ];
 
             LISPTEX_TEXLIVE_ROOT = "${texliveOracle}";
