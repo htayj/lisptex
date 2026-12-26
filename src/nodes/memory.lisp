@@ -145,7 +145,7 @@ again; returns the value for the copy. NIL shares the value.")
 
 (defmacro copy-fields (copier node &rest accessors)
   `(progn ,@(loop for accessor in accessors
-                  collect `(setf (,accessor ,node) (,copier (,accessor ,node))))))
+                  collect `(setf (,accessor ,node) (funcall ,copier (,accessor ,node))))))
 
 (defun copy-disc-lists (node)
   (flet ((copied (head)
@@ -153,14 +153,14 @@ again; returns the value for the copy. NIL shares the value.")
              (when (node-next head)
                (fill-nesting copy (copy-node-list (node-next head))))
              copy)))
-    (copy-fields copied node disc-pre-head disc-post-head disc-replace-head)))
+    (copy-fields #'copied node disc-pre-head disc-post-head disc-replace-head)))
 
 (defun copy-whatsit-contents (node)
   (flet ((tokens (value) (copied-datum :tokens value)))
     (whatsit-case (node-subtype node)
-      (("write" "special" "late_special") (copy-fields tokens node write-whatsit-tokens))
+      (("write" "special" "late_special") (copy-fields #'tokens node write-whatsit-tokens))
       ("late_lua"
-       (copy-fields tokens node late-lua-name)
+       (copy-fields #'tokens node late-lua-name)
        (setf (late-lua-data node)
              (copied-datum (datum-kind (late-lua-kind node)) (late-lua-data node))))
       ("user_defined"
@@ -171,22 +171,22 @@ again; returns the value for the copy. NIL shares the value.")
                   (setf (user-whatsit-value node) (copied-datum :lua value))))
            (#\n (when (node-p value)
                   (setf (user-whatsit-value node) (copy-node-list value))))
-           (#\t (copy-fields tokens node user-whatsit-value)))))
+           (#\t (copy-fields #'tokens node user-whatsit-value)))))
       (("pdf_literal" "pdf_late_literal")
        (setf (literal-data node)
              (copied-datum (datum-kind (literal-kind node)) (literal-data node))))
       ("pdf_colorstack"
-       (when (<= (color-stack-command node) 1) (copy-fields tokens node color-stack-data)))
-      ("pdf_setmatrix" (copy-fields tokens node set-matrix-data))
-      ("pdf_annot" (copy-fields tokens node annotation-data))
+       (when (<= (color-stack-command node) 1) (copy-fields #'tokens node color-stack-data)))
+      ("pdf_setmatrix" (copy-fields #'tokens node set-matrix-data))
+      ("pdf_annot" (copy-fields #'tokens node annotation-data))
       ("pdf_start_link"
-       (copy-fields tokens node start-link-attributes)
+       (copy-fields #'tokens node start-link-attributes)
        (when (start-link-action node) (incf (action-references (start-link-action node)))))
       ("pdf_dest"
-       (when (plusp (destination-named node)) (copy-fields tokens node destination-target)))
+       (when (plusp (destination-named node)) (copy-fields #'tokens node destination-target)))
       (("pdf_thread" "pdf_start_thread")
-       (when (plusp (thread-named node)) (copy-fields tokens node thread-target))
-       (copy-fields tokens node thread-attributes)))))
+       (when (plusp (thread-named node)) (copy-fields #'tokens node thread-target))
+       (copy-fields #'tokens node thread-attributes)))))
 
 (defun copy-contents (node)
   "Give NODE, a shallow copy, its own sublists. The middle delimiter of a fraction and the skip
@@ -194,30 +194,30 @@ of an insertion stay shared, as in LuaTeX."
   (flet ((tokens (value) (copied-datum :tokens value))
          (single (value) (and value (copy-node value))))
     (type-case (node-id node)
-      ("glyph" (copy-fields copy-node-list node glyph-components))
-      ("glue" (copy-fields copy-node-list node glue-leader))
-      (("hlist" "vlist" "unset") (copy-fields copy-node-list node box-list))
+      ("glyph" (copy-fields #'copy-node-list node glyph-components))
+      ("glue" (copy-fields #'copy-node-list node glue-leader))
+      (("hlist" "vlist" "unset") (copy-fields #'copy-node-list node box-list))
       ("disc" (copy-disc-lists node))
-      ("ins" (copy-fields copy-node-list node ins-list))
-      ("margin_kern" (copy-fields single node margin-kern-glyph))
-      ("mark" (copy-fields tokens node mark-tokens))
-      ("adjust" (copy-fields copy-node-list node adjust-list))
+      ("ins" (copy-fields #'copy-node-list node ins-list))
+      ("margin_kern" (copy-fields #'single node margin-kern-glyph))
+      ("mark" (copy-fields #'tokens node mark-tokens))
+      ("adjust" (copy-fields #'copy-node-list node adjust-list))
       ("choice"
-       (copy-fields copy-node-list node choice-display choice-text choice-script
+       (copy-fields #'copy-node-list node choice-display choice-text choice-script
                     choice-script-script))
-      ("noad" (copy-fields copy-node-list node noad-nucleus noad-sub noad-sup))
+      ("noad" (copy-fields #'copy-node-list node noad-nucleus noad-sub noad-sup))
       ("radical"
-       (copy-fields copy-node-list node noad-nucleus noad-sub noad-sup radical-degree)
-       (copy-fields single node radical-left))
+       (copy-fields #'copy-node-list node noad-nucleus noad-sub noad-sup radical-degree)
+       (copy-fields #'single node radical-left))
       ("accent"
-       (copy-fields copy-node-list node noad-nucleus noad-sub noad-sup accent-top accent-bottom
+       (copy-fields #'copy-node-list node noad-nucleus noad-sub noad-sup accent-top accent-bottom
                     accent-overlay))
-      ("fence" (copy-fields single node fence-delim))
-      (("sub_box" "sub_mlist") (copy-fields copy-node-list node kernel-list))
+      ("fence" (copy-fields #'single node fence-delim))
+      (("sub_box" "sub_mlist") (copy-fields #'copy-node-list node kernel-list))
       ("fraction"
-       (copy-fields copy-node-list node fraction-numerator fraction-denominator)
-       (copy-fields single node fraction-left fraction-right))
-      ("local_par" (copy-fields copy-node-list node local-par-left-box local-par-right-box))
+       (copy-fields #'copy-node-list node fraction-numerator fraction-denominator)
+       (copy-fields #'single node fraction-left fraction-right))
+      ("local_par" (copy-fields #'copy-node-list node local-par-left-box local-par-right-box))
       ("whatsit" (copy-whatsit-contents node)))))
 
 (defun copy-node (node)
