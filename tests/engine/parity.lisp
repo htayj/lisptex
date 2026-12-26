@@ -349,3 +349,200 @@
                      (true (harness:clean-p comparison) "loader env ~S" loader-env)))))
           (uiop:delete-directory-tree base :validate t)))
       (skip "luatex or build/lisptex is not available")))
+
+;;; Random texconfig tables with command line options (200 programs, 0 diverged)
+
+(defparameter *texconfig-cli-choices*
+  #("--interaction=batchmode" "--interaction=nonstopmode" "--interaction=scrollmode"
+    "--halt-on-error" "--file-line-error" "--no-file-line-error"
+    "--utc" "--shell-escape" "--no-shell-escape" "--shell-restricted"
+    "--luadebug" "--safer" "--socket" "--nosocket"
+    "--output-format=dvi" "--output-format=pdf" "--draftmode"
+    "--progname=cliprog" "--check-dvi-total-pages" "--no-check-dvi-total-pages"
+    "--cnf-line=max_print_line=84" "--cnf-line=stack_size=450"
+    "--cnf-line=shell_escape=f" "--cnf-line=SOURCE_DATE_EPOCH=1400000000"))
+
+(def-generator texconfig-case ()
+  (generator (tuple (integer 0 7)
+                    (tuple (integer 0 6) (integer 0 5) (integer 0 6))
+                    (tuple (integer 0 4) (integer 0 4) (integer 0 5)
+                           (integer 0 5) (integer 0 4) (integer 0 10))
+                    (tuple (integer 0 8) (integer 0 5))
+                    (tuple (integer 0 4) (integer 0 3) (boolean))
+                    (tuple (list (tuple (integer 0 13) (integer 0 20)) :min-length 0 :max-length 4)
+                           (integer 0 8) (integer 0 8) (integer 0 8))
+                    (list (integer 0 23) :min-length 0 :max-length 5)
+                    (tuple (integer 0 2) (integer 0 1) (integer 0 3) (boolean)))))
+
+(defun lua-quote-string (text)
+  (with-output-to-string (out)
+    (write-char #\" out)
+    (loop for char across text
+          do (case char
+               (#\\ (write-string "\\\\" out))
+               (#\" (write-string "\\\"" out))
+               (#\Newline (write-string "\\n" out))
+               (t (write-char char out))))
+    (write-char #\" out)))
+
+(defun render-texconfig-case (spec)
+  (destructuring-bind (kpse-mode time-spec flag-spec shell-spec name-spec size-spec cli-spec env-spec) spec
+    (destructuring-bind (st-idx sde-idx utc-idx) time-spec
+      (destructuring-bind (tfn-idx ten-idx fle-idx hoe-idx dvi-idx int-idx) flag-spec
+        (destructuring-bind (se-idx sec-idx) shell-spec
+          (destructuring-bind (job-idx fmt-idx has-init) name-spec
+            (destructuring-bind (extra-sizes mpl-idx err-idx half-idx) size-spec
+              (destructuring-bind (tz-idx env-sde-idx env-lim-idx trigger-err) env-spec
+                (let* ((kpse-off-p (>= kpse-mode 4))
+                       (st-vals #(nil "0" "1000000000" "1600000000" "1700000000.6" "-1" "'12345'"))
+                       (sde-vals #(nil "0" "1500000000" "1650000000.4" "-5" "'99999'"))
+                       (bool-vals #(nil "true" "false" "0" "1" "0.5" "'true'"))
+                       (int-vals #(nil "0" "1" "2" "3" "4" "-1" "99" "0.6" "0.4" "'batchmode'"))
+                       (se-vals #(nil "'t'" "'y'" "'1'" "'p'" "'f'" "'0'" "''" "1"))
+                       (sec-vals #(nil "'echo,true'" "'printf'" "''" "'kpsewhich,echo'" "42"))
+                       (job-vals #(nil "'cfgprog'" "'sub/cfgprog.tex'" "''" "123"))
+                       (fmt-vals #(nil "'cfgfmt'" "'otherfmt'" "42"))
+                       (st-expr (aref st-vals st-idx))
+                       (sde-expr (aref sde-vals sde-idx))
+                       (valid-st (member st-idx '(1 2 3 4)))
+                       (valid-sde (member sde-idx '(1 2 3)))
+                       (lines '())
+                       (args (mapcar (lambda (n) (aref *texconfig-cli-choices* n)) cli-spec))
+                       (env (list (format nil "TZ=~A" (aref #("UTC" "ABC-5:30" "XYZ5") tz-idx))
+                                  (format nil "SOURCE_DATE_EPOCH=~A"
+                                          (aref #("1000000000" "1200000000") env-sde-idx)))))
+                  (when (and kpse-off-p (not valid-st) (not valid-sde))
+                    (setf st-expr "1600000000"))
+                  (case env-lim-idx
+                    (1 (push "max_print_line=96" env))
+                    (2 (push "stack_size=610" env))
+                    (3 (push "max_print_line=88" env)
+                       (push "level_max=3" env)))
+                  (flet ((emit (fmt &rest a)
+                           (push (apply #'format nil fmt a) lines))
+                         (set-field (name expr)
+                           (when expr
+                             (push (format nil "texconfig.~A = ~A" name expr) lines))))
+                    (ecase kpse-mode
+                      (0)
+                      (1 (set-field "kpse_init" "true"))
+                      (2 (set-field "kpse_init" "1"))
+                      (3 (set-field "kpse_init" "'false'"))
+                      (4 (set-field "kpse_init" "false"))
+                      (5 (set-field "kpse_init" "0"))
+                      (6 (set-field "kpse_init" "0.5"))
+                      (7 (emit "kpse.set_program_name('luatex', 'fromlua')")))
+                    (set-field "start_time" st-expr)
+                    (set-field "SOURCE_DATE_EPOCH" sde-expr)
+                    (set-field "use_utc_time" (aref bool-vals utc-idx))
+                    (set-field "trace_file_names" (aref bool-vals tfn-idx))
+                    (set-field "trace_extra_newline" (aref bool-vals ten-idx))
+                    (set-field "file_line_error" (aref bool-vals fle-idx))
+                    (set-field "halt_on_error" (aref bool-vals hoe-idx))
+                    (set-field "check_dvi_total_pages" (aref bool-vals dvi-idx))
+                    (set-field "interaction" (aref int-vals int-idx))
+                    (set-field "shell_escape" (aref se-vals se-idx))
+                    (set-field "shell_escape_commands" (aref sec-vals sec-idx))
+                    (set-field "jobname" (aref job-vals job-idx))
+                    (set-field "formatname" (aref fmt-vals fmt-idx))
+                    (dolist (entry extra-sizes)
+                      (destructuring-bind (idx choice) entry
+                        (let* ((limit-spec (aref *limit-var-specs* idx))
+                               (name (first limit-spec))
+                               (vals (third limit-spec)))
+                          (set-field name (format nil "~D" (pick-elt vals choice))))))
+                    (when (plusp mpl-idx)
+                      (set-field "max_print_line"
+                                 (aref #("60" "68" "78.5" "79" "92" "120" "0" "140") (1- mpl-idx))))
+                    (when (plusp err-idx)
+                      (multiple-value-bind (err half) (valid-error-pair err-idx half-idx)
+                        (set-field "error_line" (format nil "~D" err))
+                        (set-field "half_error_line" (format nil "~D" half))))
+                    (when has-init
+                      (emit "texconfig.init = function() texio.write_nl('INIT:'..tex.outputmode..':'..tex.draftmode..':'..tex.year) end"))
+                    (let* ((sub-text "\\message{sub-ok}")
+                           (main-lines
+                             (list
+                              "\\catcode123=1 \\catcode125=2 \\catcode35=6"
+                              "\\tracingstats=1 \\tracingonline=1"
+                              "\\input sub.tex"
+                              (format nil "\\message{~A}" (make-string 95 :initial-element #\a))
+                              "\\tracingmacros=2\\def\\ta#1{\\tb{#1}}\\def\\tb#1{ok:#1}\\ta{z}\\tracingmacros=0"
+                              "\\immediate\\write16{DATE=\\number\\year/\\number\\month/\\number\\day/\\number\\time INT=\\the\\interactionmode}"
+                              "\\directlua{local p1,m1=kpse.check_permission('echo hi') local p2,m2=kpse.check_permission('kpsewhich plain.tex') local kok,kpn=pcall(kpse.var_value,'progname') local r={'KU='..status.kpse_used,'SE='..status.shell_escape,'LD='..status.luadebug_option,'SF='..status.safer_option,'OM='..tex.outputmode,'DM='..tex.draftmode,'CD='..pdf.getcreationdate(),'DI='..type(debug and debug.getinfo),'FFI='..type(ffi),'SOC='..type(socket),'OE='..tostring(os.execute()),'P1='..tostring(p1)..':'..tostring(m1),'P2='..tostring(p2)..':'..tostring(m2),'KP='..tostring(kok)..':'..tostring(kpn),'MS='..status.max_strings,'HE='..status.hash_extra,'ST='..status.stack_size,'NS='..status.nest_size,'PS='..status.param_size,'BS='..status.buf_size,'SS='..status.save_size} texio.write_nl('PROBE '..table.concat(r,' '))}"
+                              (if trigger-err "\\undefinedcs\\message{AFTER}" "\\relax")
+                              "\\end"))
+                           (main-text (format nil "~{~A~%~}" main-lines)))
+                      (when kpse-off-p
+                        (emit "local vfiles = { ['main.tex'] = ~A, ['sub.tex'] = ~A }"
+                              (lua-quote-string main-text) (lua-quote-string sub-text))
+                        (emit "callback.register('find_read_file', function(n, name) return vfiles[name] and name or nil end)")
+                        (emit "callback.register('open_read_file', function(name)")
+                        (emit "  local data = vfiles[name]")
+                        (emit "  if not data then return nil end")
+                        (emit "  local list = {}")
+                        (emit "  for line in (data .. '\\n'):gmatch('([^\\n]*)\\n') do list[#list+1] = line end")
+                        (emit "  local i = 0")
+                        (emit "  return { reader = function() i = i + 1 return list[i] end }")
+                        (emit "end)"))
+                      (let ((init-text (format nil "~{~A~%~}" (nreverse lines))))
+                        (values main-text env (append args '("--lua=init.lua"))
+                                (list (cons "init.lua" init-text)
+                                      (cons "sub.tex" sub-text))))))))))))))
+
+(defun texconfig-verdict (spec)
+  (multiple-value-bind (source env args inputs) (render-texconfig-case spec)
+    (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout*
+                                               :environment env :arguments args :inputs inputs
+                                               :stdin (format nil "x~%")))
+           (reference (harness:comparison-reference comparison))
+           (subject (harness:comparison-subject comparison)))
+      (values (cond ((eq :timeout (harness:run-status reference)) :timed-out)
+                    ((and (eq :signaled (harness:run-status reference))
+                          (or (eq :signaled (harness:run-status subject))
+                              (and (eq :exited (harness:run-status subject))
+                                   (not (eql 0 (harness:run-code subject))))))
+                     :crashed)
+                    ((and (harness:clean-p comparison) (same-opaque-files-p comparison))
+                     :agreed)
+                    (t :diverged))
+              comparison source env args inputs))))
+
+(defun check-texconfig-family (&key (trials (if (uiop:getenvp "LISPTEX_ENGINE_TRIALS") *trials* 200))
+                                    (stream *standard-output*))
+  (let ((tally (make-tally))
+        (*random-state* (sb-ext:seed-random-state (+ *seed* (sxhash "TEXCONFIG-TABLES"))))
+        (check-it:*size* 1000000)
+        (check-it:*list-size* 6)
+        (gen (generator (texconfig-case))))
+    (dotimes (trial trials)
+      (let ((spec (check-it:generate gen)))
+        (incf (tally-programs tally))
+        (multiple-value-bind (verdict comparison source env args inputs) (texconfig-verdict spec)
+          (ecase verdict
+            (:agreed (incf (tally-agreed tally)))
+            (:crashed (incf (tally-crashed tally)))
+            (:timed-out (incf (tally-timed-out tally)))
+            (:diverged
+             (cond
+               ((eq :diverged (texconfig-verdict spec))
+                (incf (tally-diverged tally))
+                (format stream "~&--- TEXCONFIG-TABLES env=~S args=~S~%init.lua:~%~A~%"
+                        env args (cdr (assoc "init.lua" inputs :test #'string=)))
+                (report-counterexample 'texconfig-tables "counterexample" source comparison stream))
+               (t (incf (tally-transient tally)))))))))
+    (format stream "~&GATE TEXCONFIG-TABLES: programs=~D agreed=~D transient=~D diverged=~D timed-out=~D crashed=~D~%"
+            (tally-programs tally) (tally-agreed tally)
+            (tally-transient tally) (tally-diverged tally) (tally-timed-out tally)
+            (tally-crashed tally))
+    (finish-output stream)
+    tally))
+
+(define-test texconfig-tables
+  :parent parity
+  (cond ((and *only-families*
+              (not (member "TEXCONFIG-TABLES" *only-families* :test #'string=)))
+         (skip "not among LISPTEX_ENGINE_FAMILIES"))
+        ((engines-available-p)
+         (is = 0 (tally-diverged (check-texconfig-family))))
+        (t (skip "luatex or build/lisptex is not available"))))
