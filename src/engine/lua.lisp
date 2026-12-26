@@ -70,7 +70,12 @@ token, callback, status, texio and node libraries reach the engine's state.")
   "FUNCTION as a Lua C function: arguments arrive as Lisp values, strings as octets."
   (lambda (state)
     (let* ((count (lua:lua-get-top state))
-           (arguments (loop for i from 1 to count collect (lua:lua-to-lisp state i)))
+           (arguments (loop for i from 1 to count
+                            collect (if (and node-library
+                                             (nl:userdata-node-p node-library state i))
+                                        (handler-case (nl:userdata-node node-library state i)
+                                          (lua:lua-raise-error () nil))
+                                        (lua:lua-to-lisp state i))))
            (results (multiple-value-list (call-guarded function arguments))))
       (lua:lua-check-stack state (+ 4 (length results)))
       (dolist (result results)

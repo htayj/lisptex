@@ -562,6 +562,10 @@ order of entry, which is the order of the locations."
        (setf (pg:builder-least-cost builder) (if (integerp value) (i32 value) 0)))
       (t
        (let ((node (lua-node-value value)))
+         (when (and value (null node))
+           (normal-error "node lib"
+                         (format nil "lua <node> expected, not an object with type ~A"
+                                 (lua-value-type-name value))))
          (cond ((string= name "page_ins_head")
                 (let ((head (pg:page-insert-head builder)))
                   (cond ((null node) (setf (nd:node-next head) head))
@@ -657,7 +661,11 @@ order of entry, which is the order of the locations."
   ("get_box" (k) (box-reg k))
   ("set_box" (k value global)
    (let ((box (lua-node-value value)))
-     (cond ((and box (> (nd:node-id box) nd:+vlist+))
+     (cond ((and value (not (eq value :false)) (null box))
+            (normal-error "node lib"
+                          (format nil "lua <node> expected, not an object with type ~A"
+                                  (lua-value-type-name value))))
+           ((and box (> (nd:node-id box) nd:+vlist+))
             (format nil "setbox: incompatible node type (~A)~%"
                     (nd:node-type-name (nd:node-id box))))
            (t (set-box-register k box (truth global))

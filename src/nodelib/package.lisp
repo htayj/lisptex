@@ -10,7 +10,7 @@
    #:library-environment #:library-ini-version-p #:library-fix-node-lists
    #:library-properties-enabled-p #:library-properties-use-metatable-p
    #:node-number #:numbered-node #:register-static-node
-   #:push-node #:push-direct #:node-argument #:check-node
+   #:push-node #:push-direct #:node-argument #:check-node #:userdata-node-p #:userdata-node
    #:type-error-name #:octets-argument #:raise #:argument-error #:check-integer #:check-number
    #:truncate-to-int #:wrap-halfword
    #:library-function-names))

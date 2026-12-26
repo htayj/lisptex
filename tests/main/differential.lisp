@@ -406,3 +406,12 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
     (true (agree-p source :arguments '("--utc" "--cnf-line=SOURCE_DATE_EPOCH=1234567890")
                           :environment '("TZ=UTC" "SOURCE_DATE_EPOCH="))
           "SOURCE_DATE_EPOCH from --cnf-line")))
+
+(define-differential-test tex-setbox-and-lists-reject-non-node-values
+  (dolist (body '("\\directlua{tex.setbox(0, io.stdout)}"
+                  "\\directlua{tex.setbox(0, 'bad')}"
+                  "\\directlua{tex.setbox(0, 42)}"
+                  "\\directlua{tex.lists.contrib_head = 'bad'}"
+                  "\\directlua{tex.lists.contrib_head = io.stdout}"
+                  "\\directlua{tex.sprint(io.stdout) tex.sprint('ok')}"))
+    (true (agree-p (format nil "~A~A\\end" *braces* body)) "~A" body)))

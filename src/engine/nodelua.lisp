@@ -16,10 +16,7 @@
 
 (defun lua-node-value (value)
   "The node behind a node userdata that arrived as a Lisp value, or NIL."
-  (cond ((nd:node-p value) value)
-        ((and node-library (cffi:pointerp value) (not (cffi:null-pointer-p value)))
-         (ignore-errors (nl:numbered-node node-library (cffi:mem-ref value :int32))))
-        (t nil)))
+  (and (nd:node-p value) value))
 
 (defun node-token (node)
   "The token that stands for NODE in what Lua printed."
