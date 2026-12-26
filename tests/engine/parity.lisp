@@ -574,7 +574,7 @@
                     (t :diverged))
               comparison source env args inputs))))
 
-(defun check-texconfig-family (&key (trials (if (uiop:getenvp "LISPTEX_ENGINE_TRIALS") *trials* 200))
+(defun check-texconfig-family (&key (trials (max *trials* 200))
                                     (stream *standard-output*))
   (let ((tally (make-tally))
         (*random-state* (sb-ext:seed-random-state (+ *seed* (sxhash "TEXCONFIG-TABLES"))))
