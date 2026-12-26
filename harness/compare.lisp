@@ -24,7 +24,8 @@
     (if dot (subseq name (1+ dot)) "")))
 
 (defun transcript-p (name)
-  (string= name "main.log"))
+  (or (string= name "main.log")
+      (uiop:string-suffix-p name "/main.log")))
 
 (defun describe-status (run)
   (ecase (run-status run)

@@ -512,7 +512,7 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
         (doc (format nil "~A\\directlua{tex.enableprimitives('',tex.extraprimitives())}~%~
                           \\outputmode=1 \\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0 ~%~
                           \\pagewidth=300pt \\pageheight=200pt \\font\\f=cmr10 \\f~%~
-                          \\shipout\\vbox{\\hbox{First line text}\\hbox{Second line text}\\input part.tex}~%~
+                          \\shipout\\vbox{\\hbox{First line text}\\hbox{Second line text}\\input part.tex }~%~
                           \\shipout\\vbox{\\hbox{Page two text}}\\end~%"
                      *braces*))
         (part (format nil "\\hbox{Included part text}~%")))

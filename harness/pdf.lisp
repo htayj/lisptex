@@ -1,9 +1,14 @@
 (in-package :lisptex.harness)
 
+(defun pdf-basename (name)
+  (let ((slash (position #\/ name :from-end t)))
+    (if slash (subseq name (1+ slash)) name)))
+
 (defun trailer-id (directory name)
   "The /ID LuaTeX and pdfTeX give to the file NAME written in DIRECTORY at the pinned time."
   (format nil "~{~2,'0X~}"
-          (coerce (sb-md5:md5sum-string (format nil "20010909T014640Z~A/~A" directory name)
+          (coerce (sb-md5:md5sum-string (format nil "20010909T014640Z~A/~A"
+                                                directory (pdf-basename name))
                                         :external-format :utf-8)
                   'list)))
 
