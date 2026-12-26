@@ -98,13 +98,49 @@ the first image is made, whichever comes first."
                  (map '(vector (unsigned-byte 8)) #'char-code (or text ""))))
       (lua:lua-pop state 1))))
 
+(defun parse-source-date-epoch (text)
+  "Match LuaTeX's init_start_time: strtoull(text, &endptr, 10) cast to int, 0 on syntax or range
+error, and NIL when the resulting 32-bit signed start_time is negative."
+  (declare (type string text))
+  (let ((len (length text))
+        (i 0)
+        (negative nil)
+        (value 0)
+        (overflow nil))
+    (declare (type fixnum len i))
+    (loop while (and (< i len)
+                     (member (char-code (char text i)) '(9 10 11 12 13 32)))
+          do (incf i))
+    (when (< i len)
+      (case (char text i)
+        (#\- (setf negative t) (incf i))
+        (#\+ (incf i))))
+    (let ((digits-start i))
+      (loop while (< i len)
+            for digit = (digit-char-p (char text i) 10)
+            while digit
+            do (setf value (+ (* value 10) digit))
+               (when (> value #xFFFFFFFFFFFFFFFF)
+                 (setf overflow t))
+               (incf i))
+      (let* ((epoch (cond ((or (/= i len) overflow (= i digits-start)) 0)
+                          (negative (logand (- value) #xFFFFFFFFFFFFFFFF))
+                          (t value)))
+             (signed (i32 (ldb (byte 32 0) epoch))))
+        (and (>= signed 0) signed)))))
+
+(defun source-date-epoch-value ()
+  (let ((text (if kpse
+                  (kp:kpse-var-value kpse "SOURCE_DATE_EPOCH")
+                  (uiop:getenvp "SOURCE_DATE_EPOCH"))))
+    (and text (parse-source-date-epoch text))))
+
 (defun start-time ()
   "get_start_time: seconds since 1970, from SOURCE_DATE_EPOCH if that is set."
   (or (pdf-start-time pdf-state)
       (setf (pdf-start-time pdf-state)
-            (let ((text (uiop:getenv "SOURCE_DATE_EPOCH")))
-              (or (and text (ignore-errors (parse-integer text)))
-                  (- (get-universal-time) (encode-universal-time 0 0 0 1 1 1970 0)))))))
+            (or (source-date-epoch-value)
+                (- (get-universal-time) (encode-universal-time 0 0 0 1 1 1970 0))))))
 
 (defun utc-offset ()
   "The minutes local time is ahead of UTC at the start of the job, none in a job that keeps to UTC."

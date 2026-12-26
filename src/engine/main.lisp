@@ -455,11 +455,7 @@ inside, as LuaTeX leaves them."
             (t (tprint-nl "(\\dump is performed only by INITEX)"))))))
 
 (defun set-date-and-time ()
-  (let* ((epoch (let ((text (uiop:getenv "SOURCE_DATE_EPOCH")))
-                  (and text (ignore-errors (parse-integer text)))))
-         (universal (if epoch
-                        (+ epoch (encode-universal-time 0 0 0 1 1 1970 0))
-                        (get-universal-time))))
+  (let ((universal (+ (start-time) (encode-universal-time 0 0 0 1 1 1970 0))))
     (multiple-value-bind (second minute hour date month-number year-number)
         (if (job-utc job)
             (decode-universal-time universal 0)
@@ -712,11 +708,12 @@ inside, as LuaTeX leaves them."
                  par-token (+ +cs-token-flag+ par-loc)
                  (int-par +output-mode-code+) output-mode
                  (int-par +draft-mode-code+) draft-mode
-                 (eq-word (+ +backend-int-base+ 5)) 1)
-           (set-date-and-time)))
+                 (eq-word (+ +backend-int-base+ 5)) 1)))
         (t
          (setf (tb:hash-extra eqtb) hash-extra
-               (tb:save-size eqtb) save-size))))
+               (tb:save-size eqtb) save-size)))
+  (setf (pdf-start-time pdf-state) nil)
+  (set-date-and-time))
 
 (defun run-job (job)
   "Run one TeX job and return its exit code."

@@ -394,3 +394,15 @@ kpse.record_input_file('named-in') kpse.record_output_file('named-out')")
     (true (agree-p bad-syntax) "bad exception syntax")
     (true (agree-p too-long) "exception too long")
     (true (agree-p nul-pattern) "NUL in patterns")))
+
+(define-differential-test source-date-epoch-matches-luatex-on-bad-and-cnf-values
+  (let ((source (format nil "~A\\immediate\\write16{\\number\\year/\\number\\month/\\number\\day/\\number\\time ~
+                             \\directlua{tex.print(pdf.getcreationdate())}}\\end"
+                        *braces*)))
+    (dolist (epoch '("invalid" "123abc" "99999999999999999999999" "   " "123 "))
+      (true (agree-p source :arguments '("--utc")
+                            :environment (list "TZ=UTC" (format nil "SOURCE_DATE_EPOCH=~A" epoch)))
+            "SOURCE_DATE_EPOCH=~S" epoch))
+    (true (agree-p source :arguments '("--utc" "--cnf-line=SOURCE_DATE_EPOCH=1234567890")
+                          :environment '("TZ=UTC" "SOURCE_DATE_EPOCH="))
+          "SOURCE_DATE_EPOCH from --cnf-line")))

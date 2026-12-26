@@ -57,6 +57,21 @@
     (is = 1215752191 (parse "99999999999"))
     (is = -1 (parse "99999999999999999999"))))
 
+(define-test parse-source-date-epoch-matches-c
+  :parent in-process
+  (flet ((parse (s) (lisptex.engine::parse-source-date-epoch s)))
+    (is = 0 (parse "0"))
+    (is = 1000000000 (parse "1000000000"))
+    (is = 1000000000 (parse "  +1000000000"))
+    (is = 2147483647 (parse "2147483647"))
+    (is = 0 (parse "invalid"))
+    (is = 0 (parse "123abc"))
+    (is = 0 (parse "123 "))
+    (is = 0 (parse "   "))
+    (is = 0 (parse "99999999999999999999999"))
+    (is eq nil (parse "-1"))
+    (is eq nil (parse "2147483648"))))
+
 (define-test node-warnings-print-direct-numbers
   :parent in-process
   (multiple-value-bind (code terminal log)
