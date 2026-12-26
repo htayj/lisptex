@@ -139,7 +139,7 @@ is the first line of the terminal, which LuaTeX still has as its current input."
 
 (defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
   (finish-shipping fatal-p)
-  (finish-synctex (not (null (pr:printer-log p)))))
+  (finish-synctex (pr:printer-log-open-p p)))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
   "The line that counts LuaTeX's strings has no counterpart here, and the words of memory and the
