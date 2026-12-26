@@ -141,7 +141,7 @@ to print. EXTENSION is \".dvi\" or \".pdf\"."))
 
 (defparameter *initex-parameters*
   (list :page-left-offset +one-inch+ :page-right-offset +one-inch+ :page-top-offset +one-inch+
-        :year 2001 :month 9 :day 9 :time 106 :dvi-buffer-size 16384))
+        :mag 1000 :year 2001 :month 9 :day 9 :time 106 :dvi-buffer-size 16384))
 
 (defmethod parameter ((host simple-host) name)
   (getf (simple-host-parameters host) name (getf *initex-parameters* name 0)))

@@ -152,6 +152,12 @@
          (tracing (plusp (parameter host :tracing-output))))
     (ensure-header-written shipper)
     (fix-output-mode shipper)
+    (let ((synctex (active-synctex shipper)))
+      (when synctex
+        (funcall (stx-sheet synctex)
+                 (if (eq (shipper-output-mode shipper) :dvi)
+                     (parameter host :mag)
+                     1000))))
     (let ((before (hook host :start-page-number))
           (after (hook host :stop-page-number)))
       (when (and tracing (null before))
@@ -189,6 +195,9 @@
           (put-memory-usage host printer)
           (put-line-break printer)))
       (when (and page after (not (eq after :disabled))) (funcall after))
+      (let ((synctex (active-synctex shipper)))
+        (when synctex
+          (funcall (stx-teehs synctex))))
       (setf (shipper-shipping shipper) nil)
       (values))))
 

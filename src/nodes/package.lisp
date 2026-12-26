@@ -11,6 +11,8 @@
 
    #:node-attr #:disc-pre #:disc-post #:disc-replace #:attach-disc-part
    #:glue-zero-p
+   #:node-synctex-p #:node-synctex-tag #:node-synctex-line #:set-node-synctex
+   #:*synctex-new-node* #:*synctex-new-glyph* #:*synctex-copy-node*
    #:pack-language-data #:glyph-language #:glyph-left-min #:glyph-right-min #:glyph-uc-hyph
    #:character-glyph-p #:ligature-glyph-p #:ghost-glyph-p
 

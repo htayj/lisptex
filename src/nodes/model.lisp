@@ -60,19 +60,22 @@
   (shrink-order 0))
 
 (define-node glue (spacing)
-  (leader nil (or null node)))
+  (leader nil (or null node))
+  (synctex 0 (unsigned-byte 64)))
 
 (define-node glue-spec (spacing))
 
 (define-node math (spacing)
-  (surround 0))
+  (surround 0)
+  (synctex 0 (unsigned-byte 64)))
 
 (defun glue-zero-p (node)
   (and (zerop (spacing-width node)) (zerop (spacing-stretch node)) (zerop (spacing-shrink node))))
 
 (define-node kern (attributed)
   (width 0)
-  (expansion 0))
+  (expansion 0)
+  (synctex 0 (unsigned-byte 64)))
 
 (define-node margin-kern (attributed)
   (width 0)
@@ -111,7 +114,8 @@
   (glue-order 0 quarterword)
   (glue-sign 0 quarterword)
   (glue-set 0f0 single-float)
-  (stretch 0))
+  (stretch 0)
+  (synctex 0 (unsigned-byte 64)))
 
 (export 'box-shrink)
 (declaim (inline box-shrink (setf box-shrink)))
@@ -129,7 +133,8 @@
   (index 0)
   (transform 0)
   (left 0)
-  (right 0))
+  (right 0)
+  (synctex 0 (unsigned-byte 64)))
 
 (define-node ins (attributed)
   (cost 0)
@@ -153,7 +158,68 @@
   (x-offset 0)
   (y-offset 0)
   (expansion 0)
-  (data 0))
+  (data 0)
+  (synctex 0 (unsigned-byte 64)))
+
+(declaim (inline sign-extend-32 pack-synctex node-synctex-p
+                 node-synctex-word (setf node-synctex-word)
+                 node-synctex-tag (setf node-synctex-tag)
+                 node-synctex-line (setf node-synctex-line)
+                 set-node-synctex))
+
+(defun sign-extend-32 (u)
+  (declare (type (unsigned-byte 32) u))
+  (if (logbitp 31 u) (- u #x100000000) u))
+
+(defun pack-synctex (tag line)
+  (declare (type integer tag line))
+  (logior (ash (ldb (byte 32 0) tag) 32) (ldb (byte 32 0) line)))
+
+(defun node-synctex-p (node)
+  (typep node '(or glyph glue kern box rule math)))
+
+(defun node-synctex-word (node)
+  (typecase node
+    (glyph (glyph-synctex node))
+    (glue (glue-synctex node))
+    (kern (kern-synctex node))
+    (box (box-synctex node))
+    (rule (rule-synctex node))
+    (math (math-synctex node))
+    (t 0)))
+
+(defun (setf node-synctex-word) (word node)
+  (declare (type (unsigned-byte 64) word))
+  (typecase node
+    (glyph (setf (glyph-synctex node) word))
+    (glue (setf (glue-synctex node) word))
+    (kern (setf (kern-synctex node) word))
+    (box (setf (box-synctex node) word))
+    (rule (setf (rule-synctex node) word))
+    (math (setf (math-synctex node) word)))
+  word)
+
+(defun node-synctex-tag (node)
+  (sign-extend-32 (ldb (byte 32 32) (node-synctex-word node))))
+
+(defun (setf node-synctex-tag) (tag node)
+  (setf (node-synctex-word node)
+        (logior (ash (ldb (byte 32 0) tag) 32)
+                (ldb (byte 32 0) (node-synctex-word node))))
+  tag)
+
+(defun node-synctex-line (node)
+  (sign-extend-32 (ldb (byte 32 0) (node-synctex-word node))))
+
+(defun (setf node-synctex-line) (line node)
+  (setf (node-synctex-word node)
+        (logior (logand (node-synctex-word node) #xFFFFFFFF00000000)
+                (ldb (byte 32 0) line)))
+  line)
+
+(defun set-node-synctex (node tag line)
+  (setf (node-synctex-word node) (pack-synctex tag line))
+  (values))
 
 (declaim (ftype (function (integer integer integer integer) (values (unsigned-byte 32) &optional))
                 pack-language-data))

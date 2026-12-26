@@ -1140,6 +1140,12 @@ has the limit of its previous line, so an error context printed now shows the mi
   (or (find-input-file name)
       (kpse-find name :tex t)))
 
+(defun find-in-output-directory (name)
+  (let ((out-dir (job-output-directory job)))
+    (when (and out-dir (plusp (length out-dir))
+               (not (uiop:string-prefix-p "/" name)))
+      (standard-read-file (concatenate 'string out-dir "/" name)))))
+
 (defun find-read-file (name n)
   "luatex_find_read_file: the path of the file NAME for \\input (N = 0) or \\openin stream N."
   (cond ((callback-function-p "find_read_file")
@@ -1148,7 +1154,8 @@ has the limit of its previous line, so an error context printed now shows the mi
            (and ok (first results) (octets-string (c-string-octets (first results))))))
         ((not (job-kpse-init job))
          (kpse-unavailable "find_read_file"))
-        (t (standard-read-file name))))
+        (t (or (find-in-output-directory name)
+               (standard-read-file name)))))
 
 (defun quote-shell-arguments (command)
   "The command line shell_cmd_is_allowed runs for COMMAND in restricted mode, with every argument

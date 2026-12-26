@@ -54,7 +54,7 @@
     ("safer_option" . ,(lambda () (if (job-safer job) 1 0)))
     ("luadebug_option" . ,(lambda () 0))
     ("kpse_used" . ,(lambda () 1))
-    ("output_directory" . ,(lambda () nil))
+    ("output_directory" . ,(lambda () (job-output-directory job)))
     ("var_used" . ,(lambda () 0))
     ("dyn_used" . ,(lambda () 0))
     ("str_ptr" . ,(lambda () 0))

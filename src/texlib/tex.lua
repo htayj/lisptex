@@ -968,19 +968,17 @@ function tex.getmath(...)
   return value
 end
 
--- SyncTeX: recorded, never written.
+-- SyncTeX.
 
-local synctex = { mode = 0, tag = 0, line = 0, nofiles = 0 }
-
-function tex.set_synctex_mode(...) synctex.mode = int((...)) end
-function tex.get_synctex_mode() return synctex.mode end
-function tex.set_synctex_tag(...) synctex.tag = int((...)) end
-function tex.get_synctex_tag() return synctex.tag end
-function tex.force_synctex_tag(...) synctex.tag = int((...)) end
-function tex.set_synctex_line(...) synctex.line = int((...)) end
-function tex.get_synctex_line() return synctex.line end
-function tex.force_synctex_line(...) synctex.line = int((...)) end
-function tex.set_synctex_no_files(...) synctex.nofiles = int((...)) end
+function tex.set_synctex_mode(...) prim.set_synctex_mode(int((...))) end
+function tex.get_synctex_mode() return prim.get_synctex_mode() end
+function tex.set_synctex_tag(...) prim.set_synctex_tag(int((...))) end
+function tex.get_synctex_tag() return prim.get_synctex_tag() end
+function tex.force_synctex_tag(...) prim.force_synctex_tag(int((...))) end
+function tex.set_synctex_line(...) prim.set_synctex_line(int((...))) end
+function tex.get_synctex_line() return prim.get_synctex_line() end
+function tex.force_synctex_line(...) prim.force_synctex_line(int((...))) end
+function tex.set_synctex_no_files(...) prim.set_synctex_no_files(int((...))) end
 
 -- The semantic nest and the special lists.
 

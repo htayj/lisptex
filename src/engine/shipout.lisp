@@ -9,6 +9,7 @@
 (defmethod so:parameter ((host engine-ship-host) name)
   (ecase name
     (:output-mode (int-par +output-mode-code+))
+    (:mag (int-par +mag-code+))
     (:tracing-output (int-par +tracing-output-code+))
     (:tracing-stats (int-par +tracing-stats-code+))
     (:h-offset (dimen-par +h-offset-code+))
@@ -128,7 +129,7 @@
 
 (defmethod so:open-output ((host engine-ship-host) extension)
   (unless job-name (open-log-file))
-  (let ((name (concatenate 'string job-name extension)))
+  (let ((name (concatenate 'string (remove #\" job-name) extension)))
     (loop
       (let ((stream (open-output-stream name)))
         (when stream

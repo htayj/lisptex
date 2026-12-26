@@ -21,6 +21,7 @@
    #:place-packet-command #:finish-document
 
    #:shipper #:make-shipper #:shipper-host #:shipper-backend #:shipper-output-mode
+   #:shipper-synctex #:synctex-hooks #:make-synctex-hooks
    #:shipper-total-pages #:shipper-max-h #:shipper-max-v #:shipper-shipping
    #:shipper-doing-leaders #:shipper-depth #:shipper-page-width #:shipper-page-height
    #:shipper-output-name #:shipper-place

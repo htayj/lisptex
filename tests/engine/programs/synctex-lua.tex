@@ -1,0 +1,62 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\synctex=1
+\pagewidth=300pt \pageheight=200pt
+\font\tenrm=cmr10 \tenrm
+\directlua{
+  local d = node.direct
+  local function report(label, n)
+    local t, l = d.get_synctex_fields(d.todirect(n))
+    texio.write_nl(label .. "=" .. tostring(t) .. "," .. tostring(l))
+  end
+  texio.write_nl("init_mode=" .. tex.get_synctex_mode()
+    .. " tag=" .. tex.get_synctex_tag()
+    .. " line=" .. tex.get_synctex_line()
+    .. " outdir=" .. tostring(status.output_directory))
+  local g0 = node.new("glyph")
+  report("m0_glyph", g0)
+  local k0 = node.new("kern", 0)
+  local k1 = node.new("kern", 1)
+  report("m0_kern0", k0)
+  report("m0_kern1", k1)
+  local r0 = node.new("rule")
+  report("m0_rule", r0)
+  d.set_synctex_fields(d.todirect(r0), 77, 88)
+  report("set_rule", r0)
+  local pen = node.new("penalty")
+  report("pen", pen)
+  node.flush_node(g0) node.flush_node(k0) node.flush_node(k1)
+  node.flush_node(r0) node.flush_node(pen)
+
+  for m = 1, 4 do
+    tex.set_synctex_mode(m)
+    tex.set_synctex_line(100 + m)
+    tex.set_synctex_tag(10 + m)
+    texio.write_nl("m=" .. tex.get_synctex_mode()
+      .. " tag=" .. tex.get_synctex_tag()
+      .. " line=" .. tex.get_synctex_line())
+    for _, kind in ipairs({"glyph", "glue", "kern", "hlist", "rule", "math"}) do
+      local n = node.new(kind)
+      report("m" .. m .. "_" .. kind, n)
+      node.flush_node(n)
+    end
+  end
+
+  tex.set_synctex_mode(2)
+  tex.force_synctex_tag(33)
+  tex.force_synctex_line(444)
+  local nf = node.new("glyph")
+  report("forced_glyph", nf)
+  node.flush_node(nf)
+
+  tex.force_synctex_tag(0)
+  tex.force_synctex_line(0)
+  tex.set_synctex_line(0)
+  tex.set_synctex_tag(1)
+  tex.set_synctex_mode(0)
+}
+\shipout\vbox{
+  \hbox{after lua modes}
+}
+\end

@@ -591,10 +591,13 @@ callers act on from the current token list to BUFFER, and return their number."
       (overflow "text input levels" max-in-open))
     (check-buffer-overflow (1+ (tk::input-first in)))))
 
-(defun push-file-level (source kind iname)
-  (let ((level (tk:push-file in source :kind kind :name iname :eager (eq kind :file))))
-    (note-file-level)
-    level))
+(defun push-file-level (source kind iname &optional before-read)
+  (tk:push-file in source :kind kind :name iname :eager (eq kind :file)
+                          :before-read (lambda (level)
+                                         (declare (ignore level))
+                                         (note-file-level)
+                                         (when before-read
+                                           (funcall before-read)))))
 
 (defun start-input ()
   (scan-file-name-any)
@@ -614,7 +617,11 @@ callers act on from the current token list to BUFFER, and return their number."
         (open-log-file))
       (pr:report-start-file printer :tex found)
       (incf open-parens)
-      (push-file-level (make-engine-source source :file) :file found))))
+      (push-file-level (make-engine-source source :file) :file found
+                       (lambda ()
+                         (setf synctex-current-file found)
+                         (when (and synctex (zerop (sy:synctex-get-no-files synctex)))
+                           (sy:synctex-start-input synctex)))))))
 
 (defun input-file-names ()
   (loop for i from 0 below (tk:input-depth in)
@@ -668,17 +675,20 @@ callers act on from the current token list to BUFFER, and return their number."
        name)))
 
 (defun open-output-stream (name)
-  (handler-case
-      (and (or (null kpse) (kp:kpse-out-name-ok kpse name))
-       (open (merge-pathnames (sb-ext:parse-native-namestring name)
-                             (or output-directory work-directory *default-pathname-defaults*))
-            :direction :output :if-exists :supersede :element-type 'octet))
-    (error () nil)))
+  (let ((clean (remove #\" name)))
+    (handler-case
+        (and (or (null kpse) (kp:kpse-out-name-ok kpse clean))
+             (open (merge-pathnames (sb-ext:parse-native-namestring clean)
+                                    (or output-directory work-directory *default-pathname-defaults*))
+                   :direction :output :if-exists :supersede :element-type 'octet))
+      (error () nil))))
 
 (defun open-log-file ()
   (unless job-name
     (setf job-name (or requested-job-name "texput")))
-  (pr:open-log-file printer))
+  (pr:open-log-file printer)
+  (when (pr:printer-log-name printer)
+    (setf (pr:printer-log-name printer) (remove #\" (pr:printer-log-name printer)))))
 
 (defun begin-inserted-line (octets)
   "The `I' option of the error dialogue: read OCTETS as a line of terminal input."

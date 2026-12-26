@@ -18,6 +18,7 @@ Run the reference luatex and lisptex on each file and compare the results.
                         lualatex-dev; lisptex gets --engine, --progname and --fmt.
                         ini-plain: no format file, --ini and \\input plain first
    --pdf, --dvi         choose the output format
+   --synctex=N          pass --synctex=N to both engines
    --passes=N           rerun up to N times, until the auxiliary files are stable
    --no-cache           always run the reference
    --refresh            run the reference and replace its entry in the cache
@@ -91,6 +92,12 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
                            (or (find-document-format value) (usage-error "unknown format ~A" value))))
                     ((is "pdf") (setf (getf options :output) :pdf))
                     ((is "dvi") (setf (getf options :output) :dvi))
+                    ((is "synctex")
+                     (let ((n (handler-case (parse-integer value) (parse-error () nil))))
+                       (unless n (usage-error "bad value for --synctex: ~A" value))
+                       (setf (getf options :arguments)
+                             (append (getf options :arguments)
+                                     (list (format nil "--synctex=~D" n))))))
                     ((is "passes") (setf (getf options :passes) (parse-number name value nil)))
                     ((is "no-cache") (setf cache nil))
                     ((is "refresh") (setf cache :refresh))

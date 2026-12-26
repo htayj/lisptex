@@ -73,7 +73,10 @@ their presence."
 program is timed out when the reference does not finish in time, and crashed when a signal ends
 the reference and the subject stops with a failure too; neither can be compared further. Where
 the reference aborts (signal 6), the subject has to end with the exit code of an abort, 134."
-  (let* ((comparison (harness:compare source :level 1 :timeout *program-timeout* :inputs *inputs*))
+  (let* ((arguments (if (consp source) (getf source :arguments) '()))
+         (text (if (consp source) (getf source :source) source))
+         (comparison (harness:compare text :level 1 :timeout *program-timeout*
+                                           :inputs *inputs* :arguments arguments))
          (reference (harness:comparison-reference comparison))
          (subject (harness:comparison-subject comparison)))
     (values (cond ((eq :timeout (harness:run-status reference))

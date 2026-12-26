@@ -1,0 +1,43 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\$=3 \catcode`\^=7 \catcode`\_=8
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\synctex=1
+\pagewidth=300pt \pageheight=200pt
+\hsize=200pt \vsize=100pt \baselineskip=12pt \parindent=15pt
+\font\tenrm=cmr10 \font\teni=cmmi10 \font\tensy=cmsy10 \font\tenex=cmex10 \tenrm
+\textfont0=\tenrm \scriptfont0=\tenrm \scriptscriptfont0=\tenrm
+\textfont1=\teni \scriptfont1=\teni \scriptscriptfont1=\teni
+\textfont2=\tensy \scriptfont2=\tensy \scriptscriptfont2=\tensy
+\textfont3=\tenex \scriptfont3=\tenex \scriptscriptfont3=\tenex
+\mathcode`\+="202B \mathcode`\=="303D
+\shipout\vbox{
+  \hbox{Hello world \kern 3pt\kern 4pt \vrule width 5pt height 6pt depth 2pt}
+  \hbox{\kern 2pt
+    \kern 5pt after kern}
+  \hbox{\hbox{}\vbox{}\hbox to 12pt{}\vbox to 8pt{}}
+  \hbox{\raise 3pt\hbox{up}\lower 2pt\vbox{\hbox{down}}}
+  \hbox{lead \leaders\hrule height 2pt\hskip 20pt \cleaders\hbox{x}\hskip 18pt end}
+  \hbox{\mathsurround=2pt $a+b=c$}
+  \hbox{\mathsurroundskip=3pt plus 1pt $a+b$}
+  \hrule height 1pt
+  \vskip 4pt
+  \vbox{}
+  \hbox{}
+}
+\shipout\vbox{
+  \hbox{Second page}
+  \setbox0=\hbox{copied \kern 4pt $a$}
+  \copy0
+  \box0
+  \directlua{
+    local k1 = node.new("kern", 1) k1.kern = 65536 * 3
+    local k2 = node.new("kern", 1) k2.kern = 65536 * 5
+    local d = node.direct
+    d.set_synctex_fields(d.todirect(k1), 1, 30)
+    d.set_synctex_fields(d.todirect(k2), 1, 31)
+    k1.next = k2
+    local h = node.hpack(k1)
+    tex.setbox(1, h)
+  }\box1
+}
+\end

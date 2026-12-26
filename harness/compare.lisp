@@ -24,7 +24,8 @@
     (if dot (subseq name (1+ dot)) "")))
 
 (defun transcript-p (name)
-  (string= name "main.log"))
+  (or (string= name "main.log")
+      (uiop:string-suffix-p name "/main.log")))
 
 (defun describe-status (run)
   (ecase (run-status run)
@@ -79,11 +80,91 @@ since masking can move the cut: a path or a banner may be longer on one side."
     (unless (equal left right)
       (make-divergence :artifact artifact :kind :content :script (diff-lines left right)))))
 
+(defun synctex-file-p (name)
+  (or (uiop:string-suffix-p name ".synctex.gz")
+      (uiop:string-suffix-p name ".synctex")))
+
+(defun gzip-octets-p (octets)
+  (and (>= (length octets) 2)
+       (= (aref octets 0) #x1F)
+       (= (aref octets 1) #x8B)))
+
+(defun mask-literal-directory (text directory)
+  (let ((needle (and directory (string-right-trim "/" directory))))
+    (if (or (null needle) (zerop (length needle)))
+        text
+        (let ((needle-len (length needle)))
+          (with-output-to-string (output)
+            (loop with position = 0
+                  for match = (search needle text :start2 position)
+                  while match
+                  do (write-string text output :start position :end match)
+                     (write-string "<WORKDIR>" output)
+                     (setf position (+ match needle-len))
+                  finally (write-string text output :start position)))))))
+
+(defun read-synctex-octets (run name entry)
+  (let ((path (and (plusp (length (run-location run))) (run-file-path run name))))
+    (if (and path (uiop:file-exists-p path))
+        (values (read-file-octets path) path)
+        (values (sb-ext:string-to-octets (cdr entry) :external-format :latin-1) nil))))
+
+(defun decompress-synctex (path)
+  (handler-case (values (tool-text (list "gzip" "-dc" (uiop:native-namestring path))) nil)
+    (tool-error (condition)
+      (values nil (princ-to-string condition)))))
+
+(defun synctex-divergence (name left-entry right-entry reference subject)
+  (multiple-value-bind (left-raw left-path) (read-synctex-octets reference name left-entry)
+    (multiple-value-bind (right-raw right-path) (read-synctex-octets subject name right-entry)
+      (let ((left-gz (gzip-octets-p left-raw))
+            (right-gz (gzip-octets-p right-raw)))
+        (unless (eq left-gz right-gz)
+          (return-from synctex-divergence
+            (make-divergence
+             :artifact name :kind :content
+             :script (replace-script (list (if left-gz "gzip compressed" "uncompressed"))
+                                     (list (if right-gz "gzip compressed" "uncompressed"))))))
+        (let ((compressed (or left-gz (uiop:string-suffix-p name ".synctex.gz"))))
+          (multiple-value-bind (left-text left-err)
+              (if compressed
+                  (if left-path
+                      (decompress-synctex left-path)
+                      (values nil "cannot decompress in-memory synctex"))
+                  (values (octets-text left-raw) nil))
+            (multiple-value-bind (right-text right-err)
+                (if compressed
+                    (if right-path
+                        (decompress-synctex right-path)
+                        (values nil "cannot decompress in-memory synctex"))
+                    (values (octets-text right-raw) nil))
+              (when (or left-err right-err)
+                (return-from synctex-divergence
+                  (make-divergence
+                   :artifact name :kind :content
+                   :script (replace-script (list (or left-err "decompressed ok"))
+                                           (list (or right-err "decompressed ok"))))))
+              (let ((left-masked (mask-literal-directory left-text (run-directory reference)))
+                    (right-masked (mask-literal-directory right-text (run-directory subject))))
+                (unless (string= left-masked right-masked)
+                  (let ((left-lines (split-lines left-masked))
+                        (right-lines (split-lines right-masked)))
+                    (make-divergence
+                     :artifact name :kind :content
+                     :script (if (equal left-lines right-lines)
+                                 (replace-script
+                                  (list (format nil "~D octets (differs in line endings)"
+                                                (length left-masked)))
+                                  (list (format nil "~D octets (differs in line endings)"
+                                                (length right-masked))))
+                                 (diff-lines left-lines right-lines)))))))))))))
+
 (defun file-divergence (name reference subject)
   (let ((left (assoc name (run-files reference) :test #'string=))
         (right (assoc name (run-files subject) :test #'string=)))
     (cond ((null right) (make-divergence :artifact name :kind :missing))
           ((null left) (make-divergence :artifact name :kind :extra))
+          ((synctex-file-p name) (synctex-divergence name left right reference subject))
           ((member (file-type name) *opaque-types* :test #'string-equal) nil)
           (t (text-divergence name (cdr left) (cdr right) reference subject (transcript-p name))))))
 

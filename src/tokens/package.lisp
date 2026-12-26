@@ -33,7 +33,7 @@
    ;; input stack and tokenizer
    #:level #:input-level #:current-level #:map-input-levels #:input-buffer
    #:level-state #:level-start #:level-loc #:level-limit #:level-source #:level-kind
-   #:level-name #:level-line #:level-tokens #:level-tend #:level-token-type
+   #:level-name #:level-line #:level-synctex-tag #:level-tokens #:level-tend #:level-token-type
    #:input #:make-input #:input-env #:input-cur-cmd #:input-cur-chr #:input-cur-cs
    #:input-cur-tok #:input-align-state #:input-depth #:input-state #:input-no-new-cs
    #:input-stack-size #:input-param-size #:input-buf-size

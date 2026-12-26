@@ -26,6 +26,7 @@
   (kind :file :type symbol)
   (name nil)
   (line 0 :type fixnum)
+  (synctex-tag 0 :type fixnum)
   (catcode-table nil)
   (eof-seen nil :type boolean)
   (tokens +empty-token-list+ :type token-list)
@@ -82,11 +83,15 @@
       (setf levels (replace (make-array (* 2 depth) :initial-element nil) levels)
             (input-levels in) levels))
     (setf (input-depth in) (1+ depth))
-    (let ((level (or (svref levels depth)
+    (let ((parent-tag (if (plusp depth)
+                          (level-synctex-tag (the level (svref levels (1- depth))))
+                          0))
+          (level (or (svref levels depth)
                      (setf (svref levels depth) (%make-level)))))
       (declare (type level level))
       (setf (level-source level) nil
             (level-name level) nil
+            (level-synctex-tag level) parent-tag
             (level-catcode-table level) nil
             (level-eof-seen level) nil
             (level-tokens level) +empty-token-list+)
@@ -132,7 +137,7 @@
     (setf (input-first in) (1+ (level-limit level))
           (level-loc level) start)))
 
-(defun push-file (in source &key (kind :file) name catcode-table (eager (eq kind :file)))
+(defun push-file (in source &key (kind :file) name catcode-table (eager (eq kind :file)) before-read)
   "Start reading lines from SOURCE. KIND is :file, :scantokens, :scantextokens, :lua or :read.
 With EAGER, as for \\input, the first line is read at once under the current \\endlinechar, and an empty source counts as one blank line."
   (let ((level (push-level in)))
@@ -142,9 +147,12 @@ With EAGER, as for \\input, the first line is read at once under the current \\e
           (level-name level) name
           (level-catcode-table level) catcode-table
           (level-line level) 0
+          (level-synctex-tag level) 0
           (level-start level) (input-first in)
           (level-limit level) (input-first in)
           (level-loc level) (1+ (input-first in)))
+    (when before-read
+      (funcall before-read level))
     (when eager
       (setf (level-line level) 1)
       (multiple-value-bind (octets length) (source-read-line source)

@@ -265,6 +265,9 @@ is for formats that have \\setrandomseed."
          :error :output))
   job)
 
+(defparameter *input-date* 1000000000
+  "The date of every input file, so that what a document builds from one is always newer.")
+
 (defun start-job (engine source directory
                   &key (level 1) (format :ini) (interaction :nonstopmode) output
                     arguments inputs stdin environment seed (timeout 30) (passes 1))
@@ -275,7 +278,9 @@ is for formats that have \\setrandomseed."
          (input (uiop:parse-native-namestring (concatenate 'string directory ".stdin"))))
     (ensure-directories-exist (native directory ""))
     (loop for (name . content) in inputs
-          do (write-input (ensure-directories-exist (native directory name)) content))
+          for path = (native directory name)
+          do (write-input (ensure-directories-exist path) content)
+             (sb-posix:utimes path *input-date* *input-date*))
     (write-text input (or stdin ""))
     (setf texts (loop for (name) in inputs
                       collect (cons name (read-octets (native directory name)))))
@@ -309,7 +314,7 @@ is for formats that have \\setrandomseed."
                       (string= (cdr input) (read-octets path))))
           collect (cons name (read-output path))))
 
-(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal")
+(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal" "synctex" "gz")
   "Files that no later pass reads.")
 
 (defun auxiliary-state (directory)

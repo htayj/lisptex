@@ -4,6 +4,7 @@
                "lisptex-lua" "lisptex-lualibs" "lisptex-kpse" "lisptex-luakpse"
                "lisptex-nodes" "lisptex-fonts" "lisptex-hyph" "lisptex-pack" "lisptex-shape"
                "lisptex-linebreak" "lisptex-nodelib" "lisptex-math" "lisptex-page" "lisptex-shipout"
+               "lisptex-synctex"
                "lisptex-fontlib" "lisptex-pdfbackend" "lisptex-pdfimage" "lisptex-pdfpage")
   :pathname "src/engine/"
   :serial t
@@ -26,6 +27,7 @@
                (:file "build")
                (:file "page")
                (:file "shipout")
+               (:file "synctex")
                (:file "pdf")
                (:file "pdfext")
                (:file "paragraph")
@@ -56,6 +58,7 @@
                (:file "pdf")
                (:file "plain")
                (:file "latex")
+               (:file "synctex")
                (:file "otf"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call

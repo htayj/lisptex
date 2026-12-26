@@ -620,21 +620,17 @@
 
 ;;; SyncTeX
 
-(defun synctex-node-p (node)
-  (node-type-case node
-    (("glyph" "glue" "kern" "hlist" "vlist" "unset" "rule" "math") t)))
-
 (defdirect "set_synctex_fields"
   (let ((node (direct-node library state 1))
         (tag (to-halfword state 2)) (line (to-halfword state 3)))
-    (when (synctex-node-p node)
-      (unless (zerop tag) (setf (synctex-tag library node) tag))
-      (unless (zerop line) (setf (synctex-line library node) line)))
+    (when (and node (node-synctex-p node))
+      (unless (zerop tag) (setf (node-synctex-tag node) tag))
+      (unless (zerop line) (setf (node-synctex-line node) line)))
     0))
 
 (defdirect "get_synctex_fields"
   (let ((node (direct-node library state 1)))
-    (if (synctex-node-p node)
-        (results (push-integer state (synctex-tag library node))
-          (push-integer state (synctex-line library node)))
+    (if (and node (node-synctex-p node))
+        (results (push-integer state (node-synctex-tag node))
+          (push-integer state (node-synctex-line node)))
         0)))
