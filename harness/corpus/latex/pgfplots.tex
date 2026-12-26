@@ -1,6 +1,7 @@
 \documentclass{article}
 \usepackage{booktabs}
 \usepackage{pgfplots}
+\usepgfplotslibrary{fillbetween}
 \usepackage{pgfplotstable}
 \pgfplotsset{compat=1.18,lua backend=true}
 \directlua{
@@ -32,8 +33,10 @@ x y err\\
   grid=both, legend pos=south west,
   title={Damped Oscillation and Measured Points}
 ]
-\addplot[blue,thick,domain=0:6,samples=60] {exp(-x/4)*sin(deg(x))};
+\addplot[name path=curve,blue,thick,domain=0:6,samples=60] {exp(-x/4)*sin(deg(x))};
 \addlegendentry{$e^{-x/4}\sin x$}
+\path[name path=axis] (axis cs:0,0) -- (axis cs:6,0);
+\addplot[blue!15] fill between[of=curve and axis, soft clip={domain=0:3.14159}];
 \addplot[red,only marks,mark=*,error bars/.cd,y dir=both,y explicit]
   table[x=x,y=y,y error=err]{\measured};
 \addlegendentry{Measured}

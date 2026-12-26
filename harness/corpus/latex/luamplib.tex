@@ -58,4 +58,17 @@
   label.rt("$t$", (4.3u, 0));
   label.top("$e^{-0.35t}\cos(\omega t)$", (2.0u, 1.15v));
 \end{mplibcode}
+\section{Shading, Transparency, and Font Text}
+\begin{mplibcode}
+  u := 1cm;
+  fill fullcircle scaled 2.2u shifted (1.2u, 1.2u)
+    withshadingmethod "linear"
+    withshadingvector (0, 2)
+    withshadingcolors ((0.9, 0.2, 0.2), (0.2, 0.3, 0.9));
+  fill fullcircle scaled 2.2u shifted (2.4u, 1.2u)
+    withcolor (0.1, 0.7, 0.3) withtransparency (1, 0.55);
+  draw "cmr10" infont "cmr10" scaled 1.1 shifted (4.0u, 1.0u);
+  label.bot(btex \emph{btex} label etex, (1.8u, 0));
+  mplibdrawglyph ((mplibglyph "G" of "lmroman10-regular.otf") scaled 0.03 shifted (6.2u, 0.6u));
+\end{mplibcode}
 \end{document}

@@ -1,9 +1,10 @@
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{tcolorbox}
-\tcbuselibrary{skins,breakable,theorems,listings}
+\tcbuselibrary{skins,breakable,theorems,listings,raster}
 \newtcbtheorem[number within=section]{mythm}{Theorem}{
-  enhanced, colback=blue!5, colframe=blue!60!black, fonttitle=\bfseries
+  enhanced, colback=blue!5, colframe=blue!60!black, fonttitle=\bfseries,
+  drop shadow
 }{th}
 \newcommand\filler{The quick brown fox jumps over the lazy dog and keeps on running through the fields of the county until the evening comes. }
 \begin{document}
@@ -22,6 +23,11 @@ See Theorem~\ref{th:euler}.
 \begin{tcblisting}{title={Code and Output},colback=gray!5,colframe=gray!60!black,listing side text}
 $\sum_{k=1}^n k = \frac{n(n+1)}{2}$
 \end{tcblisting}
+
+\begin{tcbitemize}[raster columns=2,raster equal height,colback=purple!5,colframe=purple!50!black]
+\tcbitem First raster box with a couple of words.
+\tcbitem Second raster box with more text so that equal-height measurement is exercised across columns.
+\end{tcbitemize}
 
 \section{Breakable Box Across Pages}
 \begin{tcolorbox}[enhanced,breakable,colback=green!5,colframe=green!50!black,title=Multi-page Box]

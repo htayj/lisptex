@@ -1,7 +1,7 @@
 \documentclass{article}
 \usepackage{xcolor}
 \usepackage{piton}
-\PitonOptions{line-numbers,background-color=gray!8,left-margin=1em}
+\PitonOptions{line-numbers,background-color=gray!8,left-margin=1em,comment-latex=##}
 \begin{document}
 \section{Python with Piton}
 Inline code \piton{def square(x): return x * x} inside a paragraph.
@@ -9,7 +9,7 @@ Inline code \piton{def square(x): return x * x} inside a paragraph.
 def sieve(limit: int) -> list[int]:
     """Return primes up to limit."""
     flags = [True] * (limit + 1)
-    for p in range(2, int(limit ** 0.5) + 1):
+    for p in range(2, int(limit ** 0.5) + 1): # ## $p \le \sqrt{n}$
         if flags[p]:
             for m in range(p * p, limit + 1, p):
                 flags[m] = False
