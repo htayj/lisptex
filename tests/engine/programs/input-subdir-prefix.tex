@@ -1,0 +1,11 @@
+\catcode`\{=1 \catcode`\}=2
+\directlua{
+  assert(lfs.mkdir("sub"))
+  local f = assert(io.open("sub/part.tex", "w"))
+  f:write(string.char(92) .. "message{[sub]}" .. string.char(92) .. "endinput" .. string.char(10))
+  f:close()
+}
+\input sub/part
+\input sub/part.tex
+\input ./sub/part.tex
+\end
