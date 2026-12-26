@@ -75,11 +75,39 @@
   kind
   stream)
 
+(defun buf-size-overflow ()
+  (format *error-output*
+          "! Unable to read an entire line---bufsize=~D.~%Please increase buf_size in texmf.cnf.~%"
+          (tk:input-buf-size in))
+  (finish-output *error-output*)
+  (pr:exit-run printer 1))
+
+(defun check-buffer-overflow (wsize)
+  (declare (type fixnum wsize))
+  (let ((size (tk:input-buf-size in)))
+    (when (>= wsize size)
+      (let ((nsize (+ size (truncate size 5) 5)))
+        (when (< nsize wsize)
+          (setf nsize (+ wsize 5)))
+        (setf (tk:input-buf-size in) nsize)))))
+
 (defmethod tk:source-read-line ((source engine-source))
   (multiple-value-bind (octets length) (tk:source-read-line (engine-source-inner source))
-    (if (and octets (eq (engine-source-kind source) :file))
-        (process-input-line octets length)
-        (values octets length))))
+    (cond ((and octets (eq (engine-source-kind source) :file))
+           (let ((level (tk:current-level in)))
+             (unless (lua-reader-p (engine-source-inner source))
+               (when (and level (>= (1+ (+ (tk:level-start level) length)) (tk:input-buf-size in)))
+                 (buf-size-overflow)))
+             (multiple-value-bind (res len) (process-input-line octets length)
+               (when level
+                 (check-buffer-overflow (1+ (+ (tk:level-start level) len))))
+               (values res len))))
+          (octets
+           (let ((level (tk:current-level in)))
+             (when level
+               (check-buffer-overflow (1+ (+ (tk:level-start level) length)))))
+           (values octets length))
+          (t (values nil 0)))))
 
 (defmethod tk:source-last-line-p ((source engine-source))
   (tk:source-last-line-p (engine-source-inner source)))
@@ -340,12 +368,31 @@ callers act on from the current token list to BUFFER, and return their number."
   (tk:back-input in token))
 
 (defun print-input-level ()
-  "print_input_level with level_max at its default of zero: only the callback prints."
-  (multiple-value-bind (ok results)
-      (run-callback "input_level_string" (list (1- (tk:input-depth in))) "S")
-    (let ((text (and ok (first results))))
-      (when (and text (plusp (length text)))
-        (tprint-nl (c-string-octets text))))))
+  (cond ((callback-function-p "input_level_string")
+         (multiple-value-bind (ok results)
+             (run-callback "input_level_string" (list (1- (tk:input-depth in))) "S")
+           (let ((text (and ok (first results))))
+             (if (and text (plusp (length text)))
+                 (tprint-nl (c-string-octets text))
+                 (when trace-extra-newline
+                   (print-ln))))))
+        (t
+         (let ((m level-max))
+           (cond ((/= m 0)
+                  (let ((l (1- (tk:input-depth in)))
+                        (c (if (> level-chr 0) level-chr 46)))
+                    (cond ((> l m)
+                           (tprint-nl "[")
+                           (print-int (* (truncate l m) m))
+                           (print-code 93)
+                           (setf l (mod l m)))
+                          (trace-extra-newline
+                           (print-ln)))
+                    (loop while (plusp l)
+                          do (print-code c)
+                             (decf l))))
+                 (trace-extra-newline
+                  (print-ln)))))))
 
 (defun trace-token-list (tokens type)
   (begin-diagnostic)
@@ -534,22 +581,13 @@ callers act on from the current token list to BUFFER, and return their number."
     (pack-file-name)))
 
 
-(defvar *max-in-open* nil)
-
-(defun max-in-open ()
-  (or *max-in-open*
-      (setf *max-in-open*
-            (let ((value (ignore-errors
-                          (parse-integer (or (kp:kpse-var-value kpse "max_in_open") "")))))
-              (if value (max 1 (min value 127)) 15)))))
-
 (defun check-file-levels ()
   "The test of begin_file_reading: in_open counts the levels above the terminal that read lines."
   (let ((open (loop for i from 1 below (tk:input-depth in)
-                    count (level-file-p (input-level i))))
-        (limit (max-in-open)))
-    (when (>= open limit)
-      (overflow "text input levels" limit))))
+                    count (level-file-p (input-level i)))))
+    (when (>= open max-in-open)
+      (overflow "text input levels" max-in-open))
+    (check-buffer-overflow (1+ (tk::input-first in)))))
 
 (defun push-file-level (source kind iname)
   (let ((level (tk:push-file in source :kind kind :name iname :eager (eq kind :file))))
@@ -604,7 +642,7 @@ callers act on from the current token list to BUFFER, and return their number."
                                            (t :scantokens)))))
     (check-file-levels)
     (when traced
-      (cond ((> term-offset (- +max-print-line+ 3)) (print-ln))
+      (cond ((> term-offset (- max-print-line 3)) (print-ln))
             ((or (plusp term-offset) (plusp file-offset)) (print-char 32)))
       (tprint "( ")
       (incf open-parens)

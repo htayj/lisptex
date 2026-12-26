@@ -33,7 +33,7 @@
   (tally 0 :type count32)
   (term-offset 0 :type count32)
   (file-offset 0 :type count32)
-  (max-print-line 79 :type (integer 60 1000000))
+  (max-print-line 79 :type (integer 60 #x7FFFFFFF))
   (error-line 79 :type (integer 45 255))
   (half-error-line 50 :type (integer 30 240))
   (trick-buffer (make-array 0 :element-type 'octet) :type octets)
@@ -85,6 +85,17 @@ end of file. The transcript is opened later, by OPEN-LOG-FILE."
          :trick-buffer (make-array error-line :element-type 'octet :initial-element 0)
          :term-in (and term-in (lisptex.tokens:make-stream-source term-in :chunk-size 1))
          (uiop:remove-plist-key :term-in keys)))
+
+(defun configure-printer-limits (p &key (max-print-line (printer-max-print-line p))
+                                     (error-line (printer-error-line p))
+                                     (half-error-line (printer-half-error-line p)))
+  (assert (<= 30 half-error-line (- error-line 15)))
+  (setf (printer-max-print-line p) max-print-line
+        (printer-error-line p) error-line
+        (printer-half-error-line p) half-error-line)
+  (when (/= (length (printer-trick-buffer p)) error-line)
+    (setf (printer-trick-buffer p) (make-array error-line :element-type 'octet :initial-element 0)))
+  p)
 
 (defun printer-log-open-p (printer)
   (and (printer-log printer) t))

@@ -109,8 +109,18 @@
                 (aref read-open n) :just-open))))))
 
 (defun read-source-line (m)
-  (multiple-value-bind (octets length) (tk:source-read-line (aref read-file m))
-    (if octets (process-input-line octets length) (values nil 0))))
+  (let ((source (aref read-file m)))
+    (multiple-value-bind (octets length) (tk:source-read-line source)
+      (cond (octets
+             (let ((level (tk:current-level in)))
+               (unless (lua-reader-p source)
+                 (when (and level (>= (1+ (+ (tk:level-start level) length)) (tk:input-buf-size in)))
+                   (buf-size-overflow)))
+               (multiple-value-bind (res len) (process-input-line octets length)
+                 (when level
+                   (check-buffer-overflow (1+ (+ (tk:level-start level) len))))
+                 (values res len))))
+            (t (values nil 0))))))
 
 (defun read-toks (n r j)
   (let ((buffer (make-token-buffer))

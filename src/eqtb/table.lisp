@@ -76,7 +76,8 @@
 (define-readers
   (eqtb-host %host) (cs-count %cs-count)
   (cur-level %cur-level) (cur-group %cur-group) (cur-boundary %cur-boundary)
-  (max-save-stack %max-save-stack) (true-inch %true-inch))
+  (max-save-stack %max-save-stack) (true-inch %true-inch)
+  (hash-high %hash-high))
 
 (defmacro define-accessors (&rest rows)
   `(progn
@@ -88,7 +89,9 @@
 (define-accessors
   (no-new-control-sequence %no-new-control-sequence)
   (last-cs-name %last-cs-name)
-  (save-ptr %save-ptr))
+  (save-ptr %save-ptr)
+  (save-size %save-size)
+  (hash-extra %hash-extra))
 
 (declaim (inline word-index-p slot))
 (defun word-index-p (location)

@@ -52,9 +52,13 @@
     (vector-push-extend cur-list nest)))
 
 (defun push-nest ()
+  (let ((ptr (nest-ptr)))
+    (when (> ptr max-nest)
+      (setf max-nest ptr)
+      (when (= ptr nest-size)
+        (overflow "semantic nest size" nest-size))))
   (let* ((old cur-list)
          (head (nd:new-node nd:+temp+)))
-    (setf max-nest (max max-nest (nest-ptr)))
     (setf cur-list (make-list-state :mode (ls-mode old) :head head :tail head
                                     :mode-line (current-line)
                                     :prev-depth (ls-prev-depth old)
@@ -133,7 +137,7 @@
 (defmethod nd:put-tokens ((p node-printer) tokens)
   (when tokens
     (let ((tokens (if (macro-p tokens) (macro-tokens tokens) tokens)))
-      (show-token-list tokens 0 (length tokens) :limit (- +max-print-line+ 10)))))
+      (show-token-list tokens 0 (length tokens) :limit (- max-print-line 10)))))
 
 (defmethod pk:put-fresh-line ((p node-printer))
   (print-nlp))

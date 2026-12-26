@@ -156,14 +156,16 @@ print_node_mem_stats does, so it reaches the terminal and leaves both at the sta
     (pr:print-nlp p)
     (write-sequence
      (string-octets
-      (format nil " ~D multiletter control sequences out of 65536+600000~% ~D font~:P using 0 bytes~%"
-              (tb:cs-count eqtb) (fl:max-font-id font-table)))
+      (format nil " ~D multiletter control sequences out of 65536+~D~% ~D font~:P using 0 bytes~%"
+              (tb:cs-count eqtb) (tb:hash-extra eqtb) (fl:max-font-id font-table)))
      log)
     (write-sequence
      (string-octets
-      (format nil " ~Di,~Dn,~Dp,~Db,~Ds stack positions out of 10000i,1000n,20000p,200000b,200000s~%"
+      (format nil " ~Di,~Dn,~Dp,~Db,~Ds stack positions out of ~Di,~Dn,~Dp,~Db,~Ds~%"
               (max 0 (1- (tk:input-max-depth in))) max-nest (tk:input-max-params in)
-              (1+ (tk:input-max-buffer in)) (+ 6 (tb:max-save-stack eqtb))))
+              (1+ (tk:input-max-buffer in)) (+ 6 (tb:max-save-stack eqtb))
+              (tk:input-stack-size in) nest-size (tk:input-param-size in)
+              (tk:input-buf-size in) (tb:save-size eqtb)))
      log)))
 
 (defun back-error ()
@@ -195,4 +197,4 @@ print_node_mem_stats does, so it reaches the terminal and leaves both at the sta
       (when (token-buffer-p tokens)
         (setf tokens (buffer-tokens tokens)))
       (when tokens
-        (show-token-list tokens 0 (length tokens) :limit (- +error-line+ 10))))))
+        (show-token-list tokens 0 (length tokens) :limit (- error-line 10))))))

@@ -28,8 +28,6 @@
   +token-every-job-text+ 12 +token-mark-text+ 14 +token-every-eof-text+ 15
   +token-write-text+ 16 +token-local-text+ 17
 
-  +max-print-line+ 79 +error-line+ 79 +half-error-line+ 50
-  +expand-depth+ 10000
   +no-expand-flag+ #x110001 +too-big-char+ #x110000
   +max-char-code+ 15
   +vmode+ 1 +hmode+ 134 +mmode+ 267)
@@ -162,6 +160,24 @@
   (after-token 0 :type fixnum)
   (is-in-csname 0 :type fixnum)
   (expand-depth-count 0 :type fixnum)
+  (max-strings 500000 :type fixnum)
+  (strings-free 100 :type fixnum)
+  (buf-size 200000 :type fixnum)
+  (nest-size 1000 :type fixnum)
+  (max-in-open 15 :type fixnum)
+  (param-size 20000 :type fixnum)
+  (save-size 200000 :type fixnum)
+  (stack-size 10000 :type fixnum)
+  (dvi-buf-size 16384 :type fixnum)
+  (error-line 79 :type fixnum)
+  (half-error-line 50 :type fixnum)
+  (max-print-line 79 :type fixnum)
+  (hash-extra 600000 :type fixnum)
+  (pk-dpi 72 :type fixnum)
+  (expand-depth 10000 :type fixnum)
+  (level-max 0 :type fixnum)
+  (level-chr 46 :type fixnum)
+  (trace-extra-newline nil :type boolean)
   (terminal-line "")
   (rng nil)
   (random-seed 0)

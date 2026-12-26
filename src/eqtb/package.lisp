@@ -21,7 +21,8 @@
    #:call-with-print-operations #:write-print-operations #:tprint-text #:print-code-point
    #:write-save-groups #:nest-level #:make-nest-level #:nest-level-mode #:nest-level-left-p
    #:prepare-magnification #:true-inch
-   #:cur-level #:cur-group #:cur-boundary #:save-ptr #:max-save-stack
+   #:cur-level #:cur-group #:cur-boundary #:save-ptr #:max-save-stack #:save-size
+   #:hash-extra #:hash-high
    #:current-group-level #:current-group-type
    #:saved-type #:saved-level #:saved-value #:set-saved-record
    #:new-save-level #:unsave #:save-for-after
