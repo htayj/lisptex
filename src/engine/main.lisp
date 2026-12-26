@@ -2,26 +2,41 @@
 
 (defstruct job
   (first-line "" :type string)
+  (input-name :unspecified)
   (ini t)
   (interaction nil)
   (jobname nil)
   (output-directory nil)
   (halt-on-error nil)
   (file-line-error nil)
+  (check-dvi-total-pages t :type boolean)
   (terminal nil)
   (stdin nil)
   (directory nil)
   (banner "This is lisptex, Version 0.0.1 ")
   (shell-escape nil)
+  (shell-flag :unspecified)
+  (shell-restricted-flag :unspecified)
+  (shell-enabled 0 :type fixnum)
+  (shell-restricted nil :type boolean)
+  (shell-escape-commands nil :type list)
   (safer nil)
   (lua-init nil)
+  (lua-debug nil :type boolean)
   (arguments '())
   (script-index 0)
   (progname nil)
   (utc nil)
   (lua-only nil)
   (format nil)
-  (after-format nil))
+  (after-format nil)
+  (cnf-lines '() :type list)
+  (kpathsea-debug 0 :type integer)
+  (record-input nil)
+  (record-output nil)
+  (lua-init-active nil :type boolean)
+  (kpse-init t :type boolean)
+  (output-file-path nil))
 
 (defun off-save ()
   (cond
@@ -530,8 +545,37 @@ inside, as LuaTeX leaves them."
                     prepared)
           (t (cm:make-primitive-eqtb :host environment :zero-glue *zero-glue*)))))
 
+(defun default-input-name (line)
+  (let* ((trimmed (string-left-trim " " line))
+         (quoted (and (plusp (length trimmed)) (char= #\" (char trimmed 0))))
+         (file (if quoted
+                   (subseq trimmed 1 (position #\" trimmed :start 1))
+                   (subseq trimmed 0 (position #\Space trimmed)))))
+    (cond ((or (string= file "") (find (char file 0) "\\&")) nil)
+          ((char= #\* (char file 0)) (subseq file 1))
+          (t file))))
+
 (defun initialize-engine (job)
   (setf (job-first-line job) (string-right-trim " " (job-first-line job)))
+  (when (eq (job-input-name job) :unspecified)
+    (setf (job-input-name job) (default-input-name (job-first-line job))))
+  (let ((lua-init-p (and (or (job-lua-init job) (job-lua-only job)) t)))
+    (setf (job-lua-init-active job) lua-init-p
+          (job-kpse-init job) (not lua-init-p)))
+  (cond ((job-lua-only job)
+         (setf (job-shell-enabled job) 1
+               (job-shell-restricted job) nil
+               (job-safer job) nil
+               (job-lua-debug job) t))
+        ((not (eq (job-shell-flag job) :unspecified))
+         (setf (job-shell-enabled job) (job-shell-flag job)
+               (job-shell-restricted job) (and (job-shell-restricted-flag job) t)))
+        (t
+         (ecase (job-shell-escape job)
+           ((nil) (setf (job-shell-enabled job) 0 (job-shell-restricted job) nil))
+           (:disabled (setf (job-shell-enabled job) -1 (job-shell-restricted job) nil))
+           (:unrestricted (setf (job-shell-enabled job) 1 (job-shell-restricted job) nil))
+           (:restricted (setf (job-shell-enabled job) 1 (job-shell-restricted job) t)))))
   (let* ((environment (make-instance 'environment))
          (engine (make-engine :env environment :job job)))
     (setf *e* engine)
@@ -554,7 +598,7 @@ inside, as LuaTeX leaves them."
                    :term-in (job-stdin job)
                    :banner (job-banner job)
                    :format-ident (if (job-ini job) " (INITEX)" "")
-                   :shell-status :restricted
+                   :shell-status nil
                    :first-line (string-octets (job-first-line job))
                    :halt-on-error (and (job-halt-on-error job) t)
                    :file-line-error (and (job-file-line-error job) t)
@@ -565,10 +609,45 @@ inside, as LuaTeX leaves them."
                                   (:scrollmode +scroll-mode+))))
     (initialize-builder)
     (setf (eq-word (+ +backend-int-base+ 5)) 1)
-    (set-date-and-time)
     (setf random-seed (mod (get-universal-time) 1000000)
           rng (ar:make-random-generator random-seed))
     engine))
+
+(defun resolve-format-file (file)
+  (cond ((callback-function-p "find_format_file")
+         (multiple-value-bind (ok results)
+             (run-callback "find_format_file" (list (string-octets file)) "R")
+           (let ((found (and ok (first results)
+                             (octets-string (c-string-octets (first results))))))
+             (when (and found (plusp (length found)))
+               (let* ((path (native-path found))
+                      (probed (probe-file path)))
+                 (and probed (not (uiop:directory-pathname-p probed)) path))))))
+        ((active-kpse)
+         (find-format-file file))
+        (t nil)))
+
+(defun open-job-format ()
+  (multiple-value-bind (named prefix) (requested-format)
+    (cond
+      ((and ini (not named)) 0)
+      (t
+       (let ((default (format-file-name (or (job-format job) ll:*engine*)))
+             (path (and named (resolve-format-file (format-file-name named)))))
+         (when (and named (not path))
+           (pr:tprint printer
+                      (format nil "Sorry, I can't find the format `~A'; will try `~A'.~%"
+                              (format-file-name named) default)))
+         (unless path
+           (setf path (resolve-format-file default))
+           (unless path
+             (pr:tprint printer (format nil "I can't find the format file `~A'!~%" default))
+             (update-terminal)
+             (error 'pr:engine-exit :code 1)))
+         (unless (load-format-file path)
+           (update-terminal)
+           (error 'pr:engine-exit :code 1))
+         (or prefix 0))))))
 
 (defun start-terminal-line (&optional (skip 0))
   "Begin reading the first line, after the SKIP octets of it that named a format."
@@ -581,8 +660,11 @@ inside, as LuaTeX leaves them."
          (buffer (tk:input-buffer in))
          (limit (tk:level-limit level))
          (loc (min limit (+ (tk:level-loc level) skip))))
+    (when (and (zerop skip) (< loc limit) (= (aref buffer loc) (char-code #\*)))
+      (incf loc))
     (loop while (and (< loc limit) (= (aref buffer loc) 32)) do (incf loc))
     (setf (tk:level-loc level) loc)
+    (check-texconfig-init)
     (when (and (< loc limit)
                (/= (cat-code-of (aref buffer loc)) +escape-cmd+))
       (start-input))))
@@ -617,12 +699,11 @@ inside, as LuaTeX leaves them."
         (t value)))
 
 (defun texconfig-bound (name default)
-  (multiple-value-bind (value present) (texconfig-value lua-state name)
-    (let ((n (if (and present (numberp value)) (i32 (round value)) 0)))
-      (if (= n 0) default n))))
+  (let ((n (texconfig-number lua-state name 0)))
+    (if (= n 0) default n)))
 
 (defun setup-bound-variable (name default)
-  (cond ((null kpse)
+  (cond ((job-lua-init-active job)
          (texconfig-bound name default))
         (t
          (let ((raw (kp:kpse-var-value kpse name)))
@@ -713,14 +794,83 @@ inside, as LuaTeX leaves them."
         (t
          (setf (tb:hash-extra eqtb) hash-extra
                (tb:save-size eqtb) save-size)))
-  (setf (pdf-start-time pdf-state) nil)
+  (unless (job-lua-init-active job)
+    (setf (pr:printer-trace-file-names printer) t))
   (set-date-and-time))
+
+(defmethod so:end-page :around ((backend so:dvi-backend) shipper)
+  (if (or (not (boundp '*e*)) (null *e*) (null job) (job-check-dvi-total-pages job))
+      (call-next-method)
+      (lisptex.dvi:end-page (so:dvi-backend-writer backend))))
+
+(defmethod pr:open-output :around ((host environment) name stream-number)
+  (if (and (boundp '*e*) *e* (callback-function-p "find_write_file"))
+      (let ((n (if stream-number (1+ stream-number) 0)))
+        (multiple-value-bind (ok results)
+            (run-callback "find_write_file" (list n (string-octets name)) "R")
+          (let ((found (and ok (first results)
+                            (octets-string (c-string-octets (first results))))))
+            (when (and found (plusp (length found)))
+              (handler-case
+                  (open (native-path found)
+                        :direction :output :if-exists :supersede :element-type 'octet)
+                (file-error () nil))))))
+      (call-next-method)))
+
+(defmethod so:open-output :around ((host engine-ship-host) extension)
+  (if (and (boundp '*e*) *e* (callback-function-p "find_output_file"))
+      (progn
+        (unless job-name (open-log-file))
+        (let ((name (concatenate 'string job-name extension)))
+          (loop
+            (multiple-value-bind (ok results)
+                (run-callback "find_output_file" (list (string-octets name)) "R")
+              (let ((found (and ok (first results)
+                                (octets-string (c-string-octets (first results))))))
+                (when (and found (plusp (length found)))
+                  (let* ((path (native-path found))
+                         (stream (handler-case
+                                     (open path :direction :output :if-exists :supersede
+                                                :element-type 'octet)
+                                   (file-error () nil))))
+                    (when stream
+                      (close stream)
+                      (setf (job-output-file-path job) path)
+                      (return name))))))
+            (setf cur-area ""
+                  cur-name job-name
+                  cur-ext extension)
+            (setf name (prompt-file-name "file name for output" extension)))))
+      (call-next-method)))
+
+(defmethod so:write-output :around ((host engine-ship-host) octets)
+  (if (and (boundp '*e*) *e* (job-output-file-path job))
+      (handler-case
+          (with-open-file (stream (job-output-file-path job)
+                                  :direction :output :if-exists :supersede
+                                  :element-type 'octet)
+            (write-sequence octets stream))
+        (file-error () nil))
+      (call-next-method)))
+
+(defmethod fl:read-font-data :around ((table engine-font-table) kind name)
+  (if (or (not (boundp '*e*)) (null *e*) (job-kpse-init job) (active-kpse))
+      (call-next-method)
+      (let ((path (find-font-file (octets-string (font-text-octets name)) kind))
+            (callback (if (eq kind :metrics) "read_font_file" "read_vf_file")))
+        (when (and path (plusp (length path)) (callback-function-p callback))
+          (multiple-value-bind (ok results) (run-callback callback (list (string-octets path)) "bSd")
+            (and ok
+                 (destructuring-bind (opened data size) results
+                   (and opened (plusp size)
+                        (coerce (subseq data 0 (min size (length data))) 'octets)))))))))
 
 (defun run-job (job)
   "Run one TeX job and return its exit code."
   (let* ((nd:*attribute-source* #'attribute-source)
          (*e* (initialize-engine job))
-         (ar:*arith-error* nil))
+         (ar:*arith-error* nil)
+         (saved-output-dir (sb-ext:posix-getenv "TEXMF_OUTPUT_DIRECTORY")))
     (nd:invalidate-attribute-cache)
     (unwind-protect
          (or (pr:with-engine-exit (printer)
@@ -740,8 +890,9 @@ inside, as LuaTeX leaves them."
                       (lambda (condition)
                         (declare (ignore condition))
                         (overflow "expansion depth" expand-depth))))
-                 (start-terminal-line (open-format))
-                 (when (job-after-format job) (funcall (job-after-format job)))
+                 (let ((skip (open-job-format)))
+                   (when (job-after-format job) (funcall (job-after-format job)))
+                   (start-terminal-line skip))
                  (setf history +spotless+)
                  (when (equiv +every-job-loc+)
                    (begin-token-list (equiv +every-job-loc+) +token-every-job-text+))
@@ -750,6 +901,9 @@ inside, as LuaTeX leaves them."
                  (pr:close-files-and-terminate printer)
                  (pr:do-final-end printer)))
              0)
+      (if saved-output-dir
+          (sb-posix:setenv "TEXMF_OUTPUT_DIRECTORY" saved-output-dir 1)
+          (sb-posix:unsetenv "TEXMF_OUTPUT_DIRECTORY"))
       (dotimes (k 16) (close-read-file k))
       (update-terminal)
       (close-font-library)

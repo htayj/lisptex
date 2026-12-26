@@ -537,18 +537,92 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
 ;;; Starting the interpreter (luainterpreter of luastuff.c, lua_initialize of luainit.c).
 
 (defun shell-escape-setting ()
-  (if (job-lua-only job)
-      :unrestricted
-      (or (job-shell-escape job) :restricted)))
+  (cond ((job-lua-only job) :unrestricted)
+        ((<= (job-shell-enabled job) 0) :disabled)
+        ((job-shell-restricted job) :restricted)
+        (t :unrestricted)))
 
 (defun safer-setting ()
   (and (job-safer job) (not (job-lua-only job))))
 
-(defun make-kpse-instance ()
-  (kp:make-kpse "luatex" (or (job-progname job) "luatex")))
+(defun parse-shell-escape-commands (text)
+  (let ((result '())
+        (start 0)
+        (len (length text)))
+    (loop for comma = (position #\, text :start start)
+          while comma
+          do (push (subseq text start comma) result)
+             (setf start (1+ comma)))
+    (when (< start len)
+      (push (subseq text start) result))
+    (nreverse result)))
 
-(defun kpse-instance ()
-  (or kpse (setf kpse (make-kpse-instance))))
+(defun init-shell-escape ()
+  (cond ((< (job-shell-enabled job) 0)
+         (setf (job-shell-enabled job) 0))
+        (t
+         (when (= (job-shell-enabled job) 0)
+           (let ((v1 (and kpse (kp:kpse-var-value kpse "shell_escape"))))
+             (when (and v1 (plusp (length v1)))
+               (let ((c (char v1 0)))
+                 (cond ((or (char= c #\t) (char= c #\y) (char= c #\1))
+                        (setf (job-shell-enabled job) 1))
+                       ((char= c #\p)
+                        (setf (job-shell-enabled job) 1
+                              (job-shell-restricted job) t)))))))
+         (when (and (/= (job-shell-enabled job) 0) (job-shell-restricted job))
+           (let ((v2 (and kpse (kp:kpse-var-value kpse "shell_escape_commands"))))
+             (when v2
+               (setf (job-shell-escape-commands job)
+                     (parse-shell-escape-commands v2))))))))
+
+(defun make-configured-kpse (exe prog)
+  (let ((instance (kp:make-kpse exe prog)))
+    (dolist (line (job-cnf-lines job))
+      (kp:kpse-apply-cnf-line instance line))
+    (setf (kp::%kpse-debug instance)
+          (logior (kp::%kpse-debug instance) (job-kpathsea-debug job))
+          (kp::%kpse-record-input instance) (job-record-input job)
+          (kp::%kpse-record-output instance) (job-record-output job))
+    instance))
+
+(defun progname-from-input (input)
+  (let* ((slash (position #\/ input :from-end t))
+         (base (if slash (subseq input (1+ slash)) input))
+         (dot (position #\. base :from-end t)))
+    (if dot (subseq base 0 dot) base)))
+
+(defun init-kpse ()
+  (let ((prog (job-progname job))
+        (fmt (job-format job))
+        (default-prog ll:*engine*))
+    (cond ((null prog) (setf prog fmt))
+          ((null fmt) (setf fmt prog)))
+    (when (null prog)
+      (cond (ini
+             (when (job-input-name job)
+               (setf prog (progname-from-input (job-input-name job))))
+             (unless prog
+               (setf prog default-prog)))
+            (t
+             (unless fmt
+               (setf fmt default-prog))
+             (setf prog fmt))))
+    (setf (job-progname job) prog
+          (job-format job) fmt)
+    (let ((instance (make-configured-kpse "luatex" prog)))
+      (setf kpse instance)
+      (when lua-kpse
+        (setf (lk::kpse-binding-instance lua-kpse) instance))
+      (init-shell-escape)
+      (init-start-time)
+      (when lua-libraries
+        (setf (ll:libraries-kpse-used-p lua-libraries) t))
+      instance)))
+
+(defun fix-dumpname ()
+  (when (and (null (job-format job)) (not ini))
+    (quit-startup "no format given, quitting~%")))
 
 (defun quit-startup (control &rest arguments)
   "What luainit.c prints on the terminal before it gives up."
@@ -563,48 +637,176 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
 (defun startup-file-path (given)
   "find_filename: GIVEN where it is, or under $LUATEXDIR."
   (flet ((file (name)
-           (let ((path (native-path name)))
-             (and (probe-file path)
-                  (not (uiop:directory-pathname-p (probe-file path)))
-                  path))))
+           (let* ((path (native-path name))
+                  (probed (and (plusp (length name)) (probe-file path))))
+             (and probed
+                  (not (uiop:directory-pathname-p probed))
+                  (handler-case
+                      (with-open-file (stream probed :direction :input :element-type 'octet)
+                        (declare (ignore stream))
+                        path)
+                    (file-error () nil))))))
     (or (file given)
         (let ((directory (uiop:getenvp "LUATEXDIR")))
           (and directory
                (file (concatenate 'string (string-right-trim "/" directory) "/" given)))))))
 
-(defun texconfig-value (state name)
-  "The field NAME of the global texconfig: the Lisp value and whether it was there."
-  (lua:with-lua-stack-guard (state 0)
-    (lua:lua-get-global state "texconfig")
-    (multiple-value-prog1
-        (if (eq (lua:lua-type state -1) :table)
-            (progn
-              (lua:lua-get-field state -1 name)
-              (multiple-value-prog1
-                  (values (lua:lua-to-lisp state -1) (not (eq (lua:lua-type state -1) :nil)))
-                (lua:lua-pop state 1)))
-            (values nil nil))
-      (lua:lua-pop state 1))))
+(defun lua-round-number (state index)
+  (let ((x (lua:lua-to-number state index)))
+    (if (or (sb-ext:float-nan-p x) (sb-ext:float-infinity-p x))
+        #x-80000000
+        (let ((f (floor (+ x 0.5d0))))
+          (if (<= #x-80000000 f #x7FFFFFFF)
+              f
+              #x-80000000)))))
 
 (defun texconfig-boolean (state name default)
-  (multiple-value-bind (value present) (texconfig-value state name)
-    (cond ((not present) default)
-          ((eq value t) t)
-          ((eq value :false) nil)
-          ((numberp value) (/= value 0))
-          (t default))))
+  (lua:with-lua-stack-guard (state 0)
+    (lua:lua-get-global state "texconfig")
+    (unwind-protect
+         (if (eq (lua:lua-type state -1) :table)
+             (progn
+               (lua:lua-get-field state -1 name)
+               (unwind-protect
+                    (case (lua:lua-type state -1)
+                      (:boolean (lua:lua-to-boolean state -1))
+                      (:number (/= 0 (lua:lua-to-integer state -1)))
+                      (t default))
+                 (lua:lua-pop state 1)))
+             default)
+      (lua:lua-pop state 1))))
+
+(defun texconfig-number (state name default)
+  (lua:with-lua-stack-guard (state 0)
+    (lua:lua-get-global state "texconfig")
+    (unwind-protect
+         (if (eq (lua:lua-type state -1) :table)
+             (progn
+               (lua:lua-get-field state -1 name)
+               (unwind-protect
+                    (if (eq (lua:lua-type state -1) :number)
+                        (lua-round-number state -1)
+                        default)
+                 (lua:lua-pop state 1)))
+             default)
+      (lua:lua-pop state 1))))
+
+(defun texconfig-string (state name)
+  (lua:with-lua-stack-guard (state 0)
+    (lua:lua-get-global state "texconfig")
+    (unwind-protect
+         (if (eq (lua:lua-type state -1) :table)
+             (progn
+               (lua:lua-get-field state -1 name)
+               (unwind-protect
+                    (if (eq (lua:lua-type state -1) :string)
+                        (values (octets-string (c-string-octets (lua:lua-to-bytes state -1))) t)
+                        (values nil nil))
+                 (lua:lua-pop state 1)))
+             (values nil nil))
+      (lua:lua-pop state 1))))
 
 (defun apply-texconfig (state)
-  (unless (texconfig-boolean state "kpse_init" t)
-    (setf kpse nil))
-  (setf (pr:printer-trace-file-names printer)
+  (unless (job-input-name job)
+    (multiple-value-bind (value present) (texconfig-string state "jobname")
+      (when present (setf (job-input-name job) value))))
+  (unless (job-format job)
+    (multiple-value-bind (value present) (texconfig-string state "formatname")
+      (when present (setf (job-format job) value))))
+  (let ((kpse-init (texconfig-boolean state "kpse_init" t)))
+    (setf (job-kpse-init job) kpse-init)
+    (when kpse-init
+      (setf (job-lua-init-active job) nil)
+      (init-kpse)))
+  (setf (job-check-dvi-total-pages job)
+        (texconfig-boolean state "check_dvi_total_pages" (job-check-dvi-total-pages job))
+        (pr:printer-trace-file-names printer)
         (texconfig-boolean state "trace_file_names" (pr:printer-trace-file-names printer))
         trace-extra-newline
         (texconfig-boolean state "trace_extra_newline" trace-extra-newline)
         (pr:printer-file-line-error printer)
         (texconfig-boolean state "file_line_error" (pr:printer-file-line-error printer))
         (pr:printer-halt-on-error printer)
-        (texconfig-boolean state "halt_on_error" (pr:printer-halt-on-error printer))))
+        (texconfig-boolean state "halt_on_error" (pr:printer-halt-on-error printer)))
+  (let* ((current (ecase (job-interaction job)
+                    (:batchmode 0) (:nonstopmode 1)
+                    (:scrollmode 2) (:errorstopmode 3)
+                    ((nil) 4)))
+         (value (texconfig-number state "interaction" current)))
+    (when (or (< value 0) (> value 4))
+      (setf value 4))
+    (setf (job-interaction job)
+          (ecase value
+            (0 :batchmode) (1 :nonstopmode)
+            (2 :scrollmode) (3 :errorstopmode)
+            (4 nil))
+          interaction
+          (if (= value 4) +error-stop-mode+ value)))
+  (multiple-value-bind (value present) (texconfig-string state "shell_escape")
+    (when (and present (plusp (length value)))
+      (let ((c (char value 0)))
+        (cond ((or (char= c #\t) (char= c #\y) (char= c #\1))
+               (setf (job-shell-enabled job) 1))
+              ((char= c #\p)
+               (setf (job-shell-enabled job) 1
+                     (job-shell-restricted job) t))))))
+  (when (and (/= (job-shell-enabled job) 0) (job-shell-restricted job))
+    (multiple-value-bind (value present) (texconfig-string state "shell_escape_commands")
+      (when present
+        (setf (job-shell-escape-commands job)
+              (parse-shell-escape-commands value)))))
+  (let ((st (texconfig-number state "start_time" -1)))
+    (when (< st 0)
+      (setf st (texconfig-number state "SOURCE_DATE_EPOCH" -1)))
+    (when (>= st 0)
+      (setf (pdf-start-time pdf-state) st)))
+  (setf (job-utc job)
+        (texconfig-boolean state "use_utc_time" (job-utc job)))
+  (fix-dumpname))
+
+(defun finalize-startup-security (libraries)
+  (cond ((job-output-directory job)
+         (sb-posix:setenv "TEXMF_OUTPUT_DIRECTORY" (job-output-directory job) 1))
+        (t
+         (let ((dir (sb-ext:posix-getenv "TEXMF_OUTPUT_DIRECTORY")))
+           (when (and dir (plusp (length dir)))
+             (setf (job-output-directory job) dir
+                   output-directory (uiop:ensure-directory-pathname
+                                     (sb-ext:parse-native-namestring dir)))))))
+  (when (and (/= (job-shell-enabled job) 0) (not (job-shell-restricted job)))
+    (setf (job-lua-debug job) t))
+  (setf (ll:libraries-shell-escape libraries) (shell-escape-setting)
+        (ll:libraries-debug-library-p libraries) (and (job-lua-debug job) t)
+        (ll:libraries-kpse-used-p libraries) (and kpse t)
+        (pr:printer-shell-status printer)
+        (ecase (shell-escape-setting)
+          (:disabled nil)
+          (:unrestricted :enabled)
+          (:restricted :restricted))))
+
+(defun check-texconfig-init ()
+  (when (and lua-state (lua:lua-state-open-p lua-state))
+    (let ((state lua-state))
+      (lua:with-lua-stack-guard (state 0)
+        (lua:lua-get-global state "texconfig")
+        (unwind-protect
+             (when (eq (lua:lua-type state -1) :table)
+               (lua:lua-get-field state -1 "init")
+               (unwind-protect
+                    (when (eq (lua:lua-type state -1) :function)
+                      (lua:lua-push-value state -1)
+                      (let ((status (lua:lua-raw-pcall state 0 0 0)))
+                        (resume-pending-exit)
+                        (unless (= status lua:+lua-ok+)
+                          (let ((message (if (eq (lua:lua-type state -1) :string)
+                                             (octets-string (c-string-octets (lua:lua-to-bytes state -1)))
+                                             "(null)")))
+                            (lua:lua-pop state 1)
+                            (format *error-output* "This went wrong: ~A~%" message)
+                            (finish-output *error-output*)
+                            (tex-error)))))
+                 (lua:lua-pop state 1)))
+          (lua:lua-pop state 1))))))
 
 (defun hide-tex-tables (state)
   "What texlua does to the globals of TeX: hide_lua_table of luainit.c, then init_tex_table of
@@ -637,7 +839,7 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
          (hide-tex-tables state))
        (flet ((failure-text ()
                 (if (eq (lua:lua-type state -1) :string)
-                    (octets-string (lua:lua-to-bytes state -1))
+                    (octets-string (c-string-octets (lua:lua-to-bytes state -1)))
                     "(null)")))
          (handler-case (lua:lua-load-file state path)
            (lua:lua-condition (condition)
@@ -659,8 +861,8 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
                            state
                            :shell-escape (shell-escape-setting)
                            :safer (safer-setting)
-                           :debug-library (not (safer-setting))
-                           :kpse-used t
+                           :debug-library (and (job-lua-debug job) t)
+                           :kpse-used nil
                            :command-filter
                            (lambda (command)
                              (multiple-value-bind (code safe)
@@ -672,7 +874,9 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
            (setf hy:*exception-table-hook* (exception-table-references))
            (setf lua-state state
                  lua-libraries libraries
-                 lua-kpse (lk:install-kpse-library state libraries :instance (kpse-instance)))
+                 lua-kpse (lk:install-kpse-library state libraries
+                                                   :instance nil
+                                                   :make-instance #'make-configured-kpse))
            (lua:with-lua-stack-guard (state 0)
              (lua:lua-load-string state *traceback-source* :chunk-name "=[texlib traceback]")
              (lua:lua-pcall state 0 1)
@@ -692,9 +896,14 @@ ltexlib.c. A script cannot start TeX here, so the three functions of the new tex
              (cond ((or (job-lua-init job) (job-lua-only job))
                     (pad)
                     (run-startup-file state libraries)
+                    (finalize-startup-security libraries)
                     (ll:finish-libraries state libraries))
-                   (t (ll:finish-libraries state libraries)
-                      (pad)))))
+                   (t
+                    (init-kpse)
+                    (fix-dumpname)
+                    (finalize-startup-security libraries)
+                    (ll:finish-libraries state libraries)
+                    (pad)))))
       (unless ready
         (lua:close-lua-state state)
         (setf lua-state nil)))))
@@ -902,7 +1111,21 @@ has the limit of its previous line, so an error context printed now shows the mi
               (values octets end))))
       (values octets length)))
 
+(defun kpse-unavailable (callback-name)
+  (quit-startup "missing kpse replacement callback '~A', quitting~%" callback-name))
+
+(defun active-kpse ()
+  (or kpse (and lua-kpse (lk::kpse-binding-instance lua-kpse))))
+
+(defun kpse-find-raw (name format must-exist)
+  (let ((instance (active-kpse)))
+    (and instance
+         (let ((found (kp:kpse-find-file instance name format must-exist)))
+           (and found (plusp (length found)) found)))))
+
 (defun kpse-find (name format must-exist)
+  (unless (job-kpse-init job)
+    (kpse-unavailable "find_read_file"))
   (and kpse
        (let ((found (kp:kpse-find-file kpse name format must-exist)))
          (and found (plusp (length found)) found))))
@@ -918,6 +1141,8 @@ has the limit of its previous line, so an error context printed now shows the mi
          (multiple-value-bind (ok results)
              (run-callback "find_read_file" (list n (string-octets name)) "R")
            (and ok (first results) (octets-string (c-string-octets (first results))))))
+        ((not (job-kpse-init job))
+         (kpse-unavailable "find_read_file"))
         (t (standard-read-file name))))
 
 (defun quote-shell-arguments (command)
@@ -967,10 +1192,7 @@ in single quotes, and the name of its program. NIL and the name for a quotation 
   "shell_cmd_is_allowed: 0 if the program of COMMAND is not among shell_escape_commands, -1 for a
 quotation error, else 2 with the command line to run; and the name of the program."
   (multiple-value-bind (safe name) (quote-shell-arguments command)
-    (let ((allowed (mapcar (lambda (entry) (string-trim " " entry))
-                           (uiop:split-string
-                            (or (kp:kpse-var-value kpse "shell_escape_commands") "")
-                            :separator ","))))
+    (let ((allowed (job-shell-escape-commands job)))
       (cond ((or (string= name "") (not (member name allowed :test #'string=)))
              (values 0 nil name))
             ((null safe) (values -1 nil name))
@@ -1035,7 +1257,9 @@ standard error stream."
           ((and (eq found name) (char= (char found 0) #\|)
                 (not (eq (shell-escape-setting) :disabled)))
            (open-read-pipe found))
-          (t (let* ((path (standard-read-file found))
+          (t (let* ((path (and (active-kpse)
+                               (or (find-input-file found)
+                                   (kpse-find-raw found :tex (= n 0)))))
                     (stream (and path
                                  (open (native-path path) :element-type 'octet
                                                           :if-does-not-exist nil))))

@@ -129,18 +129,19 @@ error, and NIL when the resulting 32-bit signed start_time is negative."
              (signed (i32 (ldb (byte 32 0) epoch))))
         (and (>= signed 0) signed)))))
 
-(defun source-date-epoch-value ()
-  (let ((text (if kpse
-                  (kp:kpse-var-value kpse "SOURCE_DATE_EPOCH")
-                  (uiop:getenvp "SOURCE_DATE_EPOCH"))))
-    (and text (parse-source-date-epoch text))))
+(defun init-start-time ()
+  (unless (pdf-start-time pdf-state)
+    (let ((text (and kpse (kp:kpse-var-value kpse "SOURCE_DATE_EPOCH"))))
+      (when text
+        (let ((parsed (parse-source-date-epoch text)))
+          (when parsed
+            (setf (pdf-start-time pdf-state) parsed)))))))
 
 (defun start-time ()
-  "get_start_time: seconds since 1970, from SOURCE_DATE_EPOCH if that is set."
+  "get_start_time: seconds since 1970, from init_start_time or texconfig if set, else now."
   (or (pdf-start-time pdf-state)
       (setf (pdf-start-time pdf-state)
-            (or (source-date-epoch-value)
-                (- (get-universal-time) (encode-universal-time 0 0 0 1 1 1970 0))))))
+            (- (get-universal-time) (encode-universal-time 0 0 0 1 1 1970 0)))))
 
 (defun utc-offset ()
   "The minutes local time is ahead of UTC at the start of the job, none in a job that keeps to UTC."
@@ -188,24 +189,35 @@ this is the banner of the pinned TeX Live binary and not our own."
   "luatex_find_file"
   (destructuring-bind (find-callback read-callback format) (rest (assoc kind *file-kinds*))
     (declare (ignore read-callback))
-    (cond ((callback-function-p find-callback) (callback-path find-callback name))
+    (cond ((callback-function-p find-callback)
+           (let ((found (callback-path find-callback name)))
+             (or (and found (plusp (length found)) found)
+                 (and (eq kind :image) (search "data:application/pdf," name) name))))
+          ((eq kind :image)
+           (if (search "data:application/pdf," name)
+               name
+               (kpse-find-raw name :tex t)))
           ((eq kind :opentype) (or (kpse-find name :opentype nil) (kpse-find name :truetype nil)))
           ((eq kind :data)
+           (unless (job-kpse-init job)
+             (kpse-unavailable "find_read_file"))
            (or (and output-directory
                     (let ((path (merge-pathnames (sb-ext:parse-native-namestring name)
                                                  output-directory)))
                       (and (probe-file path) (sb-ext:native-namestring path))))
                (kpse-find name :tex t)))
-          (t (kpse-find name format (eq kind :image))))))
+          (t (kpse-find name format nil)))))
 
 (defun read-backend-file (kind path)
   (let ((callback (third (assoc kind *file-kinds*))))
-    (if (and callback (callback-function-p callback))
-        (multiple-value-bind (ok results) (run-callback callback (list (string-octets path)) "bSd")
-          (and ok (first results) (second results)
-               (let ((data (second results)) (size (third results)))
-                 (if (and (integerp size) (< size (length data))) (subseq data 0 size) data))))
-        (file-octets path))))
+    (cond ((and callback (callback-function-p callback))
+           (multiple-value-bind (ok results) (run-callback callback (list (string-octets path)) "bSd")
+             (and ok (first results) (second results)
+                  (let ((data (second results)) (size (third results)))
+                    (if (and (integerp size) (< size (length data))) (subseq data 0 size) data)))))
+          ((or (eq kind :image) (active-kpse))
+           (file-octets path))
+          (t nil))))
 
 (defmethod pb:read-data-file ((host engine-ship-host) kind name)
   (let ((path (find-backend-file kind name)))
@@ -310,22 +322,24 @@ this is the banner of the pinned TeX Live binary and not our own."
 
 (defun find-pk-font (name dpi)
   "kpse_find_pk, invoking mktexpk when enabled and no matching PK file exists."
-  (let* ((instance (kpse-instance))
-         (bdpi (max 72 (min 8000 (backend-integer :pk-resolution))))
-         (mode-tokens (pb:pdf-tokens ship-host :pk-mode))
-         (mode (and mode-tokens (octets-string (pb:tokens-octets ship-host mode-tokens)))))
-    (unless (callback-function-p "read_pk_file")
-      (kp:kpse-init-prog instance "LUATEX" bdpi mode))
-    (let* ((found (kp:kpse-find-file instance name :pk dpi))
-           (path (or (and found (pk-path-matches-p found name dpi) found)
-                     (let ((cached (gethash (cons name dpi) (pdf-generated-pk pdf-state))))
-                       (and cached (probe-file (native-path cached)) cached))
-                     (and (mktexpk-enabled-p instance)
-                          (let ((made (make-pk-font instance name dpi bdpi mode)))
-                            (when made
-                              (setf (gethash (cons name dpi) (pdf-generated-pk pdf-state)) made))
-                            made)))))
-      (and path (pk-path-matches-p path name dpi) path))))
+  (let ((instance (active-kpse)))
+    (unless instance
+      (return-from find-pk-font nil))
+    (let* ((bdpi (max 72 (min 8000 (backend-integer :pk-resolution))))
+           (mode-tokens (pb:pdf-tokens ship-host :pk-mode))
+           (mode (and mode-tokens (octets-string (pb:tokens-octets ship-host mode-tokens)))))
+      (unless (callback-function-p "read_pk_file")
+        (kp:kpse-init-prog instance "LUATEX" bdpi mode))
+      (let* ((found (kp:kpse-find-file instance name :pk dpi))
+             (path (or (and found (pk-path-matches-p found name dpi) found)
+                       (let ((cached (gethash (cons name dpi) (pdf-generated-pk pdf-state))))
+                         (and cached (probe-file (native-path cached)) cached))
+                       (and (mktexpk-enabled-p instance)
+                            (let ((made (make-pk-font instance name dpi bdpi mode)))
+                              (when made
+                                (setf (gethash (cons name dpi) (pdf-generated-pk pdf-state)) made))
+                              made)))))
+        (and path (pk-path-matches-p path name dpi) path)))))
 
 (defmethod pb:finds-pk-fonts-p ((host engine-ship-host)) (callback-function-p "find_pk_file"))
 
@@ -431,7 +445,7 @@ this is the banner of the pinned TeX Live binary and not our own."
   "What LuaTeX does besides finishing the file: a run without pages still has its statistics, and
 a file that got no content does not stay."
   (let ((backend (so:shipper-backend shipper))
-        (name (so:shipper-output-name shipper)))
+        (name (or (job-output-file-path job) (so:shipper-output-name shipper))))
     (when (and (not fatal)
                (zerop (so:shipper-total-pages shipper))
                (not (pb::force-output-p backend))

@@ -11,6 +11,7 @@
            #:options-synctex #:options-utc #:options-kpathsea-debug #:options-cnf-lines
            #:options-mktex #:options-lua-debug #:options-hash-chars #:options-socket
            #:options-action #:effective-progname #:find-option
+           #:options-input-name #:options-shell-flag #:options-shell-restricted
            #:effective-jobname
            #:run-engine #:run-command-line #:toplevel #:warm-up
            #:+version+))
