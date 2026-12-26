@@ -169,7 +169,8 @@
 
 (defun paper-inputs (paper cache-dir)
   (let* ((raw-src-dir (concatenate 'string (string-right-trim "/" cache-dir) "/" (paper-id paper) "/src"))
-         (src-path (or (ignore-errors (truename (lisptex.harness::native raw-src-dir "")))
+         (src-path (or (handler-case (truename (lisptex.harness::native raw-src-dir ""))
+                         (file-error () nil))
                        (error "missing unpacked source for ~A under ~A (run scripts/test/arxiv.sh fetch)"
                               (paper-id paper) raw-src-dir)))
          (src-dir (string-right-trim "/" (uiop:native-namestring src-path)))

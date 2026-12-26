@@ -254,14 +254,16 @@ this is the banner of the pinned TeX Live binary and not our own."
     (when (and (plusp (length log)) (not (string-equal log "none")))
       (let ((path (merge-pathnames (sb-ext:parse-native-namestring log)
                                    (or work-directory *default-pathname-defaults*))))
-        (ignore-errors
-          (with-open-file (out path :direction :output :if-exists :append
-                                    :if-does-not-exist :create :external-format :latin-1)
-            (write-line command out))
-          (unless (pdf-missfont-logged pdf-state)
-            (setf (pdf-missfont-logged pdf-state) t)
-            (format sb-sys:*stderr* "kpathsea: Appending font creation commands to ~A.~%" log)
-            (finish-output sb-sys:*stderr*)))))))
+        (handler-case
+            (progn
+              (with-open-file (out path :direction :output :if-exists :append
+                                        :if-does-not-exist :create :external-format :latin-1)
+                (write-line command out))
+              (unless (pdf-missfont-logged pdf-state)
+                (setf (pdf-missfont-logged pdf-state) t)
+                (format sb-sys:*stderr* "kpathsea: Appending font creation commands to ~A.~%" log)
+                (finish-output sb-sys:*stderr*)))
+          ((or file-error stream-error) () nil))))))
 
 (defun make-pk-font (instance name dpi bdpi mode)
   (let* ((prog (let ((override (and (not (callback-function-p "read_pk_file"))
@@ -277,12 +279,13 @@ this is the banner of the pinned TeX Live binary and not our own."
     (finish-output sb-sys:*stdout*)
     (format sb-sys:*stderr* "~%kpathsea: Running ~A~%" command)
     (finish-output sb-sys:*stderr*)
-    (let ((process (ignore-errors
-                     (sb-ext:run-program prog args
-                                         :search t :input nil :output :stream :error t :wait nil
-                                         :external-format :latin-1
-                                         :directory (and work-directory
-                                                         (sb-ext:native-namestring work-directory))))))
+    (let ((process (handler-case
+                       (sb-ext:run-program prog args
+                                           :search t :input nil :output :stream :error t :wait nil
+                                           :external-format :latin-1
+                                           :directory (and work-directory
+                                                           (sb-ext:native-namestring work-directory)))
+                     (simple-error () nil))))
       (unless process
         (record-missing-pk instance command)
         (return-from make-pk-font nil))
