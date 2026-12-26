@@ -83,13 +83,13 @@
   (first (sort (mapcar #'result-verdict results) #'>
                :key (lambda (verdict) (position verdict *verdicts*)))))
 
-(defun compare-document (document level &key reference subject cache accept limit keep)
+(defun compare-document (document level &key reference subject cache accept limit keep arguments)
   "Compare the runs of DOCUMENT. It is broken, whatever the comparison says, if the reference itself
 reports an error; an .lvt file may do so."
   (let* ((level (or level (document-level document)))
          (comparison (apply #'compare (document-path document)
                             :reference reference :subject subject :cache cache :accept accept
-                            :keep keep (document-options document level)))
+                            :keep keep :arguments arguments (document-options document level)))
          (worst (worst-verdict (comparison-results comparison)))
          (broken-p (and (not (test-file-p document))
                         (not (eql 0 (run-code (comparison-reference comparison)))))))
@@ -114,11 +114,11 @@ reports an error; an .lvt file may do so."
                           (run-directory (comparison-subject comparison)))
                   "")))))
 
-(defun run-document (document level &key reference cache &allow-other-keys)
+(defun run-document (document level &key reference cache arguments &allow-other-keys)
   "Only run the reference. An .lvt file has to reach its \\END, any other document must end with 0."
   (declare (ignore level))
   (let* ((run (first (apply #'run-engines (list reference) (document-path document)
-                            :cache cache (document-options document 1))))
+                            :cache cache :arguments arguments (document-options document 1))))
          (log (or (cdr (assoc "main.log" (run-files run) :test #'string=)) ""))
          (verdict (cond ((not (eq :exited (run-status run))) (describe-status run))
                         ((and (test-file-p document) (not (search "END-TEST-LOG" log)))
@@ -228,6 +228,7 @@ and lisptex and compare them. Auxiliary files are made stable first, by up to 6 
                         import-lvt.sh found are used only if a tag or name selects them (tag lvt)
    --level=N            1, 2 or 3; default the level in the manifest
    --accept=VERDICT     as for diff.sh
+   --synctex=N          pass --synctex=N to the engines
    --self               run the reference twice, without the cache: the check for determinism
    --reference-only     run only the reference and tell whether the documents run
    --subject=COMMAND    default $LISPTEX or build/lisptex
@@ -270,6 +271,11 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
               (cond ((is "tag") (push (string-downcase value) tags))
                     ((is "level") (put :level (parse-number name value '(1 2 3))))
                     ((is "accept") (put :accept (parse-verdict value)))
+                    ((is "synctex")
+                     (let ((n (handler-case (parse-integer value) (parse-error () nil))))
+                       (unless n (usage-error "bad value for --synctex: ~A" value))
+                       (put :arguments (append (getf options :arguments)
+                                               (list (format nil "--synctex=~D" n))))))
                     ((is "self") (put :mode "self"))
                     ((is "reference-only") (put :mode "reference-only"))
                     ((is "subject") (put :subject value))
@@ -291,7 +297,7 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
           (when (uiop:file-exists-p *lvt-manifest*) (read-manifest *lvt-manifest*))))
 
 (defun run-corpus (documents &key (mode "compare") level subject cache accept limit jobs summary quiet
-                                 keep
+                                 keep arguments
                                &allow-other-keys)
   (let* ((reference (reference-engine))
          (self-p (string= mode "self"))
@@ -306,7 +312,7 @@ Exit status: 0 all clean, 1 some diverged, 2 usage or setup error.
                        (let ((outcome (funcall function document level :reference reference
                                                :subject subject :cache (if self-p nil cache)
                                                :accept (if self-p :identical accept) :limit limit
-                                               :keep keep)))
+                                               :keep keep :arguments arguments)))
                          (sb-thread:with-mutex (lock)
                            (write-row outcome width)
                            (unless quiet (write-string (outcome-report outcome))))

@@ -309,7 +309,7 @@ is for formats that have \\setrandomseed."
                       (string= (cdr input) (read-octets path))))
           collect (cons name (read-output path))))
 
-(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal")
+(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal" "synctex" "gz")
   "Files that no later pass reads.")
 
 (defun auxiliary-state (directory)

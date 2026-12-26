@@ -136,3 +136,36 @@
          (untouched (run-engine (shell-engine "true") source)))
     (is equal '("main.tex") (mapcar #'car (run-files run)))
     (is equal '() (run-files untouched))))
+
+(define-test synctex-files-compare-decompressed-octets-masking-only-run-directory
+  :parent engines
+  (true (clean-p (shell-compare
+                  "printf 'SyncTeX Version:1\\nInput:1:%s/./main.tex\\n!10\\n' \"$PWD\" | gzip -c > main.synctex.gz"
+                  "printf 'SyncTeX Version:1\\nInput:1:%s/./main.tex\\n!10\\n' \"$PWD\" | gzip -c > main.synctex.gz")))
+  (is equal '("main.synctex.gz")
+      (artifacts (shell-compare
+                  "printf 'SyncTeX Version:1\\nInput:1:%s/./main.tex\\n!10\\n' \"$PWD\" | gzip -c > main.synctex.gz"
+                  "printf 'SyncTeX Version:1\\nInput:1:%s/./main.tex\\n!11\\n' \"$PWD\" | gzip -c > main.synctex.gz")))
+  (is equal '("main.synctex.gz")
+      (artifacts (shell-compare
+                  "printf 'SyncTeX Version:1\\n' | gzip -c > main.synctex.gz"
+                  "printf 'SyncTeX Version:1' | gzip -c > main.synctex.gz")))
+  (is equal '("main.synctex.gz")
+      (artifacts (shell-compare
+                  "printf 'SyncTeX Version:1\\n' | gzip -c > main.synctex.gz"
+                  "printf 'SyncTeX Version:1\\n' > main.synctex.gz")))
+  (is equal '("main.synctex")
+      (artifacts (shell-compare
+                  "printf 'This is LuaTeX, Version 1.22\\n' > main.synctex"
+                  "printf 'This is lisptex, Version 0.0.1\\n' > main.synctex")))
+  (is equal '("main.synctex")
+      (artifacts (shell-compare
+                  "printf 'addr: 0x55d0c0a81234\\n' > main.synctex"
+                  "printf 'addr: 0x7f00a812\\n' > main.synctex")))
+  (true (clean-p (shell-compare
+                  "printf 'SyncTeX Version:2\\nInput:1:%s/./main.tex\\n' \"$PWD\" | gzip -c > main.synctex"
+                  "printf 'SyncTeX Version:2\\nInput:1:%s/./main.tex\\n' \"$PWD\" | gzip -c > main.synctex")))
+  (is equal '("main.synctex.gz")
+      (artifacts (shell-compare
+                  "printf 'SyncTeX Version:1\\n' | gzip -c > main.synctex.gz"
+                  "true"))))
