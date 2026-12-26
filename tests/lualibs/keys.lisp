@@ -44,7 +44,7 @@ KEYS = table.concat(out, '\\n')"
 
 (defparameter *foreign-tables*
   ;; Everything here belongs to the engine or to a library outside this module.
-  '("callback" "font" "fontloader" "img" "kpse" "lang" "node" "pdf" "pdfe" "pdfscanner"
+  '("callback" "font" "img" "kpse" "lang" "node" "pdf" "pdfe" "pdfscanner"
     "status" "tex" "texconfig" "texio" "token" "vf"))
 
 (defun foreign-key-p (line)

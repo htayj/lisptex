@@ -1,4 +1,7 @@
+#include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <lua.h>
 #include <lauxlib.h>
 
@@ -43,6 +46,89 @@ static void record_input(lua_State *L, const char *name)
         lua_pushstring(L, name == NULL ? "(null)" : name);
         lua_call(L, 1, 0);
     }
+}
+
+void recorder_record_input(const char *name)
+{
+    if (warning_state != NULL && name != NULL)
+        record_input(warning_state, name);
+}
+
+void normal_error(const char *tag, const char *message)
+{
+    fprintf(stderr, "! error: (%s): %s\n", tag ? tag : "", message ? message : "");
+    exit(1);
+}
+
+void formatted_error(const char *tag, const char *fmt, ...)
+{
+    va_list ap;
+    fprintf(stderr, "! error: (%s): ", tag ? tag : "");
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+    exit(1);
+}
+
+void *xmalloc(size_t size)
+{
+    void *p = malloc(size ? size : 1);
+    if (!p) {
+        perror("xmalloc");
+        exit(1);
+    }
+    return p;
+}
+
+void *xcalloc(size_t count, size_t size)
+{
+    void *p = calloc(count ? count : 1, size ? size : 1);
+    if (!p) {
+        perror("xcalloc");
+        exit(1);
+    }
+    return p;
+}
+
+void *xrealloc(void *ptr, size_t size)
+{
+    void *p = realloc(ptr, size ? size : 1);
+    if (!p) {
+        perror("xrealloc");
+        exit(1);
+    }
+    return p;
+}
+
+char *xstrdup(const char *s)
+{
+    size_t n = strlen(s) + 1;
+    char *p = xmalloc(n);
+    memcpy(p, s, n);
+    return p;
+}
+
+int readbinfile(FILE *f, unsigned char **buf, int *size_out)
+{
+    long size;
+    if (fseek(f, 0, SEEK_END) == 0) {
+        size = ftell(f);
+        if (size > 0) {
+            unsigned char *data = xmalloc((size_t) size);
+            if (fseek(f, 0, SEEK_SET) == 0 && fread(data, (size_t) size, 1, f) == 1) {
+                *buf = data;
+                *size_out = (int) size;
+                return 1;
+            }
+            free(data);
+        } else if (size == 0) {
+            *buf = NULL;
+            *size_out = 0;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static int batch_mode(lua_State *L)
