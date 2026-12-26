@@ -23,7 +23,7 @@
    ;; engine protocol
    #:cs-intern #:cs-name #:active-cs #:null-cs #:par-cs #:cs-meaning
    #:env-catcodes #:current-catcode-table #:end-line-char #:escape-char
-   #:every-eof #:file-ended #:tokenizer-error
+   #:every-eof #:every-eof-started #:file-ended #:tokenizer-error
    #:active-cs-name #:active-cs-name-char
    #:standalone-env #:standalone-errors #:undefined-cs #:+standalone-cs-cmd+
    ;; line sources
@@ -36,11 +36,14 @@
    #:level-name #:level-line #:level-tokens #:level-tend #:level-token-type
    #:input #:make-input #:input-env #:input-cur-cmd #:input-cur-chr #:input-cur-cs
    #:input-cur-tok #:input-align-state #:input-depth #:input-state #:input-no-new-cs
+   #:input-stack-size #:input-param-size #:input-buf-size
+   #:input-max-depth #:input-max-params #:input-max-buffer
    #:+state-token-list+ #:+state-mid-line+ #:+state-skip-blanks+ #:+state-new-line+
    #:+token-type-parameter+ #:+token-type-u-template+ #:+token-type-v-template+
    #:+token-type-backed-up+ #:+token-type-inserted+ #:+token-type-macro+
+   #:+token-type-every-eof+
    #:push-file #:end-file-reading #:end-input #:push-token-list #:push-macro
-   #:end-token-list #:back-input #:take-raw-token
+   #:end-token-list #:back-input #:reinsert-token #:take-raw-token
    #:get-next #:get-token #:collect-tokens
    ;; printing
    #:tokens-to-octets #:tokens-to-string #:octets-to-other-tokens))

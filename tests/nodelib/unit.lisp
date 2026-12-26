@@ -128,3 +128,108 @@
         (evaluate "local a, b = node.new('kern'), node.new('kern') a.next, b.prev = b, a
                    node.flush_node(a)
                    return select(2, pcall(node.flush_node, a))"))))
+
+(define-test flush-list-double-free-inner-node-names-direct-number
+  :parent lisptex-nodelib-suite
+  (with-library (library evaluate :first-number 500)
+    (is equal "nodes: attempt to double-free kern node 501, ignored"
+        (evaluate "local a, b = node.new('kern'), node.new('kern') a.next, b.prev = b, a
+                   node.flush_node(b)
+                   return select(2, pcall(node.flush_list, a))"))))
+
+(define-test freed-node-attributes-are-silent
+  :parent lisptex-nodelib-suite
+  (let ((warnings '()))
+    (with-library (library evaluate
+                   :hooks (list :warning (lambda (&rest arguments) (push arguments warnings))))
+      (is equal "nil nil"
+          (evaluate "local n = node.new('glyph')
+                     local d = node.direct.todirect(n)
+                     node.set_attribute(n, 1, 10)
+                     node.flush_node(n)
+                     node.set_attribute(n, 2, 20)
+                     node.direct.set_attribute(d, 2, 20)
+                     n[2] = 30
+                     local r1 = node.unset_attribute(n, 1)
+                     local r2 = node.direct.unset_attribute(d, 1)
+                     return tostring(r1) .. ' ' .. tostring(r2)")))
+    (is equal '() warnings)))
+
+(define-test live-node-attribute-warnings-print-direct-number
+  :parent lisptex-nodelib-suite
+  (let ((warnings '()))
+    (with-library (library evaluate :first-number 500
+                   :hooks (list :warning (lambda (&rest arguments) (push arguments warnings))))
+      (is equal "500 nil"
+          (evaluate "local n = node.new('glyph')
+                     local d = node.direct.todirect(n)
+                     node.set_attribute(n, 1, 10)
+                     local u = node.new('whatsit', 'user_defined')
+                     u.type = string.byte('a')
+                     u.value = n.attr
+                     node.flush_node(u)
+                     local r = node.unset_attribute(n, 1)
+                     node.set_attribute(n, 2, 20)
+                     return tostring(d) .. ' ' .. tostring(r)")))
+    (is equal '(("nodes" "node 500 has an attribute list that is free already, case 2")
+                ("nodes" "node 500 has an attribute list that is free already, case 1"))
+        (nreverse warnings))))
+
+(define-test copying-freed-node-warns-with-direct-number
+  :parent lisptex-nodelib-suite
+  (let ((warnings '()))
+    (with-library (library evaluate :first-number 500
+                   :hooks (list :warning (lambda (&rest arguments) (push arguments warnings))))
+      (is equal "500 502"
+          (evaluate "local g = node.new('glyph')
+                     g.char = 97
+                     local dg = node.direct.todirect(g)
+                     node.flush_node(g)
+                     local c1 = node.copy(g)
+                     local k = node.new('kern')
+                     local dk = node.direct.todirect(k)
+                     node.flush_node(k)
+                     local c2 = node.direct.copy(dk)
+                     node.flush_node(c1)
+                     node.direct.flush_node(c2)
+                     return tostring(dg) .. ' ' .. tostring(dk)")))
+    (is equal '(("nodes" "attempt to copy free glyph (a) node 500, ignored")
+                ("nodes" "attempt to copy free kern node 502, ignored"))
+        (nreverse warnings))))
+
+(define-test usedlist-lists-live-numbered-nodes
+  :parent lisptex-nodelib-suite
+  (with-library (library evaluate)
+    (is equal "nil 0"
+        (evaluate "return tostring(node.usedlist()) .. ' ' .. tostring(node.direct.usedlist())"))
+    (is equal "glyph=1,kern=2 | glyph=1,kern=2 | glyph=1,kern=1"
+        (evaluate "local function tally(h, direct_mode)
+                     local c, keys = {}, {}
+                     if direct_mode then
+                       local d = node.direct
+                       for n in d.traverse(h) do
+                         local name = node.type(d.getid(n))
+                         c[name] = (c[name] or 0) + 1
+                       end
+                       d.flush_list(h)
+                     else
+                       for n in node.traverse(h) do
+                         local name = node.type(n.id)
+                         c[name] = (c[name] or 0) + 1
+                       end
+                       node.flush_list(h)
+                     end
+                     for k in pairs(c) do keys[#keys + 1] = k end
+                     table.sort(keys)
+                     local out = {}
+                     for _, k in ipairs(keys) do out[#out + 1] = k .. '=' .. c[k] end
+                     return table.concat(out, ',')
+                   end
+                   local k1, k2, g = node.new('kern'), node.new('kern'), node.new('glyph')
+                   local a = tally(node.usedlist(), false)
+                   local b = tally(node.direct.usedlist(), true)
+                   node.flush_node(k1)
+                   local c = tally(node.usedlist(), false)
+                   node.flush_node(k2)
+                   node.flush_node(g)
+                   return a .. ' | ' .. b .. ' | ' .. c"))))

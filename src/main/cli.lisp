@@ -94,7 +94,8 @@ that contains texlua it runs a Lua script, as with --luaonly."
            0)
           (:credits (format output "~A~%~%~A" (banner options) *credits*) 0)
           (:compile (compile-lua (rest arguments) "luatex"))
-          (:run (run-engine options output))))))
+          (:run (let ((*error-output* errors))
+                  (run-engine options output)))))))
 
 (defun toplevel ()
   (sb-ext:disable-debugger)

@@ -96,7 +96,7 @@ sharing a memory word in LuaTeX; lualinksplit.lua reads link states that way."
                    (let ((model (new-node +whatsit+ subtype)))
                      (prog1 (eq (type-of model) (type-of node)) (flush-node model)))))
          (raise "node library: a ~a whatsit cannot become one with subtype ~d"
-                (whatsit-name (node-subtype node)) subtype))
+                (or (whatsit-name (node-subtype node)) (node-subtype node)) subtype))
         (t (retype-node node +whatsit+ subtype))))
 
 (defun user-value-kind (node)

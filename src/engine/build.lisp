@@ -56,13 +56,14 @@
                 :find-font (fl:shaper-font font-table)
                 :hyphen-char #'font-hyphen-char
                 :languages languages)
-        text-dir-ptr (new-dir 0)
-        adjust-head (nd:new-node nd:+temp+)
-        pre-adjust-head (nd:new-node nd:+temp+))
+        adjust-head (nd:make-static-node nd:+temp+)
+        pre-adjust-head (nd:make-static-node nd:+temp+))
   (setf (pk:packer-hyphenate packer) #'new-hyphenation
         (pk:packer-ligkern packer) #'new-ligkern)
   (initialize-page-builder)
-  (initialize-shipper))
+  (initialize-shipper)
+  (nd:reset-node-usage)
+  (setf text-dir-ptr (new-dir 0)))
 
 ;;; Languages: the hyphenation module keeps its own copy of the \lccode table.
 
@@ -352,7 +353,7 @@ stops with a failed assertion."
 
 (defun finish-insert-group ()
   (end-graf +insert-group+)
-  (let ((q (glue-spec-node (glue-par +split-top-skip-code+)))
+  (let ((q (glue-node (glue-par +split-top-skip-code+)))
         (d (dimen-par +split-max-depth-code+))
         (f (int-par +floating-penalty-code+)))
     (tb:unsave eqtb)

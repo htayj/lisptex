@@ -11,6 +11,7 @@
 (defconstant +token-type-backed-up+ 3)
 (defconstant +token-type-inserted+ 4)
 (defconstant +token-type-macro+ 5)
+(defconstant +token-type-every-eof+ 15)
 
 (defconstant +buffer-padding+ 16)
 
@@ -45,6 +46,9 @@
   (max-depth 0 :type index)
   (max-params 0 :type index)
   (max-buffer 0 :type index)
+  (stack-size 10000 :type fixnum)
+  (param-size 20000 :type fixnum)
+  (buf-size 200000 :type fixnum)
   (cur-cmd 0 :type fixnum)
   (cur-chr 0 :type fixnum)
   (cur-cs 0 :type fixnum)
@@ -66,20 +70,18 @@
   (let ((level (current-level in)))
     (and level (level-state level))))
 
-(defconstant +stack-size+ 10000)
-
 (defun push-level (in)
   (declare (type input in))
-  (when (> (input-depth in) +stack-size+)
-    (tokenizer-error (input-env in) :input-stack-full +stack-size+))
   (let ((levels (input-levels in))
         (depth (input-depth in)))
+    (when (> depth (input-max-depth in))
+      (setf (input-max-depth in) depth)
+      (when (> depth (input-stack-size in))
+        (tokenizer-error (input-env in) :input-stack-full (input-stack-size in))))
     (when (= depth (length levels))
       (setf levels (replace (make-array (* 2 depth) :initial-element nil) levels)
             (input-levels in) levels))
     (setf (input-depth in) (1+ depth))
-    (when (> depth (input-max-depth in))
-      (setf (input-max-depth in) depth))
     (let ((level (or (svref levels depth)
                      (setf (svref levels depth) (%make-level)))))
       (declare (type level level))
@@ -161,6 +163,7 @@ With EAGER, as for \\input, the first line is read at once under the current \\e
   (let ((level (push-level in)))
     (setf (level-state level) +state-token-list+
           (level-tokens level) tokens
+          (level-start level) 0
           (level-loc level) start
           (level-tend level) end
           (level-token-type level) token-type
@@ -181,16 +184,21 @@ With EAGER, as for \\input, the first line is read at once under the current \\e
   "Begin a macro body whose out_param tokens select from PARAMETERS, a sequence of token lists.
 NAME, the control sequence being expanded, becomes the name of the level."
   (declare (type input in))
-  (let ((param-start (input-param-count in)))
-    (if (listp parameters)
-        (dolist (tokens parameters) (push-parameter in tokens))
-        (map nil (lambda (tokens) (push-parameter in tokens)) parameters))
-    (when (> (input-param-count in) (input-max-params in))
-      (setf (input-max-params in) (input-param-count in)))
-    (let ((level (push-token-list in tokens +token-type-macro+ :start start :end end)))
-      (setf (level-param-start level) param-start
-            (level-name level) name)
-      level)))
+  (let* ((param-start (input-param-count in))
+         (level (push-token-list in tokens +token-type-macro+ :start start :end end))
+         (count (length parameters)))
+    (setf (level-param-start level) param-start
+          (level-name level) name)
+    (when (plusp count)
+      (let ((new-count (+ param-start count)))
+        (when (> new-count (input-max-params in))
+          (setf (input-max-params in) new-count)
+          (when (> new-count (input-param-size in))
+            (tokenizer-error (input-env in) :param-stack-full (input-param-size in)))))
+      (if (listp parameters)
+          (dolist (tokens parameters) (push-parameter in tokens))
+          (map nil (lambda (tokens) (push-parameter in tokens)) parameters)))
+    level))
 
 (defun input-level (in index)
   "The input level at INDEX, counted from the outermost level 0."
@@ -233,10 +241,43 @@ NAME, the control sequence being expanded, becomes the name of the level."
     (setf (aref single 0) token
           (level-state level) +state-token-list+
           (level-tokens level) single
+          (level-start level) 0
           (level-loc level) 0
           (level-tend level) 1
           (level-token-type level) +token-type-backed-up+)
     token))
+
+(defun reinsert-token (in token more-p)
+  (declare (type input in) (type token token))
+  (cond ((not more-p)
+         (back-input in token))
+        (t
+         (let* ((level (current-level in))
+                (tokens (level-tokens level))
+                (loc (level-loc level))
+                (tend (level-tend level)))
+           (declare (type level level) (type token-list tokens) (type fixnum loc tend))
+           (cond ((plusp loc)
+                  (decf loc)
+                  (setf (aref tokens loc) token
+                        (level-loc level) loc
+                        (level-start level) loc))
+                 (t
+                  (let* ((count (- tend loc))
+                         (new-size (max 4 (* 2 count)))
+                         (new-start (- new-size count 1))
+                         (new-tokens (make-array new-size :element-type '(unsigned-byte 32))))
+                    (replace new-tokens tokens :start1 (1+ new-start) :start2 loc :end2 tend)
+                    (setf (aref new-tokens new-start) token
+                          (level-tokens level) new-tokens
+                          (level-start level) new-start
+                          (level-loc level) new-start
+                          (level-tend level) new-size))))
+           (when (< token +right-brace-limit+)
+             (if (< token +left-brace-limit+)
+                 (decf (input-align-state in))
+                 (incf (input-align-state in))))
+           token))))
 
 (defun take-raw-token (in)
   "Next token of the current token-list level with no interpretation, or NIL."
@@ -467,7 +508,8 @@ NAME, the control sequence being expanded, becomes the name of the level."
                      (level-eof-seen level) t)
                (unless (eq kind :scantextokens)
                  (let ((tokens (every-eof env)))
-                   (push-token-list in tokens +token-type-inserted+)))
+                   (push-token-list in tokens +token-type-every-eof+)
+                   (every-eof-started env tokens)))
                (return-from next-line :restart))
               (t (setf (input-force-eof in) t)))))
     (when (input-force-eof in)

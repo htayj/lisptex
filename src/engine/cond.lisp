@@ -101,7 +101,8 @@ largest use so far makes that four more than its position."
   (declare (type simple-string name))
   (loop with position of-type fixnum = (1+ (tk::input-first in))
         for char across name
-        do (when (> position (tk::input-max-buffer in))
+        do (check-buffer-overflow (+ position 4))
+           (when (> position (tk::input-max-buffer in))
              (setf (tk::input-max-buffer in) (+ position 3)))
            (incf position (tk::utf8-size (char-code char)))))
 

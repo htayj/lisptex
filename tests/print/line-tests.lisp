@@ -199,3 +199,11 @@ an escaped control character column + 2 < WIDTH, and a line ends when WIDTH colu
     (is equal (list "" +warning-issued+ +term-and-log+) (run 0))
     (is equal (list (format nil "trace~%") +spotless+ +term-and-log+) (run 1))
     (is equal (list (format nil "trace~%") +spotless+ +term-only+) (run 0 :selector +term-only+))))
+
+(define-test configure-printer-limits-updates-widths-and-trick-buffer
+  (let ((p (printer-for (make-instance 'test-host))))
+    (configure-printer-limits p :max-print-line #x7FFFFFFF :error-line 120 :half-error-line 55)
+    (is = #x7FFFFFFF (printer-max-print-line p))
+    (is = 120 (printer-error-line p))
+    (is = 55 (printer-half-error-line p))
+    (is = 120 (length (lisptex.print::printer-trick-buffer p)))))

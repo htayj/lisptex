@@ -89,13 +89,15 @@ LISPTEX.NODES, which serve one library at a time."
     (setf *copy-datum* (lambda (kind value) (copy-datum library kind value))
           *release-datum* (lambda (kind value) (release-datum library kind value))
           *node-copied* (lambda (copy original) (note-copy library copy original))
-          *node-flushed* (lambda (node) (note-flush library node)))
+          *node-flushed* (lambda (node) (note-flush library node))
+          *node-number* (lambda (node) (node-number library node)))
     library))
 
 (defun close-node-library (library)
   "Undo what OPEN-NODE-LIBRARY did outside the Lua state, which is to be closed next."
   (setf (library-state library) nil
-        *copy-datum* nil *release-datum* nil *node-copied* nil *node-flushed* nil))
+        *copy-datum* nil *release-datum* nil *node-copied* nil *node-flushed* nil
+        *node-number* nil))
 
 (defun library-function-names (table)
   "The sorted names in the table :NODE or :DIRECT. The former includes \"direct\"."

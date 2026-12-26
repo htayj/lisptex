@@ -135,7 +135,7 @@
   (cost 0)
   (depth 0)
   (height 0)
-  (split-top nil (or null glue-spec))
+  (split-top nil (or null spacing))
   (list nil (or null node)))
 
 (define-node mark (attributed)

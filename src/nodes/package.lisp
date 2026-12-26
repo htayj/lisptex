@@ -18,8 +18,8 @@
    #:build-attribute-list #:assign-attributes #:release-attributes #:copy-attributes
    #:set-attribute #:unset-attribute #:has-attribute #:set-list-attribute #:attribute-pairs
 
-   #:new-node #:retype-node #:copy-node #:copy-node-list #:flush-node #:flush-node-list
-   #:*copy-datum* #:*release-datum* #:*node-copied* #:*node-flushed*
+   #:new-node #:make-static-node #:retype-node #:copy-node #:copy-node-list #:flush-node #:flush-node-list
+   #:*copy-datum* #:*release-datum* #:*node-copied* #:*node-flushed* #:*node-number*
    #:node-usage #:node-usage-string #:reset-node-usage
    #:raw-glyph #:new-glyph #:new-character #:new-rule #:new-null-box #:new-disc #:new-math
    #:new-spec #:new-glue #:new-parameter-glue #:new-kern #:new-penalty #:make-local-par

@@ -87,8 +87,42 @@
          (in (make-input env)))
     (dotimes (i 10001) (push-token-list in (letters "u") +token-type-inserted+))
     (is equal '() (standalone-errors env))
+    (is = 10000 (input-max-depth in))
     (push-token-list in (letters "u") +token-type-inserted+)
-    (is equal '((:input-stack-full 10000)) (standalone-errors env))))
+    (is equal '((:input-stack-full 10000)) (standalone-errors env))
+    (is = 10001 (input-max-depth in))))
+
+(define-test reinsert-token-shares-backed-up-level
+  :parent tokens
+  (let* ((env (plain-env))
+         (in (make-input env))
+         (tok-a (make-token 11 (char-code #\a)))
+         (tok-b (make-token 11 (char-code #\b)))
+         (tok-c (make-token 11 (char-code #\c)))
+         (tok-l (make-token 1 (char-code #\{)))
+         (tok-r (make-token 2 (char-code #\}))))
+    (setf (input-align-state in) 1000000)
+    (reinsert-token in tok-c nil)
+    (reinsert-token in tok-r t)
+    (reinsert-token in tok-b t)
+    (reinsert-token in tok-l t)
+    (reinsert-token in tok-a t)
+    (is = 1 (input-depth in))
+    (is = 1000000 (input-align-state in))
+    (is = (level-start (current-level in)) (level-loc (current-level in)))
+    (is equal (list tok-a tok-l tok-b tok-r tok-c) (collect-tokens in))
+    (is = 1000000 (input-align-state in))))
+
+(define-test param-stack-overflows-at-configured-size
+  :parent tokens
+  (let* ((env (plain-env))
+         (in (make-input env)))
+    (setf (input-param-size in) 2)
+    (push-macro in (letters "x") (list (letters "a") (letters "b")))
+    (is equal '() (standalone-errors env))
+    (push-macro in (letters "y") (list (letters "c")))
+    (is equal '((:param-stack-full 2)) (standalone-errors env))
+    (is = 3 (input-max-params in))))
 
 (define-test back-input-keeps-v-template-level
   :parent tokens
