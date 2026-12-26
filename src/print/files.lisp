@@ -257,7 +257,10 @@ that fails."
     (finalize-write-files p)
     (when (and (printer-log p) (not silent-p))
       (print-statistics host p (printer-log p)))
-    (finish-output-file host p (= (printer-history p) +fatal-error-stop+))
+    (multiple-value-bind (override-silent override-p)
+        (finish-output-file host p (= (printer-history p) +fatal-error-stop+))
+      (when override-p
+        (setf silent-p override-silent)))
     (when (printer-log p)
       (write-byte 10 (printer-log p))
       (decf (printer-selector p) 2)

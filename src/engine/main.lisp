@@ -21,7 +21,8 @@
   (utc nil)
   (lua-only nil)
   (format nil)
-  (after-format nil))
+  (after-format nil)
+  (synctex nil :type (or null integer)))
 
 (defun off-save ()
   (cond
@@ -564,6 +565,7 @@ inside, as LuaTeX leaves them."
                                   (:nonstopmode +nonstop-mode+)
                                   (:scrollmode +scroll-mode+))))
     (initialize-builder)
+    (initialize-synctex)
     (setf (eq-word (+ +backend-int-base+ 5)) 1)
     (set-date-and-time)
     (setf random-seed (mod (get-universal-time) 1000000)
@@ -719,6 +721,9 @@ inside, as LuaTeX leaves them."
 (defun run-job (job)
   "Run one TeX job and return its exit code."
   (let* ((nd:*attribute-source* #'attribute-source)
+         (nd:*synctex-new-node* nil)
+         (nd:*synctex-new-glyph* nil)
+         (nd:*synctex-copy-node* nil)
          (*e* (initialize-engine job))
          (ar:*arith-error* nil))
     (nd:invalidate-attribute-cache)
@@ -742,6 +747,7 @@ inside, as LuaTeX leaves them."
                         (overflow "expansion depth" expand-depth))))
                  (start-terminal-line (open-format))
                  (when (job-after-format job) (funcall (job-after-format job)))
+                 (synctex-init-command)
                  (setf history +spotless+)
                  (when (equiv +every-job-loc+)
                    (begin-token-list (equiv +every-job-loc+) +token-every-job-text+))

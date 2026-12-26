@@ -8,7 +8,7 @@
                     (#:lb #:lisptex.linebreak) (#:fn #:lisptex.fonts) (#:hy #:lisptex.hyph)
                     (#:nl #:lisptex.nodelib) (#:fl #:lisptex.fontlib)
                     (#:mt #:lisptex.math)
-                    (#:pg #:lisptex.page) (#:so #:lisptex.shipout)
+                    (#:pg #:lisptex.page) (#:so #:lisptex.shipout) (#:sy #:lisptex.synctex)
                     (#:pb #:lisptex.pdfbackend) (#:pp #:lisptex.pdfpage)
                     (#:im #:lisptex.pdfimage))
   (:import-from #:lisptex.print
@@ -25,5 +25,6 @@
            #:job-stdin #:job-directory
            #:job-shell-escape #:job-safer #:job-lua-init #:job-arguments #:job-script-index
            #:job-progname #:job-lua-only #:job-format #:job-after-format #:job-file-line-error
+           #:job-synctex
            #:*lua-library-installers* #:register-lua-library #:lua-primitive
            #:run-lua-library-chunk #:run-lua-script))

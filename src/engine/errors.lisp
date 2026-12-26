@@ -109,8 +109,9 @@ is the first line of the terminal, which LuaTeX still has as its current input."
 
 (defmethod pr:open-output ((host environment) name stream-number)
   (declare (ignore stream-number))
-  (let ((stream (open-output-stream name)))
-    (when stream (record-output name))
+  (let* ((clean (remove #\" name))
+         (stream (open-output-stream clean)))
+    (when stream (record-output clean))
     stream))
 
 (defmethod pr:delete-tokens ((host environment) count)
@@ -137,8 +138,8 @@ is the first line of the terminal, which LuaTeX still has as its current input."
         do (tk:end-file-reading in)))
 
 (defmethod pr:finish-output-file ((host environment) (p pr:printer) fatal-p)
-  (declare (ignore p))
-  (finish-shipping fatal-p))
+  (finish-shipping fatal-p)
+  (finish-synctex (not (null (pr:printer-log p)))))
 
 (defmethod pr:print-statistics ((host environment) (p pr:printer) log)
   "The line that counts LuaTeX's strings has no counterpart here, and the words of memory and the

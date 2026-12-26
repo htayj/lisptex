@@ -137,8 +137,6 @@
 ;;; fields of an insertion.
 
 (defstruct (extra (:copier copy-extra))
-  (tag 0 :type halfword)
-  (line 0 :type halfword)
   (shrink 0 :type halfword)
   (stretch-order 0 :type halfword))
 
@@ -152,8 +150,6 @@
          (setf (,accessor (or (gethash node table) (setf (gethash node table) (make-extra))))
                value)))))
 
-(define-extra synctex-tag extra-tag)
-(define-extra synctex-line extra-line)
 (define-extra ins-shrink extra-shrink)
 (define-extra ins-stretch-order extra-stretch-order)
 

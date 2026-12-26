@@ -13,6 +13,10 @@ again; returns the value for the copy. NIL shares the value.")
 (defvar *node-flushed* nil
   "Called with every flushed node that can have attributes (properties).")
 
+(defvar *synctex-new-node* nil)
+(defvar *synctex-new-glyph* nil)
+(defvar *synctex-copy-node* nil)
+
 (defun datum-kind (literal-kind)
   (case literal-kind (0 :tokens) (1 :lua)))
 
@@ -96,6 +100,8 @@ again; returns the value for the copy. NIL shares the value.")
     (node-error "invalid whatsit type id: ~a" subtype))
   (let ((node (make-bare-node id (ldb (byte 16 0) subtype))))
     (count-node id (node-subtype node) 1)
+    (when *synctex-new-node*
+      (funcall (the function *synctex-new-node*) node id (node-subtype node)))
     (when (type-has-attributes-p id)
       (build-attribute-list node))
     node))
@@ -227,6 +233,8 @@ of an insertion stay shared, as in LuaTeX."
     (return-from copy-node (new-node +temp+)))
   (let ((copy (copy-structure node)))
     (count-node (node-id copy) (node-subtype copy) 1)
+    (when *synctex-copy-node*
+      (funcall (the function *synctex-copy-node*) copy))
     (when (has-attributes-p copy)
       (retain-attributes (attributed-attr copy))
       (setf (node-prev copy) nil)
@@ -339,7 +347,10 @@ of an insertion stay shared, as in LuaTeX."
 (defun raw-glyph ()
   "A glyph without attributes, and without the language defaults of NEW-NODE."
   (count-node +glyph+ 0 1)
-  (%make-glyph :id +glyph+ :language-data 0))
+  (let ((glyph (%make-glyph :id +glyph+ :language-data 0)))
+    (when *synctex-new-glyph*
+      (funcall (the function *synctex-new-glyph*) glyph))
+    glyph))
 
 (defun new-glyph (font char)
   "A processed glyph. The caller checks that the character exists."
