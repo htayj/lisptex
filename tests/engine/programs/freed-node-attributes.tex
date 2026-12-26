@@ -1,0 +1,21 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\$=3 \catcode`\_=8
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\font\tenrm=cmr10 \textfont1=\tenrm \scriptfont1=\tenrm \scriptscriptfont1=\tenrm
+\attribute1=5
+\directlua{
+  saved = nil
+  callback.register("mlist_to_hlist", function(head, style, penalties)
+    if not saved and head and head.nucleus and head.nucleus.id == node.id("math_char") then
+      saved = head.nucleus
+    end
+    return node.mlist_to_hlist(head, style, penalties)
+  end)
+}
+{\setbox0\hbox{$a$}}
+\setbox2\hbox{$b$}
+\directlua{
+  node.set_attribute(saved, 2, 7)
+  local prev = node.unset_attribute(saved, 3)
+  texio.write_nl("DONE " .. tostring(prev))
+}
+\end

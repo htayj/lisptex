@@ -33,23 +33,14 @@
         (push-nil state))
     1))
 
-(defun check-live (library node)
-  (when (node-freed node)
-    (fatal-error library "nodes" "attempt to double-free ~a~@[ (~a)~] node ~d, ignored"
-                 (if (whatsit-p node)
-                     (whatsit-name (node-subtype node))
-                     (node-type-name (node-id node)))
-                 (and (glyph-p node) (code-char (logand #xFF (glyph-char node))))
-                 (node-number library node))))
-
 (defun free-node (library node)
+  (declare (ignore library))
   (when node
-    (check-live library node)
     (flush-node node)))
 
 (defun free-node-list (library head)
+  (declare (ignore library))
   (when head
-    (check-live library head)
     (flush-node-list head)))
 
 (defnode "free"
@@ -543,7 +534,7 @@ nodes of the list from HEAD on."
 
 (defun install-standalone-list (library)
   "A current list for a library without an engine."
-  (let* ((head (new-node +temp+)) (tail head))
+  (let* ((head (make-static-node +temp+)) (tail head))
     (setf (library-hook library :append-node)
           (lambda (node) (couple-nodes tail node) (setf tail node))
           (library-hook library :pop-tail)

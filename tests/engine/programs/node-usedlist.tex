@@ -1,0 +1,74 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\font\tenrm=cmr10 \tenrm
+\directlua{
+  function count_used(direct_mode)
+    local counts = {}
+    if direct_mode then
+      local d = node.direct
+      local h = d.usedlist()
+      for n in d.traverse(h) do
+        local name = node.type(d.getid(n))
+        counts[name] = (counts[name] or 0) + 1
+      end
+      d.flush_list(h)
+    else
+      local h = node.usedlist()
+      for n in node.traverse(h) do
+        local name = node.type(n.id)
+        counts[name] = (counts[name] or 0) + 1
+      end
+      node.flush_list(h)
+    end
+    return counts
+  end
+  function format_delta(label, base, cur)
+    local keys, seen = {}, {}
+    for k in pairs(base) do seen[k] = true end
+    for k in pairs(cur) do seen[k] = true end
+    for k in pairs(seen) do keys[rawlen(keys) + 1] = k end
+    table.sort(keys)
+    local parts = {}
+    for _, k in ipairs(keys) do
+      local diff = (cur[k] or 0) - (base[k] or 0)
+      if diff ~= 0 then
+        parts[rawlen(parts) + 1] = k .. "=" .. diff
+      end
+    end
+    texio.write_nl(label .. ": " .. table.concat(parts, ", "))
+  end
+  base_n = count_used(false)
+  base_d = count_used(true)
+  local k1 = node.new("kern")
+  local k2 = node.new("kern")
+  local p1 = node.new("penalty")
+  local g1 = node.new("glyph")
+  local b1 = node.new("hlist")
+  b1.head = g1
+  format_delta("N1", base_n, count_used(false))
+  format_delta("D1", base_d, count_used(true))
+  local b2 = node.copy(b1)
+  local g2 = b2.head
+  format_delta("N2", base_n, count_used(false))
+  format_delta("D2", base_d, count_used(true))
+  node.flush_node(k1)
+  node.flush_node(b2)
+  format_delta("N3", base_n, count_used(false))
+  format_delta("D3", base_d, count_used(true))
+  node.flush_node(k2)
+  node.flush_node(p1)
+  node.flush_node(b1)
+  format_delta("N4", base_n, count_used(false))
+  format_delta("D4", base_d, count_used(true))
+}
+\setbox0\hbox{ab}
+\directlua{
+  local b = tex.box[0]
+  for _ in node.traverse(b.head) do end
+  format_delta("N5", base_n, count_used(false))
+  format_delta("D5", base_d, count_used(true))
+  tex.box[0] = nil
+  format_delta("N6", base_n, count_used(false))
+  format_delta("D6", base_d, count_used(true))
+}
+\end

@@ -80,6 +80,14 @@ again; returns the value for the copy. NIL shares the value.")
       ("attribute_list" (make %make-attribute-list))
       (t (make %make-plain)))))
 
+(defun make-static-node (id &optional (subtype 0))
+  "A preallocated sentinel node not counted in *USAGE*."
+  (unless (known-type-p id)
+    (node-error "invalid node type id: ~a" id))
+  (when (and (= id +whatsit+) (not (known-whatsit-p subtype)))
+    (node-error "invalid whatsit type id: ~a" subtype))
+  (make-bare-node id (ldb (byte 16 0) subtype)))
+
 (defun new-node (id &optional (subtype 0))
   "A node of type ID with LuaTeX's initial values and the current attributes."
   (unless (known-type-p id)
@@ -126,13 +134,14 @@ again; returns the value for the copy. NIL shares the value.")
 
 (defun free-node-message (action node)
   (if (glyph-p node)
-      (format nil "attempt to ~a glyph (~c) ~a, ignored" action
-              (code-char (ldb (byte 8 0) (glyph-char node))) node)
-      (format nil "attempt to ~a ~a ~a, ignored" action
+      (format nil "attempt to ~a glyph (~c) node ~d, ignored" action
+              (code-char (ldb (byte 8 0) (glyph-char node)))
+              (node-number-for-message node))
+      (format nil "attempt to ~a ~a node ~d, ignored" action
               (if (= (node-id node) +whatsit+)
-                  (whatsit-name (node-subtype node))
+                  (or (whatsit-name (node-subtype node)) "(null)")
                   (node-type-name (node-id node)))
-              node)))
+              (node-number-for-message node))))
 
 (defmacro copy-fields (copier node &rest accessors)
   `(progn ,@(loop for accessor in accessors
