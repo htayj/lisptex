@@ -5,12 +5,12 @@
     (if value (parse-integer value) 0)))
 
 (defparameter *oracle-driver*
-  "\\catcode`\\{=1 \\catcode`\\}=2
-\\directlua{tex.enableprimitives(\"\", tex.extraprimitives()) dofile(\"setup.lua\")}
-\\def\\ENDMARK{}\\everyeof{\\ENDMARK}
-\\def\\go{\\directlua{dump()}}
-\\endlinechar=\\directlua{tex.sprint(EOL)} \\expandafter\\go\\input case.tex 
-")
+  (format nil "~{~A~%~}"
+          '("\\catcode`\\{=1 \\catcode`\\}=2"
+            "\\directlua{tex.enableprimitives(\"\", tex.extraprimitives()) dofile(\"setup.lua\")}"
+            "\\def\\ENDMARK{}\\everyeof{\\ENDMARK}"
+            "\\def\\go{\\directlua{dump()}}"
+            "\\endlinechar=\\directlua{tex.sprint(EOL)} \\expandafter\\go\\input case.tex ")))
 
 (defparameter *oracle-dump*
   "function dump()

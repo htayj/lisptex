@@ -41,8 +41,9 @@
                          finally (expect close))))
              (literal ()
                (let* ((start position)
-                      (end (or (position-if (lambda (c) (find c ",]} 
-")) text :start position)
+                      (end (or (position-if (lambda (c)
+                                              (member c '(#\, #\] #\} #\Space #\Newline)))
+                                            text :start position)
                                (length text)))
                       (word (subseq text start end)))
                  (setf position end)
