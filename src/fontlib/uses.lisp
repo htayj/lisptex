@@ -132,6 +132,7 @@ characters the font lacks."
        :squeeze (fonts:texfont-squeeze font) :line-width (fonts:texfont-line-width font)
        :render-mode (fonts:texfont-mode font)
        :writing-mode (if (= 2 (fonts:texfont-writing-mode font)) :vertical :horizontal)
+       :identity (if (= 2 (fonts:texfont-identity font)) :vertical :horizontal)
        :registry (file-text (fonts:texfont-cid-registry font))
        :ordering (file-text (fonts:texfont-cid-ordering font))
        :supplement (fonts:texfont-cid-supplement font) :sub-font (fonts:texfont-sub-font font)

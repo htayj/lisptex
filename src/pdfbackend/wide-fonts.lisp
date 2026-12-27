@@ -165,7 +165,7 @@ tounicode strings."
       (with-object (document (font-use-object use))
         (with-dictionary (document)
           (add-entries document "Type" :name "Font" "Subtype" :name "Type0"
-                                "Encoding" :name (if (eq (font-details-writing-mode details)
+                                "Encoding" :name (if (eq (font-details-identity details)
                                                          :vertical)
                                                      "Identity-V"
                                                      "Identity-H")

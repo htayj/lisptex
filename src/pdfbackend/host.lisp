@@ -175,6 +175,7 @@ scaled points, the glyph index, or the ToUnicode string in hexadecimal digits or
   (line-width 0 :type fixnum)
   (render-mode 0 :type (integer 0 3))
   (writing-mode :horizontal :type (member :horizontal :vertical))
+  (identity :horizontal :type (member :horizontal :vertical))
   (registry nil :type (or null string))
   (ordering nil :type (or null string))
   (supplement 0 :type fixnum)
