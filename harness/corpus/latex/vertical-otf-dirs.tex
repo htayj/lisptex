@@ -1,0 +1,57 @@
+\directlua{tex.enableprimitives("", {"pagedir","bodydir","pardir","textdir","mathdir","boxdir"})}
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\setmainfont{Latin Modern Roman}
+\newfontfamily\jpvert[RawFeature={+vert;+vrt2}]{HaranoAjiMincho-Regular.otf}
+\newfontfamily\jpvertgt[RawFeature={+vert;+vrt2}]{HaranoAjiGothic-Regular.otf}
+\newfontfamily\zhvert[RawFeature={+vert;+vrt2}]{FandolSong-Regular.otf}
+\newfontfamily\zhverthei[RawFeature={+vert}]{FandolHei-Regular.otf}
+\setlength{\textwidth}{140mm}
+\setlength{\textheight}{170mm}
+\begin{document}
+\section*{Engine Directions with HaranoAji and Fandol OpenType Vertical Forms}
+This document exercises \texttt{fontspec} OpenType \texttt{+vert}/\texttt{+vrt2} with
+HaranoAji and Fandol across raw engine directions (\texttt{TLT}, \texttt{TRT}, \texttt{RTT}, \texttt{LTL})
+in both PDF and DVI output.
+
+\medskip
+\noindent
+\fbox{\vbox{\hsize=42mm\bodydir RTT\pardir RTT\textdir RTT
+{\jpvertgt 縦組の試験（RTT）}\par
+\jpvert 春の海ひねもすのたり。「括弧」『二重括弧』、（丸括弧）、——ダッシュ、……リーダー。\par
+\noindent\hbox dir TLT{TLT: 2026 ABC}\kern4pt
+\hbox dir TRT{TRT: 123}\kern4pt
+\hbox dir LTL{\jpvert 縦下上（LTL）}\par
+\noindent\leaders\hrule height 0.6pt\hskip 28mm\par
+\mathdir RTT $a^2 + b^2 = c^2$}}
+\quad
+\fbox{\vbox{\hsize=42mm\bodydir LTL\pardir LTL\textdir LTL
+{\zhverthei 竖排中文（LTL）}\par
+\zhvert 床前明月光，疑是地上霜。「引号」、《书名号》、（括号）、——破折号。\par
+\noindent\hbox dir TLT{TLT 456}\kern4pt
+\hbox dir RTT{\zhvert 嵌套RTT}\par
+\noindent\vrule width 2pt height 10pt depth 2pt\kern3pt
+\cleaders\hbox{\zhvert ・}\hskip 24mm}}
+
+\medskip
+\halign{#\hfil&\quad#\hfil&\quad#\hfil\cr
+Direction & Japanese (+vert/+vrt2) & Chinese (+vert/+vrt2) \cr
+\noalign{\hrule}
+TLT & \hbox dir TLT{\jpvert 日本語「縦形」123} & \hbox dir TLT{\zhvert 中文「竖形」456} \cr
+TRT & \hbox dir TRT{\jpvert 日本語「縦形」123} & \hbox dir TRT{\zhvert 中文「竖形」456} \cr
+RTT & \hbox dir RTT{\jpvert 日本語「縦形」} & \hbox dir RTT{\zhvert 中文「竖形」} \cr
+LTL & \hbox dir LTL{\jpvert 日本語「縦形」} & \hbox dir LTL{\zhvert 中文「竖形」} \cr
+}
+
+\newpage
+\pagedir RTT\bodydir RTT\pardir RTT\textdir RTT\mathdir RTT
+{\jpvertgt 第二頁：ページ全体がRTT方向}\par
+\jpvert
+ページ方向と本文方向を直接 \hbox dir TLT{\texttt{RTT}} に設定し、\hbox dir TLT{HaranoAji} と
+\zhvert 汉字（FandolSong）\jpvert および数式 $\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$ を混植します。
+\par
+\setbox0=\hbox dir LTL{\zhvert 入れ子ボックス \hbox dir TRT{TRT} \hbox dir TLT{TLT}}%
+\boxdir0=RTT
+\copy0\kern8pt\box0
+\end{document}

@@ -1,0 +1,50 @@
+\directlua{tex.enableprimitives("", {"pagedir","bodydir","pardir","textdir","mathdir","boxdir","gleaders"})}
+\hsize=3.5in \vsize=4.5in
+\def\dirsection#1{%
+  \pagedir #1 \bodydir #1 \pardir #1 \textdir #1 \mathdir #1
+  \noindent{\bf Direction #1}\par\smallskip
+  \noindent Nested boxes in #1:
+  \hbox dir TLT{TLT \hbox dir TRT{TRT} \hbox dir LTL{LTL} \hbox dir RTT{RTT}}\kern4pt
+  \hbox dir TRT{TRT \raise2pt\hbox dir RTT{RTT} \lower2pt\hbox dir TLT{TLT}}\kern4pt
+  \hbox dir LTL{LTL \vbox dir RTT{\hbox{a}\hbox{b}}}\kern4pt
+  \hbox dir RTT{RTT \vtop dir LTL{\hbox{c}\hbox{d}}}.\par
+  \smallskip
+  \setbox0=\vbox dir #1{\hsize=1.2in
+    \hbox dir TLT{first line}%
+    \moveright 6pt\hbox dir TRT{shifted TRT}%
+    \moveleft 3pt\hbox dir LTL{shifted LTL}%
+    \hbox dir RTT{bottom RTT}}%
+  \boxdir0=#1
+  \noindent Copied and moved box: \copy0\quad\box0\par
+  \smallskip
+  \noindent Rules and leaders: \vrule width 6pt height 8pt depth 2pt\kern3pt
+  \leaders\hrule height 2pt\hskip 36pt\kern3pt
+  \cleaders\hbox{*}\hskip 36pt\kern3pt
+  \xleaders\hbox dir TRT{x}\hskip 36pt\kern3pt
+  \gleaders\hbox dir RTT{g}\hskip 28pt end.\par
+  \hrule height 0.8pt width 1.6in\vskip 4pt
+  \vbox to 42pt{\hsize=0.8in
+    \hbox{top}\leaders\vbox{\hbox{.}}\vfill
+    \hbox{mid}\cleaders\hrule height 0.8pt\vskip 8pt
+    \xleaders\vbox{\hbox{+}}\vfill\hbox{bot}}\par
+  \smallskip
+  \noindent Inline math $a^2 + b_1 = {x+1 \over y+2} + \sqrt{x+y} + \hat x$ with footnote\footnote{$^{1}$}{Note in #1.}.
+  $$a + b = \left({1\over 2} + \sum_{k=1}^n k\right) \eqno(1)$$
+  $$x + y = \vcenter{\hbox{center}} \leqno(2)$$
+  \halign{##\hfil&\quad##\hfil&\quad\hfil##\cr
+    Col A & Col B & Col C\cr
+    \noalign{\hrule}
+    10 & \span\omit spanned cell\hfil\cr
+    20 & 30 & 40\cr}
+  \smallskip
+  \hbox{\valign{##\vfil&\kern4pt##\vfil\cr
+    \hbox{v1}&\hbox{v2}\cr
+    \noalign{\vrule}
+    \hbox{v3}&\hbox{v4}\cr}}
+  \vfill\eject
+}
+\dirsection{TLT}
+\dirsection{TRT}
+\dirsection{LTL}
+\dirsection{RTT}
+\bye

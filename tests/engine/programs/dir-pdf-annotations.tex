@@ -1,0 +1,28 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\def\vfill{\vskip 0pt plus 1fill }
+\def\eject{\penalty-10000 }
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\font\f=cmr10 \f
+\baselineskip=14pt \hsize=100pt \vsize=120pt \pagewidth=220pt \pageheight=220pt
+\def\pdfpage#1{%
+  \pagedir #1 \bodydir #1 \pardir #1 \textdir #1
+  \setbox0=\hbox dir #1{Form #1}%
+  \saveboxresource 0
+  \noindent #1: \useboxresource\lastsavedboxresourceindex\kern4pt
+  \pdfextension dest name {dest-#1} xyz
+  \pdfextension startlink attr{/Border[0 0 1]} goto name {dest-#1}
+  link text that wraps across multiple lines in direction #1 here
+  \pdfextension endlink
+  \pdfextension save
+  \pdfextension setmatrix{0.9 0 0 0.9}
+  \hbox dir RTT{M}
+  \pdfextension restore
+  \pdfextension annot{/Subtype /Text /Contents (note #1)}
+  \par\vfill\eject
+}
+\pdfpage{TLT}
+\pdfpage{TRT}
+\pdfpage{LTL}
+\pdfpage{RTT}
+\end

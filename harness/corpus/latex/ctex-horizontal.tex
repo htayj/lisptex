@@ -1,0 +1,47 @@
+\documentclass{ctexart}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\ctexset{punct=kaiming}
+\newCJKfontfamily\zhkaiming{FandolSong-Regular.otf}
+\ctexset{punct=banjiao}
+\newCJKfontfamily\zhbanjiao{FandolSong-Regular.otf}
+\ctexset{punct=plain}
+\newCJKfontfamily\zhplain{FandolSong-Regular.otf}
+\ctexset{punct=quanjiao}
+\title{中文横排与标点风格综合测试}
+\author{测试作者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{默认全角标点与Fandol字体}
+这是默认配置（\texttt{fontset=fandol}，\texttt{punct=quanjiao}）的简体中文排版测试：「引号」、《书名号》、（括号）、顿号、逗号，句号。感叹号！问号？省略号……与破折号——。\footnote{默认全角标点下的中文脚注，含数字 2026 与 English。}
+
+字体族切换：{\songti 宋体（FandolSong）}、{\heiti 黑体（FandolHei）}、{\kaishu 楷书（FandolKai）}、{\fangsong 仿宋（FandolFang）}，以及\textbf{粗体汉字}和行内公式 $E = mc^2$。
+
+\section{四种标点压缩风格对比}
+\begin{itemize}
+\item 全角（\texttt{quanjiao}）：「引号」、《书名号》、（括号），逗号；分号。句号！感叹号？
+\item 开明（\texttt{kaiming}）：{\zhkaiming 「引号」、《书名号》、（括号），逗号；分号。句号！感叹号？}
+\item 半角（\texttt{banjiao}）：{\zhbanjiao 「引号」、《书名号》、（括号），逗号；分号。句号！感叹号？}
+\item 原始（\texttt{plain}）：{\zhplain 「引号」、《书名号》、（括号），逗号；分号。句号！感叹号？}
+\end{itemize}
+
+\begin{table}[tb]
+\centering
+\caption{标点风格与字体对照表}
+\begin{tabular}{lll}
+\toprule
+风格 & 字体 & 示例 \\
+\midrule
+全角 & FandolSong & 「测试」，句号。 \\
+开明 & FandolSong & {\zhkaiming 「测试」，句号。} \\
+半角 & FandolSong & {\zhbanjiao 「测试」，句号。} \\
+原始 & FandolSong & {\zhplain 「测试」，句号。} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{第二页：禁则与混排}
+春江潮水连海平，海上明月共潮生。滟滟随波千万里，何处春江无月明！江流宛转绕芳甸，月照花林皆似霰。空里流霜不觉飞，汀上白沙看不见。在长段落中混入 English words、数字 1234567890 与公式 $\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$，验证避头尾禁则与中西文间距。\footnote{第二页的中文脚注。}
+\end{document}

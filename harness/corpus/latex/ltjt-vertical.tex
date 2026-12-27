@@ -1,0 +1,64 @@
+\documentclass{ltjtarticle}
+\usepackage[haranoaji]{luatexja-preset}
+\usepackage{luatexja-ruby}
+\usepackage{luatexja-adjust}
+\usepackage{lltjext}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\ltjenableadjust[lineend=extended,priority=true,profile=true]
+\ltjsetparameter{prebreakpenalty={`、,10000},prebreakpenalty={`。,10000},prebreakpenalty={`」,10000},postbreakpenalty={`「,10000}}
+\title{縦組日本語の総合試験}
+\author{試験著者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{縦組・禁則・ルビ・縦中横}
+これは\ruby{縦|組}{たて|ぐみ}の\ruby{日本語}{にほんご}テストです。「括弧」や『二重括弧』、（丸括弧）、【隅付き括弧】、さらに——ダッシュや……三点リーダー、小さな仮名「ぁぃぅぇぉっゃゅょ」などの縦組み字形を確認します。\footnote{縦組文書における最初の脚注です。数字\rensuji{12}やABCも混在します。}
+
+西暦\rensuji{2026}年\rensuji{12}月\rensuji{26}日に、OpenTypeの\texttt{vert}・\texttt{vrt2}機能と禁則処理、約物の詰め、\rensuji{!?}のような縦中横、そして数式 $E = mc^2$ や $\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$ を検証します。\footnote{二つ目の脚注です。複数ページにわたる組版も確認します。}
+
+\begin{table}[tb]
+\centering
+\caption{縦組内の横組み表}
+\label{tab:yoko}
+\begin{tabular}<y>{lrr}
+\toprule
+項目 & 数値 & 備考 \\
+\midrule
+明朝 & 100 & HaranoAji \\
+ゴシック & 200 & 縦書き \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+表\ref{tab:yoko}および図\ref{fig:box}を参照してください。
+\begin{figure}[tb]
+\centering
+\fbox{\vbox{\yoko 横組みボックス：\ruby{漢字}{かんじ}と123}}
+\quad
+\fbox{\vbox{\dtou 下から上へのボックス：日本語とABC}}
+\caption{横組みおよび下から上への入れ子ボックス}
+\label{fig:box}
+\end{figure}
+
+\section{複数段落による改ページ確認}
+吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という人間中で一番獰悪な種族であったそうだ。
+
+この書生というのは時々我々を捕えて煮て食うという話である。しかしその当時は何という考もなかったから別段恐しいとも思わなかった。ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。
+
+\begin{minipage}<y>{6cm}
+縦組本文の中に配置した横組みの\texttt{minipage}です。Latin text 1234 と日本語が混在します。
+\end{minipage}
+\quad
+\begin{minipage}<d>{5cm}
+下から上（\texttt{dtou}）の\texttt{minipage}です。「括弧」とABC。
+\end{minipage}
+
+さらに段落を追加して二ページ目以降への改ページと柱・ノンブル、脚注の分割を確認します。\footnote{三つ目の脚注です。}
+\clearpage
+\section{二ページ目の縦書き表}
+\begin{tabular}<t>{ll}
+見出し一 & 縦組みの表セル内容（一） \\
+見出し二 & 縦組みの表セル内容（二） \\
+\end{tabular}
+\end{document}

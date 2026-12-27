@@ -1,0 +1,49 @@
+\documentclass[twocolumn]{ltjtarticle}
+\usepackage[haranoaji]{luatexja-preset}
+\usepackage{luatexja-ruby}
+\usepackage{luatexja-adjust}
+\usepackage{lltjext}
+\usepackage{booktabs}
+\ltjenableadjust[lineend=extended,priority=true]
+\title{縦組二段組の試験}
+\author{試験著者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{二段組の本文と脚注}
+縦組み二段組の最初の段落です。「括弧」・『二重括弧』・——ダッシュ・……リーダーと\ruby{日本|語}{にほん|ご}、\rensuji{2026}年\rensuji{12}月、欧文 LuaLaTeX と数字 12345 を混植します。\footnote{上段からの脚注です。}
+
+吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という人間中で一番獰悪な種族であったそうだ。
+
+\begin{table*}[tb]
+\centering
+\caption{二段抜きの横組み表}
+\begin{tabular}<y>{lrr}
+\toprule
+項目 & 値一 & 値二 \\
+\midrule
+明朝 & 120 & 240 \\
+ゴシック & 360 & 480 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{段の移動と複数頁}
+この書生というのは時々我々を捕えて煮て食うという話である。しかしその当時は何という考もなかったから別段恐しいとも思わなかった。ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。\footnote{下段からの脚注です。}
+
+掌の上で少し落ちついて書生の顔を見たのがいわゆる人間というものの見始であろう。この時妙なものだと思った感じが今でも残っている。第一毛をもって装飾されべきはずの顔がつるつるしてまるで薬缶だ。その後猫にもだいぶ逢ったがこんな片輪には一度も出会わした事がない。
+
+\begin{figure}[tb]
+\centering
+\fbox{\vbox{\yoko 段内横組ボックス\rensuji{42}}}
+\caption{段内図}
+\end{figure}
+
+さらに文章を続けて次頁への改ページと段組みバランスを確認します。祇園精舎の鐘の声、諸行無常の響きあり。沙羅双樹の花の色、盛者必衰の理をあらはす。おごれる人も久しからず、ただ春の夜の夢のごとし。たけき者も遂にはほろびぬ、ひとへに風の前の塵に同じ。
+
+\clearpage
+\section{二頁目の段組}
+二頁目の最初の段です。\ruby{縦|組}{たて|ぐみ}の\rensuji{!?}と\fbox{\vbox{\dtou 下上ボックス}}を配置します。
+\newpage
+二頁目の二段目です。最終段落で段組みの終了を確認します。
+\end{document}
