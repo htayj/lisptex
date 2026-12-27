@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric-comp,sorting=nty,backref=true]{biblatex}
+\usepackage{hyperref}
+\addbibresource{bib-biber-numeric.bib}
+\begin{document}
+\section{Numeric Citations}
+Compressed ranges appear in \cite{erdos59,knuth81,knuth84,lamport94}, while
+\textcite{luatex25} documents the engine. Individual citations
+\cite[ch.~14]{knuth84} and \cite[pp.~290--293]{erdos59} trigger back-references.
+\printbibliography[title={References}]
+\end{document}

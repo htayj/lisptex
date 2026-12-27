@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric,sorting=nyt]{biblatex}
+\addbibresource{bib-biber-numeric.bib}
+\addbibresource{bib-biber-authoryear.bib}
+\begin{document}
+\section{First Refsection (Citation Order)}
+\begin{refsection}
+\begin{refcontext}[sorting=none]
+In order of appearance: \cite{lamport94}, \cite{erdos59}, and \cite{knuth81}.
+\printbibliography[heading=subbibliography,title={Section 1 References}]
+\end{refcontext}
+\end{refsection}
+
+\section{Second Refsection (Reverse Year Order)}
+\begin{refsection}
+\begin{refcontext}[sorting=ydnt]
+Independent numbering: \cite{church36}, \cite{turing50}, \cite{shannon49}, and \cite{turing36a}.
+\printbibliography[heading=subbibliography,title={Section 2 References}]
+\end{refcontext}
+\end{refsection}
+
+\section{Global Refsection (Alphabetical)}
+Global citations: \cite{luatex25} and \cite{knuth84}.
+\printbibliography[heading=subbibliography,title={Global References}]
+\end{document}

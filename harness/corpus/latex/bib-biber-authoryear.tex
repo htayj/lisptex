@@ -1,0 +1,13 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear,sorting=ydnt]{biblatex}
+\addbibresource{bib-biber-authoryear.bib}
+\begin{document}
+\section{Author-Year Sorting and Disambiguation}
+Later work by \textcite{turing50} builds on \parencite{shannon49}.
+Earlier papers from the same year are disambiguated: \textcite{turing36a} and
+\textcite{turing36b}, alongside \autocite[p.~346]{church36}.
+Author only: \citeauthor{shannon49}; year only: \citeyear{shannon49}.
+Grouped: \parencite{church36,turing36b,turing36a,turing50}.
+\printbibliography[title={Works Cited (Newest First)}]
+\end{document}

@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage{makeidx}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\makeindex
+\addbibresource{bib-biber-numeric.bib}
+\begin{document}
+\section{Combined Bibliography and Index}
+Line breaking\index{line breaking} was studied by \textcite{knuth81},
+random graphs\index{random graphs} by \textcite{erdos59}, and the engine\index{LuaTeX}
+is documented in \cite{luatex25}.
+\printbibliography
+\printindex
+\end{document}

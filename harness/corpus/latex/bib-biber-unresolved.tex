@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{bib-biber-numeric.bib}
+\begin{document}
+\section{Unresolved Citation Keys}
+Known works \cite{erdos59,knuth84} appear alongside missing keys
+\cite{missing-alpha} and \parencite{knuth81,missing-beta}.
+\printbibliography
+\end{document}
