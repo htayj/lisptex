@@ -84,14 +84,31 @@ M0 -> M1 -> M2 -> M3 -+-> M4 -> M5 -> M6 -+-> M8 -> M9 -> M10
 
 ### M10 Ecosystem parity (open-ended)
 - Corpus-driven: full `l3build` suites for the kernel and required packages, TikZ and beamer documents, an arXiv sample.
-- Performance: type declarations, allocation, format load time; target within a small constant factor of `luatex`.
-- Gate: published pass rates per corpus; work ends when the rate is acceptable to you, since "complete" is asymptotic.
+- Published pass rates: `docs/reports/m10-lvt.md`, `m10-packages.md`, `m10-arxiv.md`.
+- M10 ends when the gates of M10a and M10b are both met.
+
+#### M10a Missing coverage (M)
+Before the performance work, so that it is checked against these features too.
+- **Variable fonts:** weight, width and named instances through `fontspec`, in node and HarfBuzz mode, with the embedded font in the PDF.
+- **Vertical text:** `luatexja` with vertical Japanese classes, vertical Chinese, ruby, mixed horizontal and vertical boxes.
+- **Bibliographies:** whole runs of engine, `biber` or `bibtex`, and engine again; `.bcf`, `.aux` and `.bbl` are compared as well as the PDF.
+- Generated tests for fonts and vertical boxes; missing fonts and packages are added to the pinned environment.
+- Gate: all new documents are clean, and every divergence found is fixed and pinned.
+
+#### M10b Performance (XL)
+Target: at least 5% less wall time and at least 5% less peak memory than LuaLaTeX, with unchanged output and features. Needs a quiet machine; starts only when the user says so.
+- **Benchmark:** the 16 documents of `docs/reports/x-perf.md`, the slowest corpus documents, about 10 arXiv papers that compile, and the documents of M10a. Both engines run in turn; wall time, CPU time, instructions and peak memory are recorded. The noise is measured first, by comparing a build with itself. Some documents are kept from the workers.
+- **Memory feasibility:** peak of an empty SBCL program, of lisptex at start-up, after the format load and after a document; why the program file is large and varies in size. If SBCL's minimum leaves no room for the target, the user decides before work goes on.
+- **Hill climb:** one worker profiles, makes one change, checks, measures, and keeps or reverts it; every attempt is logged. A second worker on a different model reviews each accepted batch.
+- **Rules:** every kept change passes lint, the nearest suites, the pinned programs and a sample of documents; every batch passes the full check before master. No divergence is accepted for speed or hidden in the comparison. No removed feature, lowered safety setting or raw memory write without the user's approval.
+- Gate: geometric mean of the ratios to LuaLaTeX at most 0.95 for wall time and, separately, for peak memory; no document above 1.10 on either; the hidden documents meet the same mean; the full check is clean.
+- Ten rounds in a row without a gain end the climb with a report.
 
 ### Bonus, after M10: MetaPost and METAFONT in Common Lisp
 
 Not needed for parity: `mplib` is LuaTeX's C library, linked, and METAFONT is not part of LuaTeX.
-The aim is Lisp libraries that can be used and taken apart outside TeX, probably in their own
-repositories.
+The aim is Lisp libraries that can be used and taken apart outside TeX, in private repositories of
+their own: `cl-metapost` and `cl-metafont`, created when their work starts, after the gate of M10b.
 
 - **B1 MetaPost (XL).** Number systems (scaled, double, decimal), the path solver, pens and
   envelopes, pictures, the language, PostScript and figure output, each usable alone. Oracle: the
