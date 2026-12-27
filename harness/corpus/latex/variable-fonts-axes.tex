@@ -1,0 +1,45 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{fontspec}
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+
+\def\robofile{RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf}
+
+\newfontfamily\roboDefN{\robofile}[Path=\vfdir,Renderer=Node]
+\newfontfamily\roboCondN{\robofile}[Path=\vfdir,Renderer=Node,Weight=300,Width=50,Slant=-4,
+  RawAxis={opsz=10,GRAD=-100},Colour=662200]
+\newfontfamily\roboWideN{\robofile}[Path=\vfdir,Renderer=Node,Weight=800,Width=140,Slant=-9,
+  RawAxis={opsz=96,GRAD=120,XOPQ=150,YOPQ=110,XTRA=560,YTUC=750,YTLC=550,YTAS=820,YTDE=-260,YTFI=770}]
+\newfontfamily\roboInstN{\robofile}[Path=\vfdir,Renderer=Node,Instance=SemiBold Italic,
+  RawFeature=+tnum;+smcp,Colour=00338899]
+\newfontfamily\roboOobN{\robofile}[Path=\vfdir,Renderer=Node,Weight=50,Width=250,Slant=-30,
+  RawAxis={opsz=300}]
+
+\newfontfamily\roboDefH{\robofile}[Path=\vfdir,Renderer=HarfBuzz]
+\newfontfamily\roboCondH{\robofile}[Path=\vfdir,Renderer=HarfBuzz,Weight=300,Width=50,Slant=-4,
+  RawAxis={opsz=10,GRAD=-100},Colour=662200]
+\newfontfamily\roboWideH{\robofile}[Path=\vfdir,Renderer=HarfBuzz,Weight=800,Width=140,Slant=-9,
+  RawAxis={opsz=96,GRAD=120,XOPQ=150,YOPQ=110,XTRA=560,YTUC=750,YTLC=550,YTAS=820,YTDE=-260,YTFI=770}]
+\newfontfamily\roboInstH{\robofile}[Path=\vfdir,Renderer=HarfBuzz,Instance=ExtraBlack Italic,
+  RawFeature=+tnum;+smcp]
+\newfontfamily\roboOobH{\robofile}[Path=\vfdir,Renderer=HarfBuzz,Weight=1500,Width=10,Slant=20,
+  RawAxis={opsz=2}]
+
+\newcommand\sample{AV AW AT AY FA LT PA Ta Te To Va Ve Vo Wa We Wo Ya Ye Yo
+  fi fl 0123456789 é à ö ñ ç Å Ő ğ e^^^^0301 a^^^^0308}
+
+\begin{document}
+\section*{Roboto Flex (13 variable axes)}
+Node default: {\roboDefN \sample}\par
+Node condensed slanted: {\roboCondN \sample}\par
+Node wide parametric: {\roboWideN \sample}\par
+Node SemiBold Italic instance: {\roboInstN \sample}\par
+Node clamped out-of-range: {\roboOobN \sample}\par
+
+\medskip
+HarfBuzz default: {\roboDefH \sample}\par
+HarfBuzz condensed slanted: {\roboCondH \sample}\par
+HarfBuzz wide parametric: {\roboWideH \sample}\par
+HarfBuzz ExtraBlack Italic: {\roboInstH \textcolor{teal}{\sample}}\par
+HarfBuzz clamped out-of-range: {\roboOobH \sample}\par
+\end{document}

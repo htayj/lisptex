@@ -139,3 +139,8 @@
 ("latex/tikz-cd.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :packages :tikz :math :dvi))
 ("latex/forest.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :packages :tikz :dvi))
 ("latex/cjk-fandol.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :packages :languages :opentype :dvi))
+("plain/variable-fonts.tex" :format "luahbtex" :output :pdf :passes 1 :grade 4 :tags (:plain :opentype :variable-fonts))
+("latex/variable-fonts-ttf.tex" :passes 2 :grade 4 :tags (:latex :opentype :variable-fonts))
+("latex/variable-fonts-axes.tex" :passes 2 :grade 4 :tags (:latex :opentype :variable-fonts))
+("latex/variable-fonts-cff2.tex" :passes 2 :grade 4 :tags (:latex :opentype :variable-fonts))
+("latex/variable-fonts-cjk.tex" :passes 2 :grade 4 :tags (:latex :opentype :languages :variable-fonts))
