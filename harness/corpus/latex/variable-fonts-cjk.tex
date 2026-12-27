@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{fontspec}
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+
+\newfontfamily\hanDef{SourceHanSans-VF}[Path=\vfdir,Extension=.otf.ttc,Renderer=HarfBuzz]
+\newfontfamily\hanLight{SourceHanSans-VF}[Path=\vfdir,Extension=.otf.ttc,Renderer=HarfBuzz,
+  Instance=Light,Colour=224488]
+\newfontfamily\hanReg{SourceHanSans-VF}[Path=\vfdir,Extension=.otf.ttc,Renderer=HarfBuzz,
+  Instance=Regular]
+\newfontfamily\hanMed{SourceHanSans-VF}[Path=\vfdir,Extension=.otf.ttc,Renderer=HarfBuzz,
+  Weight=550,Colour=882200]
+\newfontfamily\hanHeavy{SourceHanSans-VF}[Path=\vfdir,Extension=.otf.ttc,Renderer=HarfBuzz,
+  Instance=Heavy]
+\newfontfamily\hanOob{SourceHanSans-VF}[Path=\vfdir,Extension=.otf.ttc,Renderer=HarfBuzz,
+  Weight=1200]
+
+\begin{document}
+\section*{Source Han Sans VF (CFF2 collection, HarfBuzz)}
+{\hanDef Default (250): 漢字 日本語 ひらがな カタカナ AVA 0123456789}\par
+{\hanLight Light instance: 漢字と仮名と英数字 AVA To 2026}\par
+{\hanReg Regular instance: {\fontsize{14}{18}\selectfont 大きな見出し} 通常の本文。}\par
+{\hanMed Weight 550 colour: \textcolor{red}{赤文字} 変数フォントの埋め込み試験。}\par
+{\hanHeavy Heavy instance: 強調された太字の見出し AVA To 0123}\par
+{\hanOob Clamped 1200: 範囲外の軸指定 AVA 900}\par
+\end{document}

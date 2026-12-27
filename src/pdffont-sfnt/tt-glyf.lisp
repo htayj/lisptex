@@ -89,13 +89,16 @@
     (tt-add-glyph g 0 0)
     g))
 
-(defun tt-build-tables (sfont g)
+(defun tt-build-tables (sfont g &key (tex-font 0) (stream-provider 0) glyph-stream-provider)
   "Rebuild TrueType glyf/loca/hmtx/maxp/hhea/head tables identically to LuaTeX tt_glyf.c:tt_build_tables.
 Returns (values sfont stem-v-or-nil)."
   (declare (type sfnt-font sfont) (type tt-glyphs g))
   (unless (member (sfnt-font-type sfont) '(:truetype :ttc))
     (error 'sfnt-parse-error :message "Invalid SFNT type for TrueType subsetting"))
-  (let* ((head (tt-read-head sfont))
+  (let* ((provider-active-p (and (> tex-font 0)
+                                 (or (= stream-provider 2) (= stream-provider 3))
+                                 glyph-stream-provider))
+         (head (tt-read-head sfont))
          (hhea (tt-read-hhea sfont))
          (maxp (tt-read-maxp sfont))
          (num-orig (tt-maxp-num-glyphs maxp))
@@ -127,16 +130,24 @@ Returns (values sfont stem-v-or-nil)."
                  (error 'sfnt-parse-error
                         :message (format nil "Invalid glyph index (gid ~D)" gid)))
                (let* ((loc (aref location gid))
-                      (len (- (aref location (1+ gid)) loc))
-                      (hm (aref hmtx gid)))
-                 (setf (tt-glyph-desc-advw desc) (tt-long-metric-advance hm)
-                       (tt-glyph-desc-lsb desc) (tt-long-metric-side-bearing hm))
-                 (if vmtx
-                     (let ((vm (aref vmtx gid)))
-                       (setf (tt-glyph-desc-advh desc) (tt-long-metric-advance vm)
-                             (tt-glyph-desc-tsb desc) (tt-long-metric-side-bearing vm)))
-                     (setf (tt-glyph-desc-advh desc) (tt-glyphs-default-advh g)
-                           (tt-glyph-desc-tsb desc) (tt-glyphs-default-tsb g)))
+                      (len (- (aref location (1+ gid)) loc)))
+                 (if (and provider-active-p (= stream-provider 3))
+                     (multiple-value-bind (advw lsb advh tsb)
+                         (funcall glyph-stream-provider
+                                  tex-font (tt-glyph-desc-gid desc) stream-provider gid)
+                       (setf (tt-glyph-desc-advw desc) (logand (or advw 0) #xFFFF)
+                             (tt-glyph-desc-lsb desc) (u16->s16 (logand (or lsb 0) #xFFFF))
+                             (tt-glyph-desc-advh desc) (logand (or advh 0) #xFFFF)
+                             (tt-glyph-desc-tsb desc) (u16->s16 (logand (or tsb 0) #xFFFF))))
+                     (let ((hm (aref hmtx gid)))
+                       (setf (tt-glyph-desc-advw desc) (tt-long-metric-advance hm)
+                             (tt-glyph-desc-lsb desc) (tt-long-metric-side-bearing hm))
+                       (if vmtx
+                           (let ((vm (aref vmtx gid)))
+                             (setf (tt-glyph-desc-advh desc) (tt-long-metric-advance vm)
+                                   (tt-glyph-desc-tsb desc) (tt-long-metric-side-bearing vm)))
+                           (setf (tt-glyph-desc-advh desc) (tt-glyphs-default-advh g)
+                                 (tt-glyph-desc-tsb desc) (tt-glyphs-default-tsb g)))))
                  (setf (tt-glyph-desc-length desc) len
                        (tt-glyph-desc-data desc) nil)
                  (if (<= (tt-glyph-desc-advw desc) emsize)
@@ -217,7 +228,9 @@ Returns (values sfont stem-v-or-nil)."
              (loca-size (* (+ last-gid 2) (if short-loca-p 2 4)))
              (hmtx-data (make-octet-vector hmtx-size))
              (loca-data (make-octet-vector loca-size))
-             (glyf-data (make-octet-vector glyf-size))
+             (glyf-data (if provider-active-p
+                            (make-octet-buf (max 256 glyf-size))
+                            (make-octet-vector glyf-size)))
              (hp 0)
              (lp 0)
              (offset 0)
@@ -225,7 +238,7 @@ Returns (values sfont stem-v-or-nil)."
         (setf (tt-head-index-to-loc-format head) (if short-loca-p 0 1))
         (flet ((put-loca (off)
                  (if short-loca-p
-                     (setf lp (put-be-u16 loca-data lp (ash off -1)))
+                     (setf lp (put-be-u16 loca-data lp (logand (ash off -1) #xFFFF)))
                      (setf lp (put-be-u32 loca-data lp off)))))
           (dotimes (i ng)
             (let* ((desc (aref gd i))
@@ -244,16 +257,28 @@ Returns (values sfont stem-v-or-nil)."
                 (setf hp (put-be-u16 hmtx-data hp (tt-glyph-desc-advw desc))))
               (setf hp (put-be-s16 hmtx-data hp (tt-glyph-desc-lsb desc)))
               (put-loca offset)
-              (let* ((dlen (tt-glyph-desc-length desc))
-                     (padlen (if (zerop (logand dlen 3)) 0 (- 4 (logand dlen 3)))))
-                (when (and (> dlen 0) (tt-glyph-desc-data desc))
-                  (replace glyf-data (tt-glyph-desc-data desc) :start1 offset :end2 dlen))
-                (incf offset (+ dlen padlen)))
+              (if provider-active-p
+                  (let* ((raw (or (funcall glyph-stream-provider tex-font gid 2)
+                                  (make-octet-vector 0)))
+                         (rlen (length raw))
+                         (padlen (if (zerop (logand rlen 3)) 0 (- 4 (logand rlen 3)))))
+                    (when (> rlen 0)
+                      (buf-push-bytes glyf-data raw 0 rlen))
+                    (when (> padlen 0)
+                      (buf-push-zeros glyf-data padlen))
+                    (incf offset (+ rlen padlen)))
+                  (let* ((dlen (tt-glyph-desc-length desc))
+                         (padlen (if (zerop (logand dlen 3)) 0 (- 4 (logand dlen 3)))))
+                    (when (and (> dlen 0) (tt-glyph-desc-data desc))
+                      (replace glyf-data (tt-glyph-desc-data desc) :start1 offset :end2 dlen))
+                    (incf offset (+ dlen padlen))))
               (setf prev gid)))
           (put-loca offset))
         (sfnt-set-table sfont "hmtx" hmtx-data)
         (sfnt-set-table sfont "loca" loca-data)
-        (sfnt-set-table sfont "glyf" glyf-data)))
+        (sfnt-set-table sfont "glyf" (if provider-active-p
+                                         (buf-to-octets glyf-data)
+                                         glyf-data))))
     (setf (tt-head-checksum-adjustment head) 0
           (tt-maxp-num-glyphs maxp) (1+ (tt-glyphs-last-gid g)))
     (sfnt-set-table sfont "maxp" (tt-pack-maxp maxp))
@@ -288,7 +313,9 @@ Returns (values sfont stem-v-or-nil)."
           (setf (aref stream idx) (logior (aref stream idx) (ash 1 bit))))))
     stream))
 
-(defun subset-truetype-cid (font-bytes used-cids &key (subset-p t) (ttc-index 0))
+(defun subset-truetype-cid (font-bytes used-cids
+                            &key (subset-p t) (ttc-index 0)
+                              (tex-font 0) (stream-provider 0) glyph-stream-provider)
   "Subset a TrueType/TTC font for CIDFontType2 identically to LuaTeX writetype2.c:make_tt_subset.
 Returns (values sfnt-bytes cidset-bytes stem-v glyphs) or :cff-in-ttc if TTC contains CFF."
   (declare (type octet-vector font-bytes))
@@ -309,7 +336,11 @@ Returns (values sfnt-bytes cidset-bytes stem-v glyphs) or :cff-in-ttc if TTC con
             (error 'sfnt-error :message "there are no glyphs in the subset"))
           (dolist (cid sorted)
             (tt-add-glyph glyphs cid cid))
-          (multiple-value-bind (sf sv) (tt-build-tables sfont glyphs)
+          (multiple-value-bind (sf sv)
+              (tt-build-tables sfont glyphs
+                               :tex-font tex-font
+                               :stream-provider stream-provider
+                               :glyph-stream-provider glyph-stream-provider)
             (declare (ignore sf))
             (setf stem-v sv))
           (setf cidset-bytes (build-cidset-from-cids sorted :include-notdef-p t))))

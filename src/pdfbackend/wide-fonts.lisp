@@ -48,26 +48,51 @@
                               :x-height (font-details-x-height details)
                               :quad (font-details-quad details))))
 
-(defun outline-format (octets format)
-  "Files said to be OpenType may hold TrueType outlines."
-  (cond ((eq format :truetype) :truetype)
-        ((and (>= (length octets) 4) (equalp (subseq octets 0 4) #(79 84 84 79))) :opentype)
-        (t :truetype)))
+(defun has-ttf-outlines-p (backend details)
+  (let ((header (file-header-octets (backend-host backend) (font-details-file-name details) 4)))
+    (and header
+         (not (and (= (length header) 4)
+                   (equalp header #(79 84 84 79)))))))
 
-(defun wide-font-program (details octets indices name tag metrics)
+(defun effective-wide-format (backend details)
+  (let ((format (font-details-format details)))
+    (if (and (eq format :opentype) (has-ttf-outlines-p backend details))
+        :truetype
+        format)))
+
+(defun wide-font-program (backend tex-font details octets indices name tag metrics)
   "The embedded font, its CIDSet or NIL, and its format. METRICS is updated from the file."
-  (let ((subset (and tag t)) (sub-font (max 0 (1- (font-details-sub-font details)))))
+  (let ((subset (and tag t))
+        (sub-font (max 0 (1- (font-details-sub-font details))))
+        (stream-provider (font-details-stream-provider details))
+        (provider (glyph-stream-provider (backend-host backend)))
+        (host (backend-host backend)))
     (flet ((compact ()
              (multiple-value-bind (program cids found)
-                 (sfnt:subset-cff-from-sfnt octets indices name (or tag "") :subset-p subset
-                                                                            :ttc-index sub-font)
+                 (handler-case
+                     (sfnt:subset-cff-from-sfnt octets indices name (or tag "")
+                                                :subset-p subset
+                                                :ttc-index sub-font
+                                                :tex-font tex-font
+                                                :stream-provider stream-provider
+                                                :glyph-stream-provider provider
+                                                :warn (lambda (kind text)
+                                                        (report-warning host kind text)))
+                   (sfnt:cff-error (condition) (fail "cff" "~a" condition))
+                   (sfnt:sfnt-missing-table (condition) (fail "ttf font" "~a" condition))
+                   (sfnt:sfnt-error (condition) (fail "type 0" "~a" condition)))
                (sfnt:apply-sfnt-metrics metrics found)
                (values program cids :opentype))))
-      (if (eq (outline-format octets (font-details-format details)) :opentype)
+      (if (eq (effective-wide-format backend details) :opentype)
           (compact)
           (multiple-value-bind (program cids stem)
               (handler-case
-                  (sfnt:subset-truetype-cid octets indices :subset-p subset :ttc-index sub-font)
+                  (sfnt:subset-truetype-cid octets indices
+                                            :subset-p subset
+                                            :ttc-index sub-font
+                                            :tex-font tex-font
+                                            :stream-provider stream-provider
+                                            :glyph-stream-provider provider)
                 (sfnt:sfnt-missing-table (condition) (fail "ttf" "~a" condition))
                 (sfnt:sfnt-error (condition) (fail "type 2" "~a" condition)))
             (cond ((eq program :cff-in-ttc) (compact))
@@ -127,7 +152,7 @@ tounicode strings."
 
 (defun base-name (names) (format nil "~@[~a+~]~a" (wide-names-tag names) (wide-names-name names)))
 
-(defun write-wide-descriptor (backend details glyphs names)
+(defun write-wide-descriptor (backend tex-font details glyphs names)
   "The number of the descriptor and the format of the font file."
   (with-backend (document) backend
     (let ((number (descriptor-number backend (wide-names-name names)))
@@ -139,8 +164,8 @@ tounicode strings."
             (call-with-wide-font
              backend details
              (lambda (octets)
-               (wide-font-program details octets (mapcar #'first glyphs) (wide-names-name names)
-                                  (wide-names-tag names) metrics)))
+               (wide-font-program backend tex-font details octets (mapcar #'first glyphs)
+                                  (wide-names-name names) (wide-names-tag names) metrics)))
           (setf format found)
           (when (and cids (wide-names-tag names) (not (flag-p backend :omit-cidset))
                      (= (document-major-version document) 1))
@@ -214,7 +239,7 @@ tounicode strings."
                         tag))))
             (widths (write-wide-widths document details glyphs)))
         (multiple-value-bind (descriptor format)
-            (write-wide-descriptor backend details glyphs names)
+            (write-wide-descriptor backend (font-use-number use) details glyphs names)
           (write-wide-dictionaries
            backend use names descriptor widths
            (wide-to-unicode backend use glyphs name (wide-names-tag names)) format))))))

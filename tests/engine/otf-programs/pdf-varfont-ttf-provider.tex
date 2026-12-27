@@ -1,0 +1,11 @@
+%% engine: luahbtex pdf
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+\deffont{f0}="[\vfdir InterVariable.ttf]:mode=node;axis={wght=750,opsz=28};+kern;+liga" at 12pt
+\deffont{f1}="[\vfdir InterVariable.ttf]:mode=harf;axis={wght=250,opsz=14};+kern;+liga" at 12pt
+\deffont{f2}="[\vfdir InterVariable-Italic.ttf]:mode=harf;instance=Bold Italic;color=882200" at 11pt
+\deffont{f3}="[\vfdir RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf]:mode=node;axis={wght=700,wdth=80,slnt=-6,GRAD=50}" at 11pt
+\deffont{f4}="[\vfdir RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf]:mode=harf;instance=ExtraBlack Italic" at 11pt
+\def\sample{AVA To Wo fi ffl ^^e9 ^^e0 ^^f6 ^^f1 ^^e7 ^^^^0150 ^^^^011f e^^^^0301 0123}
+\setbox3\vbox{\hsize=200pt \f0 \sample\par \f1 \sample\par \f2 \sample\par \f3 \sample\par \f4 \sample\par}
+\showbox3
+\shipout\box3

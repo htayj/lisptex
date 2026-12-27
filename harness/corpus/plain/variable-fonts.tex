@@ -1,0 +1,40 @@
+\input luaotfload.sty
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+\hsize=340pt \parindent=0pt \baselineskip=14pt
+\adjustspacing=2 \protrudechars=2
+
+\font\interBase="[\vfdir InterVariable.ttf]:mode=base;axis={wght=700,opsz=28};+kern;+liga" at 11pt
+\font\interNode="[\vfdir InterVariable.ttf]:mode=node;instance=SemiBold;+tnum;+zero;letterspace=2;expansion=default;protrusion=default;color=882200" at 11pt
+\font\interHarf="[\vfdir InterVariable.ttf]:mode=harf;axis={wght=250,opsz=14};+kern;+liga;color=0044AA80" at 11pt
+\font\interIt="[\vfdir InterVariable-Italic.ttf]:mode=harf;instance=Bold Italic" at 11pt
+
+\font\roboNode="[\vfdir RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf]:mode=node;axis={wght=650,wdth=80,slnt=-6,opsz=24,GRAD=80}" at 11pt
+\font\roboHarf="[\vfdir RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf]:mode=harf;instance=ExtraBlack Italic" at 11pt
+
+\font\serifNode="[\vfdir SourceSerif4Variable-Roman.otf]:mode=node;instance=Caption Bold;+onum;+liga" at 11pt
+\font\serifHarf="[\vfdir SourceSerif4Variable-Roman.otf]:mode=harf;axis={wght=550,opsz=auto};+smcp;color=AA1122" at 14pt
+\font\serifIt="[\vfdir SourceSerif4Variable-Italic.otf]:mode=node;axis={wght=300,opsz=18}" at 11pt
+
+\font\hanJP="[\vfdir SourceHanSans-VF.otf.ttc](0):mode=harf;axis={wght=700};color=224488" at 11pt
+\font\hanKR="[\vfdir SourceHanSans-VF.otf.ttc](1):mode=harf;instance=Medium" at 11pt
+\font\hanSC="[\vfdir SourceHanSans-VF.otf.ttc](2):mode=harf;axis={wght=300}" at 11pt
+\font\hanTC="[\vfdir SourceHanSans-VF.otf.ttc](3):mode=harf;instance=Heavy" at 11pt
+\font\hanHC="[\vfdir SourceHanSans-VF.otf.ttc](4):mode=harf;axis={wght=450}" at 11pt
+
+\def\sample{AV AW To Ta Va We Yo fi fl ffl 0123456789 é à ö ñ ç Å Ő ğ e^^^^0301}
+
+{\interBase Inter base 700/28: \sample\par}
+{\interNode Inter node SemiBold expansion/protrusion: \sample, waffle office.\par}
+{\interHarf Inter harf 250/14 alpha: \sample\par}
+{\interIt Inter Italic harf: \sample\par}
+{\roboNode RobotoFlex node multi-axis: \sample\par}
+{\roboHarf RobotoFlex harf ExtraBlack Italic: \sample\par}
+{\serifNode SourceSerif4 node Caption Bold: \sample\par}
+{\serifHarf SourceSerif4 harf auto opsz smcp: \sample\par}
+{\serifIt SourceSerif4 Italic node: \sample\par}
+{\hanJP SourceHanSans JP (0): 漢字 直 骨 海 日本語 ひらがな AVA 123\par}
+{\hanKR SourceHanSans KR (1): 한글 漢字 直 骨 海 AVA 123\par}
+{\hanSC SourceHanSans SC (2): 简体中文 汉字 直 骨 海 AVA 123\par}
+{\hanTC SourceHanSans TC (3): 繁體中文 漢字 直 骨 海 AVA 123\par}
+{\hanHC SourceHanSans HC (4): 香港中文 漢字 直 骨 海 AVA 123\par}
+\bye

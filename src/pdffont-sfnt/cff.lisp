@@ -911,7 +911,7 @@
       (cff-read-private cff))
     (unless (cff-font-gsubr cff)
       (setf (cff-font-gsubr cff)
-            (cff-read-index stream (cff-font-gsubr-offset cff) :cff2-p cff2-p)))
+            (cff-read-index stream (cff-font-gsubr-offset cff) :cff2-p nil)))
     (let* ((nfds (cff-font-num-fds cff))
            (subrs (make-array nfds :initial-element nil)))
       (if (cff-font-cidfont-p cff)
@@ -1047,7 +1047,7 @@
     ((< count 33900) 1131)
     (t 32768)))
 
-(defun cs2-do-operator1 (st dst src pos end)
+(defun cs2-do-operator1 (st dst src pos end &optional warn)
   (declare (type cs2-state st) (type octet-buf dst) (type octet-vector src) (type fixnum pos end))
   (let ((op (aref src pos))
         (top (cs2-state-stack-top st))
@@ -1072,10 +1072,11 @@
        (buf-push-byte dst op)
        (when (> (cs2-state-num-stems st) 0)
          (let ((masklen (ash (+ (cs2-state-num-stems st) 7) -3)))
-           (when (> (+ pos masklen) end)
-             (error 'cff-error :message "Truncated hintmask/cntrmask"))
-           (buf-push-bytes dst src pos (+ pos masklen))
-           (incf pos masklen)))
+           (if (> (+ pos masklen) end)
+               (setf (cs2-state-status st) :parse-error)
+               (progn
+                 (buf-push-bytes dst src pos (+ pos masklen))
+                 (incf pos masklen)))))
        (setf (cs2-state-phase st) 2))
       (21 ; rmoveto
        (when (and (zerop (cs2-state-phase st)) (oddp top))
@@ -1091,133 +1092,158 @@
        (cs2-clear-stack st dst)
        (buf-push-byte dst op)
        (setf (cs2-state-phase st) 2))
-      (14 ; endchar
+      (14
        (cond
          ((= top 1)
           (setf (cs2-state-have-width st) t
                 (cs2-state-width st) (aref stack 0))
-          (cs2-clear-stack st dst))
+          (cs2-clear-stack st dst)
+          (buf-push-byte dst op)
+          (setf (cs2-state-status st) :char-end))
          ((or (= top 4) (= top 5))
-          (error 'cff-error :message "Deprecated seac in Type 2 charstring")))
-       (buf-push-byte dst op)
-       (setf (cs2-state-status st) :char-end))
-      ((5 6 7 8 24 25 26 27 30 31) ; path operators
-       (when (< (cs2-state-phase st) 2)
-         (error 'cff-error :message "Broken Type 2 charstring (path op before moveto)"))
-       (cs2-clear-stack st dst)
-       (buf-push-byte dst op))
+          (when warn (funcall warn "cff" "'seac' character deprecated in type 2 charstring"))
+          (setf (cs2-state-status st) :parse-error))
+         (t
+          (when (> top 0)
+            (when warn (funcall warn "cff" "operand stack not empty")))
+          (buf-push-byte dst op)
+          (setf (cs2-state-status st) :char-end))))
+      (15
+       (when warn (funcall warn "cff2" "unsupported setvindex operator"))
+       (setf (cs2-state-status st) :parse-error))
+      (16
+       (when warn (funcall warn "cff2" "unsupported blend operator"))
+       (setf (cs2-state-status st) :parse-error))
+      ((5 6 7 8 24 25 26 27 30 31)
+       (if (< (cs2-state-phase st) 2)
+           (progn
+             (when warn (funcall warn "cff" "broken type 2 charstring"))
+             (setf (cs2-state-status st) :parse-error))
+           (progn
+             (cs2-clear-stack st dst)
+             (buf-push-byte dst op))))
       (otherwise
-       (error 'cff-error :message (format nil "Unsupported Type 2 operator ~D" op))))
+       (when warn
+         (funcall warn "cff"
+                  (format nil "Type 2 Charstring Parser: unknown charstring operator: 0x~2,'0x" op)))
+       (setf (cs2-state-status st) :parse-error)))
     pos))
 
-(defun cs2-do-operator2 (st dst src pos end)
+(defun cs2-do-operator2 (st dst src pos end &optional warn)
   (declare (type cs2-state st) (type octet-buf dst) (type octet-vector src) (type fixnum pos end))
   (incf pos)
   (when (>= pos end)
-    (error 'cff-error :message "Truncated 2-byte Type 2 operator"))
+    (setf (cs2-state-status st) :parse-error)
+    (return-from cs2-do-operator2 pos))
   (let ((op (aref src pos))
         (stack (cs2-state-stack st))
         (trn (cs2-state-trn st)))
     (incf pos)
     (macrolet ((need (n)
                  `(when (< (cs2-state-stack-top st) ,n)
-                    (error 'cff-error :message "Type 2 charstring stack underflow"))))
+                    (setf (cs2-state-status st) :stack-error)
+                    (return-from cs2-do-operator2 pos))))
       (case op
-        ((34 35 36 37) ; hflex flex hflex1 flex1
-         (when (< (cs2-state-phase st) 2)
-           (error 'cff-error :message "Broken Type 2 charstring (flex before moveto)"))
-         (cs2-clear-stack st dst)
-         (buf-push-byte dst 12)
-         (buf-push-byte dst op))
-        (3 ; and
+        ((34 35 36 37)
+         (if (< (cs2-state-phase st) 2)
+             (progn
+               (when warn (funcall warn "cff" "Type 2 Charstring Parser: broken type 2 charstring"))
+               (setf (cs2-state-status st) :parse-error))
+             (progn
+               (cs2-clear-stack st dst)
+               (buf-push-byte dst 12)
+               (buf-push-byte dst op))))
+        (3
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (setf (aref stack (1- top))
                  (if (and (/= (aref stack top) 0.0d0) (/= (aref stack (1- top)) 0.0d0))
                      1.0d0 0.0d0))))
-        (4 ; or
+        (4
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (setf (aref stack (1- top))
                  (if (or (/= (aref stack top) 0.0d0) (/= (aref stack (1- top)) 0.0d0))
                      1.0d0 0.0d0))))
-        (5 ; not
+        (5
          (need 1)
          (let ((i (1- (cs2-state-stack-top st))))
            (setf (aref stack i) (if (/= (aref stack i) 0.0d0) 0.0d0 1.0d0))))
-        (9 ; abs
+        (9
          (need 1)
          (let ((i (1- (cs2-state-stack-top st))))
            (setf (aref stack i) (abs (aref stack i)))))
-        (10 ; add
+        (10
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (incf (aref stack (1- top)) (aref stack top))))
-        (11 ; sub
+        (11
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (decf (aref stack (1- top)) (aref stack top))))
-        (12 ; div
+        (12
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (setf (aref stack (1- top)) (/ (aref stack (1- top)) (aref stack top)))))
-        (14 ; neg
+        (14
          (need 1)
          (let ((i (1- (cs2-state-stack-top st))))
            (setf (aref stack i) (- (aref stack i)))))
-        (15 ; eq
+        (15
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (setf (aref stack (1- top))
                  (if (= (aref stack top) (aref stack (1- top))) 1.0d0 0.0d0))))
-        (18 ; drop
+        (18
          (need 1)
          (decf (cs2-state-stack-top st)))
-        (20 ; put
+        (20
          (need 2)
          (let ((idx (truncate (aref stack (decf (cs2-state-stack-top st)))))
                (val (aref stack (decf (cs2-state-stack-top st)))))
-           (when (or (< idx 0) (>= idx +cs-trans-array-max+))
-             (error 'cff-error :message "Type 2 transient array index out of bounds"))
-           (setf (aref trn idx) val)))
-        (21 ; get
+           (if (or (< idx 0) (>= idx +cs-trans-array-max+))
+               (setf (cs2-state-status st) :stack-error)
+               (setf (aref trn idx) val))))
+        (21
          (need 1)
          (let* ((top (cs2-state-stack-top st))
                 (idx (truncate (aref stack (1- top)))))
-           (when (or (< idx 0) (>= idx +cs-trans-array-max+))
-             (error 'cff-error :message "Type 2 transient array index out of bounds"))
-           (setf (aref stack (1- top)) (aref trn idx))))
-        (22 ; ifelse
+           (if (or (< idx 0) (>= idx +cs-trans-array-max+))
+               (setf (cs2-state-status st) :stack-error)
+               (setf (aref stack (1- top)) (aref trn idx)))))
+        (22
          (need 4)
          (let ((top (- (cs2-state-stack-top st) 3)))
            (setf (cs2-state-stack-top st) top)
            (when (> (aref stack (+ top 1)) (aref stack (+ top 2)))
              (setf (aref stack (1- top)) (aref stack top)))))
-        (23 ; random
-         (when (>= (cs2-state-stack-top st) +cs-arg-stack-max+)
-           (error 'cff-error :message "Type 2 stack overflow"))
-         (setf (aref stack (cs2-state-stack-top st)) 1.0d0)
-         (incf (cs2-state-stack-top st)))
-        (24 ; mul
+        (23
+         (when warn (funcall warn "cff" "Type 2 Charstring Parser: Charstring operator 'random' found."))
+         (if (>= (cs2-state-stack-top st) +cs-arg-stack-max+)
+             (setf (cs2-state-status st) :stack-error)
+             (progn
+               (setf (aref stack (cs2-state-stack-top st)) 1.0d0)
+               (incf (cs2-state-stack-top st)))))
+        (24
          (need 2)
          (let ((top (decf (cs2-state-stack-top st))))
            (setf (aref stack (1- top)) (* (aref stack (1- top)) (aref stack top)))))
-        (26 ; sqrt
+        (26
          (need 1)
          (let ((i (1- (cs2-state-stack-top st))))
            (setf (aref stack i) (sqrt (aref stack i)))))
-        (27 ; dup
+        (27
          (need 1)
          (let ((top (cs2-state-stack-top st)))
-           (when (>= top +cs-arg-stack-max+)
-             (error 'cff-error :message "Type 2 stack overflow"))
-           (setf (aref stack top) (aref stack (1- top))
-                 (cs2-state-stack-top st) (1+ top))))
-        (28 ; exch
+           (if (>= top +cs-arg-stack-max+)
+               (setf (cs2-state-status st) :stack-error)
+               (setf (aref stack top) (aref stack (1- top))
+                     (cs2-state-stack-top st) (1+ top)))))
+        (28
          (need 2)
          (let ((top (cs2-state-stack-top st)))
            (rotatef (aref stack (- top 2)) (aref stack (- top 1)))))
-        (29 ; index
+        (29
          (need 2)
          (let* ((top (cs2-state-stack-top st))
                 (idx (truncate (aref stack (1- top)))))
@@ -1226,7 +1252,7 @@
                (progn
                  (need (+ idx 2))
                  (setf (aref stack (1- top)) (aref stack (- top idx 2)))))))
-        (30 ; roll
+        (30
          (need 2)
          (let ((j (truncate (aref stack (decf (cs2-state-stack-top st)))))
                (n (truncate (aref stack (decf (cs2-state-stack-top st)))))
@@ -1245,10 +1271,13 @@
                            do (setf (aref stack i) (aref stack (1+ i))))
                      (setf (aref stack (1- top)) save)))))))
         (otherwise
-         (error 'cff-error :message (format nil "Unsupported 2-byte Type 2 operator 12 ~D" op)))))
+         (when warn
+           (funcall warn "cff"
+                    (format nil "Type 2 Charstring Parser: unknown charstring operator: 0x0c~2,'0x" op)))
+         (setf (cs2-state-status st) :parse-error))))
     pos))
 
-(defun cs2-exec (st dst src start end gsubr subr cff2-p)
+(defun cs2-exec (st dst src start end gsubr subr cff2-p &optional warn)
   (declare (type cs2-state st) (type octet-buf dst)
            (type octet-vector src) (type fixnum start end))
   (when (> (cs2-state-nest st) +cs-subr-nest-max+)
@@ -1262,78 +1291,92 @@
           do (cond
                ((= b0 255)
                 (incf pos)
-                (when (> (+ pos 4) end)
-                  (error 'cff-error :message "Truncated Type 2 fixed number"))
-                (let* ((hi (be-s16 src pos))
-                       (lo (be-u16 src (+ pos 2)))
-                       (val (+ (float hi 1.0d0) (/ (float lo 1.0d0) 65536.0d0))))
-                  (when (>= (cs2-state-stack-top st) +cs-arg-stack-max+)
-                    (error 'cff-error :message "Type 2 stack overflow"))
-                  (setf (aref stack (cs2-state-stack-top st)) val)
-                  (incf (cs2-state-stack-top st))
-                  (incf pos 4)))
-               ((= b0 11) ; return
+                (if (> (+ pos 4) end)
+                    (setf (cs2-state-status st) :parse-error)
+                    (let* ((hi (be-s16 src pos))
+                           (lo (be-u16 src (+ pos 2)))
+                           (val (+ (float hi 1.0d0) (/ (float lo 1.0d0) 65536.0d0))))
+                      (if (>= (cs2-state-stack-top st) +cs-arg-stack-max+)
+                          (setf (cs2-state-status st) :stack-error)
+                          (progn
+                            (setf (aref stack (cs2-state-stack-top st)) val)
+                            (incf (cs2-state-stack-top st))
+                            (incf pos 4))))))
+               ((= b0 11)
                 (setf (cs2-state-status st) :subr-return))
-               ((or (= b0 29) (= b0 10)) ; callgsubr / callsubr
-                (when (< (cs2-state-stack-top st) 1)
-                  (error 'cff-error :message "Type 2 call(g)subr stack underflow"))
-                (let ((idx-obj (if (= b0 29) gsubr subr))
-                      (raw-id (truncate (aref stack (decf (cs2-state-stack-top st))))))
-                  (unless idx-obj
-                    (error 'cff-error :message "Subroutine called but no Subr INDEX present"))
-                  (let* ((cnt (cff-index-count idx-obj))
-                         (sid (+ raw-id (cs2-subr-bias cnt))))
-                    (when (or (< sid 0) (>= sid cnt))
-                      (error 'cff-error
-                             :message (format nil "Invalid subroutine index ~D (count ~D)" sid cnt)))
-                    (let* ((offs (cff-index-offsets idx-obj))
-                           (s-start (1- (aref offs sid)))
-                           (s-end (1- (aref offs (1+ sid)))))
-                      (cs2-exec st dst (cff-index-data idx-obj) s-start s-end gsubr subr cff2-p))))
-                (incf pos))
+               ((or (= b0 29) (= b0 10))
+                (if (< (cs2-state-stack-top st) 1)
+                    (setf (cs2-state-status st) :stack-error)
+                    (let ((idx-obj (if (= b0 29) gsubr subr))
+                          (raw-id (truncate (aref stack (decf (cs2-state-stack-top st))))))
+                      (unless idx-obj
+                        (error 'cff-error :message "Subroutine called but no Subr INDEX present"))
+                      (let* ((cnt (cff-index-count idx-obj))
+                             (sid (+ raw-id (cs2-subr-bias cnt))))
+                        (when (or (< sid 0) (>= sid cnt))
+                          (error 'cff-error
+                                 :message (format nil "Invalid subroutine index ~D (count ~D)" sid cnt)))
+                        (let* ((offs (cff-index-offsets idx-obj))
+                               (s-start (1- (aref offs sid)))
+                               (s-end (1- (aref offs (1+ sid)))))
+                          (cs2-exec st dst (cff-index-data idx-obj) s-start s-end gsubr subr cff2-p warn)))
+                      (incf pos))))
                ((= b0 12)
-                (setf pos (cs2-do-operator2 st dst src pos end)))
+                (setf pos (cs2-do-operator2 st dst src pos end warn)))
                ((and (< b0 32) (/= b0 28))
-                (setf pos (cs2-do-operator1 st dst src pos end)))
+                (setf pos (cs2-do-operator1 st dst src pos end warn)))
                (t
-                (let ((val 0))
+                (let ((val 0)
+                      (ok t))
                   (incf pos)
                   (cond
                     ((= b0 28)
-                     (when (> (+ pos 2) end)
-                       (error 'cff-error :message "Truncated Type 2 shortint"))
-                     (setf val (be-s16 src pos))
-                     (incf pos 2))
+                     (if (> (+ pos 2) end)
+                         (setf ok nil)
+                         (progn
+                           (setf val (be-s16 src pos))
+                           (incf pos 2))))
                     ((<= 32 b0 246)
                      (setf val (- b0 139)))
                     ((<= 247 b0 250)
-                     (when (>= pos end)
-                       (error 'cff-error :message "Truncated Type 2 int2"))
-                     (setf val (+ (* (- b0 247) 256) (aref src pos) 108))
-                     (incf pos))
+                     (if (>= pos end)
+                         (setf ok nil)
+                         (progn
+                           (setf val (+ (* (- b0 247) 256) (aref src pos) 108))
+                           (incf pos))))
                     ((<= 251 b0 254)
-                     (when (>= pos end)
-                       (error 'cff-error :message "Truncated Type 2 neg int2"))
-                     (setf val (- (- (* (- b0 251) 256)) (aref src pos) 108))
-                     (incf pos))
-                    (t (error 'cff-error :message (format nil "Invalid Type 2 byte ~D" b0))))
-                  (when (>= (cs2-state-stack-top st) +cs-arg-stack-max+)
-                    (error 'cff-error :message "Type 2 stack overflow"))
-                  (setf (aref stack (cs2-state-stack-top st)) (float val 1.0d0))
-                  (incf (cs2-state-stack-top st))))))
+                     (if (>= pos end)
+                         (setf ok nil)
+                         (progn
+                           (setf val (- (- (* (- b0 251) 256)) (aref src pos) 108))
+                           (incf pos))))
+                    (t (setf ok nil)))
+                  (cond
+                    ((not ok) (setf (cs2-state-status st) :parse-error))
+                    ((>= (cs2-state-stack-top st) +cs-arg-stack-max+)
+                     (setf (cs2-state-status st) :stack-error))
+                    (t
+                     (setf (aref stack (cs2-state-stack-top st)) (float val 1.0d0))
+                     (incf (cs2-state-stack-top st))))))))
     (cond
       (cff2-p
        (buf-push-byte dst 14))
       ((eq (cs2-state-status st) :subr-return)
-       (setf (cs2-state-status st) :ok)))
+       (setf (cs2-state-status st) :ok))
+      ((member (cs2-state-status st) '(:parse-error :stack-error))
+       (error 'cff-error
+              :message (format nil "Type 2 Charstring Parser: parsing charstring failed: (status=~D, stack=~D)"
+                               (if (eq (cs2-state-status st) :stack-error) -2 -1)
+                               (cs2-state-stack-top st)))))
     (decf (cs2-state-nest st))))
 
-(defun cs-copy-charstring (src gsubr subr &key (default-width 0.0d0) (nominal-width 0.0d0) (cff2-p nil))
+(defun cs-copy-charstring (src gsubr subr
+                           &key (default-width 0.0d0) (nominal-width 0.0d0) (cff2-p nil) warn)
   "Expand all callsubr/callgsubr in Type 2 charstring SRC. Returns (values expanded-bytes width)."
   (declare (type octet-vector src))
   (let ((st (make-cs2-state))
         (dst (make-octet-buf (max 64 (* 2 (length src))))))
-    (cs2-exec st dst src 0 (length src) gsubr subr cff2-p)
+    (cs2-exec st dst src 0 (length src) gsubr subr cff2-p warn)
     (values (buf-to-octets dst)
             (if (cs2-state-have-width st)
                 (+ nominal-width (cs2-state-width st))
@@ -1375,7 +1418,7 @@
         (dotimes (i nfds)
           (let* ((pdict (and priv-dicts (aref priv-dicts i)))
                  (pbytes (if pdict (cff-dict-pack pdict) (make-octet-vector 0))))
-            (when (< (length pbytes) 1)
+            (when (and pdict (< (length pbytes) 1))
               (cff-dict-remove (aref fdarray-dicts i) "Private"))
             (setf (aref priv-packed i) pbytes)
             (let ((fdbytes (cff-dict-pack (aref fdarray-dicts i))))
@@ -1457,12 +1500,14 @@
               (replace dest packed-td :start1 topdict-offset))))
         dest))))
 
-(defun subset-cff (cff used-cids fontname subset-tag &key font-bbox)
+(defun subset-cff (cff used-cids fontname subset-tag
+                   &key font-bbox (tex-font 0) (stream-provider 0) glyph-stream-provider warn)
   "Subset a non-CID CFF font to CID-keyed CFF identically to LuaTeX writecff.c:write_cff.
 Returns (values cff-bytes cidset-bytes)."
   (declare (type cff-font cff) (type string fontname subset-tag))
   (let ((fullname (format nil "~A+~A" subset-tag fontname))
-        (cff2-p (= (cff-font-major cff) 2)))
+        (cff2-p (= (cff-font-major cff) 2))
+        (provider-active-p (and (> tex-font 0) (= stream-provider 1) glyph-stream-provider)))
     (setf (cff-font-out-strings cff) (make-array 0 :adjustable t :fill-pointer 0))
     (cff-read-private cff)
     (cff-read-subrs cff)
@@ -1521,16 +1566,25 @@ Returns (values cff-bytes cidset-bytes)."
               (error 'cff-error :message "No valid charstring data found"))
             (dotimes (code cs-count)
               (when (gethash code used-set)
-                (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
-                (let* ((s-start (+ data-base (1- (aref cs-offs code))))
-                       (s-len (- (aref cs-offs (1+ code)) (aref cs-offs code)))
-                       (raw (make-octet-vector s-len)))
-                  (replace raw stream :start2 s-start :end2 (+ s-start s-len))
-                  (let ((expanded (cs-copy-charstring raw (cff-font-gsubr cff) subr0
-                                                      :default-width default-width
-                                                      :nominal-width nominal-width
-                                                      :cff2-p cff2-p)))
-                    (buf-push-bytes cs-buf expanded)))
+                (if provider-active-p
+                    (let ((provided (or (funcall glyph-stream-provider tex-font code 1)
+                                        (make-octet-vector 0))))
+                      (if (> (length provided) 0)
+                          (progn
+                            (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
+                            (buf-push-bytes cs-buf provided))
+                          (vector-push-extend (if (zerop gid) 1 0) new-offs)))
+                    (let* ((s-start (+ data-base (1- (aref cs-offs code))))
+                           (s-len (- (aref cs-offs (1+ code)) (aref cs-offs code)))
+                           (raw (make-octet-vector s-len)))
+                      (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
+                      (replace raw stream :start2 s-start :end2 (+ s-start s-len))
+                      (let ((expanded (cs-copy-charstring raw (cff-font-gsubr cff) subr0
+                                                          :default-width default-width
+                                                          :nominal-width nominal-width
+                                                          :cff2-p cff2-p
+                                                          :warn warn)))
+                        (buf-push-bytes cs-buf expanded))))
                 (incf gid)))
             (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
             (let ((new-cs (cff-new-index gid)))
@@ -1558,7 +1612,8 @@ Returns (values cff-bytes cidset-bytes)."
       (values (cff-write-fontfile cff fullname)
               (build-cidset-from-cids sorted-cids :include-notdef-p nil)))))
 
-(defun subset-cid-cff (cff used-cids fontname subset-tag)
+(defun subset-cid-cff (cff used-cids fontname subset-tag
+                       &key (tex-font 0) (stream-provider 0) glyph-stream-provider warn)
   "Subset an already CID-keyed CFF font identically to LuaTeX writecff.c:write_cid_cff.
 Returns (values cff-bytes cidset-bytes)."
   (declare (type cff-font cff) (type string fontname subset-tag))
@@ -1566,6 +1621,7 @@ Returns (values cff-bytes cidset-bytes)."
     (error 'cff-error :message "Font is not CID-keyed CFF"))
   (let* ((fullname (format nil "~A+~A" subset-tag fontname))
          (cff2-p (= (cff-font-major cff) 2))
+         (provider-active-p (and (> tex-font 0) (= stream-provider 1) glyph-stream-provider))
          (sorted-cids (sort (remove-duplicates (cons 0 (copy-list used-cids))) #'<))
          (last-cid (reduce #'max sorted-cids :initial-value 0)))
     (when (and (not cff2-p) (>= last-cid (cff-font-num-glyphs cff)))
@@ -1583,17 +1639,26 @@ Returns (values cff-bytes cidset-bytes)."
               (gid 0))
           (dolist (cid sorted-cids)
             (let* ((gid-org cid)
-                   (fdsel (cff-fdselect-lookup (cff-font-fdselect cff) gid-org (cff-font-num-fds cff)))
-                   (s-start (+ data-base (1- (aref cs-offs gid-org))))
-                   (s-len (- (aref cs-offs (1+ gid-org)) (aref cs-offs gid-org)))
-                   (raw (make-octet-vector s-len)))
-              (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
-              (replace raw stream :start2 s-start :end2 (+ s-start s-len))
-              (let ((expanded (cs-copy-charstring raw
-                                                  (cff-font-gsubr cff)
-                                                  (aref (cff-font-subrs cff) fdsel)
-                                                  :cff2-p cff2-p)))
-                (buf-push-bytes cs-buf expanded))
+                   (fdsel (cff-fdselect-lookup (cff-font-fdselect cff) gid-org (cff-font-num-fds cff))))
+              (if provider-active-p
+                  (let ((provided (or (funcall glyph-stream-provider tex-font gid-org 1)
+                                      (make-octet-vector 0))))
+                    (if (> (length provided) 0)
+                        (progn
+                          (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
+                          (buf-push-bytes cs-buf provided))
+                        (vector-push-extend (if (zerop gid) 1 0) new-offs)))
+                  (let* ((s-start (+ data-base (1- (aref cs-offs gid-org))))
+                         (s-len (- (aref cs-offs (1+ gid-org)) (aref cs-offs gid-org)))
+                         (raw (make-octet-vector s-len)))
+                    (vector-push-extend (1+ (octet-buf-length cs-buf)) new-offs)
+                    (replace raw stream :start2 s-start :end2 (+ s-start s-len))
+                    (let ((expanded (cs-copy-charstring raw
+                                                        (cff-font-gsubr cff)
+                                                        (aref (cff-font-subrs cff) fdsel)
+                                                        :cff2-p cff2-p
+                                                        :warn warn)))
+                      (buf-push-bytes cs-buf expanded))))
               (when (and (> cid 0) (> gid-org 0))
                 (vector-push-extend cid cs-entries))
               (when (/= fdsel prev-fd)
@@ -1621,7 +1686,8 @@ Returns (values cff-bytes cidset-bytes)."
             (build-cidset-from-cids sorted-cids :include-notdef-p t))))
 
 (defun subset-cff-from-sfnt (sfnt-bytes used-cids fontname subset-tag
-                             &key (subset-p t) (ttc-index 0))
+                             &key (subset-p t) (ttc-index 0)
+                               (tex-font 0) (stream-provider 0) glyph-stream-provider warn)
   "Open SFNT/OTC, extract head/hhea/PCLT/post metrics, and subset CFF/CFF2 as writetype0.c.
 Returns (values cff-bytes cidset-bytes sfnt-metrics-plist)."
   (declare (type octet-vector sfnt-bytes))
@@ -1652,6 +1718,15 @@ Returns (values cff-bytes cidset-bytes sfnt-metrics-plist)."
           (let ((cff (read-cff raw-cff 0)))
             (multiple-value-bind (sub-bytes cidset-bytes)
                 (if (cff-is-cidfont-p cff)
-                    (subset-cid-cff cff used-cids fontname subset-tag)
-                    (subset-cff cff used-cids fontname subset-tag :font-bbox (getf metrics :bbox)))
+                    (subset-cid-cff cff used-cids fontname subset-tag
+                                    :tex-font tex-font
+                                    :stream-provider stream-provider
+                                    :glyph-stream-provider glyph-stream-provider
+                                    :warn warn)
+                    (subset-cff cff used-cids fontname subset-tag
+                                :font-bbox (getf metrics :bbox)
+                                :tex-font tex-font
+                                :stream-provider stream-provider
+                                :glyph-stream-provider glyph-stream-provider
+                                :warn warn))
               (values sub-bytes cidset-bytes metrics)))))))

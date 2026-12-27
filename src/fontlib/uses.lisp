@@ -121,6 +121,7 @@ characters the font lacks."
       (pdf:make-font-details
        :name (or (file-text (fonts:font-name font)) "") :size (fonts:font-size font)
        :encoding-bytes (clamp (fonts:texfont-encoding-bytes font) 0 2)
+       :stream-provider (fonts:texfont-stream-provider font)
        :format (kind (fonts:texfont-format font) #(:unknown :type1 :type3 :truetype :opentype))
        :file-name (file-text (fonts:texfont-file-name font))
        :full-name (file-text (fonts:texfont-full-name font))

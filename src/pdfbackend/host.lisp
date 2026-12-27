@@ -154,6 +154,27 @@ through font.addcharacters, brings those characters into the PDF file.")
   (:documentation "The font_descriptor_objnum_provider callback, 0 or NIL to have one allocated.")
   (:method (host font-name) (declare (ignore host font-name)) nil))
 
+(defgeneric glyph-stream-provider (host)
+  (:documentation "The glyph_stream_provider callback as a function of a font number, a glyph
+index, a mode (1, 2 or 3) and optionally an original glyph index for mode 3; returns octets for
+modes 1 and 2, four integers (advw lsb advh tsb) for mode 3, or NIL without the callback.")
+  (:method (host) (declare (ignore host)) nil))
+
+(defgeneric file-header-octets (host name count)
+  (:documentation "Up to COUNT leading octets of NAME opened directly on the filesystem, or NIL if
+NAME cannot be opened directly.")
+  (:method (host name count)
+    (declare (ignore host))
+    (when (and name (plusp (length name)))
+      (handler-case
+          (with-open-file (stream (sb-ext:parse-native-namestring name)
+                                  :element-type '(unsigned-byte 8)
+                                  :if-does-not-exist nil)
+            (when stream
+              (let ((buf (make-array count :element-type '(unsigned-byte 8))))
+                (subseq buf 0 (read-sequence buf stream)))))
+        ((or file-error stream-error) () nil)))))
+
 (defstruct font-details
   "What the back end needs to know of a font. The functions take a character code and return
 scaled points, the glyph index, or the ToUnicode string in hexadecimal digits or NIL."
@@ -162,6 +183,7 @@ scaled points, the glyph index, or the ToUnicode string in hexadecimal digits or
   (design-size 655360 :type arith:scaled)
   (last-code 255 :type fixnum)
   (encoding-bytes 1 :type (integer 0 2))
+  (stream-provider 0 :type (signed-byte 8))
   (format :unknown :type (member :unknown :type1 :type3 :truetype :opentype))
   (file-name nil :type (or null string))
   (full-name nil :type (or null string))

@@ -1,0 +1,45 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{fontspec}
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+
+\setmainfont{InterVariable.ttf}[Path=\vfdir,Renderer=Node,Weight=400,OpticalSize=14,
+  ItalicFont=InterVariable-Italic.ttf,
+  BoldFont=InterVariable.ttf,BoldFeatures={Weight=700}]
+\newfontfamily\interThinN{InterVariable.ttf}[Path=\vfdir,Renderer=Node,Instance=Thin]
+\newfontfamily\interSemiN{InterVariable.ttf}[Path=\vfdir,Renderer=Node,Instance=SemiBold,
+  RawFeature=+tnum;+zero;+ss01;+cv01;+frac,Colour=882200]
+\newfontfamily\interHeavyN{InterVariable.ttf}[Path=\vfdir,Renderer=Node,Weight=850,
+  RawAxis={opsz=32},Colour=0044AA80]
+\newfontfamily\interDefN{InterVariable.ttf}[Path=\vfdir,Renderer=Node]
+
+\newfontfamily\interRegH{InterVariable.ttf}[Path=\vfdir,Renderer=HarfBuzz,Weight=400,OpticalSize=14]
+\newfontfamily\interLightH{InterVariable.ttf}[Path=\vfdir,Renderer=HarfBuzz,Instance=ExtraLight,
+  RawAxis={opsz=24}]
+\newfontfamily\interBoldH{InterVariable.ttf}[Path=\vfdir,Renderer=HarfBuzz,Instance=Bold,
+  RawFeature=+tnum;+zero;+ss01;+frac,Colour=AA1122]
+\newfontfamily\interItH{InterVariable-Italic.ttf}[Path=\vfdir,Renderer=HarfBuzz,Instance=Bold Italic,
+  Colour=11552299]
+\newfontfamily\interNoKernH{InterVariable.ttf}[Path=\vfdir,Renderer=HarfBuzz,Weight=650,
+  RawFeature=-kern;-liga]
+
+\newcommand\sample{AV AW AT AY FA LT LV LW LY PA Ta Te To Va Ve Vo Wa We Wo Ya Ye Yo
+  fi fl ffl 0123456789 1/2 é à è ù â ê î ô û ä ë ï ö ü ÿ ñ ç Å Æ Ø Ő Ű ğ ş Ł đ
+  e^^^^0301 a^^^^0308 o^^^^0302^^^^0323}
+
+\begin{document}
+\section*{Inter Variable (glyf with gvar)}
+Node default: {\interDefN \sample}\par
+Node regular and bold: \sample\ \textbf{Bold AVA To fi} \textit{Italic AVA To fi}
+{\fontsize{16}{20}\selectfont Shared instance at 16pt AVA To.}\par
+Node Thin instance: {\interThinN \sample}\par
+Node SemiBold features and colour: {\interSemiN \sample}\par
+Node Heavy 850 opsz 32 alpha colour: {\interHeavyN \sample}\par
+
+\medskip
+HarfBuzz regular: {\interRegH \sample}\par
+HarfBuzz ExtraLight opsz 24: {\interLightH \sample}\par
+HarfBuzz Bold features and colour: {\interBoldH \sample}\par
+HarfBuzz Bold Italic alpha colour: {\interItH \textcolor{blue}{Blue override} \sample}\par
+HarfBuzz no kern/liga: {\interNoKernH \sample}\par
+\end{document}

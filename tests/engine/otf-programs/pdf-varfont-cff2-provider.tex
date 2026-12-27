@@ -1,0 +1,11 @@
+%% engine: luahbtex pdf
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+\deffont{f0}="[\vfdir SourceSerif4Variable-Roman.otf]:mode=node;axis={wght=750,opsz=32};+kern;+liga" at 12pt
+\deffont{f1}="[\vfdir SourceSerif4Variable-Roman.otf]:mode=harf;instance=Caption Bold;+onum;color=AA1122" at 10pt
+\deffont{f2}="[\vfdir SourceSerif4Variable-Roman.otf]:mode=node" at 11pt
+\deffont{f3}="[\vfdir SourceSerif4Variable-Italic.otf]:mode=node;instance=Subhead Light Italic" at 12pt
+\deffont{f4}="[\vfdir SourceSerif4Variable-Italic.otf]:mode=harf;axis={wght=850,opsz=12}" at 12pt
+\def\sample{AVA To Va We fi fl ffl ^^e9 ^^e0 ^^^^0150 ^^^^0395^^^^03bb^^^^03bb e^^^^0301 0123}
+\setbox3\vbox{\hsize=200pt \f0 \sample\par \f1 \sample\par \f2 \sample\par \f3 \sample\par \f4 \sample\par}
+\showbox3
+\shipout\box3

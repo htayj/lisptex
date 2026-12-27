@@ -229,3 +229,8 @@
 ("latex/bib-biblatex-bibtex8.tex" :name "latex/bib-outdir-bibtex8" :passes 4 :grade 4
  :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-W" "-c" "88591lat.csf"))
  :output-directory "out" :inputs ("latex/bib-8bit-latin1.bib"))
+("plain/variable-fonts.tex" :format "luahbtex" :output :pdf :passes 1 :grade 4 :tags (:plain :opentype :variable-fonts))
+("latex/variable-fonts-ttf.tex" :passes 2 :grade 4 :tags (:latex :opentype :variable-fonts))
+("latex/variable-fonts-axes.tex" :passes 2 :grade 4 :tags (:latex :opentype :variable-fonts))
+("latex/variable-fonts-cff2.tex" :passes 2 :grade 4 :tags (:latex :opentype :variable-fonts))
+("latex/variable-fonts-cjk.tex" :passes 2 :grade 4 :tags (:latex :opentype :languages :variable-fonts))

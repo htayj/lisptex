@@ -1,0 +1,45 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{fontspec}
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+
+\setmainfont{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=Node,Weight=400,
+  RawAxis={opsz=12},ItalicFont=SourceSerif4Variable-Italic.otf,
+  BoldFont=SourceSerif4Variable-Roman.otf,BoldFeatures={Weight=700}]
+\newfontfamily\serifDefN{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=Node]
+\newfontfamily\serifCapN{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=Node,
+  Instance=Caption Bold,Numbers=OldStyle,Colour=AA1122]
+\newfontfamily\serifDispN{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=Node,
+  Weight=820,RawAxis={opsz=56},RawFeature=+smcp;+frac;+dlig]
+\newfontfamily\serifItN{SourceSerif4Variable-Italic.otf}[Path=\vfdir,Renderer=Node,
+  Instance=Subhead Light Italic,Colour=11558899]
+
+\newfontfamily\serifDefH{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=HarfBuzz]
+\newfontfamily\serifCapH{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=HarfBuzz,
+  Instance=Caption Bold,Numbers=OldStyle,Colour=AA1122]
+\newfontfamily\serifDispH{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=HarfBuzz,
+  Weight=820,RawAxis={opsz=56},RawFeature=+smcp;+frac;+dlig]
+\newfontfamily\serifOobH{SourceSerif4Variable-Roman.otf}[Path=\vfdir,Renderer=HarfBuzz,
+  Weight=50,RawAxis={opsz=200}]
+\newfontfamily\serifItH{SourceSerif4Variable-Italic.otf}[Path=\vfdir,Renderer=HarfBuzz,
+  Instance=SmText Semibold Italic,Colour=336600]
+
+\newcommand\sample{AV AW AT To Ta Va Ve Vo Wa We Yo fi fl ffi ffl ct st 0123456789 3/4
+  é à ö ñ ç Å Ő ğ Ελληνικά Кириллица e^^^^0301 a^^^^0308}
+
+\begin{document}
+\section*{Source Serif 4 Variable (CFF2)}
+Node default: {\serifDefN \sample}\par
+Node main family: \sample\ \textbf{Bold AVA fi} \textit{Italic AVA fi}
+{\fontsize{18}{22}\selectfont Larger shared instance AVA.}\par
+Node Caption Bold: {\serifCapN \sample}\par
+Node Display 820 smcp/frac/dlig: {\serifDispN \sample}\par
+Node Subhead Light Italic: {\serifItN \sample}\par
+
+\medskip
+HarfBuzz default: {\serifDefH \sample}\par
+HarfBuzz Caption Bold: {\serifCapH \sample}\par
+HarfBuzz Display 820 smcp/frac/dlig: {\serifDispH \sample}\par
+HarfBuzz clamped out-of-range: {\serifOobH \sample}\par
+HarfBuzz SmText Semibold Italic: {\serifItH \textcolor{purple}{\sample}}\par
+\end{document}

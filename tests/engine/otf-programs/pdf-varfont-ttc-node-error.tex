@@ -1,0 +1,5 @@
+%% engine: luahbtex pdf
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+\deffont{f0}="[\vfdir SourceHanSans-VF.otf.ttc](0):mode=node;axis={wght=700}" at 12pt
+\setbox3\vbox{\hsize=200pt \f0 ^^^^6f22^^^^5b57 AVA 123\par}
+\shipout\box3

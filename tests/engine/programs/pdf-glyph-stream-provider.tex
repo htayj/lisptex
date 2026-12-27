@@ -1,0 +1,52 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('',tex.extraprimitives())}
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\pagewidth=300pt \pageheight=200pt
+\directlua{
+  local log = {}
+  local otf = kpse.find_file("lmroman10-regular.otf", "opentype fonts")
+  local ttf = kpse.find_file("mpchessfont.ttf", "truetype fonts")
+  local id_cff = font.define{
+    name = "var-cff", fullname = "LMRoman10-Regular:1", psname = "LMRoman10-Regular",
+    filename = otf, type = "real", format = "opentype", embedding = "subset",
+    encodingbytes = 2, units_per_em = 1000, size = 655360, designsize = 655360,
+    streamprovider = 1, tounicode = 1, parameters = {},
+    characters = {
+      [65] = { index = 34, width = 491520, height = 450000, depth = 0, tounicode = "0041" },
+      [66] = { index = 35, width = 464000, height = 450000, depth = 0, tounicode = "0042" },
+    },
+  }
+  local id_tt2 = font.define{
+    name = "var-tt2", fullname = "MPChess:2", psname = "MPChess",
+    filename = ttf, type = "real", format = "truetype", embedding = "subset",
+    encodingbytes = 2, units_per_em = 1000, size = 655360, designsize = 655360,
+    streamprovider = 2, tounicode = 1, parameters = {},
+    characters = {
+      [65] = { index = 1, width = 500000, height = 450000, depth = 0, tounicode = "0041" },
+    },
+  }
+  local id_tt3 = font.define{
+    name = "var-tt3", fullname = "MPChess:3", psname = "MPChess",
+    filename = ttf, type = "real", format = "truetype", embedding = "subset",
+    encodingbytes = 2, units_per_em = 1000, size = 655360, designsize = 655360,
+    streamprovider = 3, tounicode = 1, parameters = {},
+    characters = {
+      [65] = { index = 3, width = 520000, height = 450000, depth = 0, tounicode = "0041" },
+    },
+  }
+  callback.register("glyph_stream_provider", function(fid, gid, mode, ogid)
+    texio.write_nl(string.format("GSP %d %d %d %s", fid, gid, mode, tostring(ogid)))
+    if mode == 1 then
+      return string.char(139 + 50, 14)
+    elseif mode == 3 then
+      return 610 + gid, 15 + gid, 900, 100
+    else
+      return ""
+    end
+  end)
+  tex.definefont("fcff", id_cff)
+  tex.definefont("ftt2", id_tt2)
+  tex.definefont("ftt3", id_tt3)
+}
+\shipout\hbox{\fcff AB\ftt2 A\ftt3 A}
+\end

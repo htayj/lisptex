@@ -740,6 +740,278 @@ are used."
 (define-otf-family otf-math-styles render-otf-math-styles)
 (define-otf-pdf-family otf-pdf-math render-otf-math-displays)
 
+;;; Variable fonts: Inter (glyf+gvar), Roboto Flex (13 axes), Source Serif 4 (CFF2) and
+;;; Source Han Sans VF (CFF2 TTC). Each engine gets a clean external TEXMFCACHE seeded with the
+;;; pre-warmed names database and cleared between runs, so both parse every variable font cold
+;;; without comparing Lua hash-order-dependent otl/*.lua cache files.
+
+(defun varfont-cache-environment (cache-root)
+  (let ((path (string-right-trim "/" (uiop:native-namestring cache-root))))
+    (list (format nil "TEXMFCACHE=~A" path)
+          (format nil "TEXMFVAR=~A" path)
+          (format nil "OSFONTDIR=~A" (or (uiop:getenvp "LISPTEX_TEST_FONTS") "")))))
+
+(defun populate-names-cache (cache-root)
+  (dolist (entry (names-database))
+    (let* ((name (car entry))
+           (relative (if (uiop:string-prefix-p "cache/" name) (subseq name 6) name))
+           (target (merge-pathnames (uiop:parse-unix-namestring relative) cache-root)))
+      (uiop:copy-file (cdr entry) (ensure-directories-exist target)))))
+
+(defun clear-font-cache (cache-root)
+  (let ((fonts-dir (merge-pathnames "luatex-cache/generic/fonts/" cache-root)))
+    (when (uiop:directory-exists-p fonts-dir)
+      (uiop:delete-directory-tree fonts-dir :validate t))))
+
+(defun varfont-verdict (source)
+  (when *otf-pdf* (sb-ext:gc :full t))
+  (let ((cache-root (uiop:ensure-directory-pathname
+                     (sb-posix:mkdtemp (uiop:native-namestring
+                                        (merge-pathnames "lisptex-vfcache-XXXXXX"
+                                                         (uiop:temporary-directory)))))))
+    (unwind-protect
+         (multiple-value-bind (reference subject) (otf-engines (source-engine source))
+           (populate-names-cache cache-root)
+           (let ((env (varfont-cache-environment cache-root))
+                 (inputs (list (cons "luaotfload.conf" *otf-configuration*)))
+                 (timeout (max *program-timeout* 45))
+                 (fmt (source-format source)))
+             (let ((ref-run (harness:run-engine reference source :level 2 :timeout timeout
+                                                :format fmt :environment env :inputs inputs)))
+               (clear-font-cache cache-root)
+               (let* ((sub-run (harness:run-engine subject source :level 2 :timeout timeout
+                                                   :format fmt :environment env :inputs inputs))
+                      (comparison (harness::compare-runs ref-run sub-run :level 2)))
+                 (values (cond ((eq :timeout (harness:run-status ref-run)) :timed-out)
+                               ((and (eq :signaled (harness:run-status ref-run))
+                                     (or (eq :signaled (harness:run-status sub-run))
+                                         (and (eq :exited (harness:run-status sub-run))
+                                              (not (eql 0 (harness:run-code sub-run))))))
+                                :crashed)
+                               ((and (harness:clean-p comparison) (same-opaque-files-p comparison))
+                                :agreed)
+                               (t :diverged))
+                         comparison)))))
+      (when (uiop:directory-exists-p cache-root)
+        (uiop:delete-directory-tree cache-root :validate t)))))
+
+(defparameter *varfont-specs*
+  #(("InterVariable.ttf" nil
+     (("wght" "weight" 100 400 900) ("opsz" "opticalsize" 14 14 32))
+     #("Thin" "ExtraLight" "Light" "Regular" "Medium" "SemiBold" "Bold" "ExtraBold" "Black"))
+    ("InterVariable-Italic.ttf" nil
+     (("wght" "weight" 100 400 900) ("opsz" "opticalsize" 14 14 32))
+     #("Thin Italic" "ExtraLight Italic" "Light Italic" "Italic" "Medium Italic"
+       "SemiBold Italic" "Bold Italic" "ExtraBold Italic" "Black Italic"))
+    ("RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf" nil
+     (("wght" "weight" 100 400 1000) ("wdth" "width" 25 100 151) ("slnt" "slant" -10 0 0)
+      ("opsz" "opticalsize" 8 14 144) ("GRAD" nil -200 0 150) ("XOPQ" nil 27 96 175)
+      ("YOPQ" nil 25 79 135) ("XTRA" nil 323 468 603) ("YTUC" nil 528 712 760)
+      ("YTLC" nil 416 514 570) ("YTAS" nil 649 750 854) ("YTDE" nil -305 -203 -98)
+      ("YTFI" nil 560 738 788))
+     #("Thin" "ExtraLight" "Light" "Regular" "Medium" "SemiBold" "Bold" "ExtraBold" "Black"
+       "ExtraBlack" "Thin Italic" "Light Italic" "Italic" "Medium Italic" "Bold Italic"
+       "Black Italic" "ExtraBlack Italic"))
+    ("SourceSerif4Variable-Roman.otf" nil
+     (("wght" "weight" 200 400 900) ("opsz" "opticalsize" 8 20 60))
+     #("Caption ExtraLight" "Caption Light" "Caption" "Caption Semibold" "Caption Bold"
+       "Caption Black" "SmText Light" "SmText" "SmText Bold" "ExtraLight" "Light" "Regular"
+       "Semibold" "Bold" "Black" "Subhead Light" "Subhead" "Subhead Semibold" "Subhead Bold"
+       "Display ExtraLight" "Display Light" "Display" "Display Semibold" "Display Bold"
+       "Display Black"))
+    ("SourceSerif4Variable-Italic.otf" nil
+     (("wght" "weight" 200 400 900) ("opsz" "opticalsize" 8 20 60))
+     #("Caption Light Italic" "Caption Italic" "Caption Bold Italic" "SmText Italic"
+       "Light Italic" "Italic" "Semibold Italic" "Bold Italic" "Black Italic"
+       "Subhead Light Italic" "Subhead Italic" "Subhead Bold Italic" "Display Light Italic"
+       "Display Italic" "Display Bold Italic" "Display Black Italic"))
+    ("SourceHanSans-VF.otf.ttc" 5
+     (("wght" "weight" 250 250 900))
+     #("ExtraLight" "Light" "Normal" "Regular" "Medium" "Bold" "Heavy"))))
+
+(defparameter *varfont-features*
+  #("+kern" "-kern" "+liga" "-liga" "+smcp" "+onum" "+lnum" "+tnum" "+pnum" "+zero" "+frac"
+    "+ss01" "+ss02" "+dlig" "+calt" "-calt" "+case" "+sups" "+subs" "+mark" "-mark"
+    "letterspace=40" "letterspace=-15" "kernfactor=0.5" "+tlig" "-tlig"
+    "embolden=1.5" "slant=0.1"))
+
+(defparameter *varfont-sizes*
+  #("" " at 8pt" " at 10pt" " at 12pt" " at 14.4pt" " at 18pt" " at 24pt" " at 36pt"
+    " scaled 1200" " at 9.5pt"))
+
+(defparameter *varfont-texts*
+  #("\\f@t AVA To Va We Yo LT P. F, W. Tr Ay Te\\par"
+    "\\f@t fi fl ffi ffl ff Office affluent 0123456789 1/2 3/4 12/25\\par"
+    "\\f@t ^^e9 ^^e0 ^^f6 ^^f1 ^^e7 ^^e5 ^^df ^^f8 ^^^^0150 ^^^^011f ^^^^0142\\par"
+    "\\f@t e^^^^0301 a^^^^0308^^^^0304 o^^^^0302^^^^0303 A^^^^030a i^^^^0303\\par"
+    "\\f@t ^^^^0391^^^^0392^^^^0393 ^^^^03b1^^^^03b2^^^^03b3 ^^^^03bb^^^^03cc^^^^03b3^^^^03bf^^^^03c2 ^^^^0410^^^^0411^^^^0434^^^^0436\\par"
+    "\\f@t ^^^^6f22^^^^5b57 ^^^^65e5^^^^672c^^^^8a9e ^^^^7b80^^^^4f53^^^^4e2d^^^^6587 ^^^^d55c^^^^ae00 ^^^^3042^^^^3044\\par"
+    "{\\f0 AVA fi \\f1 AVA fi \\f2 AVA fi \\f3 AVA fi}\\par"
+    "{\\f@t ef\\discretionary{f-}{i}{fi}cient A\\discretionary{-}{V}{V}A @w}\\par"
+    "\\f@t @w ``quoted'' --- -- !` ?` (0123) [4567]\\par"
+    "\\f@t \\f@r AVA Wo. ^^e9 ^^^^6f22^^^^5b57 12345 \\f@t To fi\\par"))
+
+(defun varfont-axis-assignment (axis a b)
+  (destructuring-bind (tag long-name min def max) axis
+    (let* ((key (if (and long-name (zerop (mod (+ a b) 9))) long-name tag))
+           (span (max 1 (- max min)))
+           (val (case (mod a 10)
+                  (0 (format nil "~D" min))
+                  (1 (format nil "~D" def))
+                  (2 (format nil "~D" max))
+                  (3 (format nil "~D" (- min (+ 10 (mod b 250)))))
+                  (4 (format nil "~D" (+ max (+ 10 (mod b 400)))))
+                  (5 (format nil "~,2F" (+ min (* span (/ (1+ (mod b 99)) 100.0)))))
+                  (t (format nil "~D" (+ min (mod (+ (* 17 a) (* 31 b)) (1+ span))))))))
+      (format nil "~A=~A" key val))))
+
+(defun varfont-axis-spec (axes a b)
+  (let ((count (min (length axes) (1+ (mod (+ a b) (min 4 (length axes))))))
+        (picked '())
+        (parts '()))
+    (dotimes (k count)
+      (let* ((idx (mod (+ a (* 5 k) (* 3 b)) (length axes)))
+             (axis (nth idx axes)))
+        (unless (member idx picked)
+          (push idx picked)
+          (push (varfont-axis-assignment axis (+ a (* 7 k)) (+ b (* 11 k))) parts))))
+    (when (zerop (mod (+ a (* 3 b)) 13))
+      (push (format nil "ZZZZ=~D" (+ 100 (mod b 800))) parts))
+    (format nil "axis={~{~A~^,~}}" (nreverse parts))))
+
+(defun varfont-variation-features (spec a b)
+  (let ((axes (third spec))
+        (instances (fourth spec)))
+    (case (mod (+ a (* 3 b)) 12)
+      (0 nil)
+      ((1 2 3) (list (format nil "instance=~A" (pick instances (+ a b)))))
+      (4 (list "instance=NoSuchInstance"))
+      (5 (list (format nil "instance=~A" (pick instances a))
+               (varfont-axis-spec axes (+ a 1) (+ b 2))))
+      (t (list (varfont-axis-spec axes a b))))))
+
+(defun varfont-mode (ttc-faces a b)
+  (if ttc-faces
+      (pick #("harf" "harf" "harf" "harf" "harf" "harf" "harf" "harf" "harf" "harf" "node" "base")
+            (+ a b))
+      (pick #("node" "harf" "node" "harf" "base" nil) (+ a b))))
+
+(defun varfont-colour (a b)
+  (let ((rgb (format nil "~6,'0X" (mod (* 65537 (+ a (* 1000 b) 17)) #x1000000))))
+    (case (mod (+ a (* 5 b)) 7)
+      (0 (format nil "color=~A" rgb))
+      (1 (format nil "color=~A~2,'0X" rgb (+ #x40 (mod b #xBF))))
+      (t nil))))
+
+(defun varfont-extra-features (mode a b)
+  (let ((count (mod (+ a b) 4))
+        (chosen '())
+        (colour (varfont-colour a b)))
+    (dotimes (k count)
+      (let ((feature (pick *varfont-features* (+ (* 29 k a) (* 13 b) k))))
+        (unless (and (equal mode "base") (cyclic-in-base-mode-p feature chosen))
+          (push feature chosen))))
+    (append (nreverse chosen) (and colour (list colour)))))
+
+(defun varfont-definition (index spec atom)
+  (destructuring-bind (i a b) atom
+    (let* ((file (first spec))
+           (ttc-faces (second spec))
+           (subfont (when ttc-faces
+                      (if (zerop (mod (+ i a) 17))
+                          (format nil "(~D)" (+ ttc-faces (mod b 3)))
+                          (format nil "(~D)" (mod (+ i b) ttc-faces)))))
+           (mode (varfont-mode ttc-faces (+ i a) b))
+           (features (append (and mode (list (format nil "mode=~A" mode)))
+                             (varfont-variation-features spec (+ i a) b)
+                             (varfont-extra-features mode a (+ i b))))
+           (spec-text (format nil "[\\vfdir ~A]~@[~A~]~@[:~{~A~^;~}~]" file subfont features)))
+      (format nil "\\deffont{f~D}=\"~A\"~A " index spec-text (pick *varfont-sizes* (+ a b))))))
+
+(defparameter *varfont-setup*
+  '("\\edef\\vfdir{\\directlua{tex.sprint(os.getenv('LISPTEX_VARIABLE_FONTS') or '')}/}"
+    "\\directlua{"
+    " local sample_cps = {65, 86, 102, 105, 48, 0xE9, 0xFB01, 0x6F22}"
+    " function varfontinfo(id) local t = font.getfont(id)"
+    " if not t then texio.write_nl('font '..tostring(id)..' is not a Lua font') return end"
+    " texio.write_nl('vfont '..show(t.name)..' / '..show(t.fullname)..' / '..show(t.psname)"
+    "..' size '..show(t.size)..' fmt '..show(t.format)..' emb '..show(t.embedding)"
+    "..' sp '..show(t.streamprovider)..' upem '..show(t.units_per_em))"
+    " showtable(' params', t.parameters)"
+    " local parts = {}"
+    " for _, c in ipairs(sample_cps) do local ch = t.characters and t.characters[c]"
+    " if ch then parts[\\string#parts+1] = c..':'..show(ch.width)..':'..show(ch.height)..':'..show(ch.depth)..':'..show(ch.index) end end"
+    " texio.write_nl(' sample '..table.concat(parts, ' ')) end}"))
+
+(defun varfont-slot-specs (atoms)
+  (let* ((first (first atoms))
+         (primary (pick *varfont-specs* (first first)))
+         (share-p (evenp (second first))))
+    (loop for index below 4
+          for atom in (append atoms (loop repeat 4 collect first))
+          collect (if (and share-p (< index (+ 2 (mod (third first) 2))))
+                      primary
+                      (pick *varfont-specs* (+ (first atom) index))))))
+
+(defun varfont-body-line (atom)
+  (destructuring-bind (i a b) atom
+    (let ((template (pick *varfont-texts* i))
+          (slot (mod a 4))
+          (other (mod (+ a 1 (mod b 3)) 4)))
+      (fill-fragment
+       (with-output-to-string (out)
+         (loop with pos = 0
+               while (< pos (length template))
+               do (cond ((and (<= (+ pos 4) (length template))
+                              (string= "\\f@t" template :start2 pos :end2 (+ pos 4)))
+                         (format out "\\f~D" slot)
+                         (incf pos 4))
+                        ((and (<= (+ pos 4) (length template))
+                              (string= "\\f@r" template :start2 pos :end2 (+ pos 4)))
+                         (format out "\\f~D" other)
+                         (incf pos 4))
+                        (t (write-char (char template pos) out)
+                           (incf pos)))))
+       a b))))
+
+(defun render-variable-fonts (atoms)
+  (let* ((*otf-pdf* t)
+         (padded (append atoms (loop repeat 6 collect (first atoms))))
+         (specs (varfont-slot-specs padded))
+         (definitions (loop for index below 4
+                            for spec in specs
+                            for atom in padded
+                            collect (varfont-definition index spec atom)))
+         (body-atoms (subseq padded 4 (min 10 (length padded))))
+         (text-lines (loop for atom in body-atoms
+                           collect (varfont-body-line atom))))
+    (otf-source
+     "luahbtex"
+     (append *varfont-setup* definitions
+             (list "\\setbox3\\vbox{\\hsize=200pt ")
+             text-lines
+             (list "{\\f0 AVA fi ^^e9 123 \\f1 AVA fi ^^e9 123 \\f2 AVA fi ^^e9 123 \\f3 AVA fi ^^e9 123}\\par"
+                   "}"
+                   "\\showbox3"
+                   "\\message{[\\fontname\\f0][\\fontname\\f1][\\fontname\\f2][\\fontname\\f3]}"
+                   "\\directlua{glyphs(3) for i = 0, 3 do varfontinfo(font.id('f'..i)) end}"
+                   "\\shipout\\box3")))))
+
+(define-test variable-fonts
+  :parent parity
+  (cond ((and *only-families*
+              (not (member "VARIABLE-FONTS" *only-families* :test #'string=)))
+         (skip "not among LISPTEX_ENGINE_FAMILIES"))
+        ((not (uiop:getenvp "LISPTEX_VARIABLE_FONTS"))
+         (skip "LISPTEX_VARIABLE_FONTS is not set"))
+        ((and (engines-available-p) (otf-format-ready-p))
+         (let ((*seed* (+ *seed* (otf-shard))))
+           (is = 0 (tally-diverged
+                    (check-generated 'variable-fonts (generator (otf-atoms))
+                                     (lambda (parts) (render-variable-fonts (apply #'append parts)))
+                                     (traced 'variable-fonts #'varfont-verdict))))))
+        (t (skip "luahbtex or build/lisptex is not available, or no format was dumped"))))
+
 ;;; Programs that once diverged, kept in tests/engine/otf-programs/: the first line names the
 ;;; engine, with "pdf" after it for PDF output; the rest follows the setup of the families.
 
@@ -752,10 +1024,14 @@ are used."
         (let* ((lines (uiop:read-file-lines path :external-format :latin-1))
                (*otf-pdf* (and (search " pdf" (first lines)) t))
                (source (otf-source (source-engine (format nil "~A~%" (first lines)))
-                                   (rest lines))))
-          (multiple-value-bind (verdict comparison) (otf-verdict source)
-            (unless (eq verdict :agreed)
-              (format t "~&--- ~A~%" (pathname-name path))
-              (harness:report-comparison comparison))
-            (is eq :agreed verdict (pathname-name path)))))
+                                   (rest lines)))
+               (varfont-p (search "LISPTEX_VARIABLE_FONTS" source)))
+          (if (and varfont-p (not (uiop:getenvp "LISPTEX_VARIABLE_FONTS")))
+              (skip "LISPTEX_VARIABLE_FONTS is not set")
+              (multiple-value-bind (verdict comparison)
+                  (if varfont-p (varfont-verdict source) (otf-verdict source))
+                (unless (eq verdict :agreed)
+                  (format t "~&--- ~A~%" (pathname-name path))
+                  (harness:report-comparison comparison))
+                (is eq :agreed verdict (pathname-name path))))))
       (skip "luatex or build/lisptex is not available")))

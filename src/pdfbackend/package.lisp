@@ -13,7 +13,7 @@
    #:process-image-content
    #:divert-printing #:call-with-diverted-printing #:take-diverted-printing
    #:note-file #:note-file-end #:read-pk-font #:finds-pk-fonts-p #:character-procedures
-   #:next-descriptor-number
+   #:glyph-stream-provider #:file-header-octets #:next-descriptor-number
    #:font-details #:make-font-details #:tfm-font-details
 
    #:pdf-backend #:pdf-backend-document #:pdf-backend-page-writer #:pdf-backend-map-table
