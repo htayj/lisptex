@@ -210,3 +210,22 @@
  :tools (:makeglossaries))
 ("latex/bib-biber-makeindex.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber :makeindex)
  :tools (:biber :makeindex) :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-plain-bibtex8.tex" :passes 3 :grade 3 :tags (:latex :bibliographies :bibtex8)
+ :tools (:bibtex8) :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-plain-bibtex8.tex" :format "dvilualatex" :output :dvi :passes 3 :grade 3
+ :tags (:latex :bibliographies :bibtex8 :dvi) :tools (:bibtex8)
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-plain-bibtex8.tex" :name "latex/bib-plain-bibtex8-sca" :passes 3 :grade 3
+ :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-c" "88591sca.csf"))
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :bibtex8)
+ :tools ((:bibtex8 "-W")) :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :format "dvilualatex" :output :dvi :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex8 :dvi) :tools ((:bibtex8 "-W"))
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :name "latex/bib-biblatex-bibtex8-sca" :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-W" "-c" "88591sca.csf"))
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :name "latex/bib-outdir-bibtex8" :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-W" "-c" "88591lat.csf"))
+ :output-directory "out" :inputs ("latex/bib-8bit-latin1.bib"))
