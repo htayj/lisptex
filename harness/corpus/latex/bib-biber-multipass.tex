@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=alphabetic,backref=true]{biblatex}
+\usepackage{hyperref}
+\addbibresource{bib-biber-numeric.bib}
+\begin{document}
+\tableofcontents
+\clearpage
+\section{Overview}\label{sec:overview}
+See Section~\ref{sec:details} on page~\pageref{sec:details} and the bibliography on
+page~\pageref{sec:refs}. First citation: \textcite{erdos59}.
+\clearpage
+\section{Details}\label{sec:details}
+Building on Section~\ref{sec:overview} (page~\pageref{sec:overview}), we cite
+\parencite{knuth81,knuth84} and \textcite{lamport94}.
+\clearpage
+\section{Engine Notes}\label{sec:engine}
+Final citations: \textcite{luatex25}, revisiting \parencite{erdos59,knuth84}.
+\clearpage
+\section{Bibliography Section}\label{sec:refs}
+\printbibliography[heading=subbibliography,title={Cited Literature}]
+\end{document}

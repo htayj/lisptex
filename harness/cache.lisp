@@ -9,7 +9,7 @@
   (* 1048576 (parse-integer (or (uiop:getenvp "LISPTEX_REF_CACHE_MIB") "512")))
   "Octets the cache may use. The entries not used for the longest time go first.")
 
-(defparameter *cache-version* 1
+(defparameter *cache-version* 2
   "Part of every key; to be raised when the content of an entry or the way of running changes.")
 
 (defparameter *environment-prefixes* '("TEX" "MF" "KPATHSEA" "LUA" "OSFONTDIR" "BIBINPUTS" "BSTINPUTS")
@@ -30,14 +30,25 @@
                    (sb-md5:md5sum-file content)
                    (sb-md5:md5sum-string (source-text content) :external-format :utf-8))))
 
+(defun tool-cache-identity (spec &optional environment)
+  (let* ((name (tool-spec-name spec))
+         (path (search-path-for name (environment-path environment)))
+         (real (and path (uiop:native-namestring (truename (uiop:parse-native-namestring path))))))
+    (list name (tool-spec-arguments spec) (tool-spec-target spec) path real)))
+
 (defun cache-key (engine source directory options)
   "The name of the entry for the run START-JOB would make. The length of DIRECTORY is part of it
 because it moves the line breaks in the log."
   (destructuring-bind (&key (level 1) (format :ini) (interaction :nonstopmode) output arguments
-                         inputs stdin environment seed timeout (passes 1))
+                         inputs stdin environment seed timeout tool-timeout passes
+                         jobname output-directory tools)
       options
-    (declare (ignore timeout))
-    (let ((engine (format-engine engine format)))
+    (declare (ignore timeout tool-timeout))
+    (let* ((engine (format-engine engine format))
+           (parsed-tools (parse-tools tools))
+           (effective-passes (or passes (if parsed-tools 6 1)))
+           (effective-jobname (resolve-jobname jobname arguments))
+           (effective-out-dir (resolve-output-directory output-directory arguments)))
       (hexadecimal
        (sb-md5:md5sum-string
         (with-standard-io-syntax
@@ -47,8 +58,12 @@ because it moves the line breaks in the log."
                  (uiop:native-namestring (truename (uiop:parse-native-namestring
                                                     (executable-path engine))))
                  (rest (engine-command engine))
-                 (engine-arguments level format interaction output seed arguments)
-                 passes (or stdin "") (length directory) *read-limit*
+                 (engine-arguments level format interaction output seed arguments
+                                   :jobname effective-jobname
+                                   :output-directory effective-out-dir)
+                 effective-passes effective-jobname effective-out-dir
+                 (mapcar (lambda (spec) (tool-cache-identity spec environment)) parsed-tools)
+                 (or stdin "") (length directory) *read-limit*
                  *pinned-environment* environment (relevant-environment)
                  (loop for (name . content) in (engine-inputs level source inputs)
                        collect (list name (content-hash content))))))
@@ -74,7 +89,9 @@ entry at any moment, which counts as not having it."
                       (and stream (with-standard-io-syntax
                                     (let ((*read-eval* nil)) (read stream)))))))
           (when meta
-            (destructuring-bind (&key command code run-directory passes seconds files) meta
+            (destructuring-bind (&key command code run-directory passes seconds files
+                                      (jobname "main") output-directory tool-runs)
+                meta
               (sb-posix:utime entry)
               (ensure-directories-exist (native directory ""))
               (loop for (name size) in files
@@ -87,6 +104,15 @@ entry at any moment, which counts as not having it."
                         :terminal (read-output (native entry "terminal"))
                         :files (loop for (name) in files
                                      collect (cons name (read-output (native directory name))))
+                        :tool-runs (loop for spec in tool-runs
+                                         for idx from 0
+                                         collect (destructuring-bind (&key pass name status code) spec
+                                                   (make-tool-run
+                                                    :pass pass :name name :status status :code code
+                                                    :output (read-output
+                                                             (native entry (format nil "tool-~D" idx))))))
+                        :jobname jobname
+                        :output-directory output-directory
                         :directory run-directory :location directory
                         :passes passes :seconds seconds))))
       (error ()
@@ -110,12 +136,30 @@ The entry appears under its name in one step, so other processes see it whole or
                    (uiop:copy-file (uiop:parse-native-namestring
                                     (concatenate 'string (run-location run) ".terminal"))
                                    (native new "terminal"))
-                   (with-open-file (stream (native new "meta") :direction :output)
-                     (with-standard-io-syntax
-                       (prin1 (list :command (engine-command (run-by run)) :code (run-code run)
-                                    :run-directory (run-directory run) :passes (run-passes run)
-                                    :seconds (run-seconds run) :files files)
-                              stream)))
+                   (let ((tool-meta
+                           (loop for tr in (run-tool-runs run)
+                                 for idx from 0
+                                 do (with-open-file (stream (native new (format nil "tool-~D" idx))
+                                                            :direction :output
+                                                            :if-exists :supersede
+                                                            :element-type '(unsigned-byte 8))
+                                      (write-sequence
+                                       (sb-ext:string-to-octets (tool-run-output tr)
+                                                                :external-format :latin-1)
+                                       stream))
+                                 collect (list :pass (tool-run-pass tr)
+                                               :name (tool-run-name tr)
+                                               :status (tool-run-status tr)
+                                               :code (tool-run-code tr)))))
+                     (with-open-file (stream (native new "meta") :direction :output)
+                       (with-standard-io-syntax
+                         (prin1 (list :command (engine-command (run-by run)) :code (run-code run)
+                                      :run-directory (run-directory run) :passes (run-passes run)
+                                      :seconds (run-seconds run) :files files
+                                      :jobname (run-jobname run)
+                                      :output-directory (run-output-directory run)
+                                      :tool-runs tool-meta)
+                                stream))))
                    (unless (rename-directory new (entry-directory key))
                      (discard-entry key)
                      (rename-directory new (entry-directory key))))

@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage[noautomatic]{imakeidx}
+\usepackage{hyperref}
+\makeindex[name=concepts,title={Index of Concepts},columns=2]
+\makeindex[name=names,title={Index of Names},columns=2]
+\begin{document}
+\section{Macro Expansion}
+Expansion transforms tokens\index[concepts]{token!active}\index[concepts]{macro!expansion|(}
+before execution. Donald Knuth\index[names]{Knuth, Donald E.|textbf} designed the language,
+and Leslie Lamport\index[names]{Lamport, Leslie} built \LaTeX\ on top of it.
+\index[concepts]{catcode|see{token}}
+
+\newpage
+\section{Line Breaking}
+Paragraphs break using glue\index[concepts]{glue!stretch} and
+penalties\index[concepts]{penalty}\index[concepts]{macro!expansion|)}.
+Hans Hagen\index[names]{Hagen, Hans} and Taco Hoekwater\index[names]{Hoekwater, Taco}
+created Lua\TeX.
+
+\printindex[concepts]
+\printindex[names]
+\end{document}

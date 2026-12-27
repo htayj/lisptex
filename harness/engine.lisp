@@ -57,6 +57,53 @@ colons, and at the same time, LISPTEX_FORMAT_EPOCH."
                        (engine-name engine) (first (engine-command engine))
                        (engine-command engine))))))
 
+(define-condition tool-not-found (error)
+  ((tool :initarg :tool :reader missing-tool))
+  (:report (lambda (condition stream)
+             (format stream "tool ~A: no executable in PATH" (missing-tool condition)))))
+
+(defparameter *allowed-tools* '("biber" "bibtex" "bibtex8" "makeindex" "makeglossaries"))
+
+(defstruct tool-spec
+  (name "" :type string)
+  (arguments '() :type list)
+  (target nil :type (or null string)))
+
+(defun parse-tool-spec (spec)
+  (etypecase spec
+    (tool-spec spec)
+    ((or string symbol)
+     (let ((name (string-downcase (string spec))))
+       (unless (member name *allowed-tools* :test #'string=)
+         (error "unknown tool ~A (allowed: ~{~A~^, ~})" spec *allowed-tools*))
+       (make-tool-spec :name name)))
+    (cons
+     (let ((name (string-downcase (string (first spec))))
+           (rest (rest spec)))
+       (unless (member name *allowed-tools* :test #'string=)
+         (error "unknown tool ~A (allowed: ~{~A~^, ~})" (first spec) *allowed-tools*))
+       (if (and rest (keywordp (first rest)))
+           (destructuring-bind (&key target args) rest
+             (make-tool-spec :name name :target target :arguments args))
+           (make-tool-spec :name name :arguments rest))))))
+
+(defun parse-tools (tools)
+  (mapcar #'parse-tool-spec tools))
+
+(defun tool-spec-label (spec)
+  (let ((name (tool-spec-name spec))
+        (target (tool-spec-target spec)))
+    (if target
+        (format nil "~A (~A)" name target)
+        name)))
+
+(defstruct tool-run
+  (pass 1 :type fixnum)
+  (name "" :type string)
+  (status :exited :type (member :exited :signaled :timeout))
+  (code 0 :type (or null integer))
+  (output "" :type string))
+
 (defparameter *harness-directory* (asdf:system-source-directory "lisptex-harness"))
 
 (defun parse-native (name)
@@ -110,12 +157,16 @@ file or a DOCUMENT-FORMAT."
                 (with (option "engine" (document-format-engine format)) program file))
                (t (with program file))))))))
 
-(defun search-path-for (program)
-  (loop for directory in (uiop:split-string (or (uiop:getenv "PATH") "") :separator ":")
+(defun search-path-for (program &optional path-string)
+  (loop for directory in (uiop:split-string (or path-string (uiop:getenv "PATH") "") :separator ":")
         for path = (concatenate 'string directory "/" program)
         when (and (string/= directory "")
                   (uiop:file-exists-p (uiop:parse-native-namestring path)))
           return path))
+
+(defun environment-path (environment)
+  (let ((entry (find-if (lambda (item) (uiop:string-prefix-p "PATH=" item)) environment)))
+    (and entry (subseq entry 5))))
 
 (defun executable-path (engine)
   "Absolute path of ENGINE's program. Symbolic links are kept: TeX engines dispatch on their name."
@@ -127,23 +178,38 @@ file or a DOCUMENT-FORMAT."
               (t (search-path-for program)))
         (error 'engine-not-found :engine engine))))
 
+(defun tool-executable-path (tool-name &optional environment)
+  (or (search-path-for tool-name (environment-path environment))
+      (error 'tool-not-found :tool tool-name)))
+
 (defstruct run
   (by nil :type (or null engine))
   (status :exited :type (member :exited :signaled :timeout))
   (code 0 :type (or null integer))
   (terminal "" :type string)
   (files '() :type list)
+  (tool-runs '() :type list)
+  (jobname "main" :type string)
+  (output-directory nil :type (or null string))
   (directory "" :type string)
   (location "" :type string)
   (passes 1 :type fixnum)
   (seconds 0.0 :type single-float))
+
+(defun run-log-name (run)
+  (let ((base (concatenate 'string (run-jobname run) ".log"))
+        (out (run-output-directory run)))
+    (if (and out (plusp (length out)))
+        (concatenate 'string (string-right-trim "/" out) "/" base)
+        base)))
 
 (defun run-file-path (run name)
   "Where the file NAME written in RUN is while the run directories exist."
   (native (run-location run) name))
 
 (defparameter *pinned-environment*
-  '("SOURCE_DATE_EPOCH=1000000000" "FORCE_SOURCE_DATE=1" "TZ=UTC" "LC_ALL=C"))
+  '("SOURCE_DATE_EPOCH=1000000000" "FORCE_SOURCE_DATE=1" "TZ=UTC" "LC_ALL=C"
+    "PERL_HASH_SEED=0" "PERL_PERTURB_KEYS=NO"))
 
 (defun run-environment (&optional extra)
   "The environment of an engine without the variables that the entries EXTRA set."
@@ -228,18 +294,56 @@ is for formats that have \\setrandomseed."
                    load prelude))
           (t (format nil "~A~A\\input main.tex " load prelude)))))
 
-(defun engine-arguments (level format interaction output seed arguments)
-  (append (list (format nil "--interaction=~(~A~)" interaction) "--jobname=main")
-          (when output (list (format nil "--output-format=~(~A~)" output)))
-          arguments
-          (list (first-line level format seed))))
+(defun extract-option-value (arguments names)
+  (loop for rest on arguments
+        for arg = (first rest)
+        do (dolist (name names)
+             (let ((eq-prefix (concatenate 'string name "=")))
+               (cond ((uiop:string-prefix-p eq-prefix arg)
+                      (return-from extract-option-value (subseq arg (length eq-prefix))))
+                     ((and (string= arg name) (second rest))
+                      (return-from extract-option-value (second rest))))))))
+
+(defun resolve-jobname (jobname arguments)
+  (or jobname
+      (extract-option-value arguments '("--jobname" "-jobname"))
+      "main"))
+
+(defun resolve-output-directory (output-directory arguments)
+  (let ((dir (or output-directory
+                 (extract-option-value arguments '("--output-directory" "-output-directory")))))
+    (and dir (plusp (length dir)) (string-right-trim "/" dir))))
+
+(defun engine-arguments (level format interaction output seed arguments
+                         &key jobname output-directory)
+  (let ((has-jobname (extract-option-value arguments '("--jobname" "-jobname")))
+        (has-outdir (extract-option-value arguments '("--output-directory" "-output-directory")))
+        (eff-jobname (or jobname "main")))
+    (append (list (format nil "--interaction=~(~A~)" interaction))
+            (unless has-jobname (list (format nil "--jobname=~A" eff-jobname)))
+            (when output (list (format nil "--output-format=~(~A~)" output)))
+            (when (and output-directory (plusp (length output-directory)) (not has-outdir))
+              (list (format nil "--output-directory=~A" output-directory)))
+            arguments
+            (list (first-line level format seed)))))
 
 (defparameter *reference-memory-limit-kib* 8388608
   "Address space of the reference engine. lisptex reserves its heap and has no such limit.")
 
 (defstruct job
   engine command process directory output input inputs deadline
-  (environment '()) (timeout 30) (passes 1) (pass 1) (state '()) (start (get-internal-real-time)))
+  (environment '()) (timeout 30) (tool-timeout 60) (passes 1) (pass 1)
+  (state '()) (start (get-internal-real-time))
+  (jobname "main" :type string)
+  (output-directory nil :type (or null string))
+  (tools '() :type list)
+  (tool-states '() :type list)
+  (tool-runs '() :type list)
+  (phase :engine :type (member :engine :tool))
+  (pending-tools '() :type list)
+  (current-tool nil)
+  (tool-output nil)
+  (tool-counter 0 :type fixnum))
 
 (defun engine-inputs (level source inputs)
   (append (list (cons "main.tex" source))
@@ -247,8 +351,63 @@ is for formats that have \\setrandomseed."
             (list (cons "nodedump.lua" (merge-pathnames "nodedump.lua" *harness-directory*))))
           inputs))
 
+(defun relative-parent-path (subpath)
+  (let ((parts (remove-if (lambda (part) (or (string= part "") (string= part ".")))
+                          (uiop:split-string (string-right-trim "/" subpath) :separator "/"))))
+    (if parts
+        (format nil "~{~A~^/~}" (make-list (length parts) :initial-element ".."))
+        ".")))
+
+(defun prepend-search-path (environment variable prefix)
+  (let* ((eq-prefix (concatenate 'string variable "="))
+         (existing (find-if (lambda (entry) (uiop:string-prefix-p eq-prefix entry)) environment))
+         (rest (remove-if (lambda (entry) (uiop:string-prefix-p eq-prefix entry)) environment))
+         (new-value (if existing
+                        (concatenate 'string prefix ":" (subseq existing (length eq-prefix)))
+                        (concatenate 'string prefix ":"))))
+    (cons (concatenate 'string eq-prefix new-value) rest)))
+
+(defun tool-invocation (spec directory jobname output-directory)
+  (let ((name (tool-spec-name spec))
+        (target (or (tool-spec-target spec) jobname))
+        (extra (tool-spec-arguments spec))
+        (out-dir (and output-directory (plusp (length output-directory))
+                      (string-right-trim "/" output-directory))))
+    (cond
+      ((string= name "biber")
+       (values name
+               (append (when out-dir (list (format nil "--output-directory=~A" out-dir)))
+                       extra
+                       (list target))
+               directory
+               nil))
+      ((or (string= name "bibtex") (string= name "bibtex8"))
+       (if out-dir
+           (let* ((rel-up (relative-parent-path out-dir))
+                  (search-prefix (concatenate 'string ".:" rel-up)))
+             (values name
+                     (append extra (list target))
+                     (concatenate 'string directory "/" out-dir)
+                     (list (cons "BIBINPUTS" search-prefix)
+                           (cons "BSTINPUTS" search-prefix))))
+           (values name (append extra (list target)) directory nil)))
+      ((string= name "makeindex")
+       (values name
+               (append extra (list (if out-dir
+                                       (concatenate 'string out-dir "/" target)
+                                       target)))
+               directory
+               nil))
+      ((string= name "makeglossaries")
+       (values name
+               (append (when out-dir (list "-d" out-dir)) extra (list target))
+               directory
+               nil))
+      (t (error "unknown tool ~A" name)))))
+
 (defun start-process (job)
-  (setf (job-deadline job)
+  (setf (job-phase job) :engine
+        (job-deadline job)
         (+ (get-internal-real-time) (* (job-timeout job) internal-time-units-per-second))
         (job-process job)
         (sb-ext:run-program
@@ -265,18 +424,55 @@ is for formats that have \\setrandomseed."
          :error :output))
   job)
 
+(defun start-tool-process (job spec)
+  (multiple-value-bind (program arguments workdir path-prefixes)
+      (tool-invocation spec (job-directory job) (job-jobname job) (job-output-directory job))
+    (let* ((env (append (job-environment job) (run-environment (job-environment job))))
+           (executable (tool-executable-path program env))
+           (counter (incf (job-tool-counter job)))
+           (tool-out (uiop:parse-native-namestring
+                      (format nil "~A.tool-~D" (job-directory job) counter))))
+      (dolist (pair path-prefixes)
+        (setf env (prepend-search-path env (car pair) (cdr pair))))
+      (setf (job-phase job) :tool
+            (job-current-tool job) spec
+            (job-tool-output job) tool-out
+            (job-deadline job)
+            (+ (get-internal-real-time) (* (job-tool-timeout job) internal-time-units-per-second))
+            (job-process job)
+            (sb-ext:run-program
+             "sh"
+             (list* "-c" (format nil "ulimit -c 0; ulimit -f ~D; exec \"$@\""
+                                 *file-size-limit-kib*)
+                    "sh" executable arguments)
+             :search t :wait nil :directory (native workdir "")
+             :environment env
+             :input nil
+             :output tool-out :if-output-exists :supersede
+             :error :output))))
+  job)
+
 (defparameter *input-date* 1000000000
   "The date of every input file, so that what a document builds from one is always newer.")
 
 (defun start-job (engine source directory
                   &key (level 1) (format :ini) (interaction :nonstopmode) output
-                    arguments inputs stdin environment seed (timeout 30) (passes 1))
+                    arguments inputs stdin environment seed (timeout 30) (tool-timeout 60)
+                    passes jobname output-directory tools)
   (let* ((engine (format-engine engine format))
          (program (executable-path engine))
+         (parsed-tools (parse-tools tools))
+         (effective-passes (or passes (if parsed-tools 6 1)))
+         (effective-jobname (resolve-jobname jobname arguments))
+         (effective-out-dir (resolve-output-directory output-directory arguments))
          (inputs (engine-inputs level source inputs))
          (texts '())
          (input (uiop:parse-native-namestring (concatenate 'string directory ".stdin"))))
+    (dolist (spec parsed-tools)
+      (tool-executable-path (tool-spec-name spec) environment))
     (ensure-directories-exist (native directory ""))
+    (when effective-out-dir
+      (ensure-directories-exist (native directory (concatenate 'string effective-out-dir "/"))))
     (loop for (name . content) in inputs
           for path = (native directory name)
           do (write-input (ensure-directories-exist path) content)
@@ -290,9 +486,12 @@ is for formats that have \\setrandomseed."
       :output (uiop:parse-native-namestring (concatenate 'string directory ".terminal"))
       :command (append (list program)
                        (rest (engine-command engine))
-                       (engine-arguments level format interaction output seed arguments))
-      :environment environment :timeout timeout :passes passes
-      :inputs texts :state (input-state texts)))))
+                       (engine-arguments level format interaction output seed arguments
+                                         :jobname effective-jobname
+                                         :output-directory effective-out-dir))
+      :environment environment :timeout timeout :tool-timeout tool-timeout
+      :passes effective-passes :jobname effective-jobname :output-directory effective-out-dir
+      :tools parsed-tools :inputs texts :state (input-state texts)))))
 
 (defun directory-files (directory)
   "The files under DIRECTORY as a list of (NAME . PATH)."
@@ -314,7 +513,8 @@ is for formats that have \\setrandomseed."
                       (string= (cdr input) (read-octets path))))
           collect (cons name (read-output path))))
 
-(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal" "synctex" "gz")
+(defparameter *result-types* '("log" "pdf" "dvi" "nodes" "terminal" "synctex" "gz"
+                               "blg" "ilg" "glg" "alg")
   "Files that no later pass reads.")
 
 (defun auxiliary-state (directory)
@@ -323,13 +523,94 @@ is for formats that have \\setrandomseed."
         unless (member (file-type name) *result-types* :test #'string-equal)
           collect (cons name (sb-md5:md5sum-file path))))
 
-(defun rerun-needed-p (job)
-  "Whether the pass that just ended changed what it read, as latexmk decides. The rule stops at an
-error, as latexmk does without -f."
-  (and (< (job-pass job) (job-passes job))
-       (eql 0 (sb-ext:process-exit-code (job-process job)))
-       (let ((state (auxiliary-state (job-directory job))))
-         (not (equalp state (shiftf (job-state job) state))))))
+(defun parse-brace-arg (text start)
+  (when (and start (< start (length text)) (char= (char text start) #\{))
+    (let ((close (position #\} text :start (1+ start))))
+      (when close
+        (values (subseq text (1+ start) close) (1+ close))))))
+
+(defun parse-newglossary-extensions (path)
+  (let ((extensions '()))
+    (when (uiop:file-exists-p path)
+      (with-open-file (stream path :external-format :latin-1)
+        (loop for line = (read-line stream nil)
+              while line
+              for pos = (search "\\@newglossary{" line)
+              when pos
+                do (multiple-value-bind (name p1) (parse-brace-arg line (+ pos 13))
+                     (declare (ignore name))
+                     (multiple-value-bind (log p2) (parse-brace-arg line p1)
+                       (declare (ignore log))
+                       (multiple-value-bind (in p3) (parse-brace-arg line p2)
+                         (declare (ignore in))
+                         (multiple-value-bind (out p4) (parse-brace-arg line p3)
+                           (declare (ignore p4))
+                           (when (and out (plusp (length out)))
+                             (pushnew out extensions :test #'string=)))))))))
+    (or (nreverse extensions) '("glo" "acn"))))
+
+(defun tool-input-state (spec directory jobname output-directory)
+  (let ((files (directory-files directory))
+        (name (tool-spec-name spec))
+        (target (or (tool-spec-target spec) jobname))
+        (prefix (if (and output-directory (plusp (length output-directory)))
+                    (concatenate 'string (string-right-trim "/" output-directory) "/")
+                    "")))
+    (flet ((exists (rel) (assoc rel files :test #'string=))
+           (hash-matching (predicate)
+             (loop for (rel . path) in files
+                   when (funcall predicate rel)
+                     collect (cons rel (sb-md5:md5sum-file path)))))
+      (cond
+        ((string= name "biber")
+         (let ((bcf (concatenate 'string prefix target ".bcf")))
+           (when (exists bcf)
+             (hash-matching (lambda (rel)
+                              (or (string= rel bcf)
+                                  (string-equal "bib" (file-type rel))))))))
+        ((or (string= name "bibtex") (string= name "bibtex8"))
+         (let ((aux (concatenate 'string prefix target ".aux")))
+           (when (exists aux)
+             (hash-matching (lambda (rel)
+                              (or (and (uiop:string-prefix-p prefix rel)
+                                       (string-equal "aux" (file-type rel)))
+                                  (string-equal "bib" (file-type rel))
+                                  (string-equal "bst" (file-type rel))))))))
+        ((string= name "makeindex")
+         (let ((idx (concatenate 'string prefix target ".idx")))
+           (when (exists idx)
+             (hash-matching (lambda (rel)
+                              (or (string= rel idx)
+                                  (string-equal "ist" (file-type rel))))))))
+        ((string= name "makeglossaries")
+         (let ((aux (concatenate 'string prefix target ".aux"))
+               (ist (concatenate 'string prefix target ".ist"))
+               (xdy (concatenate 'string prefix target ".xdy")))
+           (let ((aux-entry (exists aux)))
+             (when (and aux-entry (or (exists ist) (exists xdy)))
+               (let ((exts (parse-newglossary-extensions (cdr aux-entry))))
+                 (hash-matching
+                  (lambda (rel)
+                    (or (string= rel aux)
+                        (string= rel ist)
+                        (string= rel xdy)
+                        (some (lambda (ext)
+                                (string= rel (concatenate 'string prefix target "." ext)))
+                              exts)))))))))
+        (t nil)))))
+
+(defun triggered-tools (job)
+  (let ((triggered '()))
+    (dolist (spec (job-tools job))
+      (let ((state (tool-input-state spec (job-directory job)
+                                     (job-jobname job) (job-output-directory job)))
+            (entry (assoc spec (job-tool-states job))))
+        (when (and state (or (null entry) (not (equalp state (cdr entry)))))
+          (if entry
+              (setf (cdr entry) state)
+              (push (cons spec state) (job-tool-states job)))
+          (push spec triggered))))
+    (nreverse triggered)))
 
 (defun kill-process (process)
   (sb-ext:process-kill process sb-posix:sigkill :process-group)
@@ -344,26 +625,69 @@ error, as latexmk does without -f."
            (kill-process process)
            :timeout))))
 
+(defun finish-job-run (job status code)
+  (let ((seconds (/ (float (- (get-internal-real-time) (job-start job)) 1.0)
+                    internal-time-units-per-second)))
+    (make-run :by (job-engine job)
+              :status status
+              :code code
+              :terminal (read-output (job-output job))
+              :files (collect-files (job-directory job) (job-inputs job))
+              :tool-runs (nreverse (copy-list (job-tool-runs job)))
+              :jobname (job-jobname job)
+              :output-directory (job-output-directory job)
+              :directory (job-directory job)
+              :location (job-directory job)
+              :passes (job-pass job)
+              :seconds seconds)))
+
 (defun step-job (job)
-  "The RUN of JOB if it has ended, after starting another pass if that is needed, or NIL."
+  "The RUN of JOB if it has ended, after starting another pass or tool if needed, or NIL."
   (let ((status (ended-status job)))
-    (cond ((null status) nil)
-          ((and (eq status :exited) (rerun-needed-p job))
-           (incf (job-pass job))
-           (start-process job)
-           nil)
-          (t
-           (let ((seconds (/ (float (- (get-internal-real-time) (job-start job)) 1.0)
-                             internal-time-units-per-second)))
-             (make-run :by (job-engine job)
-                       :status status
-                       :code (sb-ext:process-exit-code (job-process job))
-                       :terminal (read-output (job-output job))
-                       :files (collect-files (job-directory job) (job-inputs job))
-                       :directory (job-directory job)
-                       :location (job-directory job)
-                       :passes (job-pass job)
-                       :seconds seconds))))))
+    (cond
+      ((null status) nil)
+      ((eq (job-phase job) :tool)
+       (let ((code (sb-ext:process-exit-code (job-process job))))
+         (push (make-tool-run :pass (job-pass job)
+                              :name (tool-spec-label (job-current-tool job))
+                              :status status
+                              :code code
+                              :output (read-output (job-tool-output job)))
+               (job-tool-runs job))
+         (cond
+           ((not (eq status :exited))
+            (finish-job-run job status code))
+           (t
+            (pop (job-pending-tools job))
+            (cond
+              ((job-pending-tools job)
+               (start-tool-process job (first (job-pending-tools job)))
+               nil)
+              (t
+               (setf (job-state job) (auxiliary-state (job-directory job)))
+               (incf (job-pass job))
+               (start-process job)
+               nil))))))
+      (t
+       (let ((code (sb-ext:process-exit-code (job-process job))))
+         (if (and (eq status :exited)
+                  (< (job-pass job) (job-passes job))
+                  (eql 0 code))
+             (let ((state (auxiliary-state (job-directory job))))
+               (if (equalp state (job-state job))
+                   (finish-job-run job status code)
+                   (let ((pending (triggered-tools job)))
+                     (cond
+                       (pending
+                        (setf (job-pending-tools job) pending)
+                        (start-tool-process job (first pending))
+                        nil)
+                       (t
+                        (setf (job-state job) state)
+                        (incf (job-pass job))
+                        (start-process job)
+                        nil)))))
+             (finish-job-run job status code)))))))
 
 (defun finish-jobs (jobs)
   "The runs of JOBS, in order."

@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage[round,authoryear,sort&compress]{natbib}
+\begin{document}
+\section{Natbib with Real BibTeX}
+Textual citations: \citet{knuth84} and \citet*{mittelbach04}.
+Parenthetical citations: \citep[p.~3]{lamport94} and \citep{lamport94,knuth84,knuth81}.
+Parts: \citeauthor{hagen05} in \citeyear{hagen05}; alternative \citealt{mittelbach04}.
+\bibliographystyle{plainnat}
+\bibliography{bib-plain}
+\end{document}

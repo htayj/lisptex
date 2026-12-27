@@ -139,3 +139,93 @@
 ("latex/tikz-cd.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :packages :tikz :math :dvi))
 ("latex/forest.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :packages :tikz :dvi))
 ("latex/cjk-fandol.tex" :format "dvilualatex" :output :dvi :passes 2 :grade 4 :tags (:latex :packages :languages :opentype :dvi))
+("latex/bib-biber-numeric.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber :links)
+ :tools (:biber) :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-biber-authoryear.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber)
+ :tools (:biber) :inputs ("latex/bib-biber-authoryear.bib"))
+("latex/bib-biber-apa.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber :languages)
+ :tools (:biber) :inputs ("latex/bib-biber-apa.bib"))
+("latex/bib-biber-refsections.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber)
+ :tools (:biber) :inputs ("latex/bib-biber-numeric.bib" "latex/bib-biber-authoryear.bib"))
+("latex/bib-biber-full.tex" :passes 4 :grade 5 :tags (:latex :bibliographies :biber)
+ :tools (:biber) :inputs ("latex/bib-full-a.bib" "latex/bib-full-b.bib"))
+("latex/bib-biber-unresolved.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber)
+ :tools (:biber) :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-biber-malformed.tex" :passes 3 :grade 4 :tags (:latex :bibliographies :biber)
+ :tools (:biber) :inputs ("latex/bib-malformed.bib"))
+("latex/bib-biber-multipass.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber :links)
+ :tools (:biber) :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-biblatex-bibtex.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :bibtex)
+ :tools (:bibtex) :inputs ("latex/bib-plain.bib"))
+("latex/bib-biblatex-bibtex.tex" :format "dvilualatex" :output :dvi :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex :dvi) :tools (:bibtex) :inputs ("latex/bib-plain.bib"))
+("latex/bib-plain-bibtex.tex" :passes 3 :grade 3 :tags (:latex :bibliographies :bibtex)
+ :tools (:bibtex) :inputs ("latex/bib-plain.bib"))
+("latex/bib-plain-bibtex.tex" :format "dvilualatex" :output :dvi :passes 3 :grade 3
+ :tags (:latex :bibliographies :bibtex :dvi) :tools (:bibtex) :inputs ("latex/bib-plain.bib"))
+("latex/bib-natbib-bibtex.tex" :passes 3 :grade 3 :tags (:latex :bibliographies :bibtex)
+ :tools (:bibtex) :inputs ("latex/bib-plain.bib"))
+("latex/bib-include-bibtex.tex" :passes 3 :grade 4 :tags (:latex :bibliographies :bibtex)
+ :tools (:bibtex) :inputs ("latex/bib-inc-chap1.tex" "latex/bib-inc-chap2.tex" "latex/bib-plain.bib"))
+("latex/bib-include-biber.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber)
+ :tools (:biber) :inputs ("latex/bib-inc-chap1.tex" "latex/bib-inc-chap2.tex" "latex/bib-plain.bib"))
+("latex/bib-biber-numeric.tex" :name "latex/bib-outdir-biber" :passes 4 :grade 4
+ :tags (:latex :bibliographies :biber :links) :tools (:biber) :output-directory "out"
+ :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-include-bibtex.tex" :name "latex/bib-outdir-include-bibtex" :passes 3 :grade 4
+ :tags (:latex :bibliographies :bibtex) :tools (:bibtex) :output-directory "out"
+ :inputs ("latex/bib-inc-chap1.tex" "latex/bib-inc-chap2.tex" "latex/bib-plain.bib"))
+("latex/bib-plain-bibtex.tex" :name "latex/bib-outdir-plain-dvi" :format "dvilualatex" :output :dvi
+ :passes 3 :grade 3 :tags (:latex :bibliographies :bibtex :dvi) :tools (:bibtex)
+ :output-directory "out" :inputs ("latex/bib-plain.bib"))
+("latex/bib-biber-numeric.tex" :name "latex/bib-spaces-biber" :passes 4 :grade 4
+ :tags (:latex :bibliographies :biber :links) :tools (:biber) :jobname "my paper"
+ :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-plain-bibtex.tex" :name "latex/bib-spaces-bibtex" :passes 3 :grade 3
+ :tags (:latex :bibliographies :bibtex) :tools (:bibtex) :jobname "my paper"
+ :inputs ("latex/bib-plain.bib"))
+("latex/bib-biber-numeric.tex" :name "latex/bib-spaces-outdir-biber" :passes 4 :grade 4
+ :tags (:latex :bibliographies :biber :links) :tools (:biber) :jobname "my paper"
+ :output-directory "out" :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-write18-bibtex.tex" :name "latex/bib-write18-bibtex-restricted" :passes 3 :grade 4
+ :tags (:latex :bibliographies :bibtex :shell-escape) :arguments ("--shell-restricted")
+ :inputs ("latex/bib-plain.bib"))
+("latex/bib-write18-bibtex.tex" :name "latex/bib-write18-bibtex-full" :passes 3 :grade 4
+ :tags (:latex :bibliographies :bibtex :shell-escape) :arguments ("--shell-escape")
+ :inputs ("latex/bib-plain.bib"))
+("latex/bib-write18-bibtex.tex" :name "latex/bib-write18-bibtex-spaces-restricted" :passes 3 :grade 4
+ :tags (:latex :bibliographies :bibtex :shell-escape) :jobname "my paper"
+ :arguments ("--shell-restricted") :inputs ("latex/bib-plain.bib"))
+("latex/bib-write18-biber.tex" :name "latex/bib-write18-biber-restricted" :passes 3 :grade 4
+ :tags (:latex :bibliographies :biber :shell-escape) :arguments ("--shell-restricted")
+ :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-write18-biber.tex" :name "latex/bib-write18-biber-full" :passes 4 :grade 4
+ :tags (:latex :bibliographies :biber :shell-escape) :arguments ("--shell-escape")
+ :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-makeindex.tex" :passes 3 :grade 3 :tags (:latex :bibliographies :makeindex)
+ :tools (:makeindex))
+("latex/bib-imakeidx-multi.tex" :passes 3 :grade 4 :tags (:latex :bibliographies :makeindex :links)
+ :tools ((:makeindex :target "concepts") (:makeindex :target "names")))
+("latex/bib-makeglossaries.tex" :passes 3 :grade 4 :tags (:latex :bibliographies :makeglossaries :links)
+ :tools (:makeglossaries))
+("latex/bib-biber-makeindex.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :biber :makeindex)
+ :tools (:biber :makeindex) :inputs ("latex/bib-biber-numeric.bib"))
+("latex/bib-plain-bibtex8.tex" :passes 3 :grade 3 :tags (:latex :bibliographies :bibtex8)
+ :tools (:bibtex8) :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-plain-bibtex8.tex" :format "dvilualatex" :output :dvi :passes 3 :grade 3
+ :tags (:latex :bibliographies :bibtex8 :dvi) :tools (:bibtex8)
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-plain-bibtex8.tex" :name "latex/bib-plain-bibtex8-sca" :passes 3 :grade 3
+ :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-c" "88591sca.csf"))
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :passes 4 :grade 4 :tags (:latex :bibliographies :bibtex8)
+ :tools ((:bibtex8 "-W")) :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :format "dvilualatex" :output :dvi :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex8 :dvi) :tools ((:bibtex8 "-W"))
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :name "latex/bib-biblatex-bibtex8-sca" :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-W" "-c" "88591sca.csf"))
+ :inputs ("latex/bib-8bit-latin1.bib"))
+("latex/bib-biblatex-bibtex8.tex" :name "latex/bib-outdir-bibtex8" :passes 4 :grade 4
+ :tags (:latex :bibliographies :bibtex8) :tools ((:bibtex8 "-W" "-c" "88591lat.csf"))
+ :output-directory "out" :inputs ("latex/bib-8bit-latin1.bib"))

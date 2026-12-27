@@ -32,7 +32,8 @@
                (:file "nodedump")
                (:file "gate")
                (:file "level3")
-               (:file "cache"))
+               (:file "cache")
+               (:file "tools"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

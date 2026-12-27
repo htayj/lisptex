@@ -1,0 +1,9 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{bib-malformed.bib}
+\begin{document}
+\section{Malformed BibTeX Input}
+Citing \cite{valid01} and \cite{broken02} from a syntactically malformed database.
+\printbibliography
+\end{document}

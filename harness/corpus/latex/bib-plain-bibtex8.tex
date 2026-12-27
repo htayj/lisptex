@@ -1,0 +1,36 @@
+\documentclass{article}
+\directlua{
+  local function latin1_to_utf8(s)
+    local out = {}
+    for i = 1, string.len(s) do
+      local b = string.byte(s, i)
+      if b < 128 then
+        out[i] = string.char(b)
+      else
+        local hi = math.floor(b / 64)
+        out[i] = string.char(0xC0 + hi, 0x80 + (b - 64 * hi))
+      end
+    end
+    return table.concat(out)
+  end
+  luatexbase.add_to_callback("open_read_file", function(filename)
+    local f = io.open(filename, "r")
+    if not f then return nil end
+    local is_bbl = string.sub(filename, -4) == ".bbl"
+    return {
+      reader = function()
+        local line = f:read("*l")
+        if line and is_bbl then return latin1_to_utf8(line) end
+        return line
+      end,
+      close = function() f:close() end,
+    }
+  end, "latin1-bbl")
+}
+\begin{document}
+\section{Plain BibTeX8 with 8-Bit Names}
+European authors sorted by 8-bit codepage rules include \cite{angstrom,aerzt},
+\cite[p.~12]{evariste}, \cite{mueller,oster}, and \cite{ziegler,aberg}.
+\bibliographystyle{plain}
+\bibliography{bib-8bit-latin1}
+\end{document}

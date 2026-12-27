@@ -1,0 +1,20 @@
+\documentclass{article}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=alphabetic,mincrossrefs=1,minxrefs=1]{biblatex}
+\addbibresource{bib-full-a.bib}
+\addbibresource{bib-full-b.bib}
+\begin{document}
+\section{Multiple Resources, Entry Types, Unicode Names, and Cross-References}
+Cross-referenced conference papers: \textcite{hagen24} and \textcite{cech24};
+edited collection chapter: \parencite{angstrom20}.
+Unicode authors and particles: \textcite{erdos59}, \textcite{poincare95},
+\textcite{vallee14}, \textcite{waerden30}, and multi-volume \parencite{knuth-acp}.
+
+Additional entry types from the second resource: theses \parencite{pena18,sorensen19},
+report \parencite{iso21}, manual \parencite{luatex-man}, booklet \parencite{guide17},
+unpublished \parencite{draft25}, online \parencite{spec24}, dataset \parencite{corpus25},
+patent \parencite{pat99}, cross-referenced encyclopedia entry \parencite{entry-glue},
+and misc \parencite{misc15}.
+
+\printbibliography[title={Comprehensive Bibliography}]
+\end{document}

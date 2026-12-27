@@ -2,8 +2,11 @@
   (:use :cl)
   (:export
    #:engine #:make-engine #:engine-name #:engine-command
-   #:reference-engine #:subject-engine #:engine-not-found
+   #:reference-engine #:subject-engine #:engine-not-found #:tool-not-found
    #:run-engine #:run-status #:run-code #:run-terminal #:run-files #:run-directory
+   #:run-tool-runs #:run-jobname #:run-output-directory
+   #:tool-run #:tool-run-pass #:tool-run-name #:tool-run-status #:tool-run-code #:tool-run-output
+   #:*allowed-tools*
    #:*read-limit* #:cut-text #:truncated-p #:same-text-p
    #:normalize #:diff-lines #:apply-script #:write-unified
    #:compare #:comparison-reference #:comparison-subject
