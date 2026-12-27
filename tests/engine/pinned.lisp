@@ -513,5 +513,41 @@ end)"))
           (unless (harness:clean-p cmp)
             (format t "~&--- pinned-output-directory-jobname-spaces~%")
             (harness:report-comparison cmp))
-          (true (harness:clean-p cmp) "output-directory with spaces in jobname")))
+          (true (harness:clean-p cmp) "output-directory with spaces in jobname"))
+        (let ((cmp (harness:compare doc :level 1 :environment '("TEXMF_OUTPUT_DIRECTORY=out")
+                                        :inputs '(("out/.keep" . "")) :timeout 30)))
+          (unless (harness:clean-p cmp)
+            (format t "~&--- pinned-texmf-output-directory-env~%")
+            (harness:report-comparison cmp))
+          (true (harness:clean-p cmp) "TEXMF_OUTPUT_DIRECTORY env var")))
+      (skip "luatex or build/lisptex is not available")))
+
+(define-test pinned-jobname-with-spaces
+  (if (engines-available-p)
+      (let ((raw-doc (format nil "\\catcode123=1 \\catcode125=2~%~
+                                  \\immediate\\write16{JOB=[\\jobname]}~%~
+                                  \\immediate\\openout1=\\jobname.aux~%~
+                                  \\immediate\\write1{ok}~%~
+                                  \\immediate\\closeout1~%~
+                                  \\end~%"))
+            (cb-doc (format nil "\\catcode123=1 \\catcode125=2~%~
+                                 \\directlua{callback.register('process_jobname', function(s) return s:find(' ') and ('\"' .. s .. '\"') or s end)}~%~
+                                 \\immediate\\write16{JOB=[\\jobname]}~%~
+                                 \\immediate\\openout1=\\jobname.aux~%~
+                                 \\immediate\\write1{ok}~%~
+                                 \\immediate\\closeout1~%~
+                                 \\end~%")))
+        (true (compare-direct "input file with spaces without process_jobname"
+                              '("--ini" "--interaction=nonstopmode" "my paper.tex")
+                              :inputs `(("my paper.tex" . ,raw-doc))))
+        (let ((cmp (harness:compare raw-doc :level 1 :jobname "my paper" :timeout 30)))
+          (unless (harness:clean-p cmp)
+            (format t "~&--- pinned-jobname-spaces-raw~%")
+            (harness:report-comparison cmp))
+          (true (harness:clean-p cmp) "jobname with spaces without callback"))
+        (let ((cmp (harness:compare cb-doc :level 1 :jobname "my paper" :timeout 30)))
+          (unless (harness:clean-p cmp)
+            (format t "~&--- pinned-jobname-spaces-callback~%")
+            (harness:report-comparison cmp))
+          (true (harness:clean-p cmp) "jobname with spaces with process_jobname callback")))
       (skip "luatex or build/lisptex is not available")))

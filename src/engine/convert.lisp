@@ -34,7 +34,7 @@
       (run-callback "process_jobname" (list (string-octets job-name)) "S")
     (if (and ok (first results))
         (tprint (c-string-octets (first results)))
-        (print-file-name job-name))))
+        (tprint job-name))))
 
 (defun conv-toks ()
   (let* ((c cur-chr)
