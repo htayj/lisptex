@@ -1,0 +1,35 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives('', tex.extraprimitives())}
+\outputmode=0
+\hsize=200pt
+\font\f=cmr10 \f
+\directlua{
+  local D = node.direct
+  local id_hlist = node.id('hlist')
+  local id_kern = node.id('kern')
+  callback.register('post_linebreak_filter', function(head)
+    for p in D.traverse_id(id_hlist, D.todirect(head)) do
+      local l = D.getlist(p)
+      local k = D.tail(l)
+      while k and D.getid(k) ~= id_kern do
+        k = D.getprev(k)
+      end
+      if k then
+        l = D.remove(l, k)
+        D.setlist(p, l)
+        D.flush_node(k)
+      end
+    end
+    return head
+  end)
+}
+a\vadjust{\kern1pt}\kern5pt b\par
+\directlua{
+  local D = node.direct
+  local b = D.todirect(tex.box[0])
+  if b then D.flush_node(D.copy(b)) end
+}
+\setbox0=\vbox{\hsize=200pt a\vadjust{\kern1pt}\kern5pt b\par}
+\setbox1=\copy0
+\box0\box1
+\end

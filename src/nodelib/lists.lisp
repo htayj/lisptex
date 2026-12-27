@@ -76,7 +76,7 @@
   "The node before CURRENT, or NIL. Unless CURRENT is linked to it already, this sets the previous
 nodes of the list from HEAD on."
   (let ((previous (node-prev current)))
-    (if (and previous (eq (node-next previous) current))
+    (if (and previous (not (node-freed previous)) (eq (node-next previous) current))
         previous
         (loop for node = head then (node-next node)
               until (or (null node) (eq (node-next node) current))
@@ -87,7 +87,9 @@ nodes of the list from HEAD on."
   "The new head and the node after CURRENT."
   (let ((next (node-next current)))
     (cond ((eq head current)
-           (when (node-prev current) (setf (node-next (node-prev current)) next))
+           (let ((previous (node-prev current)))
+             (when (and previous (not (node-freed previous)))
+               (setf (node-next previous) next)))
            (when next (setf (node-prev next) (node-prev current)))
            (values next next))
           (t

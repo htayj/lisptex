@@ -150,8 +150,12 @@ out:close()
       (p:isnt eq (fraction-left fraction) (fraction-left copy)))))
 
 (p:define-test freed-nodes-are-refused
-  (let ((glyph (new-glyph 0 65)))
+  (let ((glyph (new-glyph 0 65))
+        (next (new-kern 5)))
+    (couple-nodes glyph next)
     (flush-node glyph)
+    (p:is eq nil (node-next glyph))
+    (flush-node next)
     (p:fail (flush-node glyph) 'node-error)
     (p:fail (flush-node-list glyph) 'node-error)
     (p:is = +temp+ (node-id (handler-bind ((node-warning #'muffle-warning)) (copy-node glyph)))))
