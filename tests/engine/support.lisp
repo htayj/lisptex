@@ -17,6 +17,9 @@
     (and text (uiop:split-string (string-upcase text) :separator ",")))
   "Names of the families to run, or NIL for all of them.")
 
+(defun selected-p (name)
+  (or (null *only-families*) (member name *only-families* :test #'string=)))
+
 (defparameter *preamble*
   '("\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6 "
     "\\directlua{tex.enableprimitives('',tex.extraprimitives())}"))

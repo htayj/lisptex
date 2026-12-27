@@ -1016,7 +1016,7 @@ are used."
 ;;; engine, with "pdf" after it for PDF output; the rest follows the setup of the families.
 
 (define-test otf-pinned-programs
-  (if (and (engines-available-p) (otf-format-ready-p))
+  (if (and (selected-p "OTF-PINNED-PROGRAMS") (engines-available-p) (otf-format-ready-p))
       (dolist (path (sort (directory (merge-pathnames
                                       "*.tex" (asdf:system-relative-pathname
                                                "lisptex-engine" "tests/engine/otf-programs/")))

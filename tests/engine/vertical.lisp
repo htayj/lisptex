@@ -193,7 +193,7 @@
       (uiop:delete-directory-tree base :validate t))))
 
 (define-test vertical-cache-cold-and-warm
-  (if (and (engines-available-p) (latex-format-ready-p "lualatex"))
+  (if (and (selected-p "VERTICAL-CACHE-COLD-AND-WARM") (engines-available-p) (latex-format-ready-p "lualatex"))
       (progn
         (verify-cold-and-warm
          "ltjtarticle"
