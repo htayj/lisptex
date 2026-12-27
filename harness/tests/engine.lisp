@@ -174,3 +174,33 @@
   :parent engines
   (let ((run (run-engine (shell-engine "date -u -r main.tex +%Y-%m-%dT%H:%M:%S") "")))
     (true (search "2001-09-09T01:46:40" (run-terminal run)))))
+
+(define-test identical-nontranscript-fast-path-stays-strict
+  :parent engines
+  (true (clean-p (shell-compare
+                  "printf 'cache data line 1\\nline 2\\n' > data.lua"
+                  "printf 'cache data line 1\\nline 2\\n' > data.lua")))
+  (is equal '("data.lua")
+      (artifacts (shell-compare
+                  "printf 'cache data line 1\\nline 2\\n' > data.lua"
+                  "printf 'cache data line 1\\nline 3\\n' > data.lua")))
+  (is equal '("data.lua")
+      (artifacts (shell-compare
+                  "printf '%s/a\\n' \"$PWD\" > data.lua"
+                  "printf '%s/a\\n' \"${PWD%run1}run0\" > data.lua"))))
+
+(define-test corpus-outcome-trims-run-files-and-keeps-pages
+  :parent engines
+  (let ((ref (lisptex.harness::make-run
+              :by (shell-engine "true") :status :exited :code 0
+              :terminal "big terminal output"
+              :files '(("main.log" . "Output written on main.pdf (3 pages, 1234 bytes).")
+                       ("cache/big.lua" . "huge cached table"))
+              :directory "/tmp/r0" :location "/tmp/r0" :passes 2 :seconds 1.5)))
+    (is = 3 (lisptex.harness::output-pages ref))
+    (let ((trimmed (lisptex.harness::trim-run ref)))
+      (is equal "" (run-terminal trimmed))
+      (is equal '() (run-files trimmed))
+      (is = 2 (run-passes trimmed))
+      (is = 0 (run-code trimmed))
+      (is = 1.5 (run-seconds trimmed)))))
