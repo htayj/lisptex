@@ -167,7 +167,11 @@ empty(...)"
                                        (lambda (value)
                                          (let ((source (funcall render value)))
                                            (multiple-value-bind (same reference subject)
-                                               (compare-source source :clear clear)
+                                               (handler-case (compare-source source :clear clear)
+                                                 (error (condition)
+                                                   (values nil "no error"
+                                                           (format nil "~A: ~A" (type-of condition)
+                                                                   condition))))
                                              (unless same
                                                (setf last (list source reference subject)))
                                              same)))

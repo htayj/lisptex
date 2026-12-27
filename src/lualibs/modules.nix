@@ -32,7 +32,8 @@ stdenv.mkDerivation {
 
   # gzclose frees the file even when it reports an error, so a kept handle is freed again by __gc;
   # gzread returns -1 on error, which lgzip adds to a buffer length. psout.w reads the font map for
-  # the first instance of MetaPost only, and a later one that needs it recurses without end.
+  # the first instance of MetaPost only, and a later one that needs it recurses without end. The copy of
+  # a dash pattern lacks the -1 that ends it, so lmplib.c reads on until it meets one or faults.
   postPatch = ''
     substituteInPlace texk/web2c/luatexdir/luazlib/lgzip.c \
       --replace-fail 'int ok = (gzclose(f) == Z_OK);' \
@@ -41,7 +42,8 @@ stdenv.mkDerivation {
         '{ int got = gzread(f, p, rlen); nr = got < 0 ? 0 : got; }'
     substituteInPlace texk/web2c/mplibdir/psout.w \
       --replace-fail 'if (isread == 0) {' \
-        'if (isread == 0 || (mp->ps->tfm_tree == NULL && mp->last_ps_fnum < mp->last_fnum)) {'
+        'if (isread == 0 || (mp->ps->tfm_tree == NULL && mp->last_ps_fnum < mp->last_fnum)) {' \
+      --replace-fail 'while (*(dl->array+i) != -1) i++;' 'while (*(dl->array+i++) != -1);'
   '';
 
   # mp.w exceeds the table sizes of the plain ctangle, so they get the values of TeX Live's change

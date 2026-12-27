@@ -23,7 +23,9 @@ lisptex now has `mplib`, `luaharfbuzz` when it runs as luahbtex, every option of
 - **PostScript with fonts** agrees for `prologues` 0 to 3 in a fresh process.
 - **luamplib 2.39.0** loads under `--luaonly` with stand-ins for the tables of TeX (`tests/lualibs/gate/luamplib.sh`). 24 runs, 8 programs in 3 number systems, give identical logs of 56 KB. Two of the programs are wrong on purpose. The dev shell has no luamplib; the script takes it from the pinned nixpkgs.
 
-**One deliberate difference.** psout.w reads the font map only for the first MetaPost instance of a process. In luatex a later instance that needs it recurses until the stack overflows. `modules.nix` patches that one case, so lisptex reads the map and goes on.
+**Two deliberate differences.** psout.w reads the font map only for the first MetaPost instance of a process. In luatex a later instance that needs it recurses until the stack overflows. `modules.nix` patches that one case, so lisptex reads the map and goes on.
+
+`mp_gr_copy_dashes` in psout.w copies a dash pattern without the -1 that ends it. Reading `dash` of an object from `copy_objects` then runs on through memory until it meets a -1 or the end of the heap. Depending on the layout of the heap, luatex answers correctly, returns stray dashes or crashes. `modules.nix` copies the -1 too.
 
 ## 2. luaharfbuzz and luahbtex
 
