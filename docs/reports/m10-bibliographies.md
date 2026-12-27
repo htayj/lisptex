@@ -1,6 +1,6 @@
 # m10-bibliographies: real bibliography, index, and glossary tools
 
-Branch `w/m10-bibliographies` (from `1e6bd7e`, source commits `a82792c`, `8e67656`, `9c972f6`, `b10d366`). Extends the comparison harness so documents run real external tools (`biber`, `bibtex`, `bibtex8`, `makeindex`, `makeglossaries`) between TeX passes inside each engine's own isolated run directory, strictly compares every auxiliary and tool artifact against TeX Live 2025 `lualatex`/`dvilualatex`, fixes the two engine divergences exposed by `--output-directory` and spaces in `--jobname`, adds 30 corpus documents and 2 pinned engine tests, and exercises a 10-paper sample of locally cached arXiv papers with `.bib` files regenerated from scratch.
+Branch `w/m10-bibliographies` (from `1e6bd7e`, commits `a82792c`, `8e67656`, `9c972f6`, `b10d366`, cherry-picked `e005d74`/`ce5f469`, and `22907c6`). Extends the comparison harness so documents run real external tools (`biber`, `bibtex`, `bibtex8`, `makeindex`, `makeglossaries`) between TeX passes inside each engine's own isolated run directory, strictly compares every auxiliary and tool artifact against TeX Live 2025 `lualatex`/`dvilualatex`, fixes the two engine divergences exposed by `--output-directory` and spaces in `--jobname`, adds 37 corpus documents and 2 pinned engine tests, and exercises a 10-paper sample of locally cached arXiv papers with `.bib` files regenerated from scratch.
 
 ## What is covered
 
@@ -22,9 +22,9 @@ Branch `w/m10-bibliographies` (from `1e6bd7e`, source commits `a82792c`, `8e6765
   - `mask-biber-temp-paths` (`:biber-log`, `:tool-output`, `:transcript`): masks `<abs-dir>/biber_tmp_<rand>` to `<BIBER_TMP>`, `<32-hex>_<pid>.utf8` to `<32-hex>_<PID>.utf8` (preserving the 32-hex MD5 file hash and line number), and `biber_Text_BibTeX_STDERR_<rand>` / `biber_remote_data_source_<rand>` suffixes. Tested in `biber-temp-path-mask-preserves-file-hash-and-line`.
   - Harness tool tests (`harness/tests/tools.lisp`): `tools-run-isolated-per-engine-and-compare-strictly`, `every-bibliography-and-index-file-is-compared-strictly`, `hanging-tool-times-out-and-is-never-clean`, `unknown-and-missing-tools-signal-errors`, `nonzero-tool-exit-continues-passes-and-compares-status`, `tools-support-all-five-names-output-dir-and-spaces`, `tool-reruns-when-pass-updates-its-input`, `cache-records-tools-jobname-and-output-directory`.
 
-### 2. Corpus documents (`b10d366`)
+### 2. Corpus documents (`b10d366`, `22907c6`)
 
-Appended one self-contained block of 30 entries (all tagged `:latex :bibliographies`) to `harness/corpus/manifest.lisp`, backed by 28 files under `harness/corpus/latex/bib-*`:
+Appended one self-contained block of 37 entries (all tagged `:latex :bibliographies`) to `harness/corpus/manifest.lisp`, backed by 31 files under `harness/corpus/latex/bib-*`:
 
 - **`biblatex` + `biber` (8 documents)**:
   - `bib-biber-numeric.tex`: numeric style, `hyperref` links.
@@ -49,6 +49,11 @@ Appended one self-contained block of 30 entries (all tagged `:latex :bibliograph
   - `bib-write18-bibtex-restricted` (`--shell-restricted`, `bibtex` allowed by TeX Live's `shell_escape_commands`), `bib-write18-bibtex-full` (`--shell-escape`), `bib-write18-bibtex-spaces-restricted` (`:jobname "my paper"` + `--shell-restricted`), `bib-write18-biber-restricted` (`--shell-restricted`, verifies `biber` is rejected identically by `shell_escape = p`), and `bib-write18-biber-full` (`--shell-escape`, `biber` runs from `\write18` and resolves citations).
 - **`makeindex` and `makeglossaries` (4 documents)**:
   - `bib-makeindex.tex`, `bib-imakeidx-multi.tex` (`imakeidx[noautomatic]` with two indices `concepts` and `names`), `bib-makeglossaries.tex` (Glossary + Acronyms), and `bib-biber-makeindex.tex` (`:tools (:biber :makeindex)`).
+- **`bibtex8` with 8-bit ISO-8859-1 names and `.csf` sorting (7 documents, `22907c6`)**:
+  - Verified `bibtex8` 0.99d-x4.02 (Release 4.02) and its `.csf` files (`88591lat.csf`, `88591sca.csf`, `ascii.csf`, etc.) resolve via `BSTINPUTS` (`.../bibtex/{bst,csf}//`, checked with `kpsewhich -format=bst 88591lat.csf`), including inside `--output-directory` where `BSTINPUTS` is prepended with `.:..:`.
+  - Uses genuine single-byte ISO-8859-1 `bib-8bit-latin1.bib` (`Aberg`, `Ångström`, `Ärzt`, `Évariste`, `Müller` & `Østergaard`, `Österreich`, `Ziegler`) with an `open_read_file` callback decoding `.bbl` lines from ISO-8859-1 to UTF-8 so `bibtex8` exercises true 8-bit case-folding (`Ä`->`ä`, `Ö`->`ö` in `plain.bst`), 8-bit `familyi`/`sortinit` (`biblatex.bst`), and distinct `88591lat.csf` (Latin alphabetical) vs `88591sca.csf` (Scandinavian, `Å`/`Ä`/`Ö` after `Z`) sorting.
+  - Plain `\bibliography` + `bibtex8`: `bib-plain-bibtex8.tex` in `lualatex` (PDF) and `dvilualatex` (DVI) with default `88591lat.csf`, plus `bib-plain-bibtex8-sca` (`-c 88591sca.csf`).
+  - `biblatex` with `backend=bibtex8`: `bib-biblatex-bibtex8.tex` in `lualatex` (PDF) and `dvilualatex` (DVI) with `-W` (`--wolfgang`), `bib-biblatex-bibtex8-sca` (`-W -c 88591sca.csf`), and `bib-outdir-bibtex8` (`:output-directory "out"`, `-W -c 88591lat.csf`).
 
 ## Bugs found and fixed in `src/`
 
@@ -68,64 +73,72 @@ Appended one self-contained block of 30 entries (all tagged `:latex :bibliograph
 
 ## Exact verification results
 
-All builds, tests, and corpus runs executed on commit `b10d366` with freshly built `build/lisptex` inside `nix develop` through the machine-wide slot wrapper (`flock`, `JOBS=1`, `TMPDIR=/home/taylor/.cache/lisptex-tmp`).
+All builds, tests, and corpus runs executed inside `nix develop` through the machine-wide slot wrapper (`flock`, `JOBS=1`, `TMPDIR=/home/taylor/.cache/lisptex-tmp`). Full-repo engine/LaTeX checks ran on `b10d366`; after cherry-picking `ae492de` (`e005d74`) and `2fe208d` (`ce5f469`) and adding the 7 live `bibtex8` entries (`22907c6`, no `src/` or harness code changes), lint, `lisptex-harness`, all 37 `:bibliographies` entries, `bibtex8` self-determinism, and the plain corpus were re-run on `22907c6`.
 
 ### Suites and lint
 
-| Check | Result | Details |
-|---|---|---|
-| `scripts/test/lint.sh` | PASS | Mallet: `No problems found.` |
-| `lisptex-harness` | PASS | 271 passed, 0 failed, 0 skipped (23 s) |
-| `lisptex` | PASS | 348 passed, 0 failed, 0 skipped (23 s) |
-| `lisptex-engine` (`TRIALS=10`, `TIMEOUT=60`) | PASS | 504 passed, 0 failed, 0 skipped (631 s); includes all `tests/engine/programs/*.tex`, `pinned-output-directory-kpse`, `pinned-jobname-with-spaces`, and all property families |
+| Check | Commit | Result | Details |
+|---|---|---|---|
+| `scripts/test/lint.sh` | `22907c6` | PASS | Mallet: `No problems found.` |
+| `lisptex-harness` | `22907c6` | PASS | 271 passed, 0 failed, 0 skipped (22 s) |
+| `lisptex` | `b10d366` | PASS | 348 passed, 0 failed, 0 skipped (23 s) |
+| `lisptex-engine` (`TRIALS=10`, `TIMEOUT=60`) | `b10d366` | PASS | 504 passed, 0 failed, 0 skipped (631 s); includes all `tests/engine/programs/*.tex`, `pinned-output-directory-kpse`, `pinned-jobname-with-spaces`, and all property families |
 
 ### Corpus runs (`--accept=identical`, `--no-cache`)
 
-| Corpus slice | Docs | Pages | identical | clean | ref s | lisptex s |
-|---|---:|---:|---:|---:|---:|---:|
-| Plain corpus (`--tag=plain`) | 12 | 27 | 12/12 | 12/12 | 1.0 | 1.4 |
-| Bibliography self-determinism (`--self --tag=bibliographies`) | 30 | 50 | 30/30 | 30/30 | 112.5 | 112.4 |
-| Bibliography corpus (`--tag=bibliographies`) | 30 | 50 | 30/30 | 30/30 | 111.0 | 178.8 |
-| Full LaTeX corpus shard 1/2 (`--tag=latex --shard=1/2`) | 73 | 141 | 73/73 | 73/73 | 146.8 | 231.4 |
-| Full LaTeX corpus shard 2/2 (`--tag=latex --shard=2/2`) | 72 | 143 | 72/72 | 72/72 | 153.8 | 247.7 |
-| **Full LaTeX corpus total (`--tag=latex`)** | **145** | **284** | **145/145** | **145/145** | **300.6** | **479.1** |
+| Corpus slice | Commit | Docs | Pages | identical | clean | ref s | lisptex s |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Plain corpus (`--tag=plain`) | `22907c6` | 12 | 27 | 12/12 | 12/12 | 1.0 | 1.4 |
+| Bibliography corpus (`--tag=bibliographies`) | `22907c6` | 37 | 57 | 37/37 | 37/37 | 139.3 | 226.1 |
+| `bibtex8` self-determinism (`--self --tag=bibtex8`) | `22907c6` | 7 | 7 | 7/7 | 7/7 | 20.7 | 20.6 |
+| Bibliography self-determinism (`--self --tag=bibliographies`) | `b10d366` | 30 | 50 | 30/30 | 30/30 | 112.5 | 112.4 |
+| Full LaTeX corpus shard 1/2 (`--tag=latex --shard=1/2`) | `b10d366` | 73 | 141 | 73/73 | 73/73 | 146.8 | 231.4 |
+| Full LaTeX corpus shard 2/2 (`--tag=latex --shard=2/2`) | `b10d366` | 72 | 143 | 72/72 | 72/72 | 153.8 | 247.7 |
+| **Full LaTeX corpus total (`--tag=latex`)** | `b10d366` | **145** | **284** | **145/145** | **145/145** | **300.6** | **479.1** |
 
-Zero `[the manifest says ...]` pass-count mismatches across all 157 corpus entries (12 plain + 145 LaTeX).
+Zero `[the manifest says ...]` pass-count mismatches across all corpus runs (12 plain + 152 LaTeX entries).
 
-#### Per-document breakdown of the 30 new corpus entries
+#### Per-document breakdown of the 37 `:bibliographies` corpus entries (`22907c6`)
 
 | Document | Format | Passes | Pages | Verdict | Clean | ref s | lisptex s |
 |---|---|---:|---:|---|---|---:|---:|
-| `latex/bib-biber-numeric.tex` | lualatex | 4 | 1 | identical | yes | 6.19 | 10.36 |
-| `latex/bib-biber-authoryear.tex` | lualatex | 4 | 1 | identical | yes | 5.10 | 8.94 |
-| `latex/bib-biber-apa.tex` | lualatex | 4 | 1 | identical | yes | 6.60 | 10.97 |
-| `latex/bib-biber-refsections.tex` | lualatex | 4 | 1 | identical | yes | 5.26 | 8.91 |
-| `latex/bib-biber-full.tex` | lualatex | 4 | 2 | identical | yes | 6.11 | 10.54 |
-| `latex/bib-biber-unresolved.tex` | lualatex | 4 | 1 | identical | yes | 4.94 | 8.57 |
-| `latex/bib-biber-malformed.tex` | lualatex | 3 | 1 | identical | yes | 3.68 | 6.43 |
-| `latex/bib-biber-multipass.tex` | lualatex | 4 | 5 | identical | yes | 6.15 | 10.36 |
-| `latex/bib-biblatex-bibtex.tex` | lualatex | 4 | 1 | identical | yes | 4.42 | 8.01 |
-| `latex/bib-biblatex-bibtex.tex (dvi)` | dvilualatex | 4 | 1 | identical | yes | 3.85 | 7.81 |
-| `latex/bib-plain-bibtex.tex` | lualatex | 3 | 1 | identical | yes | 1.35 | 1.37 |
-| `latex/bib-plain-bibtex.tex (dvi)` | dvilualatex | 3 | 1 | identical | yes | 1.15 | 1.30 |
-| `latex/bib-natbib-bibtex.tex` | lualatex | 3 | 1 | identical | yes | 1.38 | 1.43 |
-| `latex/bib-include-bibtex.tex` | lualatex | 3 | 4 | identical | yes | 1.36 | 1.41 |
-| `latex/bib-include-biber.tex` | lualatex | 4 | 4 | identical | yes | 4.78 | 8.41 |
-| `latex/bib-outdir-biber` | lualatex | 4 | 1 | identical | yes | 5.92 | 10.03 |
-| `latex/bib-outdir-include-bibtex` | lualatex | 3 | 4 | identical | yes | 1.43 | 1.50 |
-| `latex/bib-outdir-plain-dvi (dvi)` | dvilualatex | 3 | 1 | identical | yes | 1.19 | 1.40 |
-| `latex/bib-spaces-biber` | lualatex | 4 | 1 | identical | yes | 6.24 | 10.19 |
-| `latex/bib-spaces-bibtex` | lualatex | 3 | 1 | identical | yes | 1.38 | 1.41 |
-| `latex/bib-spaces-outdir-biber` | lualatex | 4 | 1 | identical | yes | 6.38 | 10.65 |
-| `latex/bib-write18-bibtex-restricted` | lualatex | 3 | 1 | identical | yes | 1.60 | 1.53 |
-| `latex/bib-write18-bibtex-full` | lualatex | 3 | 1 | identical | yes | 1.55 | 1.50 |
-| `latex/bib-write18-bibtex-spaces-restricted` | lualatex | 3 | 1 | identical | yes | 1.53 | 1.48 |
-| `latex/bib-write18-biber-restricted` | lualatex | 3 | 1 | identical | yes | 3.23 | 6.03 |
-| `latex/bib-write18-biber-full` | lualatex | 4 | 1 | identical | yes | 6.91 | 10.86 |
-| `latex/bib-makeindex.tex` | lualatex | 3 | 3 | identical | yes | 1.39 | 1.45 |
-| `latex/bib-imakeidx-multi.tex` | lualatex | 3 | 4 | identical | yes | 1.80 | 2.46 |
-| `latex/bib-makeglossaries.tex` | lualatex | 3 | 1 | identical | yes | 2.28 | 4.00 |
-| `latex/bib-biber-makeindex.tex` | lualatex | 4 | 2 | identical | yes | 5.80 | 9.52 |
+| `latex/bib-biber-numeric.tex` | lualatex | 4 | 1 | identical | yes | 6.56 | 10.51 |
+| `latex/bib-biber-authoryear.tex` | lualatex | 4 | 1 | identical | yes | 5.05 | 9.01 |
+| `latex/bib-biber-apa.tex` | lualatex | 4 | 1 | identical | yes | 6.43 | 10.98 |
+| `latex/bib-biber-refsections.tex` | lualatex | 4 | 1 | identical | yes | 5.62 | 9.66 |
+| `latex/bib-biber-full.tex` | lualatex | 4 | 2 | identical | yes | 6.87 | 11.16 |
+| `latex/bib-biber-unresolved.tex` | lualatex | 4 | 1 | identical | yes | 5.05 | 8.69 |
+| `latex/bib-biber-malformed.tex` | lualatex | 3 | 1 | identical | yes | 3.79 | 6.56 |
+| `latex/bib-biber-multipass.tex` | lualatex | 4 | 5 | identical | yes | 6.55 | 10.71 |
+| `latex/bib-biblatex-bibtex.tex` | lualatex | 4 | 1 | identical | yes | 4.55 | 8.30 |
+| `latex/bib-biblatex-bibtex.tex (dvi)` | dvilualatex | 4 | 1 | identical | yes | 4.16 | 8.43 |
+| `latex/bib-plain-bibtex.tex` | lualatex | 3 | 1 | identical | yes | 1.50 | 1.52 |
+| `latex/bib-plain-bibtex.tex (dvi)` | dvilualatex | 3 | 1 | identical | yes | 1.27 | 1.48 |
+| `latex/bib-natbib-bibtex.tex` | lualatex | 3 | 1 | identical | yes | 1.49 | 1.50 |
+| `latex/bib-include-bibtex.tex` | lualatex | 3 | 4 | identical | yes | 1.53 | 1.59 |
+| `latex/bib-include-biber.tex` | lualatex | 4 | 4 | identical | yes | 5.17 | 9.02 |
+| `latex/bib-outdir-biber` | lualatex | 4 | 1 | identical | yes | 6.80 | 11.41 |
+| `latex/bib-outdir-include-bibtex` | lualatex | 3 | 4 | identical | yes | 1.61 | 1.70 |
+| `latex/bib-outdir-plain-dvi (dvi)` | dvilualatex | 3 | 1 | identical | yes | 1.45 | 1.66 |
+| `latex/bib-spaces-biber` | lualatex | 4 | 1 | identical | yes | 6.64 | 11.04 |
+| `latex/bib-spaces-bibtex` | lualatex | 3 | 1 | identical | yes | 1.49 | 1.49 |
+| `latex/bib-spaces-outdir-biber` | lualatex | 4 | 1 | identical | yes | 6.60 | 11.24 |
+| `latex/bib-write18-bibtex-restricted` | lualatex | 3 | 1 | identical | yes | 1.60 | 1.61 |
+| `latex/bib-write18-bibtex-full` | lualatex | 3 | 1 | identical | yes | 1.54 | 1.51 |
+| `latex/bib-write18-bibtex-spaces-restricted` | lualatex | 3 | 1 | identical | yes | 1.52 | 1.51 |
+| `latex/bib-write18-biber-restricted` | lualatex | 3 | 1 | identical | yes | 3.10 | 5.85 |
+| `latex/bib-write18-biber-full` | lualatex | 4 | 1 | identical | yes | 7.00 | 10.84 |
+| `latex/bib-makeindex.tex` | lualatex | 3 | 3 | identical | yes | 1.38 | 1.42 |
+| `latex/bib-imakeidx-multi.tex` | lualatex | 3 | 4 | identical | yes | 1.88 | 2.58 |
+| `latex/bib-makeglossaries.tex` | lualatex | 3 | 1 | identical | yes | 2.49 | 4.36 |
+| `latex/bib-biber-makeindex.tex` | lualatex | 4 | 2 | identical | yes | 6.66 | 10.48 |
+| `latex/bib-plain-bibtex8.tex` | lualatex | 3 | 1 | identical | yes | 1.52 | 1.56 |
+| `latex/bib-plain-bibtex8.tex (dvi)` | dvilualatex | 3 | 1 | identical | yes | 1.35 | 1.56 |
+| `latex/bib-plain-bibtex8-sca` | lualatex | 3 | 1 | identical | yes | 1.56 | 1.59 |
+| `latex/bib-biblatex-bibtex8.tex` | lualatex | 4 | 1 | identical | yes | 4.49 | 8.37 |
+| `latex/bib-biblatex-bibtex8.tex (dvi)` | dvilualatex | 4 | 1 | identical | yes | 4.22 | 8.41 |
+| `latex/bib-biblatex-bibtex8-sca` | lualatex | 4 | 1 | identical | yes | 4.35 | 8.32 |
+| `latex/bib-outdir-bibtex8` | lualatex | 4 | 1 | identical | yes | 4.46 | 8.46 |
 
 ### Locally cached arXiv `.bib` sample (no downloads)
 
@@ -148,6 +161,6 @@ Following `docs/reports/m10-arxiv.md`, 10 papers shipping `.bib` files were sele
 
 ## Known gaps
 
-1. **`bibtex8` is missing from `flake.nix`**: `command -v bibtex8` fails inside `nix develop` (`ps.bibtex8` is not included in `texliveOracle` in `flake.nix`, nor in `arxiv-extra-tl`). Per rule 3, `flake.nix` and `flake.lock` were left untouched. Full harness support for `:bibtex8` is implemented and verified in `harness/tests/tools.lisp` (`tools-support-all-five-names-output-dir-and-spaces`, `unknown-and-missing-tools-signal-errors`, `cache-records-tools-jobname-and-output-directory`), but adding a real `bibtex8` corpus document requires adding `ps.bibtex8` to `flake.nix`.
+1. ~~`bibtex8` missing from `flake.nix`~~ (**resolved** in `ce5f469`, cherry-picked from `2fe208d` after `ae492de` -> `e005d74`): `bibtex8` 0.99d-x4.02 and all TeX Live `.csf` tables (`88591lat.csf`, `88591sca.csf`, etc., resolved via `BSTINPUTS` / `kpsewhich -format=bst`) are now present in `nix develop`, and 7 live `bibtex8` corpus entries (`22907c6`) pass 7/7 `identical` against `lualatex`/`dvilualatex`.
 2. **`xindy` is not installed in `flake.nix`**: `makeglossaries` runs with `makeindex` by default (covered by `bib-makeglossaries.tex`), which does not need `xindy`.
 3. **arXiv `biber` paper in local cache**: Only one cached `.bib`-shipping arXiv paper (`2310.00861v1`) uses `biblatex`/`biber`, and it halts on pass 1 in upstream `lualatex` due to `xypdf` checking pdfTeX version primitives (producing an identical 21-page partial PDF in both engines without reaching `biber`). Full real-`biber` parity is covered extensively by the 14 `biber` entries in the corpus manifest.
