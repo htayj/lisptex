@@ -1,0 +1,6 @@
+%% engine: luahbtex pdf
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+\directlua{luatexbase.remove_from_callback('glyph_stream_provider', 'luaotfload.harf.glyphstream')}
+\deffont{f0}="[\vfdir SourceSerif4Variable-Roman.otf]:mode=node;axis={wght=700}" at 12pt
+\setbox3\vbox{\hsize=200pt \f0 AVA fi 123\par}
+\shipout\box3

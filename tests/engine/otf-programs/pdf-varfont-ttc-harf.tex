@@ -1,0 +1,11 @@
+%% engine: luahbtex pdf
+\edef\vfdir{\directlua{tex.sprint(os.getenv("LISPTEX_VARIABLE_FONTS") or "")}/}
+\deffont{f0}="[\vfdir SourceHanSans-VF.otf.ttc](0):mode=harf;axis={wght=700};color=880022" at 12pt
+\deffont{f1}="[\vfdir SourceHanSans-VF.otf.ttc](2):mode=harf;instance=Regular" at 12pt
+\deffont{f2}="[\vfdir SourceHanSans-VF.otf.ttc](1):mode=harf;axis={wght=900}" at 12pt
+\setbox3\vbox{\hsize=200pt
+  \f0 ^^^^6f22^^^^5b57 ^^^^65e5^^^^672c^^^^8a9e AVA 123\par
+  \f1 ^^^^7b80^^^^4f53^^^^4e2d^^^^6587 AVA 123\par
+  \f2 ^^^^d55c^^^^ae00 ^^^^6f22^^^^5b57 AVA 123\par}
+\showbox3
+\shipout\box3
