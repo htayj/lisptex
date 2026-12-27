@@ -188,14 +188,14 @@
       (artifacts (shell-compare
                   "printf '%s/a\\n' \"$PWD\" > data.lua"
                   "printf '%s/a\\n' \"${PWD%run1}run0\" > data.lua")))
-  (let ((*read-limit* 64))
+  (let ((*read-limit* 1200))
     (true (clean-p (shell-compare
-                    "printf '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefextra' > data.lua"
-                    "printf '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefextra' > data.lua")))
+                    "printf 'start-same\\n'; yes 0123456789 | head -n 150 > data.lua"
+                    "printf 'start-same\\n'; yes 0123456789 | head -n 150 > data.lua")))
     (is equal '("data.lua")
         (artifacts (shell-compare
-                    "printf '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefextra' > data.lua"
-                    "printf '0123456789abcdefX123456789abcdef0123456789abcdef0123456789abcdefextra' > data.lua")))))
+                    "{ printf 'start-A\\n'; yes 0123456789 | head -n 150; } > data.lua"
+                    "{ printf 'start-B\\n'; yes 0123456789 | head -n 150; } > data.lua")))))
 
 (define-test corpus-outcome-trims-run-files-and-keeps-pages
   :parent engines
