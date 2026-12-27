@@ -198,12 +198,172 @@ control sequences, the number of fonts, and the largest use of every stack but t
         (concatenate 'string "<PROGRAM>" (subseq line marker))
         line)))
 
-(defun normalize (text &key directory transcript)
+(defun ascii-digits-p (text start end)
+  (and (< start end)
+       (loop for i from start below end
+             always (let ((c (char text i))) (char<= #\0 c #\9)))))
+
+(defun ascii-hex-p (text start end)
+  (and (< start end)
+       (loop for i from start below end
+             always (let ((c (char text i)))
+                      (or (char<= #\0 c #\9) (char<= #\a c #\f) (char<= #\A c #\F))))))
+
+(defun temp-name-char-p (c)
+  (or (char<= #\a c #\z) (char<= #\A c #\Z) (char<= #\0 c #\9) (char= c #\_) (char= c #\-)))
+
+(defun biber-file-char-p (c)
+  (or (temp-name-char-p c) (char= c #\.)))
+
+(defun biber-path-delimiter-p (c)
+  (or (char= c #\Space) (char= c #\Tab) (char= c #\Newline) (char= c #\Return)
+      (char= c #\') (char= c #\") (char= c #\() (char= c #\)) (char= c #\,)
+      (char= c #\;) (char= c #\:)))
+
+(defparameter *biber-log-levels* '("INFO" "WARN" "ERROR" "FATAL" "DEBUG" "TRACE"))
+
+(defparameter *biber-weekdays* '("Mon" "Tue" "Wed" "Thu" "Fri" "Sat" "Sun"))
+
+(defparameter *biber-months*
+  '("Jan" "Feb" "Mar" "Apr" "May" "Jun" "Jul" "Aug" "Sep" "Oct" "Nov" "Dec"))
+
+(defun biber-log-header-end (line)
+  (let ((len (length line)))
+    (when (and (> len 6) (char= (char line 0) #\[))
+      (let ((close (position #\] line :start 1)))
+        (when (and close
+                   (ascii-digits-p line 1 close)
+                   (< (+ close 2) len)
+                   (char= (char line (1+ close)) #\Space))
+          (let* ((file-start (+ close 2))
+                 (colon (position #\: line :start file-start)))
+            (when (and colon
+                       (> colon file-start)
+                       (loop for i from file-start below colon
+                             always (biber-file-char-p (char line i))))
+              (let ((gt (position #\> line :start (1+ colon))))
+                (when (and gt
+                           (ascii-digits-p line (1+ colon) gt)
+                           (< (+ gt 2) len)
+                           (char= (char line (1+ gt)) #\Space))
+                  (let* ((lvl-start (+ gt 2))
+                         (dash (search " - " line :start2 lvl-start)))
+                    (when (and dash
+                               (member (subseq line lvl-start dash) *biber-log-levels*
+                                       :test #'string=))
+                      (values close colon gt (+ dash 3)))))))))))))
+
+(defun mask-biber-elapsed (line)
+  (multiple-value-bind (close colon gt msg-start) (biber-log-header-end line)
+    (declare (ignore colon gt))
+    (if msg-start
+        (concatenate 'string "[<MS>" (subseq line close))
+        line)))
+
+(defun mask-biber-timestamp (line)
+  (let ((marker (search "> INFO - === " line)))
+    (if marker
+        (let* ((ts-start (+ marker (length "> INFO - === ")))
+               (prefix-end marker)
+               (colon (position #\: line :end prefix-end :from-end t)))
+          (if (and colon
+                   (ascii-digits-p line (1+ colon) prefix-end)
+                   (>= colon 7)
+                   (string= line "] biber" :start1 (- colon 7) :end1 colon)
+                   (= (- (length line) ts-start) 26)
+                   (member (subseq line ts-start (+ ts-start 3)) *biber-weekdays* :test #'string=)
+                   (char= (char line (+ ts-start 3)) #\Space)
+                   (member (subseq line (+ ts-start 4) (+ ts-start 7)) *biber-months* :test #'string=)
+                   (char= (char line (+ ts-start 7)) #\Space)
+                   (let ((d1 (char line (+ ts-start 8)))
+                         (d2 (char line (+ ts-start 9))))
+                     (and (or (char= d1 #\Space) (char<= #\0 d1 #\9))
+                          (char<= #\0 d2 #\9)))
+                   (string= line ", " :start1 (+ ts-start 10) :end1 (+ ts-start 12))
+                   (ascii-digits-p line (+ ts-start 12) (+ ts-start 16))
+                   (string= line ", " :start1 (+ ts-start 16) :end1 (+ ts-start 18))
+                   (ascii-digits-p line (+ ts-start 18) (+ ts-start 20))
+                   (char= (char line (+ ts-start 20)) #\:)
+                   (ascii-digits-p line (+ ts-start 21) (+ ts-start 23))
+                   (char= (char line (+ ts-start 23)) #\:)
+                   (ascii-digits-p line (+ ts-start 24) (+ ts-start 26)))
+              (concatenate 'string (subseq line 0 ts-start) "<TIMESTAMP>")
+              line))
+        line)))
+
+(defun scan-temp-suffix (text start)
+  (loop with i = start
+        while (and (< i (length text)) (temp-name-char-p (char text i)))
+        do (incf i)
+        finally (return i)))
+
+(defun mask-biber-temp-paths (text)
+  (let ((len (length text)))
+    (with-output-to-string (output)
+      (loop with pos = 0
+            for marker = (search "/biber_tmp_" text :start2 pos)
+            while marker
+            do (let* ((suffix-start (+ marker (length "/biber_tmp_")))
+                      (dir-end (scan-temp-suffix text suffix-start))
+                      (path-start (loop for i downfrom marker above pos
+                                        when (biber-path-delimiter-p (char text (1- i)))
+                                          return i
+                                        finally (return pos))))
+                 (cond
+                   ((and (> dir-end suffix-start)
+                         (< path-start len)
+                         (char= (char text path-start) #\/))
+                    (write-string text output :start pos :end path-start)
+                    (write-string "<BIBER_TMP>" output)
+                    (cond
+                      ((and (<= (+ dir-end 39) len)
+                            (char= (char text dir-end) #\/)
+                            (ascii-hex-p text (1+ dir-end) (+ dir-end 33))
+                            (char= (char text (+ dir-end 33)) #\_))
+                       (let* ((pid-start (+ dir-end 34))
+                              (pid-end (loop for i from pid-start below len
+                                             while (char<= #\0 (char text i) #\9)
+                                             finally (return i))))
+                         (if (and (> pid-end pid-start)
+                                  (<= (+ pid-end 5) len)
+                                  (string= text ".utf8" :start1 pid-end :end1 (+ pid-end 5)))
+                             (progn
+                               (write-char #\/ output)
+                               (write-string text output :start (1+ dir-end) :end (+ dir-end 33))
+                               (write-string "_<PID>.utf8" output)
+                               (setf pos (+ pid-end 5)))
+                             (setf pos dir-end))))
+                      ((let ((prefix "/biber_Text_BibTeX_STDERR_"))
+                         (and (<= (+ dir-end (length prefix)) len)
+                              (string= text prefix :start1 dir-end :end1 (+ dir-end (length prefix)))))
+                       (let ((end (scan-temp-suffix text (+ dir-end (length "/biber_Text_BibTeX_STDERR_")))))
+                         (write-string "/biber_Text_BibTeX_STDERR_<TMP>" output)
+                         (setf pos end)))
+                      ((let ((prefix "/biber_remote_data_source_"))
+                         (and (<= (+ dir-end (length prefix)) len)
+                              (string= text prefix :start1 dir-end :end1 (+ dir-end (length prefix)))))
+                       (let ((end (scan-temp-suffix text (+ dir-end (length "/biber_remote_data_source_")))))
+                         (write-string "/biber_remote_data_source_<TMP>" output)
+                         (setf pos end)))
+                      (t (setf pos dir-end))))
+                   (t
+                    (write-string text output :start pos :end suffix-start)
+                    (setf pos suffix-start))))
+            finally (write-string text output :start pos)))))
+
+(defun normalize (text &key directory transcript biber-log tool-output)
   "Return the lines of TEXT with volatile content masked. TRANSCRIPT enables the rules that only
-apply to terminal and log output."
-  (let* ((masked (mask-addresses (if directory (mask-directory text directory) text)))
+apply to terminal and log output. BIBER-LOG enables biber .blg timing, timestamp, and temporary
+path masks. TOOL-OUTPUT enables temporary path masks for tool stdout/stderr."
+  (let* ((temp-masked (if (or biber-log tool-output transcript)
+                          (mask-biber-temp-paths text)
+                          text))
+         (masked (mask-addresses (if directory (mask-directory temp-masked directory) temp-masked)))
          (lines (split-lines masked)))
-    (if transcript
-        (mapcar (lambda (line) (mask-bad-value (mask-pdf-size line)))
-                (mask-statistics (mask-banner lines)))
-        lines)))
+    (cond
+      (transcript
+       (mapcar (lambda (line) (mask-bad-value (mask-pdf-size line)))
+               (mask-statistics (mask-banner lines))))
+      (biber-log
+       (mapcar (lambda (line) (mask-biber-timestamp (mask-biber-elapsed line))) lines))
+      (t lines))))

@@ -20,6 +20,13 @@ Run the reference luatex and lisptex on each file and compare the results.
    --pdf, --dvi         choose the output format
    --synctex=N          pass --synctex=N to both engines
    --passes=N           rerun up to N times, until the auxiliary files are stable
+   --tool=NAME          run NAME between passes (biber, bibtex, bibtex8, makeindex, makeglossaries)
+   --tool-timeout=SEC   seconds before a tool is killed; default 60
+   --jobname=NAME       set --jobname=NAME on both engines (default main)
+   --output-directory=D set --output-directory=D on both engines and tools
+   --shell-escape       pass --shell-escape to both engines
+   --shell-restricted   pass --shell-restricted to both engines
+   --no-shell-escape    pass --no-shell-escape to both engines
    --no-cache           always run the reference
    --refresh            run the reference and replace its entry in the cache
    --pictures=DIR       where pictures of differing pages go; default a new directory
@@ -99,6 +106,19 @@ Exit status: 0 no divergence, 1 divergence, 2 usage or setup error.
                              (append (getf options :arguments)
                                      (list (format nil "--synctex=~D" n))))))
                     ((is "passes") (setf (getf options :passes) (parse-number name value nil)))
+                    ((is "tool")
+                     (handler-case
+                         (let ((spec (parse-tool-spec value)))
+                           (setf (getf options :tools)
+                                 (append (getf options :tools) (list spec))))
+                       (error (condition) (usage-error "~A" condition))))
+                    ((is "tool-timeout")
+                     (setf (getf options :tool-timeout) (parse-number name value nil)))
+                    ((is "jobname") (setf (getf options :jobname) value))
+                    ((is "output-directory") (setf (getf options :output-directory) value))
+                    ((or (is "shell-escape") (is "shell-restricted") (is "no-shell-escape"))
+                     (setf (getf options :arguments)
+                           (append (getf options :arguments) (list (concatenate 'string "--" name)))))
                     ((is "no-cache") (setf cache nil))
                     ((is "refresh") (setf cache :refresh))
                     ((is "pictures") (setf *picture-directory* (picture-directory value)))

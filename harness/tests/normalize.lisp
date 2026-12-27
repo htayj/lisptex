@@ -138,3 +138,75 @@
           (is equal '("a" "<NODE MEMORY>" " kept" "b")
               (normalize (wrap-at (text " 215 words of node memory still in use:" nodes avail " kept") 79)
                          :transcript t)))))))
+
+(define-test biber-elapsed-time-mask-is-scoped-to-biber-logs
+  :parent normalization
+  (let ((left (lines-text
+               '("[0] Config.pm:324> INFO - This is Biber 2.21 (beta)"
+                 "[57] Biber.pm:421> INFO - Reading 'main.bcf'"
+                 "[159] Utils.pm:479> ERROR - bad entry"
+                 "[42] not a biber header")))
+        (right (lines-text
+                '("[2] Config.pm:324> INFO - This is Biber 2.21 (beta)"
+                  "[114] Biber.pm:421> INFO - Reading 'main.bcf'"
+                  "[301] Utils.pm:479> ERROR - bad entry"
+                  "[42] not a biber header"))))
+    (is equal (normalize left :biber-log t) (normalize right :biber-log t))
+    (is equal '("[<MS>] Config.pm:324> INFO - This is Biber 2.21 (beta)"
+                "[<MS>] Biber.pm:421> INFO - Reading 'main.bcf'"
+                "[<MS>] Utils.pm:479> ERROR - bad entry"
+                "[42] not a biber header")
+        (normalize left :biber-log t))
+    (false (equal (normalize left) (normalize right)))
+    (false (equal (normalize (lines-text '("[10] Biber.pm:421> INFO - Reading 'a.bcf'")) :biber-log t)
+                  (normalize (lines-text '("[10] Biber.pm:421> INFO - Reading 'b.bcf'")) :biber-log t)))
+    (false (equal (normalize (lines-text '("[10] Biber.pm:421> WARN - msg")) :biber-log t)
+                  (normalize (lines-text '("[10] Biber.pm:421> INFO - msg")) :biber-log t)))
+    (let ((bibtex-blg (lines-text '("This is BibTeX, Version 0.99d (TeX Live 2025/nixos.org)"
+                                    "You've used 5 entries,"))))
+      (is equal '("This is BibTeX, Version 0.99d (TeX Live 2025/nixos.org)"
+                  "You've used 5 entries,")
+          (normalize bibtex-blg :biber-log t)))))
+
+(define-test biber-timestamp-mask-matches-only-biber-date-line
+  :parent normalization
+  (let ((a (lines-text '("[57] biber:342> INFO - === Sun Dec 27, 2026, 00:59:20")))
+        (b (lines-text '("[53] biber:342> INFO - === Wed Jan  7, 2025, 19:05:01")))
+        (extra (lines-text '("[53] biber:342> INFO - === Sun Dec 27, 2026, 00:59:20 extra")))
+        (other (lines-text '("[53] other:342> INFO - === Sun Dec 27, 2026, 00:59:20"))))
+    (is equal '("[<MS>] biber:342> INFO - === <TIMESTAMP>") (normalize a :biber-log t))
+    (is equal (normalize a :biber-log t) (normalize b :biber-log t))
+    (false (equal (normalize a) (normalize b)))
+    (is equal '("[<MS>] biber:342> INFO - === Sun Dec 27, 2026, 00:59:20 extra")
+        (normalize extra :biber-log t))
+    (is equal '("[<MS>] other:342> INFO - === Sun Dec 27, 2026, 00:59:20")
+        (normalize other :biber-log t))))
+
+(define-test biber-temp-path-mask-preserves-file-hash-and-line
+  :parent normalization
+  (let ((a (lines-text
+            '("[159] Utils.pm:479> ERROR - BibTeX subsystem: /home/taylor/.cache/lisptex-tmp/nix-shell.EJ75m5/biber_tmp_OLqn/3b92c3a43883b50258e417775889aed6_1973909.utf8, line 11, syntax error"
+              "[160] Biber.pm:123> INFO - TEMP DIR: /tmp/biber_tmp_ab12"
+              "[161] bibtex.pm:166> DEBUG - /tmp/biber_tmp_ab12/biber_Text_BibTeX_STDERR_xyz12"
+              "[162] Utils.pm:285> DEBUG - /tmp/biber_tmp_ab12/biber_remote_data_source_pq987")))
+        (b (lines-text
+            '("[140] Utils.pm:479> ERROR - BibTeX subsystem: /var/tmp/biber_tmp_ZZ99/3b92c3a43883b50258e417775889aed6_42.utf8, line 11, syntax error"
+              "[141] Biber.pm:123> INFO - TEMP DIR: /var/tmp/biber_tmp_ZZ99"
+              "[142] bibtex.pm:166> DEBUG - /var/tmp/biber_tmp_ZZ99/biber_Text_BibTeX_STDERR_00001"
+              "[143] Utils.pm:285> DEBUG - /var/tmp/biber_tmp_ZZ99/biber_remote_data_source_99999")))
+        (diff-hash (lines-text
+                    '("[140] Utils.pm:479> ERROR - BibTeX subsystem: /var/tmp/biber_tmp_ZZ99/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_42.utf8, line 11, syntax error")))
+        (diff-line (lines-text
+                    '("[140] Utils.pm:479> ERROR - BibTeX subsystem: /var/tmp/biber_tmp_ZZ99/3b92c3a43883b50258e417775889aed6_42.utf8, line 12, syntax error"))))
+    (is equal (normalize a :biber-log t) (normalize b :biber-log t))
+    (is equal '("[<MS>] Utils.pm:479> ERROR - BibTeX subsystem: <BIBER_TMP>/3b92c3a43883b50258e417775889aed6_<PID>.utf8, line 11, syntax error"
+                "[<MS>] Biber.pm:123> INFO - TEMP DIR: <BIBER_TMP>"
+                "[<MS>] bibtex.pm:166> DEBUG - <BIBER_TMP>/biber_Text_BibTeX_STDERR_<TMP>"
+                "[<MS>] Utils.pm:285> DEBUG - <BIBER_TMP>/biber_remote_data_source_<TMP>")
+        (normalize a :biber-log t))
+    (false (equal (first (normalize a :biber-log t)) (first (normalize diff-hash :biber-log t))))
+    (false (equal (first (normalize a :biber-log t)) (first (normalize diff-line :biber-log t))))
+    (false (equal (normalize a) (normalize b)))
+    (is equal '("ERROR - BibTeX subsystem: <BIBER_TMP>/3b92c3a43883b50258e417775889aed6_<PID>.utf8, line 11")
+        (normalize (lines-text '("ERROR - BibTeX subsystem: /tmp/biber_tmp_OLqn/3b92c3a43883b50258e417775889aed6_99.utf8, line 11"))
+                   :tool-output t))))

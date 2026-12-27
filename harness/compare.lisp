@@ -23,15 +23,23 @@
   (let ((dot (position #\. name :from-end t)))
     (if dot (subseq name (1+ dot)) "")))
 
-(defun transcript-p (name)
+(defun transcript-p (name &optional reference subject)
   (or (string= name "main.log")
-      (uiop:string-suffix-p name "/main.log")))
+      (uiop:string-suffix-p name "/main.log")
+      (and reference (string= name (run-log-name reference)))
+      (and subject (string= name (run-log-name subject)))))
+
+(defun blg-file-p (name)
+  (string-equal "blg" (file-type name)))
+
+(defun describe-exit (status code)
+  (ecase status
+    (:exited (format nil "exit code ~D" code))
+    (:signaled (format nil "killed by signal ~D" code))
+    (:timeout "timed out")))
 
 (defun describe-status (run)
-  (ecase (run-status run)
-    (:exited (format nil "exit code ~D" (run-code run)))
-    (:signaled (format nil "killed by signal ~D" (run-code run)))
-    (:timeout "timed out")))
+  (describe-exit (run-status run) (run-code run)))
 
 (defun status-divergence (reference subject)
   (let ((left (describe-status reference))
@@ -46,11 +54,12 @@
   "What is ignored before a cut. NORMALIZE cannot mask a path, an address or a line that is cut in
 two; none of them is this long.")
 
-(defun comparable-lines (left right &key left-directory right-directory transcript)
+(defun comparable-lines (left right &key left-directory right-directory transcript biber-log tool-output)
   "The normalized lines of both texts. If a text was cut, both end where the shorter cut one does,
 since masking can move the cut: a path or a banner may be longer on one side."
   (flet ((lines (text directory)
-           (normalize text :directory directory :transcript transcript))
+           (normalize text :directory directory :transcript transcript
+                           :biber-log biber-log :tool-output tool-output))
          (uncut (text)
            (if (truncated-p text)
                (subseq text 0 (- (length text) (length *cut-marker*)))
@@ -72,11 +81,13 @@ since masking can move the cut: a path or a banner may be longer on one side."
   "Whether two texts agree as far as they were kept."
   (multiple-value-call #'equal (comparable-lines left right)))
 
-(defun text-divergence (artifact left right reference subject transcript)
+(defun text-divergence (artifact left right reference subject transcript &key biber-log tool-output)
   (multiple-value-bind (left right)
       (comparable-lines left right :left-directory (run-directory reference)
                                    :right-directory (run-directory subject)
-                                   :transcript transcript)
+                                   :transcript transcript
+                                   :biber-log biber-log
+                                   :tool-output tool-output)
     (unless (equal left right)
       (make-divergence :artifact artifact :kind :content :script (diff-lines left right)))))
 
@@ -166,7 +177,45 @@ since masking can move the cut: a path or a banner may be longer on one side."
           ((null left) (make-divergence :artifact name :kind :extra))
           ((synctex-file-p name) (synctex-divergence name left right reference subject))
           ((member (file-type name) *opaque-types* :test #'string-equal) nil)
-          (t (text-divergence name (cdr left) (cdr right) reference subject (transcript-p name))))))
+          (t (text-divergence name (cdr left) (cdr right) reference subject
+                              (transcript-p name reference subject)
+                              :biber-log (blg-file-p name))))))
+
+(defun tool-run-key (tr)
+  (cons (tool-run-pass tr) (tool-run-name tr)))
+
+(defun tool-divergences (reference subject)
+  (let ((left-runs (run-tool-runs reference))
+        (right-runs (run-tool-runs subject))
+        (keys '()))
+    (dolist (tr left-runs)
+      (pushnew (tool-run-key tr) keys :test #'equal))
+    (dolist (tr right-runs)
+      (pushnew (tool-run-key tr) keys :test #'equal))
+    (setf keys (nreverse keys))
+    (loop for key in keys
+          for left = (find key left-runs :key #'tool-run-key :test #'equal)
+          for right = (find key right-runs :key #'tool-run-key :test #'equal)
+          for label = (format nil "tool pass ~D (~A)" (car key) (cdr key))
+          append
+          (cond
+            ((null right) (list (make-divergence :artifact label :kind :missing)))
+            ((null left) (list (make-divergence :artifact label :kind :extra)))
+            (t
+             (let ((status-diff
+                     (let ((ls (describe-exit (tool-run-status left) (tool-run-code left)))
+                           (rs (describe-exit (tool-run-status right) (tool-run-code right))))
+                       (unless (and (eq :exited (tool-run-status left))
+                                    (eq :exited (tool-run-status right))
+                                    (string= ls rs))
+                         (make-divergence :artifact (concatenate 'string label " exit status")
+                                          :kind :status
+                                          :script (replace-script (list ls) (list rs))))))
+                   (output-diff
+                     (text-divergence (concatenate 'string label " output")
+                                      (tool-run-output left) (tool-run-output right)
+                                      reference subject nil :tool-output t)))
+               (remove nil (list status-diff output-diff))))))))
 
 (defun binary-results (reference subject)
   (loop for (name) in (run-files reference)
@@ -198,12 +247,13 @@ since masking can move the cut: a path or a banner may be longer on one side."
      :reference reference
      :subject subject
      :divergences (remove nil
-                          (list* (status-divergence reference subject)
-                                 (text-divergence "terminal"
-                                                  (run-terminal reference) (run-terminal subject)
-                                                  reference subject t)
-                                 (mapcar (lambda (name) (file-divergence name reference subject))
-                                         names))))))
+                          (append (list (status-divergence reference subject)
+                                        (text-divergence "terminal"
+                                                         (run-terminal reference) (run-terminal subject)
+                                                         reference subject t))
+                                  (tool-divergences reference subject)
+                                  (mapcar (lambda (name) (file-divergence name reference subject))
+                                          names))))))
 
 (defun compare (source &rest options
                 &key (reference (reference-engine)) (subject (subject-engine)) (level 1) (accept :same-structure)

@@ -11,8 +11,13 @@
   (tags '() :type list)
   (inputs '() :type list)
   (environment '() :type list)
+  (arguments '() :type list)
+  (tools '() :type list)
+  (jobname "main" :type string)
+  (output-directory nil :type (or null string))
   (seed nil :type (or null integer))
-  (timeout 60 :type fixnum))
+  (timeout 60 :type fixnum)
+  (tool-timeout 60 :type fixnum))
 
 (defparameter *corpus-directory* (merge-pathnames "corpus/" *harness-directory*))
 
@@ -24,7 +29,8 @@
 
 (defun read-document (entry directory)
   (destructuring-bind (path &key (name path) (format "lualatex") output (passes 1) (level 3) (grade 0) tags inputs
-                              environment seed (timeout 60))
+                              environment arguments tools (jobname "main") output-directory
+                              seed (timeout 60) (tool-timeout 60))
       entry
     (flet ((absolute (name) (merge-pathnames (parse-native name) directory)))
       (make-document
@@ -33,7 +39,9 @@
                              (and (member format '("ini-plain" "lualatex-dev") :test #'string=)
                                   (list format))))
        :path (absolute path) :format format :output output :passes passes :level level :grade grade
-       :tags (mapcar #'string-downcase tags) :environment environment :seed seed :timeout timeout
+       :tags (mapcar #'string-downcase tags) :environment environment :arguments arguments
+       :tools (parse-tools tools) :jobname jobname :output-directory output-directory
+       :seed seed :timeout timeout :tool-timeout tool-timeout
        :inputs (loop for input in inputs
                      collect (destructuring-bind (name from)
                                  (if (consp input)
@@ -55,8 +63,9 @@
 
 (defun output-pages (run)
   "The number of pages the log of RUN reports, or 0."
-  (let* ((log (cdr (assoc "main.log" (run-files run) :test #'string=)))
-         (start (and log (search "Output written on main." log :from-end t)))
+  (let* ((log (cdr (assoc (run-log-name run) (run-files run) :test #'string=)))
+         (needle (format nil "Output written on ~A." (run-jobname run)))
+         (start (and log (search needle log :from-end t)))
          (open (and start (position #\( log :start start))))
     (or (and open (parse-integer log :start (1+ open) :junk-allowed t)) 0)))
 
@@ -67,8 +76,11 @@
         :output (document-output document) :passes (if (test-file-p document)
                                                             (document-passes document)
                                                             (max 6 (document-passes document)))
-        :inputs (document-inputs document) :environment (document-environment document) :seed (document-seed document)
-        :timeout (document-timeout document)))
+        :inputs (document-inputs document) :environment (document-environment document)
+        :tools (document-tools document) :jobname (document-jobname document)
+        :output-directory (document-output-directory document)
+        :seed (document-seed document) :timeout (document-timeout document)
+        :tool-timeout (document-tool-timeout document)))
 
 (defstruct outcome
   (document nil :type document)
@@ -87,9 +99,10 @@
   "Compare the runs of DOCUMENT. It is broken, whatever the comparison says, if the reference itself
 reports an error; an .lvt file may do so."
   (let* ((level (or level (document-level document)))
+         (all-arguments (append (document-arguments document) arguments))
          (comparison (apply #'compare (document-path document)
                             :reference reference :subject subject :cache cache :accept accept
-                            :keep keep :arguments arguments (document-options document level)))
+                            :keep keep :arguments all-arguments (document-options document level)))
          (worst (worst-verdict (comparison-results comparison)))
          (broken-p (and (not (test-file-p document))
                         (not (eql 0 (run-code (comparison-reference comparison)))))))
@@ -117,9 +130,10 @@ reports an error; an .lvt file may do so."
 (defun run-document (document level &key reference cache arguments &allow-other-keys)
   "Only run the reference. An .lvt file has to reach its \\END, any other document must end with 0."
   (declare (ignore level))
-  (let* ((run (first (apply #'run-engines (list reference) (document-path document)
-                            :cache cache :arguments arguments (document-options document 1))))
-         (log (or (cdr (assoc "main.log" (run-files run) :test #'string=)) ""))
+  (let* ((all-arguments (append (document-arguments document) arguments))
+         (run (first (apply #'run-engines (list reference) (document-path document)
+                            :cache cache :arguments all-arguments (document-options document 1))))
+         (log (or (cdr (assoc (run-log-name run) (run-files run) :test #'string=)) ""))
          (verdict (cond ((not (eq :exited (run-status run))) (describe-status run))
                         ((and (test-file-p document) (not (search "END-TEST-LOG" log)))
                          (if (search "START-TEST-LOG" log) "no end" "no start"))
