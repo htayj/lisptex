@@ -155,6 +155,16 @@
             ps.inlinedef
             ps.pgfopts
             ps.fandol
+            ps.luatexja
+            ps.haranoaji
+            ps.jlreq
+            ps.jsclasses
+            ps.bxjscls
+            ps.ctex
+            ps.pxrubrica
+            ps.ptex-fonts
+            ps.adobemapping
+            ps.biblatex-apa
           ]);
           # The trees TeX Live's formats were built against, by package: nixpkgs dumps a format with
           # only the packages it depends on, and what INITEX finds decides what the format holds.
@@ -169,6 +179,15 @@
             mkdir $out
             tar -xzf ${pkgs.texlive.bin.luatex.src} -C $out --strip-components=6 \
               --wildcards '*/texk/web2c/luatexdir/luaharfbuzz/fonts/*.ttf'
+          '';
+          # Variable fonts: glyf outlines with gvar, and CFF2 outlines.
+          variableFonts = pkgs.runCommand "lisptex-variable-fonts" { } ''
+            mkdir $out
+            for package in ${pkgs.inter} ${pkgs.roboto-flex} ${pkgs.source-serif} ${pkgs.source-han-sans-vf-otf}; do
+              find -L "$package" -type f \( -iname '*variable*' -o -iname '*flex*' -o -iname '*-vf*' -o -iname '*\[*' \) \
+                \( -name '*.ttf' -o -name '*.otf' -o -name '*.ttc' \) -exec cp -n {} $out/ \;
+            done
+            test -n "$(ls $out)"
           '';
           cLibPath = pkgs.lib.makeLibraryPath [
             texlua
@@ -209,6 +228,7 @@
             LISPTEX_ZLIB_INCLUDE = "${pkgs.zlib.dev}/include";
             LISPTEX_ZLIB_LIB = "${pkgs.zlib}/lib";
             LISPTEX_TEST_FONTS = "${testFonts}";
+            LISPTEX_VARIABLE_FONTS = "${variableFonts}";
             LISPTEX_LUALIBS = "${lualibsModules}/lib/lisptex/lualibs.so";
 
             shellHook = ''
