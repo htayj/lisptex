@@ -444,6 +444,28 @@ this is the banner of the pinned TeX Live binary and not our own."
         (run-callback "font_descriptor_objnum_provider" (list (string-octets font-name)) "d")
       (and ok (integerp (first results)) (first results)))))
 
+(defmethod pb:glyph-stream-provider ((host engine-ship-host))
+  (when (callback-function-p "glyph_stream_provider")
+    (lambda (tex-font gid mode &optional ogid)
+      (if ogid
+          (multiple-value-bind (ok results)
+              (run-callback "glyph_stream_provider" (list tex-font gid mode ogid) "dddd")
+            (if ok (values-list results) (values nil nil nil nil)))
+          (multiple-value-bind (ok results)
+              (run-callback "glyph_stream_provider" (list tex-font gid mode) "L")
+            (and ok (first results)))))))
+
+(defmethod pb:file-header-octets ((host engine-ship-host) name count)
+  (when (and name (plusp (length name)))
+    (handler-case
+        (with-open-file (stream (native-path name)
+                                :element-type '(unsigned-byte 8)
+                                :if-does-not-exist nil)
+          (when stream
+            (let ((buf (make-array count :element-type '(unsigned-byte 8))))
+              (subseq buf 0 (read-sequence buf stream)))))
+      ((or file-error stream-error) () nil))))
+
 (defun finish-pdf-run (fatal)
   "What LuaTeX does besides finishing the file: a run without pages still has its statistics, and
 a file that got no content does not stay."
