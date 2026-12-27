@@ -99,14 +99,22 @@ stops with a failed assertion."
 (defun new-hyphenation (head tail)
   (when (and head (nd:node-next head))
     (sync-lc-codes)
-    (with-shape-errors
-      (sh:new-hyphenation (current-shaper) head tail (list-callback "hyphenate")))))
+    (let ((hook (list-callback "hyphenate")))
+      (with-shape-errors
+        (sh:new-hyphenation (current-shaper) head tail hook))
+      (when (functionp hook)
+        (current-packer)))))
 
 (defun new-ligkern (head tail)
-  (with-shape-errors
-    (sh:new-ligkern (current-shaper) head tail
-                    :ligaturing (list-callback "ligaturing")
-                    :kerning (list-callback "kerning"))))
+  (let ((lig (list-callback "ligaturing"))
+        (kern (list-callback "kerning")))
+    (prog1
+        (with-shape-errors
+          (sh:new-ligkern (current-shaper) head tail
+                          :ligaturing lig
+                          :kerning kern))
+      (when (or (functionp lig) (functionp kern))
+        (current-packer)))))
 
 ;;; Directions
 

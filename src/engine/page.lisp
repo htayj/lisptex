@@ -18,7 +18,14 @@
     (:saving-vdiscards (int-par +saving-vdiscards-code+))
     (:max-dead-cycles (int-par +max-dead-cycles-code+))
     (:output-box (int-par +output-box-code+))
-    (:ignore-primitive-error (int-par +ignore-primitive-error-code+))))
+    (:ignore-primitive-error (int-par +ignore-primitive-error-code+))
+    (:vbadness (int-par +vbadness-code+))
+    (:vfuzz (dimen-par +vfuzz-code+))))
+
+(defmethod (setf pg:parameter) (value (host engine-page-host) name)
+  (ecase name
+    (:vbadness (setf (tb:eq-word eqtb (+ +int-base+ +vbadness-code+)) value))
+    (:vfuzz (setf (tb:eq-word eqtb (+ +dimen-base+ +vfuzz-code+)) value))))
 
 (defmethod pg:glue-parameter ((host engine-page-host) name)
   (ecase name

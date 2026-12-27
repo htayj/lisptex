@@ -14,6 +14,7 @@
     (nd:flush-node head)))
 
 (defmethod lb:pack-line ((builder nest-builder) list width pack-mode direction)
+  (current-packer)
   (let ((adjustments (nd:new-node nd:+temp+))
         (pre-adjustments (nd:new-node nd:+temp+)))
     (setf (pk:packer-adjust-tail packer) adjustments

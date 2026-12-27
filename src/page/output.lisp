@@ -141,8 +141,12 @@ the insertions that wait to the hold list. Return the last node kept and the las
   (let* ((host (builder-host builder))
          (packer (builder-packer builder))
          (vbadness (pack:packer-vbadness packer))
-         (vfuzz (pack:packer-vfuzz packer)))
-    (setf (pack:packer-vbadness packer) arith:+inf-bad+
+         (vfuzz (pack:packer-vfuzz packer))
+         (host-vbadness (parameter host :vbadness))
+         (host-vfuzz (parameter host :vfuzz)))
+    (setf (parameter host :vbadness) arith:+inf-bad+
+          (parameter host :vfuzz) arith:+max-dimen+
+          (pack:packer-vbadness packer) arith:+inf-bad+
           (pack:packer-vfuzz packer) arith:+max-dimen+)
     (unwind-protect
          (setf (box-register host (parameter host :output-box))
@@ -151,7 +155,9 @@ the insertions that wait to the hold list. Return the last node kept and the las
                                     :max-depth (builder-max-depth builder)
                                     :direction (pack:packer-body-direction packer)
                                     :group "output" :output t))
-      (setf (pack:packer-vbadness packer) vbadness
+      (setf (parameter host :vbadness) host-vbadness
+            (parameter host :vfuzz) host-vfuzz
+            (pack:packer-vbadness packer) vbadness
             (pack:packer-vfuzz packer) vfuzz))))
 
 (defun delete-page-inserts (builder)

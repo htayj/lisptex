@@ -214,6 +214,7 @@ the new \\prevdepth or NIL."
              (push-direction-and-attributes state direction attributes)
              (if vertical 7 6))
            1 (read-filtered-list list))
+        (current-packer)
         (cond ((not ok) t)
               ((eq result :keep) t)
               ((eq result :drop) nil)
