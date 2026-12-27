@@ -254,7 +254,9 @@ draws the same pixels for both."
 
 ;;; Wide fonts. The metrics are made up: only the numbers given to both sides matter.
 
-(defun wide-font (number format file name indices &key (embedding "subset") (units 1000))
+(defun wide-font (number format file name indices &key (embedding "subset") (units 1000)
+                                                       (writing-mode :horizontal)
+                                                       (identity :horizontal))
   "An entry of *EXTRA-FONTS* showing the glyphs INDICES for the characters from 65 on."
   (let ((font (fonts::make-font :name name :size 655360 :design-size 655360
                                :bc 65 :ec (+ 64 (length indices)))))
@@ -270,6 +272,8 @@ draws the same pixels for both."
             (backend::font-details-ps-name details) name
             (backend::font-details-embedding details) (intern (string-upcase embedding) :keyword)
             (backend::font-details-units-per-em details) units
+            (backend::font-details-writing-mode details) writing-mode
+            (backend::font-details-identity details) identity
             (backend::font-details-to-unicode-p details) t
             (backend::font-details-char-index details) (lambda (code) (nth (- code 65) indices))
             (backend::font-details-char-to-unicode details)
@@ -277,10 +281,11 @@ draws the same pixels for both."
       (list number font details
             (format nil "{name='~a', fullname='~a', psname='~a', filename='~a', type='real', ~
                          format='~(~a~)', embedding='~a', encodingbytes=2, tounicode=1, ~
-                         units_per_em=~d, size=655360, designsize=655360, parameters={}, ~
+                         units_per_em=~d, writingmode='~(~a~)', identity='~(~a~)', ~
+                         size=655360, designsize=655360, parameters={}, ~
                          characters={~{[~d]={index=~d,width=~d,height=450000,depth=100000,~
                          tounicode='~4,'0X'},~}}}"
-                    name name name file format embedding units
+                    name name name file format embedding units writing-mode identity
                     (loop for index in indices for code from 65
                           append (list code index (* 1000 (+ 300 index)) code)))))))
 
@@ -289,6 +294,12 @@ draws the same pixels for both."
           in '((:opentype "lmroman10-regular.otf" "LMRoman10-Regular" (1 5 6 7 20 33))
                (:opentype "lmroman10-regular.otf" "LMRoman10-Regular" (1 5 6 7 20 33)
                 :embedding "full")
+               (:opentype "lmroman10-regular.otf" "LMRoman10-Regular" (1 5 6 7 20 33)
+                :writing-mode :horizontal :identity :vertical)
+               (:opentype "lmroman10-regular.otf" "LMRoman10-Regular" (1 5 6 7 20 33)
+                :writing-mode :vertical :identity :horizontal)
+               (:opentype "lmroman10-regular.otf" "LMRoman10-Regular" (1 5 6 7 20 33)
+                :writing-mode :vertical :identity :vertical)
                (:truetype "mpchessfont.ttf" "MPChess" (1 3 5 7 8)))
         for path = (find-tex-file file)
         do (if (null path)

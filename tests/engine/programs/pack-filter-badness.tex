@@ -1,0 +1,50 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\font\tenrm=cmr10 \tenrm
+\hbadness=1000 \vbadness=1000 \hfuzz=0.1pt \vfuzz=0.1pt \overfullrule=2pt
+\tracingonline=1 \showboxbreadth=50 \showboxdepth=10
+\directlua{
+  local hcount = 0
+  callback.register("hpack_filter", function(head, groupcode, size, packtype)
+    hcount = hcount + 1
+    if hcount == 1 then
+      tex.hbadness = 10000
+    elseif hcount == 2 then
+      tex.hbadness = 0
+    elseif hcount == 3 then
+      tex.hfuzz = 50 * 65536
+      tex.overfullrule = 0
+    end
+    return head
+  end)
+  local vcount = 0
+  callback.register("vpack_filter", function(head, groupcode, size, packtype)
+    vcount = vcount + 1
+    if vcount == 1 then
+      tex.vbadness = 10000
+    elseif vcount == 2 then
+      tex.vbadness = 0
+      tex.vfuzz = 0
+    end
+    return head
+  end)
+  callback.register("pre_output_filter", function(head)
+    texio.write_nl("PRE_OUTPUT vbadness=" .. tostring(tex.vbadness) .. " vfuzz=" .. tostring(tex.vfuzz))
+    tex.vbadness = 0
+    tex.vfuzz = 0
+    return head
+  end)
+}
+\setbox0=\hbox to 100pt{a}
+\hbadness=1000
+\setbox1=\hbox to 100pt{a}
+\hbadness=1000
+\setbox2=\hbox to 2pt{abcdefghij}
+\setbox3=\vbox to 100pt{\hbox{a}}
+\vbadness=1000
+\setbox4=\vbox to 100pt{\hbox{a}}
+\vsize=50pt
+\vbox to 10pt{\hbox{page}}
+\penalty-10000
+\message{[after:\the\vbadness,\the\vfuzz]}
+\end

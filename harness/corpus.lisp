@@ -86,10 +86,19 @@
   (document nil :type document)
   (reference nil :type (or null run))
   (subject nil :type (or null run))
+  (pages 0 :type fixnum)
   (verdict "" :type string)
   (clean nil :type boolean)
   (divergences '() :type list)
   (report "" :type string))
+
+(defun trim-run (run)
+  "RUN without its terminal text or output file contents, so a long corpus run does not retain
+every file of every finished document."
+  (and run
+       (make-run :by (run-by run) :status (run-status run) :code (run-code run)
+                 :directory (run-directory run) :location (run-location run)
+                 :passes (run-passes run) :seconds (run-seconds run))))
 
 (defun worst-verdict (results)
   (first (sort (mapcar #'result-verdict results) #'>
@@ -104,11 +113,14 @@ reports an error; an .lvt file may do so."
                             :reference reference :subject subject :cache cache :accept accept
                             :keep keep :arguments all-arguments (document-options document level)))
          (worst (worst-verdict (comparison-results comparison)))
+         (ref (comparison-reference comparison))
+         (sub (comparison-subject comparison))
+         (pages (output-pages ref))
          (broken-p (and (not (test-file-p document))
-                        (not (eql 0 (run-code (comparison-reference comparison)))))))
+                        (not (eql 0 (run-code ref))))))
     (make-outcome
-     :document document :reference (comparison-reference comparison)
-     :subject (comparison-subject comparison)
+     :document document :reference (trim-run ref)
+     :subject (trim-run sub) :pages pages
      :clean (and (clean-p comparison) (not broken-p))
      :verdict (cond (broken-p "broken")
                     (worst (string-downcase worst))
@@ -123,8 +135,8 @@ reports an error; an .lvt file may do so."
                     (report-comparison comparison :stream stream :limit limit)))
               (if keep
                   (format nil "kept ~A~%     ~A~%"
-                          (run-directory (comparison-reference comparison))
-                          (run-directory (comparison-subject comparison)))
+                          (run-directory ref)
+                          (run-directory sub))
                   "")))))
 
 (defun run-document (document level &key reference cache arguments &allow-other-keys)
@@ -134,13 +146,14 @@ reports an error; an .lvt file may do so."
          (run (first (apply #'run-engines (list reference) (document-path document)
                             :cache cache :arguments all-arguments (document-options document 1))))
          (log (or (cdr (assoc (run-log-name run) (run-files run) :test #'string=)) ""))
+         (pages (output-pages run))
          (verdict (cond ((not (eq :exited (run-status run))) (describe-status run))
                         ((and (test-file-p document) (not (search "END-TEST-LOG" log)))
                          (if (search "START-TEST-LOG" log) "no end" "no start"))
                         ((and (not (test-file-p document)) (/= 0 (run-code run)))
                          (describe-status run))
                         (t "ran"))))
-    (make-outcome :document document :reference run :verdict verdict
+    (make-outcome :document document :reference (trim-run run) :pages pages :verdict verdict
                   :clean (string= verdict "ran"))))
 
 (defun select-documents (documents tags names shard)
@@ -171,7 +184,7 @@ reports an error; an .lvt file may do so."
     (format t "~&~VA ~12A ~1D ~6D ~5D ~6,1F ~:[     -~;~:*~6,1F~]  ~A~@[: ~{~A~^, ~}~]~@[ [~A]~]~%"
             width (document-name document) (document-format document) (document-grade document)
             (if reference (run-passes reference) 0)
-            (if reference (output-pages reference) 0)
+            (outcome-pages outcome)
             (if reference (run-seconds reference) 0.0)
             (and subject (run-seconds subject))
             (outcome-verdict outcome) (outcome-divergences outcome) (pass-remark outcome))
@@ -198,7 +211,7 @@ reports an error; an .lvt file may do so."
                                 ("divergences" . ,(outcome-divergences outcome))
                                 ("passes" . ,(if reference (run-passes reference) 0))
                                 ("expected_passes" . ,(document-passes document))
-                                ("pages" . ,(if reference (output-pages reference) 0))
+                                ("pages" . ,(outcome-pages outcome))
                                 ("exit_code" . ,(or (and reference (run-code reference)) :null))
                                 ("reference_seconds" . ,(seconds reference))
                                 ("subject_seconds" . ,(seconds (outcome-subject outcome)))))))))

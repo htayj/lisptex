@@ -1,0 +1,44 @@
+\documentclass[lualatex,ja=standard]{bxjsarticle}
+\usepackage[haranoaji]{luatexja-preset}
+\usepackage{pxrubrica}
+\usepackage{lltjext}
+\usepackage{booktabs}
+\title{bxjsarticle既定倍率とpxrubrica}
+\author{試験著者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{既定のmagstyle=xrealと横組ルビ}
+既定の\texttt{magstyle=xreal}での横組み本文です。モノルビ\ruby[m]{日本語}{に|ほん|ご}、グループルビ\ruby[g]{漢字}{かんじ}、熟語ルビ\ruby[j]{熟語}{じゅく|ご}、両側ルビ\truby[g]{東京}{とうきょう}{Tokyo}、欧文ルビ\aruby[g]{電子組版}{typesetting}、圏点\kenten{強調表現}を検証します。\footnote{bxjsarticleの脚注テストです。}
+
+\section{入れ子縦組ボックスと表}
+\noindent
+\fbox{\begin{minipage}<t>{5.5cm}
+\tate
+縦組みの中の\ruby[m]{日本語}{に|ほん|ご}と\ruby[g]{縦書}{たてがき}、\ruby[j]{熟語}{じゅく|ご}、\kenten{圏点}、および\rensuji{2026}年\rensuji{12}月。\par
+「括弧」・『二重括弧』・——ダッシュ・……リーダー。
+\end{minipage}}
+\quad
+\fbox{\begin{minipage}<d>{5cm}
+\dtou
+下から上（\texttt{dtou}）のボックス：\ruby[g]{日本語}{にほんご}と123。
+\end{minipage}}
+
+\begin{table}[tb]
+\centering
+\caption{pxrubricaとbxjsarticleの表}
+\begin{tabular}{ll}
+\toprule
+形式 & 例 \\
+\midrule
+モノルビ & \ruby[m]{縦中横}{たて|ちゅう|よこ} \\
+熟語ルビ & \ruby[j]{漢字}{かん|じ} \\
+圏点 & \kenten{傍点付} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{二頁目の確認}
+複数ページでの柱・ノンブルと\ruby[m]{組版}{くみ|はん}、\kenten{二頁目}の出力を確認します。
+\end{document}

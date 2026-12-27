@@ -1,0 +1,42 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \catcode`\&=4 \catcode`\$=3 \catcode`\^=7 \catcode`\_=8
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\def\hfil{\hskip 0pt plus 1fil }
+\def\vfil{\vskip 0pt plus 1fil }
+\def\vfill{\vskip 0pt plus 1fill }
+\def\quad{\hskip 10pt }
+\def\eject{\penalty-10000 }
+\outputmode=0
+\font\tenrm=cmr10 \font\sevenrm=cmr7 \font\fiverm=cmr5
+\font\teni=cmmi10 \font\seveni=cmmi7 \font\fivei=cmmi5
+\font\tensy=cmsy10 \font\sevensy=cmsy7 \font\fivesy=cmsy5
+\font\tenex=cmex10
+\textfont0=\tenrm \scriptfont0=\sevenrm \scriptscriptfont0=\fiverm
+\textfont1=\teni  \scriptfont1=\seveni  \scriptscriptfont1=\fivei
+\textfont2=\tensy \scriptfont2=\sevensy \scriptscriptfont2=\fivesy
+\textfont3=\tenex \scriptfont3=\tenex   \scriptscriptfont3=\tenex
+\mathcode`a="7161 \mathcode`b="7162 \mathcode`x="7178 \mathcode`y="7179
+\mathcode`+="202B \mathcode`=="303D \mathcode`1="7031 \mathcode`2="7032
+\delcode`(="028300 \delcode`)="029301
+\tenrm \baselineskip=14pt \hsize=160pt \vsize=150pt \pagewidth=240pt \pageheight=240pt
+\def\ampage#1{%
+  \pagedir #1 \bodydir #1 \pardir #1 \textdir #1 \mathdir #1
+  \noindent #1: inline $a^2 + b_1 = {x+1 \over y+2} + \mathaccent"7016 x + \radical"270370{x+y}$ end.
+  $$a + b = \left({1\over 2}\right) \eqno(1)$$
+  $$x + y = \vcenter{\hbox{mid}} \leqno(2)$$
+  \halign{##\hfil&\quad##\hfil&\quad\hfil##\cr
+    c1&c2&c3\cr
+    \noalign{\hrule}
+    a1&\span\omit spanned\hfil\cr
+  }
+  \hbox{\valign{##\vfil&\kern4pt##\vfil\cr
+    \hbox{v1}&\hbox{v2}\cr
+    \noalign{\vrule}
+    \hbox{v3}&\hbox{v4}\cr
+  }}
+  \vfill\eject
+}
+\ampage{TLT}
+\ampage{TRT}
+\ampage{LTL}
+\ampage{RTT}
+\end

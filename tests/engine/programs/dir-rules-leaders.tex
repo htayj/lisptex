@@ -1,0 +1,30 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\def\vfill{\vskip 0pt plus 1fill }
+\def\eject{\penalty-10000 }
+\outputmode=0
+\font\f=cmr10 \f
+\baselineskip=13pt \hsize=150pt \vsize=140pt \pagewidth=240pt \pageheight=240pt
+\def\rlpage#1{%
+  \pagedir #1 \bodydir #1 \pardir #1 \textdir #1
+  \noindent #1 rules: \vrule width 6pt height 8pt depth 2pt\kern3pt
+  \leaders\hrule height 2pt\hskip 30pt\kern3pt
+  \cleaders\hbox{*}\hskip 30pt\kern3pt
+  \xleaders\hbox dir TRT{x}\hskip 30pt\kern3pt
+  \gleaders\hbox dir RTT{g}\hskip 24pt end.\par
+  \hrule height 1pt width 80pt
+  \vskip 4pt
+  \vbox to 40pt{\hsize=40pt
+    \hbox{top}%
+    \leaders\vbox{\hbox{.}}\vfill
+    \hbox{mid}%
+    \cleaders\hrule height 1pt\vskip 10pt
+    \xleaders\vbox{\hbox{+}}\vfill
+    \hbox{bot}}
+  \par\vfill\eject
+}
+\rlpage{TLT}
+\rlpage{TRT}
+\rlpage{LTL}
+\rlpage{RTT}
+\end

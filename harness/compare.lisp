@@ -81,7 +81,20 @@ since masking can move the cut: a path or a banner may be longer on one side."
   "Whether two texts agree as far as they were kept."
   (multiple-value-call #'equal (comparable-lines left right)))
 
+(defun directory-absent-p (text directory)
+  (or (zerop (length directory))
+      (let* ((slash (position #\/ directory :from-end t))
+             (parent (and slash (position #\/ directory :end slash :from-end t)))
+             (tail (if parent (subseq directory (1+ parent)) directory))
+             (head (subseq directory 0 (min 12 (length directory)))))
+        (and (not (search head text))
+             (not (search tail text))))))
+
 (defun text-divergence (artifact left right reference subject transcript &key biber-log tool-output)
+  (when (and (not transcript) (string= left right)
+             (directory-absent-p left (run-directory reference))
+             (directory-absent-p right (run-directory subject)))
+    (return-from text-divergence nil))
   (multiple-value-bind (left right)
       (comparable-lines left right :left-directory (run-directory reference)
                                    :right-directory (run-directory subject)

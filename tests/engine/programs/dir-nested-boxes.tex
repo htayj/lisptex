@@ -1,0 +1,34 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\def\vfill{\vskip 0pt plus 1fill }
+\def\eject{\penalty-10000 }
+\outputmode=0
+\font\f=cmr10 \f
+\baselineskip=13pt \hsize=160pt \vsize=140pt \pagewidth=240pt \pageheight=240pt
+\showboxbreadth=100 \showboxdepth=10 \tracingonline=1
+\def\dirpage#1{%
+  \pagedir #1 \bodydir #1 \pardir #1 \textdir #1
+  \noindent #1:
+  \hbox dir TLT{TLT \hbox dir TRT{TRT} \hbox dir LTL{LTL} \hbox dir RTT{RTT}}%
+  \kern4pt
+  \hbox dir TRT{TRT \hbox dir TLT{TLT} \hbox dir RTT{RTT}}%
+  \kern4pt
+  \hbox dir LTL{LTL \raise2pt\hbox dir RTT{RTT} \lower2pt\hbox dir TLT{TLT}}%
+  \kern4pt
+  \hbox dir RTT{RTT \vbox dir LTL{\hbox{a}\hbox{b}} \vtop dir TRT{\hbox{c}\hbox{d}}}%
+  \par
+  \setbox0=\vbox dir #1{\hsize=60pt
+    \hbox dir TLT{box1}%
+    \moveright 4pt\hbox dir TRT{box2}%
+    \moveleft 2pt\hbox dir LTL{box3}%
+    \hbox dir RTT{box4}}%
+  \boxdir0=#1
+  \showbox0
+  \noindent\copy0\kern6pt\box0
+  \par\vfill\eject
+}
+\dirpage{TLT}
+\dirpage{TRT}
+\dirpage{LTL}
+\dirpage{RTT}
+\end

@@ -335,7 +335,8 @@ of an insertion stay shared, as in LuaTeX."
     (when (has-attributes-p node)
       (release-attributes (attributed-attr node))
       (when *node-flushed* (funcall *node-flushed* node)))
-    (setf (node-freed node) t)
+    (setf (node-next node) nil
+          (node-freed node) t)
     (count-node (node-id node) (node-subtype node) -1))
   (values))
 

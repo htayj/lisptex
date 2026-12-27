@@ -1,0 +1,32 @@
+\documentclass[tate,hanging_punctuation]{jlreq}
+\usepackage[haranoaji]{luatexja-preset}
+\usepackage{luatexja-ruby}
+\usepackage{booktabs}
+\title{jlreq縦組の総合試験}
+\author{試験著者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{JIS X 4051に基づく縦組}
+\tatechuyoko{2026}年の試験文書です。\warichu{割注は二行に分けて組まれます。}また\jidori{6\zw}{字取り}やぶら下げ組（句読点の行末処理）と「括弧」・『二重括弧』・——ダッシュ・……リーダーを確認します。\footnote{jlreqの縦組脚注テストです。}
+
+\subsection{混植と表・図}
+欧文 \textsf{LuaLaTeX} と数字 12345、\ruby{日本語}{にほんご}、そして\tatechuyoko{99}\%の混植です。
+\begin{table}[tb]
+\centering
+\caption{縦組文書内の表}
+\begin{tabular}{ll}
+\toprule
+種別 & 説明 \\
+\midrule
+縦中横 & \tatechuyoko{12}月\tatechuyoko{31}日 \\
+割注 & \warichu{割注説明} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+複数ページの試験のため段落を続けます。春のうららの隅田川、のぼりくだりの舟人が、櫂のしずくも花と散る、ながめを何にたとうべき。
+\clearpage
+\section{次頁の見出し}
+二ページ目の本文と\footnote{二ページ目の脚注です。}最後の段落です。
+\end{document}

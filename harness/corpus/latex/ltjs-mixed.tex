@@ -1,0 +1,70 @@
+\documentclass{ltjsarticle}
+\usepackage{luatexja-fontspec}
+\usepackage{luatexja-ruby}
+\usepackage{luatexja-adjust}
+\usepackage{lltjext}
+\usepackage{multicol}
+\usepackage{booktabs}
+\setmainjfont[
+  BoldFont=HaranoAjiMincho-Bold.otf,
+  TateFont=HaranoAjiMincho-Regular.otf,
+  TateFeatures={RawFeature=+vert;+vrt2}
+]{HaranoAjiMincho-Regular.otf}
+\setsansjfont[
+  TateFont=HaranoAjiGothic-Regular.otf,
+  TateFeatures={RawFeature=+vert;+vrt2}
+]{HaranoAjiGothic-Regular.otf}
+\newjfontfamily\zhfandol[
+  TateFont=FandolSong-Regular.otf,
+  TateFeatures={JFM=zh_CN/{vert,quanjiao},RawFeature=+vert;+vrt2}
+]{FandolSong-Regular.otf}
+\ltjenableadjust[lineend=extended,priority=true]
+\title{横組文書と縦組・下上ボックスの混在}
+\author{試験著者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{luatexja-fontspecと入れ子方向ボックス}
+\textbf{横組み}の本文に、\ruby{漢|字}{かん|じ}のルビと\textsf{ゴシック体}、欧文 Latin 2026 を混植します。\footnote{横組本文の脚注です。}
+
+\noindent
+\fbox{\begin{minipage}<t>{5.5cm}
+\tate
+縦組みボックス：「括弧」、『二重括弧』、——ダッシュ、……リーダー、\rensuji{2026}年\rensuji{12}月。\par
+\ruby{縦|書}{たて|がき}と\hbox{\yoko 横入子123}および\hbox{\dtou 下上入子}の混在です。
+\end{minipage}}
+\quad
+\fbox{\begin{minipage}<d>{5cm}
+\dtou
+下から上（\texttt{dtou}）のボックスです。「括弧」と\rensuji{99}およびABC。
+\end{minipage}}
+\quad
+\fbox{\begin{minipage}<t>{5cm}
+\tate\zhfandol
+中文竖排嵌入：「引号」、《书名号》、（括号）与123。
+\end{minipage}}
+
+\section{段組（multicol）と表・フロート}
+\begin{multicols}{2}
+これは二段組みの日本語段落です。句読点や括弧の禁則処理、「開始括弧」と「終了括弧」の詰め、欧文 Words 12345 との和欧文間空きを確認します。さらにルビ\ruby{日本語}{にほんご}と\textsf{ゴシック}の混在を続けます。
+
+段落を増やして左右の段にまたがる組版を検証します。春のうららの隅田川、のぼりくだりの舟人が、櫂のしずくも花と散る、ながめを何にたとうべき。
+\end{multicols}
+
+\begin{table}[tb]
+\centering
+\caption{方向混在の表}
+\begin{tabular}{lll}
+\toprule
+種別 & 横組み & 縦組みボックス \\
+\midrule
+日本語 & 「標準」123 & \hbox{\tate 「縦組」\rensuji{12}} \\
+中国語 & {\zhfandol 「简体」456} & \hbox{\tate\zhfandol 「竖排」} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{次頁の入れ子ボックス}
+\fbox{\vbox{\tate 縦組みの中に\fbox{\vbox{\yoko 横組みを入れ、その中に\fbox{\vbox{\dtou さらに下上を入れる}}}}構造の検証です。}}
+\end{document}

@@ -59,7 +59,8 @@
                (:file "plain")
                (:file "latex")
                (:file "synctex")
-               (:file "otf"))
+               (:file "otf")
+               (:file "vertical"))
   :perform (test-op (o c)
              (unless (eq :passed (uiop:symbol-call
                                   :parachute :status

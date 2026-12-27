@@ -233,3 +233,38 @@
                    node.flush_node(k2)
                    node.flush_node(g)
                    return a .. ' | ' .. b .. ' | ' .. c"))))
+
+(define-test remove-and-insert-ignore-freed-prev
+  :parent lisptex-nodelib-suite
+  (with-library (library evaluate)
+    (is equal "true true true true"
+        (evaluate "local d = node.direct
+                   local a, f, k, b = d.new('glyph'), d.new('adjust'), d.new('kern'), d.new('glyph')
+                   d.setlink(a, f, k, b)
+                   d.setnext(a, k)
+                   d.flush_node(f)
+                   local h, nxt = d.remove(a, k)
+                   local ok1 = (h == a and nxt == b and d.getnext(a) == b and d.getprev(b) == a)
+                   d.flush_node(k)
+                   local f2, m = d.new('adjust'), d.new('kern')
+                   d.setlink(a, f2, b)
+                   d.setnext(a, b)
+                   d.flush_node(f2)
+                   h = d.insert_before(a, b, m)
+                   local ok2 = (h == a and d.getnext(a) == m and d.getnext(m) == b and d.getprev(b) == m)
+                   local f3, c = d.new('adjust'), d.new('kern')
+                   d.setlink(f3, c, nil)
+                   d.flush_node(f3)
+                   local h3, n3 = d.remove(c, c)
+                   local ok3 = (h3 == nil and n3 == nil and d.getnext(f3) == nil)
+                   d.flush_node(c)
+                   d.flush_list(h)
+                   local a2, f4, k2, b2 = node.new('glyph'), node.new('adjust'), node.new('kern'), node.new('glyph')
+                   a2.next, f4.prev, f4.next, k2.prev, k2.next, b2.prev = f4, a2, k2, f4, b2, k2
+                   a2.next = k2
+                   node.flush_node(f4)
+                   local nh, nn = node.remove(a2, k2)
+                   local ok4 = (nh == a2 and nn == b2 and a2.next == b2 and b2.prev == a2)
+                   node.flush_node(k2)
+                   node.flush_list(nh)
+                   return tostring(ok1) .. ' ' .. tostring(ok2) .. ' ' .. tostring(ok3) .. ' ' .. tostring(ok4)"))))

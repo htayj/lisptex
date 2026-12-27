@@ -1,0 +1,52 @@
+\documentclass[fontset=fandol]{ctexart}
+\usepackage{booktabs}
+\tfont\zhtatesong={file:FandolSong-Regular.otf:jfm=zh_CN/{vert,quanjiao};+vert;+vrt2} at 10pt
+\tfont\zhtatehei={file:FandolHei-Regular.otf:jfm=zh_CN/{vert,kaiming};+vert;+vrt2} at 11pt
+\tfont\zhtatekai={file:FandolKai-Regular.otf:jfm=zh_CN/{vert,banjiao};+vert} at 10pt
+\tfont\zhtatefang={file:FandolFang-Regular.otf:jfm=zh_CN/{vert,quanjiao};+vert} at 10pt
+\title{中文竖排与混排测试}
+\author{测试作者}
+\date{2026年12月26日}
+\begin{document}
+\maketitle
+\section{竖排中文盒子与标点风格}
+横排引言中混入英文 LuaLaTeX 与数字 2026，随后进入使用 \texttt{chinese-jfm} 竖排度量（\texttt{quanjiao}、\texttt{kaiming}、\texttt{banjiao}）与 Fandol \texttt{+vert}/\texttt{+vrt2} 的竖排盒子。\footnote{横排中文脚注。}
+
+\medskip
+\noindent
+\fbox{\vbox{\hsize=5cm\tate\zhtatesong
+{\zhtatehei 静夜思（竖排开明）}\par
+床前明月光，疑是地上霜。举头望明月，低头思故乡。「竖排引号」、《书名号》、（括号）与——破折号、……省略号，以及\hbox{\yoko 2026}年和ABC。\par
+{\zhtatekai 楷书竖排半角：「测试」，句号。}\par
+{\zhtatefang 仿宋竖排全角：《古文》、「标点」。}
+}}
+\quad
+\fbox{\vbox{\hsize=4.5cm\dtou\zhtatesong
+自下而上（\texttt{dtou}）中文排布测试：「引号」、《书名号》与数字123和English。
+}}
+
+\begin{table}[tb]
+\centering
+\caption{横竖排对照表}
+\begin{tabular}{ll}
+\toprule
+方向 & 示例 \\
+\midrule
+横排 & 「横排引号」、《书名号》123 \\
+竖排 & \hbox{\tate\zhtatesong 「竖排引号」、《书名号》} \\
+下上 & \hbox{\dtou\zhtatesong 「下上排布」} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{第二页：整段竖排中文}
+\noindent
+\fbox{\vbox{\hsize=11cm\tate\zhtatesong
+{\zhtatehei 望庐山瀑布}\par
+日照香炉生紫烟，遥看瀑布挂前川。飞流直下三千尺，疑是银河落九天。%
+竖排长句测试禁则与断行：「开始引号」与「结束引号」、《长书名号》、%
+（圆括号）以及横排插块\hbox{\yoko 12月26日}与公式\hbox{\yoko $a^2+b^2=c^2$}。
+}}
+\footnote{第二页脚注。}
+\end{document}

@@ -25,8 +25,11 @@ registers, the output routine and the error routine."))
 
 (defgeneric parameter (host name)
   (:documentation "The integer or dimension parameter NAME: :VSIZE, :MAX-DEPTH, :SPLIT-MAX-DEPTH,
-:TRACING-PAGES, :HOLDING-INSERTS, :SAVING-VDISCARDS, :MAX-DEAD-CYCLES, :OUTPUT-BOX or
-:IGNORE-PRIMITIVE-ERROR."))
+:TRACING-PAGES, :HOLDING-INSERTS, :SAVING-VDISCARDS, :MAX-DEAD-CYCLES, :OUTPUT-BOX,
+:IGNORE-PRIMITIVE-ERROR, :VBADNESS or :VFUZZ."))
+
+(defgeneric (setf parameter) (value host name)
+  (:documentation "Store VALUE directly into parameter NAME without a save-stack entry."))
 
 (defgeneric glue-parameter (host name)
   (:documentation "The glue parameter :TOP-SKIP or :SPLIT-TOP-SKIP as a glue or specification node,

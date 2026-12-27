@@ -1,0 +1,30 @@
+\catcode`\{=1 \catcode`\}=2 \catcode`\#=6
+\directlua{tex.enableprimitives("", tex.extraprimitives())}
+\outputmode=1 \pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0
+\pagewidth=200pt \pageheight=200pt \hsize=150pt \vsize=150pt
+\directlua{
+  local function make_font(cs, wm, id)
+    local t = font.read_tfm('cmr10', 655360)
+    t.name = 'LMRoman-' .. cs
+    t.fullname = 'LMRoman10-Regular-' .. cs
+    t.psname = 'LMRoman10-Regular'
+    t.filename = 'lmroman10-regular.otf'
+    t.format = 'opentype'
+    t.encodingbytes = 2
+    t.embedding = 'subset'
+    t.type = 'real'
+    t.writingmode = wm
+    t.identity = id
+    for c, ch in pairs(t.characters) do
+      ch.index = math.fmod(c, 200) + 1
+      ch.tounicode = nil
+    end
+    tex.definefont(cs, font.define(t))
+  end
+  make_font('fhh', 'horizontal', 'horizontal')
+  make_font('fhv', 'horizontal', 'vertical')
+  make_font('fvh', 'vertical', 'horizontal')
+  make_font('fvv', 'vertical', 'vertical')
+}
+\hbox{\fhh AB \fhv CD \fvh EF \fvv GH}
+\end
