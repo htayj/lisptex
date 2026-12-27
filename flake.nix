@@ -167,6 +167,7 @@
             ps.biblatex-apa
             ps.chinese-jfm
             ps.type1cm
+            ps.bibtex8
           ]);
           # The trees TeX Live's formats were built against, by package: nixpkgs dumps a format with
           # only the packages it depends on, and what INITEX finds decides what the format holds.
