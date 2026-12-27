@@ -577,7 +577,7 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
                      (parse-shell-escape-commands v2))))))))
 
 (defun make-configured-kpse (exe prog)
-  (let ((instance (kp:make-kpse exe prog)))
+  (let ((instance (kp:make-kpse exe prog :output-directory (job-output-directory job))))
     (dolist (line (job-cnf-lines job))
       (kp:kpse-apply-cnf-line instance line))
     (setf (kp::%kpse-debug instance)
@@ -779,6 +779,12 @@ QUIET is tokenlist_to_xstring, which leaves out whatever has no proper text."
              (setf (job-output-directory job) dir
                    output-directory (uiop:ensure-directory-pathname
                                      (sb-ext:parse-native-namestring dir)))))))
+  (let ((out-dir (job-output-directory job)))
+    (when (and out-dir (plusp (length out-dir)))
+      (dolist (inst (remove-duplicates
+                     (remove nil (list kpse (and lua-kpse (lk::kpse-binding-instance lua-kpse))))))
+        (setf (kp::%kpse-output-directory inst) out-dir)
+        (kp::kpse-xputenv inst "TEXMF_OUTPUT_DIRECTORY" out-dir))))
   (when (and (/= (job-shell-enabled job) 0) (not (job-shell-restricted job)))
     (setf (job-lua-debug job) t))
   (setf (ll:libraries-shell-escape libraries) (shell-escape-setting)

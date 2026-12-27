@@ -493,3 +493,25 @@ end)"))
                                          :environment both-env)))))
           (uiop:delete-directory-tree base :validate t)))
       (skip "luatex or build/lisptex is not available")))
+
+(define-test pinned-output-directory-kpse
+  (if (engines-available-p)
+      (let ((doc (format nil "\\catcode123=1 \\catcode125=2~%~
+                              \\immediate\\openout1=side.aux~%~
+                              \\immediate\\write1{hello-from-outdir}~%~
+                              \\immediate\\closeout1~%~
+                              \\immediate\\write16{KPSE=\\directlua{tex.print(tostring(kpse.find_file('side.aux','tex',true)))}}~%~
+                              \\immediate\\write16{DIR=\\directlua{tex.print(tostring(status.output_directory))}}~%~
+                              \\input side.aux~%~
+                              \\end~%")))
+        (let ((cmp (harness:compare doc :level 1 :output-directory "out" :timeout 30)))
+          (unless (harness:clean-p cmp)
+            (format t "~&--- pinned-output-directory-kpse~%")
+            (harness:report-comparison cmp))
+          (true (harness:clean-p cmp) "output-directory kpse.find_file"))
+        (let ((cmp (harness:compare doc :level 1 :output-directory "out" :jobname "my paper" :timeout 30)))
+          (unless (harness:clean-p cmp)
+            (format t "~&--- pinned-output-directory-jobname-spaces~%")
+            (harness:report-comparison cmp))
+          (true (harness:clean-p cmp) "output-directory with spaces in jobname")))
+      (skip "luatex or build/lisptex is not available")))
